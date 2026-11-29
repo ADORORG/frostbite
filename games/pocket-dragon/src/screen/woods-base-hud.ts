@@ -7,11 +7,13 @@ import type { Base, FoundKind, WoodsState } from "../rules/woods/types.ts";
 import { frostHud } from "./frost-look.ts";
 import { sparkyHud } from "./sparky-look.ts";
 import { colour } from "./palette.ts";
+import { eggPips, rocketFill } from "./rocket.ts";
 import { write } from "./text.ts";
 
 // What is written over the woods outside the maze, in both pictures (flat and three-dimensional): the hearts, what has been gathered
 // (in the woods the dragons freed and the rocket keys, in the lair the factory's valves broken and the keys fitted, and the eggs left
-// to launch), the rocket's countdown in the lair, a few words when something is done, and a line low down on what to do next.
+// to launch), the rocket's countdown in the lair with its eggs loaded so far, a few words when something is done, and a line low down
+// on what to do next.
 const heart = [".r.r.", "rrrrr", ".rrr.", "..r.."] as const;
 const heartKey = { r: colour.berry };
 
@@ -102,6 +104,7 @@ export function baseHud(
       10,
       urgent ? colour.berry : colour.gold,
     );
+    eggPips(context, rocketFill(state, base), state.tick, 128, 26);
   }
   const { found } = state;
   if (found !== null && state.tick - found.tick < 120)

@@ -52,7 +52,7 @@ villain is DeFu, who wants every dragon egg for her rocket.
    - **Secret charms.** Three on the land, kept for the battles and used at once without taking a turn: spirit (back to full), a star (the
      next show counts three times) and a shield (blocks two grumbles).
 3. **The Whispering Woods** (the third dimension). It has three parts, each in a scene of its own, with short scenes between them
-   (the camera rising out of the maze, DeFu at her lair, the rocket defused or gone) that the action key skips:
+   (the camera rising out of the maze, DeFu at her lair, the rocket defused or flown into the sun) that the action key skips:
    - **The maze** (seen through Glitchy's eyes). Read three clue stones and find the four parts of the egg launcher to open the moon gate;
      collect eggs for the launcher on the way, open five chests, light three lanterns with fire and melt the frozen hedge that hides the
      moon chest. Three secret charms hide in dead ends: swift feet (walk faster), the whole map (the map shows every path, and where the
@@ -61,11 +61,14 @@ villain is DeFu, who wants every dragon egg for her rocket.
      in her cages (each follows Glitchy and brings a heart), open three chests for the rocket keys, take the forcefield bubble and the
      heart, and get past her four guards (a puff of fire leaves one dizzy; a second sends it home cheered up), or launch an egg at them
      from afar with the launcher. With the three keys, the lair's gate opens.
-   - **The dungeon and castle** (DeFu's lair). DeFu stands on her platform beside her egg rocket, which leaves in two minutes. Her egg
-     factory hatches shadow dragons that chase Glitchy (fire sets one free) and shields the rocket while it runs: break its three valves
-     with fire, then fit the three keys into the rocket's panels to defuse it. Her laser glows along Glitchy's row (or column) before
-     it burns, and her shockwave spreads out from her platform a tile at a time; the dungeon is out of reach of both. If the countdown
-     runs out (or the hearts do), the rocket leaves for space and DeFu wins; defused, peace comes back to the woods.
+   - **The dungeon and castle** (DeFu's lair). DeFu stands on her platform beside her egg rocket, which fills with eggs for three
+     minutes and then leaves: a glass tube rolls them in from her factory, its glass belly fills from the bottom, and a row of eggs under
+     the countdown shows how full it is (nearly full, it shudders). Her egg factory hatches shadow dragons that chase Glitchy (fire sets
+     one free) and shields the rocket while it runs: break its three valves with fire, then fit the three keys into the rocket's panels
+     to defuse it. Her laser glows along Glitchy's row (or column) before it burns, and her shockwave spreads out from her platform a
+     tile at a time; the dungeon is out of reach of both. If the countdown runs out (or the hearts do, when she packs in the last eggs
+     at once), the rocket lifts off bursting full, flies into the sun and burns up in a flash, and DeFu wins; defused, it stops filling
+     and peace comes back to the woods.
 
 **Flying and frost vision** (out of the maze, once the camera turns 3D). E flies Glitchy up and Q brings it down, a height at a time:
 from the ground to **flying low** (over the pond and small things like chests and cages, out of the guards' reach, and over DeFu's
@@ -209,7 +212,9 @@ src/session.ts      one run of a level as a player plays it: ticks, control chan
 src/quest-session.ts the whole quest as a player plays it, its presses written into `keys` inputs sixty-four at a time
 src/screen/         drawing each level (a side view, a map from above, a raycast first-person view), at twice the size for sharp words;
                     the woods outside the maze flat (woods-base, the fallback) with what is written over them in 3D too (woods-base-hud,
-                    woods-scenes); quest-draw adds the quest's clock and hearts and the shift into the next dimension;
+                    woods-scenes, and woods-launch for the rocket's flight drawn flat); rocket says how full of eggs DeFu's rocket is and
+                    when in its scene it lifts off and burns up, and draws it flat with its tube and the eggs under its clock;
+                    quest-draw adds the quest's clock and hearts and the shift into the next dimension;
                     kit-sprites, pack-hud and each level's kit file draw the backpack, its foods, the glitch blasts and a big Glitchy;
                     frost-futures plays frost vision's three ways out with the rules, and frost-look draws them and the heights;
                     sparky-look draws Sparky flat, in the scenes and under the hearts
@@ -217,7 +222,8 @@ src/three/          the woods outside the maze in 3D with three.js: parts (shape
                     props and machines (what is used or broken), land (the map as instances), effects (laser, shockwave, confetti),
                     cast and world (building it all and setting it from a state), camera (where it looks), stage (the WebGL view),
                     kit (the backpack's foods and the glitch blast), frost (flying heights and frost vision's stepping stones),
-                    sparky (the glowing atom and the nooks' glints)
+                    sparky (the glowing atom and the nooks' glints), rocket and eggs (the egg rocket with its glass belly and tube, its
+                    eggs drawn as instances), launch (its flight to the sun, the sun and stars, and the flash as it burns up)
 src/card/           the player's card: words, content (what a card says, from the progress and the last run), trophy-list, invite,
                     layout (the three sizes), paint (blocks, sparkles, foil, type), art, frame and frame-text (the trading card),
                     trophies (the shelf), badges (the levels) and poster (the whole picture)

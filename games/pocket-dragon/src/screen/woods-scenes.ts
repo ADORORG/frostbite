@@ -9,12 +9,13 @@ import { colour } from "./palette.ts";
 import { sparkyKey, sparkyRows } from "./sparky-look.ts";
 import { glitchyColours, glitchyFront } from "./sprites.ts";
 import { lines, write } from "./text.ts";
+import { liftOff } from "./woods-launch.ts";
 import { cameraOn, drawBase, glitchyOnBase } from "./woods-base.ts";
 import { middleOf, tileSize } from "./woods-base-tiles.ts";
 
 // The scenes of the woods (`rules/woods/scenes.ts` says when they play): black bars close in from the top and bottom, and who speaks
 // says their lines one after another in the lower bar. Drawn flat, each has its own picture: the woods seen from above as the camera
-// rises out of the maze, the camera moving up to DeFu at her lair, fireworks over the defused rocket, and the rocket leaving for space.
+// rises out of the maze, the camera moving up to DeFu at her lair, fireworks over the defused rocket, and the rocket flying into the sun.
 // In three dimensions the picture is the three-dimensional view's, and only the bars and words are drawn here.
 type Speaker = "defu" | "glitchy" | "sparky" | null;
 interface Line {
@@ -28,7 +29,7 @@ const scripts: Readonly<Record<SceneId, readonly Line[]>> = {
     {
       who: "defu",
       words:
-        "MY FACTORY HATCHES SHADOW DRAGONS, AND MY ROCKET LEAVES IN TWO MINUTES!",
+        "MY FACTORY HATCHES SHADOW DRAGONS, AND IN THREE MINUTES MY EGG ROCKET FLIES TO THE SUN!",
     },
     {
       who: "glitchy",
@@ -36,10 +37,18 @@ const scripts: Readonly<Record<SceneId, readonly Line[]>> = {
     },
   ],
   launch: [
-    { who: null, words: "TOO LATE... THE ROCKET'S ENGINES ROAR." },
+    {
+      who: null,
+      words:
+        "TIME'S UP! THE ROCKET IS BURSTING WITH EGGS, AND ITS ENGINES ROAR.",
+    },
     {
       who: "defu",
-      words: "HA! MY EGGS ARE OFF TO SPACE, AND THE WOODS ARE MINE!",
+      words: "HA! MY ROCKET IS OFF TO THE SUN, AND THE WOODS ARE MINE!",
+    },
+    {
+      who: null,
+      words: "WHOOSH... STRAIGHT INTO THE SUN, AND IT BURNS UP IN A FLASH!",
     },
     {
       who: null,
@@ -72,8 +81,15 @@ const scripts: Readonly<Record<SceneId, readonly Line[]>> = {
   ],
 };
 
-export const sceneLines = (id: SceneId): readonly string[] =>
-  scripts[id].map((line) => line.words);
+// The rocket leaves when DeFu's countdown runs out, or early when Glitchy's hearts do: its first line says which.
+const heartsOut: Line = {
+  who: null,
+  words: "OUT OF HEARTS! DEFU PACKS IN THE LAST EGGS, AND THE ENGINES ROAR.",
+};
+const scriptOf = (id: SceneId, state: WoodsState): readonly Line[] =>
+  id === "launch" && state.hearts <= 0
+    ? [heartsOut, ...scripts.launch.slice(1)]
+    : scripts[id];
 
 const bar = 22;
 const names: Readonly<Record<"defu" | "glitchy" | "sparky", string>> = {
@@ -93,10 +109,9 @@ const into = (state: WoodsState, start: number, id: SceneId): number =>
 
 function bars(
   context: CanvasRenderingContext2D,
-  id: SceneId,
+  script: readonly Line[],
   share: number,
 ): void {
-  const script = scripts[id];
   const closed = Math.min(1, share * 12);
   const tall = Math.round(bar * closed);
   block(context, "#000000", 0, 0, 256, tall);
@@ -133,34 +148,6 @@ const rocketPoint: Spot = {
   y: (rocket.y - 0.5) * tileSize,
 };
 
-// The rocket leaving: a night sky, the rocket climbing on its flame, and DeFu cheering it on.
-function liftOff(context: CanvasRenderingContext2D, share: number): void {
-  const sky = context.createLinearGradient(0, 0, 0, 144);
-  sky.addColorStop(0, "#05021a");
-  sky.addColorStop(1, "#3b1c6a");
-  context.fillStyle = sky;
-  context.fillRect(0, 0, 256, 144);
-  for (let star = 0; star < 30; star += 1)
-    block(context, colour.white, (star * 53) % 256, (star * 29) % 110, 1, 1);
-  const y = Math.round(96 - share * share * 160);
-  block(context, colour.white, 122, y, 12, 26);
-  block(context, colour.berry, 122, y + 8, 12, 3);
-  block(context, colour.berry, 125, y - 6, 6, 6);
-  block(context, colour.berry, 118, y + 20, 4, 8);
-  block(context, colour.berry, 134, y + 20, 4, 8);
-  block(
-    context,
-    colour.fire,
-    124,
-    y + 26,
-    8,
-    8 + (Math.floor(share * 40) % 3) * 2,
-  );
-  block(context, colour.fireHot, 126, y + 26, 4, 5);
-  block(context, "#2a1840", 0, 124, 256, 20);
-  sprite(context, defuRows, defuKey(true), 30, 98);
-}
-
 function confetti(context: CanvasRenderingContext2D, tick: number): void {
   const fills = [
     colour.gold,
@@ -186,7 +173,7 @@ export function drawScene(
   if (scene === null) return;
   const share = into(state, scene.start, scene.id);
   if (!layered) {
-    if (scene.id === "launch") liftOff(context, share);
+    if (scene.id === "launch") liftOff(context, state, base, share);
     else if (scene.id === "lair") {
       const from = glitchyOnBase(base, state.tick);
       const to = { x: defu.x * tileSize, y: defu.y * tileSize };
@@ -206,5 +193,5 @@ export function drawScene(
       context.globalAlpha = 1;
     }
   }
-  bars(context, scene.id, share);
+  bars(context, scriptOf(scene.id, state), share);
 }

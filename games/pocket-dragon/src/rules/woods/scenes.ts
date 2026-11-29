@@ -2,9 +2,10 @@ import type { SceneId, WoodsState } from "./types.ts";
 
 // The scenes of the woods, played in the rules so that a run's clock counts them: nothing else moves while one plays, and the action
 // key skips it. Out of the maze the camera rises over the trees; at the lair's gate DeFu shows herself; and the end is the rocket
-// defused (peace) or launched. Their words are the screen's (`screen/woods-scenes.ts`).
+// defused (peace) or launched (it packs in its last eggs, lifts off and flies into the sun). Their words and pictures are the
+// screen's (`screen/woods-scenes.ts`, `screen/rocket.ts`).
 export const sceneTicks: Readonly<Record<SceneId, number>> = {
-  launch: 300,
+  launch: 480,
   lair: 360,
   peace: 360,
   rise: 400,
