@@ -128,6 +128,20 @@ describe("a game's badges", () => {
     expect(counted()).toBe("4");
   });
 
+  it("counts each of the badges earned together as its medallion lands", () => {
+    const { stage } = setUp();
+    const badges = createBadges(stage, { total: 5 });
+    badges.earn("a", "First");
+    badges.earn("b", "Second");
+    expect(counted()).toBe("0");
+    vi.advanceTimersByTime(revealMs);
+    expect(counted()).toBe("1");
+    expect(text("badge-title")).toBe("Second");
+    vi.advanceTimersByTime(revealMs);
+    expect(counted()).toBe("2");
+    expect(shown()).toBeNull();
+  });
+
   it("strikes a gold star for a badge with no mark, and draws an emblem made of lines as lines", () => {
     const { stage } = setUp();
     createBadges(stage, { total: 2 }).earn("plain", "Plain");
