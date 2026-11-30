@@ -1,3 +1,4 @@
+import { eggHearts } from "../egg-hearts.ts";
 import { wearOff } from "../kit.ts";
 import {
   backSpeed,
@@ -23,6 +24,7 @@ import { startBase } from "./base.ts";
 import { takeMazeKit } from "./powers.ts";
 import { tickBase } from "./base-tick.ts";
 import { playScene, sceneOn } from "./scenes.ts";
+import { nookEggs, nooks } from "./sparky.ts";
 import { along, fullTurn } from "./trig.ts";
 import { blocks, cellAt, slide } from "./walk.ts";
 import type { Place, WoodsState } from "./types.ts";
@@ -112,7 +114,13 @@ function pickUp(state: WoodsState, tick: number): WoodsState {
 
 // One tick of the woods: while a scene plays only the clock moves; out of the maze, the woods seen from above (`base-tick.ts`); in the
 // maze, Glitchy turns and walks, takes what is close, and steps through the moon gate if it is open (and the camera rises over the trees).
-export function tickWoods(before: WoodsState): WoodsState {
+// Every fifty eggs collected bring a heart (`../egg-hearts.ts`).
+export function tickWoods(state: WoodsState): WoodsState {
+  const next = stepWoods(state);
+  return eggHearts(next, eggsFound(next), next.eggsBefore);
+}
+
+function stepWoods(before: WoodsState): WoodsState {
   if (before.scene !== null)
     return sceneOn({ ...before, tick: before.tick + 1 });
   if (before.base !== null)
@@ -187,3 +195,12 @@ export const chestsOpened = (state: WoodsState): number =>
   state.chests.filter(Boolean).length;
 export const lanternsLit = (state: WoodsState): number =>
   state.lanterns.filter(Boolean).length;
+
+// The eggs collected in the woods: those picked up in the maze, and those Sparky brings back from a nook.
+export const eggsFound = (state: WoodsState): number =>
+  state.eggs.filter(Boolean).length +
+  nooks.filter(
+    (nook, at) =>
+      nook.treasure === "eggs" && state.base?.nooksTaken[at] === true,
+  ).length *
+    nookEggs;

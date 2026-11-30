@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { instructions } from "../src/guide.ts";
 import { pocketDragonRules } from "../src/rules/index.ts";
 import { createQuestSession } from "../src/quest-session.ts";
+import { verifierVersion } from "../src/rules/constants.ts";
 import { sampleRun } from "../src/sample-run.ts";
 import { playCastle } from "./support/castle-bot.ts";
 import { closeGame, play, settle, whileRunning } from "./support/page.ts";
@@ -21,7 +22,10 @@ const quickLoss = 6;
 describe("the verifier the game publishes", () => {
   it("is one script with the three levels' rules and the quest's, which replays the sample, a run of the castle and a quest as the source does", async () => {
     const built = await bundleVerifier(join(import.meta.dirname, ".."));
-    expect(built).toMatchObject({ id: "pocket-dragon", version: 2 });
+    expect(built).toMatchObject({
+      id: "pocket-dragon",
+      version: verifierVersion,
+    });
     expect(built?.bytes ?? 0).toBeLessThan(200_000);
     const scope: Record<string, unknown> = {};
     runInNewContext(built?.code ?? "", scope);

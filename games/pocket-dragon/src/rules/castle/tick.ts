@@ -1,6 +1,7 @@
 import { startState, stepInt } from "@frostbite/game-sdk/seeded";
 
 import { startHearts } from "../constants.ts";
+import { eggHearts } from "../egg-hearts.ts";
 import { isItem, noKit, startPowers, wearOff, type Kit } from "../kit.ts";
 import { freshPlasma, pullPlasma } from "../plasma.ts";
 import {
@@ -20,6 +21,7 @@ import {
   plasmaSpeed,
   trailLength,
 } from "./constants.ts";
+import { eggsSaved } from "./guild.ts";
 import { castleMotes } from "./motes.ts";
 import {
   boulders,
@@ -42,6 +44,7 @@ export function startCastle(
   seed: number,
   hearts: number = startHearts,
   kit: Kit = noKit,
+  eggsBefore = 0,
 ): CastleState {
   let rng = startState(seed ^ 0x5eed_0003);
   const favourites = foes.map(() => {
@@ -76,7 +79,10 @@ export function startCastle(
       up: false,
     },
     crossedRiver: false,
+    eggHeart: -1,
+    eggHearts: 0,
     eggs: [],
+    eggsBefore,
     ended: false,
     escapedWoods: false,
     evades: 0,
@@ -178,8 +184,14 @@ export function pressCastle(
 
 // One tick: metaplasma drifts to Glitchy (outdoors); the blinking and the forcefield wear off; night falls once the guild is whole and
 // winter comes once every egg is saved; the guards step; a challenge's reply comes when its show is over; a step finishes; or, with a way
-// held, the next step begins. Once the golden egg is taken, or the hearts are gone, only the clock goes on.
-export function tickCastle(before: CastleState): CastleState {
+// held, the next step begins. Once the golden egg is taken, or the hearts are gone, only the clock goes on. Every fifty eggs saved
+// bring a heart (`../egg-hearts.ts`).
+export function tickCastle(state: CastleState): CastleState {
+  const next = stepCastle(state);
+  return eggHearts(next, eggsSaved(next), next.eggsBefore);
+}
+
+function stepCastle(before: CastleState): CastleState {
   const at = standingAt(before);
   const timed = {
     ...before,

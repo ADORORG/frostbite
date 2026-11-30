@@ -2,10 +2,12 @@ import { sprite } from "@frostbite/game-sdk/pixels";
 
 import { cages, chests, panels, valves } from "../rules/woods/base-map.ts";
 import { countdownLeft, laserPhase, waveAt } from "../rules/woods/lair.ts";
+import { eggsFound } from "../rules/woods/tick.ts";
 import { plasmaLeft } from "../rules/woods/vision.ts";
 import type { Base, FoundKind, WoodsState } from "../rules/woods/types.ts";
 import { frostHud } from "./frost-look.ts";
 import { sparkyHud } from "./sparky-look.ts";
+import { eggHeartNote } from "./egg-heart.ts";
 import { colour } from "./palette.ts";
 import { eggPips, rocketFill } from "./rocket.ts";
 import { write } from "./text.ts";
@@ -109,6 +111,13 @@ export function baseHud(
   const { found } = state;
   if (found !== null && state.tick - found.tick < 120)
     write(context, doneWords[found.kind], 128, 40, 10, colour.gold);
+  eggHeartNote(
+    context,
+    state.tick,
+    state.eggHeart,
+    state.eggsBefore + eggsFound(state),
+    54,
+  );
   context.fillStyle = "rgb(12 6 32 / 0.6)";
   context.fillRect(0, 133, 256, 11);
   write(context, nextStep(state, base), 128, 135, 7, colour.white);

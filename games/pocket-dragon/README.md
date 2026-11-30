@@ -4,7 +4,9 @@ An original, family-friendly adventure for the platform's arcade, starring Glitc
 dimension as they go: a side view, a map from above, then the third dimension (a maze seen through Glitchy's eyes, and then the woods and
 DeFu's lair in true 3D). **The whole quest** plays them as one run against one clock: clear Egg Hills and its last portal shifts Glitchy
 into a new dimension, the Guild and the Castle; clear that and it turns into the third dimension, the Whispering Woods. The hearts Glitchy
-has left carry from level to level, and losing them all (or running out of a level's time) ends the quest. Win fast, with hearts to spare,
+has left carry from level to level, and losing them all (or running out of a level's time) ends the quest. Every fifty eggs collected bring
+a heart (at most five, as always): eggs caught in Egg Hills, saved from the castle's guards and found in the woods all count, and in the
+quest the count carries from level to level, so the screen says "50 EGGS! +1 HEART", then 100, and so on. Win fast, with hearts to spare,
 for a place in the **Hall of Fame** (the ten best won quests, by score and then time, saved with the progress). A level cleared in the
 quest (or alone) opens it to practise on its own with 1, 2 or 3; only the whole quest reaches the Hall of Fame. It is client-only: no
 server, no network, nothing stored by the game itself (the platform keeps progress and milestones). Nobody is ever hurt: a grumpy creature
@@ -15,7 +17,7 @@ villain is DeFu, who wants every dragon egg for her rocket.
    fire berry, breathe fire to melt ice walls, and cheer up the gloomlings (land on them or puff fire at them). Each stage has its own
    weather: strong wind on the first (gusts, mostly against Glitchy, with calm between), heavy rain on the second (slippery grass, and
    fire puffs fizzle sooner) and deep fog on the third (only what is near Glitchy shows). Three hearts, a nest halfway that keeps your
-   place, and a heart back after stages one and two.
+   place, a heart back after stages one and two, and one for every fifty eggs caught (each stage has over sixty).
    - **DeFu.** Each stage ends in her arena under her high ledge, and the portal stays sealed until her baby ghost dragons are
      beaten (three hits each, by landing on them or with fire). Before she strikes, her eyes glow red and the spots are marked on the
      ground; then her lasers come down there. She makes it harder each time: one ghost dragon and slow strikes on stage one; two ghost
@@ -193,6 +195,7 @@ src/rules/          the rules, as pure seeded state machines (each a GameVerifie
   shared-marks.ts   the two marks every level can earn: a secret charm found, and 300 metaplasma in one run
   kit.ts            the backpack, the same in every level: its three foods, using one, the blaze, growing big and shrinking back, and
                     a glitch blast rolling over tiles; each level has its own `powers.ts` (and Egg Hills `blast.ts` and kit-layout)
+  egg-hearts.ts     a heart for every fifty eggs collected, the same in every level, the count carrying on through the quest
   hills/            Egg Hills: constants, types, layout, secret-layout and level (the seeded stages and their secret areas), collide,
                     hero, weather, fire, boss and boss-meet (DeFu's fight), secrets (doors, power-ups, springs, vents, boulders),
                     touch, tick, state, milestones
@@ -205,7 +208,7 @@ src/rules/          the rules, as pure seeded state machines (each a GameVerifie
   castle/           the guild: map, places, motes, rooms (the houses), guild (experience, levels, gear), night (guards and eggs),
                     world (walking, bumping, talking), battle (cheer battles), tick, milestones
   quest/            the whole quest: keys (presses written compactly), legs (each level as the quest plays it), tick (the shift
-                    between levels, hearts carried, won and lost), milestones, index (the quest's verifier)
+                    between levels, hearts and eggs carried, won and lost), milestones, index (the quest's verifier)
   milestones.ts     every milestone id, in the manifest's order
 src/chapters.ts     what the page needs of each level to play it, and their names
 src/session.ts      one run of a level as a player plays it: ticks, control changes, and the run record they make
@@ -214,7 +217,8 @@ src/screen/         drawing each level (a side view, a map from above, a raycast
                     the woods outside the maze flat (woods-base, the fallback) with what is written over them in 3D too (woods-base-hud,
                     woods-scenes, and woods-launch for the rocket's flight drawn flat); rocket says how full of eggs DeFu's rocket is and
                     when in its scene it lifts off and burns up, and draws it flat with its tube and the eggs under its clock;
-                    quest-draw adds the quest's clock and hearts and the shift into the next dimension;
+                    quest-draw adds the quest's clock and hearts and the shift into the next dimension; egg-heart writes the
+                    few words when fifty eggs bring a heart;
                     kit-sprites, pack-hud and each level's kit file draw the backpack, its foods, the glitch blasts and a big Glitchy;
                     frost-futures plays frost vision's three ways out with the rules, and frost-look draws them and the heights;
                     sparky-look draws Sparky flat, in the scenes and under the hearts
