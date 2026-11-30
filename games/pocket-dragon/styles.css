@@ -1,4 +1,5 @@
 @import "@frostbite/game-sdk/audio/panel.css";
+@import "@frostbite/game-sdk/badges.css";
 @import "@frostbite/game-sdk/phone.css";
 @import "./card.css";
 @import "./test.css";
@@ -92,6 +93,16 @@ h2 {
   min-inline-size: 3.5ch;
   color: var(--mint);
   font-variant-numeric: tabular-nums;
+}
+/* The badges collected: the gold counter the medallions fly into, a gold pill among the others, its count wide enough for forty. */
+.score > .badge-tray {
+  padding-inline-start: 0.25rem;
+  border-color: var(--gold);
+}
+.score .badge-count {
+  min-inline-size: 2ch;
+  color: var(--gold);
+  text-align: end;
 }
 .chapters {
   display: grid;

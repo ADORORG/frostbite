@@ -185,6 +185,11 @@ with **Share card**), and **Bag** during a run with a backpack (its three foods 
 **Clear**. Nothing scrolls. Before a run the screen shows the first-screen card of the quest or the level, and after one a card with how it
 ended, the score, the best and how to go again (`src/page/result.ts`), both drawn sharp by the SDK on a layer of their own.
 
+Every milestone earned is celebrated with the SDK's badges (`@frostbite/game-sdk/badges`): a big medallion of struck metal lands over the
+screen, spinning, with glitter, rays and confetti and the badge's name, then shrinks and flies into the gold counter of badges in the line
+of counts, which bumps and counts it. Badges earned together come one after another. Each badge has its own emblem and metal
+(`src/page/badge-marks.ts`): an egg, a flame, a crown, a rocket and so on, in silver, gold, ice or rainbow iris.
+
 ## Layout
 
 ```
@@ -233,7 +238,8 @@ src/card/           the player's card: words, content (what a card says, from th
                     trophies (the shelf), badges (the levels) and poster (the whole picture)
 src/page/           the page: keys (hands), thumbs (on the SDK's zones), the tab (Levels and the Bag), extras (a place's touch buttons),
                     a level's run and the quest's (runs, quest-run), settle (what a finished run changes), result (the card after a
-                    run), view (around the screen, with the Hall of Fame) and card-panel; styles in `card.css`, `touch.css`, `thumbs.css`
+                    run), view (around the screen, with the Hall of Fame and the badges), badge-marks (each badge's emblem and metal)
+                    and card-panel; styles in `card.css`, `touch.css`, `thumbs.css`
 src/bonus/          the secret Sky Nursery: nursery (its own small seeded state machine), nursery-draw, nursery-run (a visit as
                     the page plays it, counting for nothing) and cards (its three cards to share)
 src/main.ts         joins the page to the platform (progress, milestones, runs) and runs it on the SDK's run loop
