@@ -15,7 +15,7 @@ export const guide: Guide = {
     "F SHOOT · G GROW · V FROST VISION",
   ],
   start: "ENTER TO START",
-  title: "FROST RUN",
+  title: "FLOE RUN",
   touchLines: [
     "DRAG ANYWHERE TO MOVE",
     "HOP · DUCK · SHOOT · POWER: THE BUTTONS",

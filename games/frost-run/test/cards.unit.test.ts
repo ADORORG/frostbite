@@ -184,7 +184,7 @@ describe("the share card", () => {
         shape,
       );
       expect(canvas.height).toBeGreaterThanOrEqual(canvas.width);
-      expect(surface.texts().join(" ")).toContain("FROST RUN");
+      expect(surface.texts().join(" ")).toContain("FLOE RUN");
       expect(
         surface.written.every(({ fill }) => fill.toLowerCase() !== "#f7931a"),
       ).toBe(true);

@@ -1,4 +1,4 @@
-"""Shared helpers for every Frost Run model: scene reset, flat-shaded materials, bmesh builders,
+"""Shared helpers for every Floe Run model: scene reset, flat-shaded materials, bmesh builders,
 rigid rigging, keyframed actions, glTF export and viewport-style preview renders.
 
 Every model is built from code so it can be rebuilt in any Blender (headless here, or the

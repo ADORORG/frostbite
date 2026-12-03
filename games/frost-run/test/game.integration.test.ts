@@ -7,7 +7,7 @@ import { byId, closeGame, play, settle, until } from "./support/page.ts";
 
 afterEach(closeGame);
 
-describe("Frost Run, bundled and run against a simulated platform", () => {
+describe("Floe Run, bundled and run against a simulated platform", () => {
   it("connects, lets the player start only once it has, and says the run is drawn flat where there is no 3D", async () => {
     const { window } = await play();
     await settle(200);

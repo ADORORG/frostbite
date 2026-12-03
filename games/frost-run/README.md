@@ -1,4 +1,4 @@
-# Frost Run
+# Floe Run
 
 A small 3D game for the platform's arcade: three rounds on the ice, sixty seconds each, gathering mint crystals, frost eggs and keys while
 snowballs roll in faster every fifteen seconds. Hold nine in ten of every treasure across the run to win. It is client-only: no server, no

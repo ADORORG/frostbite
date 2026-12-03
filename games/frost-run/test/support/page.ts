@@ -12,7 +12,7 @@ import {
 
 import { milestones } from "../../src/rules/milestones.ts";
 
-// Frost Run's page, bundled and run against a simulated platform that keeps what the game saves and unlocks. The bundle is made once for
+// Floe Run's page, bundled and run against a simulated platform that keeps what the game saves and unlocks. The bundle is made once for
 // a file of tests: it carries three.js and the packed models, so it is not small. `fast` plays five ticks a frame, so a run can be
 // played to its end inside a test.
 const root = join(import.meta.dirname, "../..");

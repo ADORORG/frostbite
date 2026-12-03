@@ -5,7 +5,7 @@
 @import "./share.css";
 @import "./touch.css";
 
-/* Frost Run: a cold night, frosted glass, and three treasure colours. Orange appears once, for the flash of a crystal's take. */
+/* Floe Run: a cold night, frosted glass, and three treasure colours. Orange appears once, for the flash of a crystal's take. */
 :root {
   color-scheme: dark;
   --night: #0b0a08;

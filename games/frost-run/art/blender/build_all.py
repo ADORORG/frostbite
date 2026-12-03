@@ -1,4 +1,4 @@
-"""Builds every Frost Run model, each in a scene of its own, exports each to art/out/ as a .glb, saves everything there as
+"""Builds every Floe Run model, each in a scene of its own, exports each to art/out/ as a .glb, saves everything there as
 frost-run.blend, then packs the models into src/screen/models/packed.ts (pack.py), the module the game bundles them from.
 
 In Blender:   blender --background --python art/blender/build_all.py   (or open it in the Scripting tab and run it)

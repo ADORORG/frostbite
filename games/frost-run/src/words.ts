@@ -100,8 +100,8 @@ export const words = {
   shareStory: "Story",
   close: "Close",
   timeUp: "Time!",
-  title: "Frost Run",
-  win: "Frost Run won",
+  title: "Floe Run",
+  win: "Floe Run won",
 } as const;
 
 export const touchLabels = {

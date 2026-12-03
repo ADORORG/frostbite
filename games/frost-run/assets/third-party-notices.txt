@@ -1,4 +1,4 @@
-Frost Run bundles three.js (https://threejs.org), version 0.187.0, to draw its rounds in 3D.
+Floe Run bundles three.js (https://threejs.org), version 0.187.0, to draw its rounds in 3D.
 Its licence:
 
 The MIT License

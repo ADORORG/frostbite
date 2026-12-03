@@ -5,7 +5,7 @@ import { targetChains } from "../chains.ts";
 const [betaTarget] = targetChains;
 if (betaTarget === undefined) throw new Error("No target chain is configured.");
 
-// FROST RUN: a small 3D game over three rounds on the ice. The art is made in Blender and packed into the game's own script (the frame
+// FLOE RUN: a small 3D game over three rounds on the ice. The art is made in Blender and packed into the game's own script (the frame
 // may load no files); the rules are whole numbers only and draw nothing. Every milestone is decided by the rules alone
 // (`games/frost-run/src/rules/milestones.ts`), so each can be replay-checked: the game publishes its rules as a verifier, the platform
 // replays a run it issued a seed for, and the milestone is then held as replay-verified. That shows the run followed the rules, not that
@@ -151,31 +151,31 @@ export const frostRunGame = defineGame({
       "win-as-volt",
       "Volt wins",
       "Win a run as Volt.",
-      "A Frost Run won by the neon ram.",
+      "A Floe Run won by the neon ram.",
     ),
     once(
       "win-as-nib",
       "Nib wins",
       "Win a run as Nib.",
-      "A Frost Run won by the baby dragon.",
+      "A Floe Run won by the baby dragon.",
     ),
     once(
       "win-as-lumen",
       "Lumen wins",
       "Win a run as Lumen.",
-      "A Frost Run won by the spirit miner.",
+      "A Floe Run won by the spirit miner.",
     ),
     once(
       "win-as-hrimm",
       "Hrimm wins",
       "Win a run as Hrimm.",
-      "A Frost Run won by the ice giant.",
+      "A Floe Run won by the ice giant.",
     ),
     once(
       "win-as-pip",
       "Pip wins",
       "Win a run as Pip.",
-      "A Frost Run won by the snow creature.",
+      "A Floe Run won by the snow creature.",
     ),
   ],
   network: betaTarget.chainId,
@@ -184,7 +184,7 @@ export const frostRunGame = defineGame({
   summary:
     "Take crystals, eggs and keys across three rounds on the ice, dodging snowballs, as one of five heroes.",
   tags: ["action", "arcade"],
-  title: "Frost Run",
+  title: "Floe Run",
   verification: {
     replay: {
       id: "frost-run",

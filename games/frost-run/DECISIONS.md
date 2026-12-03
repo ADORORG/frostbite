@@ -1,4 +1,7 @@
-# Frost Run: decisions for the owners
+# Floe Run: decisions for the owners
+
+Answered on 2026-12-03: three.js is kept (1), the bundle size is accepted (2), the game is titled **Floe Run** (3; its id stays
+`frost-run`), and Pip stays as the fifth hero (4).
 
 What this game asks the owners to decide, with what it does now. Items 1 to 4 need an answer before the game is listed; items 5 to 7 are
 notes.
