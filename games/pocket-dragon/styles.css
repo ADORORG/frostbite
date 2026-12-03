@@ -79,10 +79,12 @@ h2 {
   overflow-x: auto;
   gap: 0.5rem;
   color: var(--lavender);
+  /* A little under the page's size, so the row keeps its place beside the title on a machine with wider fonts than ours. */
+  font-size: 0.875rem;
 }
 /* Each count has a place wide enough for the widest it can be, so a count that grows never moves the one beside it. */
 .score > span {
-  padding: 0.125rem 0.625rem;
+  padding: 0.125rem 0.5rem;
   border: 0.125rem solid var(--edge);
   border-radius: 999px;
   background: var(--ink);
