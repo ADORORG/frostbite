@@ -3,12 +3,12 @@ import { simulatedAddress } from "@frostbite/test-kit/simulated-chain-address";
 import { chainRefSchema } from "@frostbite/shared/chain";
 
 import type { ReferralsFeatureConfig } from "../../src/config.ts";
+import { clock } from "./clock.ts";
 import { policy } from "./data.ts";
 
-// The platform's chain in the tests: the simulated one, on its own clock. "down…" is an address its codec cannot say anything about (the
+// The platform's chain in the tests: the simulated one, on the tests' clock. "down…" is an address its codec cannot say anything about (the
 // chain cannot be asked), and a chain it does not serve is none.
 export const servedChain = chainRefSchema.parse("simnet:one");
-export const clock = { now: new Date("2026-11-14T12:00:00.000Z") };
 export const sim = createSimulatedChain({
   chains: [servedChain],
   now: () => clock.now,

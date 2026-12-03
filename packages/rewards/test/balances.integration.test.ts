@@ -153,6 +153,9 @@ describe("the reads that could grow", () => {
         amount: 10n,
         assetKey: sats,
         beneficiaryId: person,
+        // Dated from the tests' clock, before the cursor below: left to the database it is the real time, and the page after the cursor
+        // is then empty to the planner once the real date passes the tests' clock.
+        createdAt: new Date(clock.now.getTime() - (index + 1) * 1_000),
         id: crypto.randomUUID(),
         kind: "accrual" as const,
         occurredAt: clock.now,
