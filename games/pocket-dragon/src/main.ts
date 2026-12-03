@@ -184,6 +184,7 @@ async function startRealRun(): Promise<PlayRun> {
     sound.sfx("milestone");
     play?.report(id);
     marks.add(id);
+    view.badge(id, titles.get(id) ?? id);
   });
 }
 
@@ -227,6 +228,7 @@ async function connect(): Promise<void> {
     view.fame(progress.fame);
     play = await connectToPlatform(client);
     titles = new Map((await learnMarks()).map(({ id, title }) => [id, title]));
+    view.collect(marks);
     status.textContent = "Connected.";
   } catch (error) {
     status.textContent =

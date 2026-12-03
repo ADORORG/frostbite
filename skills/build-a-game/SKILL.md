@@ -85,6 +85,9 @@ pieces to use and the files to copy are in `references/game-pattern.md` ("Touch"
   screen. A game with more actions cycles them with one of the four or gives them keys.
 - **The page never scrolls on touch.** Import `<sdk>/phone.css` and give the page the parts it lays out. Chapter menus, score lists and
   cards belong behind a button, not in the page flow.
+- **Celebrate every badge.** Show the milestones a player collects with `<sdk>/badges`: a gold counter in the line of readouts, and a big
+  spinning medallion over the screen as each one is earned, flying into the counter. Give each badge its own emblem and metal
+  (`<sdk>/emblems`).
 - **One note, about how to play.** One short line, worded for a finger as well as for a keyboard. Never say how a run was checked or
   whether it was sent: no seeds, no "claimed", no "not sent". How the game plays is all the player wants. If a game must
   say how its milestones are checked, that is a field in the manifest, not words on the screen.

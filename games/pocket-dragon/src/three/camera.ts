@@ -1,13 +1,13 @@
 import { defu } from "../rules/woods/base-map.ts";
 import { sceneTicks } from "../rules/woods/scenes.ts";
 import type { Base, WoodsState } from "../rules/woods/types.ts";
-import { middleOf } from "../screen/woods-base-tiles.ts";
+import { packedShare } from "../screen/rocket.ts";
+import { flightOf, rocketFoot, sunAt, type Point } from "./launch.ts";
 import { ease } from "./parts.ts";
 
 // Where the camera of the three-dimensional woods is, and what it looks at. While Glitchy walks it follows from above and behind (farther
 // back in the hall of the lair, to see DeFu's weapons coming). In the scenes it moves on a path of its own: up from Glitchy's eyes over
-// the trees as Glitchy leaves the maze, across the hall to DeFu and back, round the defused rocket, and up after the rocket as it leaves.
-export type Point = readonly [number, number, number];
+// the trees as Glitchy leaves the maze, across the hall to DeFu and back, round the defused rocket, and after the rocket as it leaves.
 export interface Shot {
   readonly from: Point;
   readonly look: Point;
@@ -26,10 +26,6 @@ const plus = (point: Point, x: number, y: number, z: number): Point => [
   point[2] + z,
 ];
 
-// The middle of the rocket on the floor of the hall, and how high it has climbed this far into the scene of its launch.
-const rocket = middleOf("R");
-export const rocketFoot: Point = [rocket.x, 0, rocket.y];
-export const rocketLift = (share: number): number => share * share * 18;
 const defuHead: Point = [defu.x + 0.5, 1.6, defu.y + 0.5];
 
 // Looking down steeply, so a tree in front hides little; the point looked at stays far enough inside the map that little past its edge
@@ -92,9 +88,21 @@ export function shotOf(state: WoodsState, base: Base, glitchy: Point): Shot {
       look: middle,
     };
   }
+  // Leaving: close by in the hall the camera watches the rocket shudder as its last eggs are packed in, then pulls back and up as it
+  // lifts off, following it toward the sun, and stays on the sun once it has burnt up there.
+  const flight = flightOf(share);
+  const back = ease((share - packedShare) / 0.45);
   return {
-    from: plus(rocketFoot, 0, 2.2, 8.5),
+    from: mix(
+      plus(rocketFoot, 3.2, 2, 3.4),
+      plus(rocketFoot, 2, 5.5, 9.5),
+      back,
+    ),
     glide: false,
-    look: plus(middle, 0, rocketLift(share), 0),
+    look: mix(
+      plus(flight.at, 0, 1.45, 0),
+      sunAt,
+      ease((flight.way - 0.6) / 0.4),
+    ),
   };
 }

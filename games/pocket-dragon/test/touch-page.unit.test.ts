@@ -62,7 +62,7 @@ describe("the words for the way the player plays", () => {
       "Left thumb walks; right thumb uses and fires; outside, the buttons fly.",
     );
     expect(instructions("quest")).toBe(
-      "Three levels on one clock: your hearts and your backpack carry on.",
+      "Three levels on one clock: your hearts and backpack carry on, and every 50 eggs is a heart.",
     );
     // Each first screen has its touch lines and its own touch start; the SDK says them on a touch screen.
     for (const guide of Object.values(guides)) {

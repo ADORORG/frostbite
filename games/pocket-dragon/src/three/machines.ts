@@ -9,90 +9,9 @@ import { colour } from "../screen/palette.ts";
 import { group, ownPaint, paint, part, shapes } from "./parts.ts";
 import { makeEgg } from "./props.ts";
 
-// DeFu's machines and her castle's hall: the egg rocket (portholes full of eggs, fins, an engine, and the shield that covers it while
-// the factory runs), the egg factory (an incubator window glowing pink, chimneys smoking, eggs under a glass dome on its roof), her
-// platform with its glowing edge, the pillars of the hall and the torches of the dungeon.
-export interface Rocket {
-  readonly flame: Group;
-  readonly root: Group;
-  readonly shield: Mesh;
-  readonly shieldPaint: MeshStandardMaterial;
-}
-
-export function makeRocket(): Rocket {
-  const hull = paint(colour.white, { metal: 0.2, rough: 0.35 });
-  const red = paint("#c83a5a", { rough: 0.4 });
-  const glass = paint(colour.cyan, {
-    glow: colour.cyan,
-    glowing: 0.5,
-    opacity: 0.6,
-  });
-  const fins = [0, 1, 2, 3].map((at) => {
-    const angle = (at / 4) * Math.PI * 2 + Math.PI / 4;
-    return part(shapes.block, red, {
-      at: [Math.cos(angle) * 0.45, 0.42, Math.sin(angle) * 0.45],
-      size: [0.06, 0.6, 0.38],
-      turn: [0, -angle, 0],
-    });
-  });
-  const portholes = [1.0, 1.4, 1.8].flatMap((y) => {
-    const egg = makeEgg();
-    egg.position.set(0, y, 0.36);
-    egg.scale.setScalar(0.7);
-    return [
-      part(shapes.ring, paint(colour.gold, { metal: 0.7 }), {
-        at: [0, y, 0.42],
-        size: 0.12,
-      }),
-      part(shapes.ball, glass, { at: [0, y, 0.41], size: [0.11, 0.11, 0.03] }),
-      egg,
-    ];
-  });
-  const flame = group(
-    [
-      part(shapes.cone, paint(colour.fire, { glow: colour.fire, glowing: 2 }), {
-        at: [0, -0.35, 0],
-        size: [0.28, 0.7, 0.28],
-        turn: [Math.PI, 0, 0],
-      }),
-      part(
-        shapes.cone,
-        paint(colour.fireHot, { glow: colour.fireHot, glowing: 2.5 }),
-        { at: [0, -0.2, 0], size: [0.16, 0.4, 0.16], turn: [Math.PI, 0, 0] },
-      ),
-    ],
-    [0, 0.1, 0],
-  );
-  flame.visible = false;
-  const shieldPaint = ownPaint(colour.cyan, {
-    glow: colour.pink,
-    glowing: 0.8,
-    opacity: 0.22,
-    smooth: true,
-  });
-  const shield = part(shapes.smoothBall, shieldPaint, {
-    at: [0, 1.15, 0],
-    size: [1.25, 1.75, 1.25],
-  });
-  shield.castShadow = false;
-  const root = group([
-    part(shapes.cylinder, hull, { at: [0, 1.25, 0], size: [0.42, 1.9, 0.42] }),
-    part(shapes.cone, red, { at: [0, 2.55, 0], size: [0.42, 0.7, 0.42] }),
-    part(shapes.cylinder, paint(colour.stoneDark, { metal: 0.6 }), {
-      at: [0, 0.2, 0],
-      size: [0.3, 0.3, 0.3],
-    }),
-    ...[0.75, 2.05].map((y) =>
-      part(shapes.cylinder, red, { at: [0, y, 0], size: [0.43, 0.08, 0.43] }),
-    ),
-    ...fins,
-    ...portholes,
-    flame,
-    shield,
-  ]);
-  return { flame, root, shield, shieldPaint };
-}
-
+// DeFu's machines and her castle's hall (her egg rocket is `rocket.ts`'s): the egg factory (an incubator window glowing pink, chimneys
+// smoking, eggs under a glass dome on its roof), her platform with its glowing edge, the pillars of the hall and the torches of the
+// dungeon.
 export interface Factory {
   readonly root: Group;
   readonly smoke: readonly Mesh[];

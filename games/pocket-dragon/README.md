@@ -4,7 +4,9 @@ An original, family-friendly adventure for the platform's arcade, starring Glitc
 dimension as they go: a side view, a map from above, then the third dimension (a maze seen through Glitchy's eyes, and then the woods and
 DeFu's lair in true 3D). **The whole quest** plays them as one run against one clock: clear Egg Hills and its last portal shifts Glitchy
 into a new dimension, the Guild and the Castle; clear that and it turns into the third dimension, the Whispering Woods. The hearts Glitchy
-has left carry from level to level, and losing them all (or running out of a level's time) ends the quest. Win fast, with hearts to spare,
+has left carry from level to level, and losing them all (or running out of a level's time) ends the quest. Every fifty eggs collected bring
+a heart (at most five, as always): eggs caught in Egg Hills, saved from the castle's guards and found in the woods all count, and in the
+quest the count carries from level to level, so the screen says "50 EGGS! +1 HEART", then 100, and so on. Win fast, with hearts to spare,
 for a place in the **Hall of Fame** (the ten best won quests, by score and then time, saved with the progress). A level cleared in the
 quest (or alone) opens it to practise on its own with 1, 2 or 3; only the whole quest reaches the Hall of Fame. It is client-only: no
 server, no network, nothing stored by the game itself (the platform keeps progress and milestones). Nobody is ever hurt: a grumpy creature
@@ -15,7 +17,7 @@ villain is DeFu, who wants every dragon egg for her rocket.
    fire berry, breathe fire to melt ice walls, and cheer up the gloomlings (land on them or puff fire at them). Each stage has its own
    weather: strong wind on the first (gusts, mostly against Glitchy, with calm between), heavy rain on the second (slippery grass, and
    fire puffs fizzle sooner) and deep fog on the third (only what is near Glitchy shows). Three hearts, a nest halfway that keeps your
-   place, and a heart back after stages one and two.
+   place, a heart back after stages one and two, and one for every fifty eggs caught (each stage has over sixty).
    - **DeFu.** Each stage ends in her arena under her high ledge, and the portal stays sealed until her baby ghost dragons are
      beaten (three hits each, by landing on them or with fire). Before she strikes, her eyes glow red and the spots are marked on the
      ground; then her lasers come down there. She makes it harder each time: one ghost dragon and slow strikes on stage one; two ghost
@@ -52,7 +54,7 @@ villain is DeFu, who wants every dragon egg for her rocket.
    - **Secret charms.** Three on the land, kept for the battles and used at once without taking a turn: spirit (back to full), a star (the
      next show counts three times) and a shield (blocks two grumbles).
 3. **The Whispering Woods** (the third dimension). It has three parts, each in a scene of its own, with short scenes between them
-   (the camera rising out of the maze, DeFu at her lair, the rocket defused or gone) that the action key skips:
+   (the camera rising out of the maze, DeFu at her lair, the rocket defused or flown into the sun) that the action key skips:
    - **The maze** (seen through Glitchy's eyes). Read three clue stones and find the four parts of the egg launcher to open the moon gate;
      collect eggs for the launcher on the way, open five chests, light three lanterns with fire and melt the frozen hedge that hides the
      moon chest. Three secret charms hide in dead ends: swift feet (walk faster), the whole map (the map shows every path, and where the
@@ -61,11 +63,14 @@ villain is DeFu, who wants every dragon egg for her rocket.
      in her cages (each follows Glitchy and brings a heart), open three chests for the rocket keys, take the forcefield bubble and the
      heart, and get past her four guards (a puff of fire leaves one dizzy; a second sends it home cheered up), or launch an egg at them
      from afar with the launcher. With the three keys, the lair's gate opens.
-   - **The dungeon and castle** (DeFu's lair). DeFu stands on her platform beside her egg rocket, which leaves in two minutes. Her egg
-     factory hatches shadow dragons that chase Glitchy (fire sets one free) and shields the rocket while it runs: break its three valves
-     with fire, then fit the three keys into the rocket's panels to defuse it. Her laser glows along Glitchy's row (or column) before
-     it burns, and her shockwave spreads out from her platform a tile at a time; the dungeon is out of reach of both. If the countdown
-     runs out (or the hearts do), the rocket leaves for space and DeFu wins; defused, peace comes back to the woods.
+   - **The dungeon and castle** (DeFu's lair). DeFu stands on her platform beside her egg rocket, which fills with eggs for three
+     minutes and then leaves: a glass tube rolls them in from her factory, its glass belly fills from the bottom, and a row of eggs under
+     the countdown shows how full it is (nearly full, it shudders). Her egg factory hatches shadow dragons that chase Glitchy (fire sets
+     one free) and shields the rocket while it runs: break its three valves with fire, then fit the three keys into the rocket's panels
+     to defuse it. Her laser glows along Glitchy's row (or column) before it burns, and her shockwave spreads out from her platform a
+     tile at a time; the dungeon is out of reach of both. If the countdown runs out (or the hearts do, when she packs in the last eggs
+     at once), the rocket lifts off bursting full, flies into the sun and burns up in a flash, and DeFu wins; defused, it stops filling
+     and peace comes back to the woods.
 
 **Flying and frost vision** (out of the maze, once the camera turns 3D). E flies Glitchy up and Q brings it down, a height at a time:
 from the ground to **flying low** (over the pond and small things like chests and cages, out of the guards' reach, and over DeFu's
@@ -180,6 +185,11 @@ with **Share card**), and **Bag** during a run with a backpack (its three foods 
 **Clear**. Nothing scrolls. Before a run the screen shows the first-screen card of the quest or the level, and after one a card with how it
 ended, the score, the best and how to go again (`src/page/result.ts`), both drawn sharp by the SDK on a layer of their own.
 
+Every milestone earned is celebrated with the SDK's badges (`@frostbite/game-sdk/badges`): a big medallion of struck metal lands over the
+screen, spinning, with glitter, rays and confetti and the badge's name, then shrinks and flies into the gold counter of badges in the line
+of counts, which bumps and counts it. Badges earned together come one after another. Each badge has its own emblem and metal
+(`src/page/badge-marks.ts`): an egg, a flame, a crown, a rocket and so on, in silver, gold, ice or rainbow iris.
+
 ## Layout
 
 ```
@@ -190,6 +200,7 @@ src/rules/          the rules, as pure seeded state machines (each a GameVerifie
   shared-marks.ts   the two marks every level can earn: a secret charm found, and 300 metaplasma in one run
   kit.ts            the backpack, the same in every level: its three foods, using one, the blaze, growing big and shrinking back, and
                     a glitch blast rolling over tiles; each level has its own `powers.ts` (and Egg Hills `blast.ts` and kit-layout)
+  egg-hearts.ts     a heart for every fifty eggs collected, the same in every level, the count carrying on through the quest
   hills/            Egg Hills: constants, types, layout, secret-layout and level (the seeded stages and their secret areas), collide,
                     hero, weather, fire, boss and boss-meet (DeFu's fight), secrets (doors, power-ups, springs, vents, boulders),
                     touch, tick, state, milestones
@@ -202,14 +213,17 @@ src/rules/          the rules, as pure seeded state machines (each a GameVerifie
   castle/           the guild: map, places, motes, rooms (the houses), guild (experience, levels, gear), night (guards and eggs),
                     world (walking, bumping, talking), battle (cheer battles), tick, milestones
   quest/            the whole quest: keys (presses written compactly), legs (each level as the quest plays it), tick (the shift
-                    between levels, hearts carried, won and lost), milestones, index (the quest's verifier)
+                    between levels, hearts and eggs carried, won and lost), milestones, index (the quest's verifier)
   milestones.ts     every milestone id, in the manifest's order
 src/chapters.ts     what the page needs of each level to play it, and their names
 src/session.ts      one run of a level as a player plays it: ticks, control changes, and the run record they make
 src/quest-session.ts the whole quest as a player plays it, its presses written into `keys` inputs sixty-four at a time
 src/screen/         drawing each level (a side view, a map from above, a raycast first-person view), at twice the size for sharp words;
                     the woods outside the maze flat (woods-base, the fallback) with what is written over them in 3D too (woods-base-hud,
-                    woods-scenes); quest-draw adds the quest's clock and hearts and the shift into the next dimension;
+                    woods-scenes, and woods-launch for the rocket's flight drawn flat); rocket says how full of eggs DeFu's rocket is and
+                    when in its scene it lifts off and burns up, and draws it flat with its tube and the eggs under its clock;
+                    quest-draw adds the quest's clock and hearts and the shift into the next dimension; egg-heart writes the
+                    few words when fifty eggs bring a heart;
                     kit-sprites, pack-hud and each level's kit file draw the backpack, its foods, the glitch blasts and a big Glitchy;
                     frost-futures plays frost vision's three ways out with the rules, and frost-look draws them and the heights;
                     sparky-look draws Sparky flat, in the scenes and under the hearts
@@ -217,13 +231,15 @@ src/three/          the woods outside the maze in 3D with three.js: parts (shape
                     props and machines (what is used or broken), land (the map as instances), effects (laser, shockwave, confetti),
                     cast and world (building it all and setting it from a state), camera (where it looks), stage (the WebGL view),
                     kit (the backpack's foods and the glitch blast), frost (flying heights and frost vision's stepping stones),
-                    sparky (the glowing atom and the nooks' glints)
+                    sparky (the glowing atom and the nooks' glints), rocket and eggs (the egg rocket with its glass belly and tube, its
+                    eggs drawn as instances), launch (its flight to the sun, the sun and stars, and the flash as it burns up)
 src/card/           the player's card: words, content (what a card says, from the progress and the last run), trophy-list, invite,
                     layout (the three sizes), paint (blocks, sparkles, foil, type), art, frame and frame-text (the trading card),
                     trophies (the shelf), badges (the levels) and poster (the whole picture)
 src/page/           the page: keys (hands), thumbs (on the SDK's zones), the tab (Levels and the Bag), extras (a place's touch buttons),
                     a level's run and the quest's (runs, quest-run), settle (what a finished run changes), result (the card after a
-                    run), view (around the screen, with the Hall of Fame) and card-panel; styles in `card.css`, `touch.css`, `thumbs.css`
+                    run), view (around the screen, with the Hall of Fame and the badges), badge-marks (each badge's emblem and metal)
+                    and card-panel; styles in `card.css`, `touch.css`, `thumbs.css`
 src/bonus/          the secret Sky Nursery: nursery (its own small seeded state machine), nursery-draw, nursery-run (a visit as
                     the page plays it, counting for nothing) and cards (its three cards to share)
 src/main.ts         joins the page to the platform (progress, milestones, runs) and runs it on the SDK's run loop

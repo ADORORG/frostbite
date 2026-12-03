@@ -1,10 +1,13 @@
 import type { EffectName } from "./audio.ts";
 import { laserPhase, waveAt } from "./rules/woods/lair.ts";
+import { sceneTicks } from "./rules/woods/scenes.ts";
 import type { SceneId, WoodsState } from "./rules/woods/types.ts";
+import { burnShare, packedShare } from "./screen/rocket.ts";
 
-// The sounds of the woods outside the maze (`feedback.ts` has the maze's): a scene beginning, a dragon freed from its cage, a rocket
-// key found or fitted, a guard hit or sent home, a shadow dragon set free, a valve broken, an egg launched, a bump, the forcefield and
-// the heart taken, a shadow dragon hatched, and DeFu's laser glowing and burning and her shockwave going off.
+// The sounds of the woods outside the maze (`feedback.ts` has the maze's): a scene beginning (and the rocket lifting off and burning up
+// in the sun as it leaves), a dragon freed from its cage, a rocket key found or fitted, a guard hit or sent home, a shadow dragon set
+// free, a valve broken, an egg launched, a bump, the forcefield and the heart taken, a shadow dragon hatched, and DeFu's laser glowing
+// and burning and her shockwave going off.
 const sceneSounds: Readonly<Record<SceneId, EffectName>> = {
   launch: "launch",
   lair: "warning",
@@ -22,6 +25,14 @@ export function baseSounds(
   const scene = after.scene;
   if (scene !== null && scene !== before.scene)
     heard.push(sceneSounds[scene.id]);
+  if (scene?.id === "launch" && before.scene?.start === scene.start) {
+    const passed = (share: number): boolean => {
+      const at = scene.start + Math.round(share * sceneTicks.launch);
+      return before.tick < at && after.tick >= at;
+    };
+    if (passed(packedShare)) heard.push("whoosh");
+    if (passed(burnShare)) heard.push("burst");
+  }
   const was = before.base;
   const now = after.base;
   if (was === null || now === null) return heard;
