@@ -5,6 +5,8 @@ import { countdownTicks } from "../rules/woods/constants.ts";
 import { countdownLeft } from "../rules/woods/lair.ts";
 import { sceneTicks } from "../rules/woods/scenes.ts";
 import type { Base, WoodsState } from "../rules/woods/types.ts";
+import { burnAt } from "./finale-end.ts";
+import { finaleShare, spilled } from "./finale.ts";
 import { colour } from "./palette.ts";
 import { middleOf, tileSize } from "./woods-base-tiles.ts";
 
@@ -27,10 +29,13 @@ export const launchShare = (state: WoodsState): number | null =>
 const filledBy = (base: Base, tick: number): number =>
   1 - countdownLeft(base, tick) / countdownTicks;
 
-// How full of eggs the rocket is, from 0 (empty) to 1 (bursting).
+// How full of eggs the rocket is, from 0 (empty) to 1 (bursting); defused, it empties as its eggs pour out in the finale.
 export function rocketFill(state: WoodsState, base: Base): number {
   if (state.outcome === "defused")
-    return filledBy(base, state.finishTick ?? state.tick);
+    return (
+      filledBy(base, state.finishTick ?? state.tick) *
+      (1 - spilled(finaleShare(state) ?? 0))
+    );
   if (state.outcome !== "launched") return filledBy(base, state.tick);
   const { scene } = state;
   if (scene?.id !== "launch") return 1;
@@ -180,6 +185,8 @@ export function rocketOnBase(
       const at = chuteAt(share);
       flatEgg(context, colour.cream, at.x - camera.x - 1, at.y - camera.y - 2);
     }
+  const end = finaleShare(state);
+  if (end !== null && burnAt(end).fall >= 0.5) return;
   flatRocket(
     context,
     rocketBox.x - camera.x,

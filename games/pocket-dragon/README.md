@@ -54,7 +54,7 @@ villain is DeFu, who wants every dragon egg for her rocket.
    - **Secret charms.** Three on the land, kept for the battles and used at once without taking a turn: spirit (back to full), a star (the
      next show counts three times) and a shield (blocks two grumbles).
 3. **The Whispering Woods** (the third dimension). It has three parts, each in a scene of its own, with short scenes between them
-   (the camera rising out of the maze, DeFu at her lair, the rocket defused or flown into the sun) that the action key skips:
+   (the camera rising out of the maze, DeFu at her lair, the finale or the rocket flown into the sun) that the action key skips:
    - **The maze** (seen through Glitchy's eyes). Read three clue stones and find the four parts of the egg launcher to open the moon gate;
      collect eggs for the launcher on the way, open five chests, light three lanterns with fire and melt the frozen hedge that hides the
      moon chest. Three secret charms hide in dead ends: swift feet (walk faster), the whole map (the map shows every path, and where the
@@ -70,7 +70,13 @@ villain is DeFu, who wants every dragon egg for her rocket.
      to defuse it. Her laser glows along Glitchy's row (or column) before it burns, and her shockwave spreads out from her platform a
      tile at a time; the dungeon is out of reach of both. If the countdown runs out (or the hearts do, when she packs in the last eggs
      at once), the rocket lifts off bursting full, flies into the sun and burns up in a flash, and DeFu wins; defused, it stops filling
-     and peace comes back to the woods.
+     and the finale plays.
+   - **The finale** (24 seconds, in eight beats with a line of words each; the action key skips it). The rocket's glass belly cracks
+     open and its eggs pour out, tumbling over the whole hall; they wobble, crack and hatch into 72 tiny dragons in Glitchy's colours,
+     the four friends' and more, which scamper round; they huddle together, swirl into a glow and merge into one giant dragon, which
+     turns to the rocket and breathes fire on it until it chars, topples and lies smoking; DeFu's tiger dragon (orange and striped)
+     swoops down beside her platform, she hops onto its back, and they flee into the sky; and the giant turns back to the camera under
+     falling confetti. The quest's clock stops when the rocket is defused, so watching the finale costs no time.
 
 **Flying and frost vision** (out of the maze, once the camera turns 3D). E flies Glitchy up and Q brings it down, a height at a time:
 from the ground to **flying low** (over the pond and small things like chests and cages, out of the guards' reach, and over DeFu's
@@ -220,7 +226,9 @@ src/session.ts      one run of a level as a player plays it: ticks, control chan
 src/quest-session.ts the whole quest as a player plays it, its presses written into `keys` inputs sixty-four at a time
 src/screen/         drawing each level (a side view, a map from above, a raycast first-person view), at twice the size for sharp words;
                     the woods outside the maze flat (woods-base, the fallback) with what is written over them in 3D too (woods-base-hud,
-                    woods-scenes, and woods-launch for the rocket's flight drawn flat); rocket says how full of eggs DeFu's rocket is and
+                    woods-scenes, and woods-launch for the rocket's flight drawn flat); finale and finale-end say where everything of the
+                    finale is at each moment, for both views, and finale-draw and finale-draw-end draw it flat; rocket says how full of
+                    eggs DeFu's rocket is and
                     when in its scene it lifts off and burns up, and draws it flat with its tube and the eggs under its clock;
                     quest-draw adds the quest's clock and hearts and the shift into the next dimension; egg-heart writes the
                     few words when fifty eggs bring a heart;
@@ -232,7 +240,9 @@ src/three/          the woods outside the maze in 3D with three.js: parts (shape
                     cast and world (building it all and setting it from a state), camera (where it looks), stage (the WebGL view),
                     kit (the backpack's foods and the glitch blast), frost (flying heights and frost vision's stepping stones),
                     sparky (the glowing atom and the nooks' glints), rocket and eggs (the egg rocket with its glass belly and tube, its
-                    eggs drawn as instances), launch (its flight to the sun, the sun and stars, and the flash as it burns up)
+                    eggs drawn as instances), launch (its flight to the sun, the sun and stars, and the flash as it burns up), finale
+                    and finale-end (the finale's eggs, glow, giant, fire, burning rocket and tiger dragon), hatchlings (the finale's tiny
+                    dragons, drawn part by part as instances) and lights (the sky's, the moon's and the lair's)
 src/card/           the player's card: words, content (what a card says, from the progress and the last run), trophy-list, invite,
                     layout (the three sizes), paint (blocks, sparkles, foil, type), art, frame and frame-text (the trading card),
                     trophies (the shelf), badges (the levels) and poster (the whole picture)
@@ -269,7 +279,8 @@ count what a run gathers, but the bank is not a milestone and is not checked.
 
 The leaderboard ranks the whole quest only. The quest's rules report `questScore` (the score its result card shows) once the quest has
 ended, and a level played alone reports none, since its score is on another scale. The score is read from the replay, never sent by the
-page. Adding it raised `verifierVersion` to 2.
+page. Adding it raised `verifierVersion` to 2; the rocket's three minutes and the hearts from eggs raised it to 3, and the
+finale (a longer scene, with the quest's clock stopping when the rocket is defused) to 4.
 
 ## Milestones
 
