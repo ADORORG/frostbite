@@ -87,10 +87,28 @@ describe("the connection store", () => {
       .whenLive(() => false, 1_000)
       .then((client) => late.push(client));
     await vi.advanceTimersByTimeAsync(1_500);
-    expect(late).toEqual([]);
     unready.publish(live);
-    await vi.advanceTimersByTimeAsync(0);
+    // The wait is for the wallet to be found, so it starts with the library's arrival.
+    await vi.advanceTimersByTimeAsync(999);
+    expect(late).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2);
     expect(late).toEqual([live]);
+    vi.useRealTimers();
+  });
+
+  it("counts the wait from the first publication, however often the connection is published again", async () => {
+    vi.useFakeTimers();
+    const store = createConnectionStore();
+    const answered: (typeof live)[] = [];
+    void store
+      .whenLive(() => false, 1_000)
+      .then((client) => answered.push(client));
+    // The library's connection is a new object every time it changes.
+    for (let at = 0; at < 3; at += 1) {
+      store.publish({ ...live });
+      await vi.advanceTimersByTimeAsync(400);
+    }
+    expect(answered).toHaveLength(1);
     vi.useRealTimers();
   });
 

@@ -16,7 +16,8 @@ export interface ConnectionStore {
   // Asks for the library to be loaded. Asking again changes nothing.
   wake(): void;
   // Resolves with the library's connection once it is published and `ready` says of it that it is settled, or with whatever is
-  // published when `timeoutMs` has passed (the library says for itself that a wallet is missing).
+  // published `timeoutMs` after a connection was first published (the library says for itself that a wallet is missing). The
+  // time the library takes to arrive does not count.
   whenLive(
     ready?: (live: WalletConnectionClient) => boolean,
     timeoutMs?: number,
@@ -47,20 +48,21 @@ export function createConnectionStore(): ConnectionStore {
       new Promise((resolve) => {
         let waited = timeoutMs <= 0;
         let timer: ReturnType<typeof setTimeout> | undefined;
-        // Resolves with the connection once it is published and settled, or, after the wait, once it is published at all.
+        // Resolves with the connection once it is published and settled, or, after the wait, however it is.
         function check() {
           const { live } = state;
-          if (live === null || !(waited || ready(live))) return;
+          if (live === null) return;
+          if (!waited)
+            timer ??= setTimeout(() => {
+              waited = true;
+              check();
+            }, timeoutMs);
+          if (!(waited || ready(live))) return;
           clearTimeout(timer);
           listeners.delete(check);
           resolve(live);
         }
         listeners.add(check);
-        if (!waited)
-          timer = setTimeout(() => {
-            waited = true;
-            check();
-          }, timeoutMs);
         check();
       }),
   };
