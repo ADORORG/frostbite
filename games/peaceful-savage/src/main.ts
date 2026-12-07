@@ -27,7 +27,7 @@ import { createEnding } from "./page/ending.ts";
 import { createStageHands } from "./page/stage-hands.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
-import { attachBadges, learnBadges } from "./page/badges.ts";
+import { attachBadges } from "./page/badges.ts";
 import { createHud, showEarned } from "./page/hud.ts";
 import { createMomentPanel } from "./page/moment.ts";
 import { createOverlay } from "./page/overlay.ts";
@@ -48,7 +48,7 @@ const main = element("main", "main");
 const status = element("status", "p");
 const note = element("note", "p");
 const earnedList = element("earned", "ul");
-const badges = attachBadges();
+const badges = attachBadges(client);
 const now = (): number => performance.now();
 
 let play: PlatformPlay | null = null;
@@ -104,8 +104,8 @@ function hear(news: News): void {
 
 function setPhase(next: Phase): void {
   phase = next;
-  main.dataset.phase = next;
   buttons.show(next);
+  badges.show(next);
   select.show(next === "choosing");
   if (next !== "running") offeredSince = now();
   note.textContent = noteFor(next);
@@ -278,7 +278,7 @@ async function connect(): Promise<void> {
     progress = restore(await client.progress.load());
     sound.apply(progress.sound);
     play = await connectToPlatform(client);
-    titles = await learnBadges(badges, client);
+    titles = await badges.learn();
     connected = "Connected.";
   } catch (error) {
     connected =

@@ -6,7 +6,7 @@ import { element } from "./elements.ts";
 // The buttons under the screen, for a mouse and for a keyboard's Tab: Start (Go again after a run), Pause, Previous and Next to choose who
 // leads, Act (held, it breathes in), Jump, Vision, End run (which sends the run as it stands) and Cards (the run's share cards). None of them
 // ever leaves its place: a button not on offer is greyed out, and Start is only made invisible while a run goes, so nothing under the
-// player's hand moves when a run starts. The page's main is marked `running` during a run and `cards` while there are share cards, so a
+// player's hand moves when a run starts. The page's main carries the phase, and is marked `running` during a run and `cards` while there are share cards, so a
 // touch screen shows its thumb buttons only when they do something (`styles.css`). `ending` is the end of a run playing out (the family's farewell) before the card after it.
 export type Phase = "choosing" | "ending" | "over" | "ready" | "running";
 
@@ -68,6 +68,7 @@ export function attachButtons(hands: Hands): Buttons {
       vision.disabled = !going;
       end.disabled = !going;
       main?.classList.toggle("running", going);
+      main?.setAttribute("data-phase", phase);
     },
     start,
   };

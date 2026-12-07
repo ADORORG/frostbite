@@ -108,7 +108,17 @@ export async function play(
     script,
     services,
   });
-  return { stored, window: running.window };
+  const game = running;
+  return {
+    // The platform tells the game it is now someone else's.
+    changePlayer: () =>
+      game.host.emit("player.changed", {
+        id: "account-player-0002",
+        kind: "account",
+      }),
+    stored,
+    window: game.window,
+  };
 }
 
 export type GameWindow = Awaited<ReturnType<typeof play>>["window"];
