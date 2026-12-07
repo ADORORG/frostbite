@@ -48,8 +48,8 @@ export async function installFakeWallet(
   );
 }
 
-// How long the widget may take to show a wallet again after a page loads. The wallet library loads on demand (about 600 KB) and then asks the
-// extension, so on a busy machine (three browser shards and a server on one) the default five seconds is too little to tell a slow page from a
+// How long a page may take to load, and the widget to show a wallet on it. The wallet library loads on demand (about 600 KB) and then asks
+// the extension, so on a busy machine (three browser shards and a server on one) the default five seconds is too little to tell a slow page from a
 // broken one.
 export const walletReconnectTimeoutMs = 20_000;
 
@@ -80,7 +80,9 @@ export async function signInWithWallet(page: Page, wallet: TestWallet) {
     .getByRole("tabpanel")
     .getByRole("button", { name: "Sign in with wallet" })
     .click();
-  await expect(page).not.toHaveURL(/\/sign-in/u);
+  await expect(page).not.toHaveURL(/\/sign-in/u, {
+    timeout: walletReconnectTimeoutMs,
+  });
   await expect(walletButton(page)).toContainText(wallet.address.slice(0, 6), {
     timeout: walletReconnectTimeoutMs,
   });

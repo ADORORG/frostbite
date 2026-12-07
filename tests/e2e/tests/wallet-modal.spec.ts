@@ -1,7 +1,15 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { walletButton } from "./support/fake-wallet.ts";
+import { testWallets } from "@frostbite/auth/test-fixtures";
+import {
+  connectWallet,
+  installFakeWallet,
+  walletButton,
+} from "./support/fake-wallet.ts";
+
+// Longer than the connect waits for a library it has to find a wallet, so a download counted against that wait is seen.
+const slowDownloadMs = 5_000;
 
 test("wallet chooser contains focus, explains availability, and closes with Escape", async ({
   page,
@@ -48,4 +56,18 @@ test("wallet chooser contains focus, explains availability, and closes with Esca
   await trigger.click();
   await modal.getByRole("button", { name: "Close", exact: true }).click();
   await expect(modal).not.toBeVisible();
+});
+
+test("connects a wallet chosen while the wallet library is still on its way", async ({
+  page,
+}) => {
+  await installFakeWallet(page, testWallets[0]);
+  await page.goto("/games");
+  await page.waitForLoadState("networkidle");
+  // Everything the page fetches from now on is slow, the wallet library included.
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, slowDownloadMs));
+    await route.continue();
+  });
+  await connectWallet(page, testWallets[0]);
 });
