@@ -16,6 +16,7 @@ import {
   answer,
   answerImages,
   detailBody,
+  expectImagesShown,
   ids,
   later,
   stamp,
@@ -25,6 +26,8 @@ import {
 // pages on every viewport project. The pages are real; their data is fixed by answering the API call
 // that carries it, so the baselines show the design in known states (the journey spec covers the real
 // services). Images are tiny inline data, so no signed URL or storage is involved.
+
+const detailImages = ["Cover image for First light", "1. Dawn"];
 
 test("the creator's review step closes the experience-quality matrix", async ({
   baseURL,
@@ -175,7 +178,7 @@ test("a submission waiting for review closes the experience-quality matrix", asy
   await expect(
     page.getByRole("heading", { level: 1, name: "Review a submission" }),
   ).toBeVisible();
-  await expect(page.getByRole("img", { name: "1. Dawn" })).toBeVisible();
+  await expectImagesShown(page, detailImages);
 
   // Keyboard: the decision is reachable with the arrow keys and Enter on the record button.
   await page.getByRole("radio", { name: "Start review" }).focus();
@@ -222,5 +225,6 @@ test("a finished submission closes the experience-quality matrix", async ({
   await expect(
     page.getByText("No further decisions are possible"),
   ).toBeVisible();
+  await expectImagesShown(page, detailImages);
   await closeMatrix(page, "review-detail-finished.png");
 });

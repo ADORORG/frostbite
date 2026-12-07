@@ -54,6 +54,19 @@ describe("parseCiJobs", () => {
     expect(steps.at(-1)).toEqual({ name: "After", run: "pnpm after" });
   });
 
+  // `ci:local` once ran a folded build step as the command `>-`: nothing was built and the step passed.
+  it.each([">-", ">", ">+"])("refuses a folded run: %s block", (marker) => {
+    const folded = `jobs:
+  e2e:
+    steps:
+      - name: Build
+        run: ${marker}
+          NAME=value
+          pnpm build
+`;
+    expect(() => parseCiJobs(folded)).toThrow('Job e2e, step "Build"');
+  });
+
   it("has no jobs when there is no jobs section", () => {
     expect(parseCiJobs("name: x\n")).toEqual([]);
   });
