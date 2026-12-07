@@ -185,9 +185,10 @@ export function createView({ hold = () => undefined }: ViewOptions = {}) {
         }),
       );
     },
-    // A badge earned just now, and the badges the player already has (the platform's list).
+    // A badge earned just now, the badges the player already has (the platform's list), and those of another player in their place.
     badge: (id: string, title: string): void => badges.earn(id, title),
     collect: (ids: Iterable<string>): void => badges.collect(ids),
+    reset: (ids: Iterable<string>): void => badges.reset(ids),
     earned(ids: readonly string[], titles: ReadonlyMap<string, string>): void {
       earnedList.replaceChildren(
         ...ids.map((id) => {
