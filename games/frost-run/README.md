@@ -56,6 +56,11 @@ screen (out of sight until a run starts, so nothing moves under a thumb when one
 dimmed. The first screen's card is drawn in the room the hero select leaves, and the camera frames the turntable's hero between its
 lines, on a phone held either way.
 
+While a run goes, a strip along the top of the screen says what to press: every move with its keys, a move the run has not taught yet
+dimmed until its round comes (then lit with a glow), and each power shaded while it recharges and lit while it lasts. On a touch screen
+it lists only what the thumb buttons do not say (a drag to move, a held HOP to hover, DUCK on the move to roll), one a line on the right
+under the readouts, and only once taught; a narrow window also lists only what is taught.
+
 ## Layout
 
 - `src/rules/`: the rules, a pure seeded state machine in whole numbers (millimetres and ticks, sixty a second): the same seed and inputs
@@ -68,8 +73,9 @@ lines, on a phone held either way.
   quick ones, counted in time; where the browser draws in software (SwiftShader, llvmpipe), the stage starts at its lowest step with no
   edge smoothing. `flat.ts` draws the same run from above with a 2D canvas where there is no WebGL 2. `models/packed.ts` is the models as
   text, written by `art/blender/pack.py`.
-- `src/ui/`: the hero select, the readouts, the first-screen card (on the SDK's guide layer), the card after a run, the share card, and
-  the hands (keys, drag, thumb buttons, gamepad).
+- `src/ui/`: the hero select, the readouts and the strip of controls (`keys.ts`), the badges (`earned.ts`, struck as `badge-marks.ts`
+  says), the first-screen card (on the SDK's guide layer), the card after a run, the share card, and the hands (keys, drag, thumb
+  buttons, gamepad).
 - `src/platform.ts`, `src/view.ts`, `src/page.ts`, `src/main.ts`: what the page asks of the platform, which screen draws, the page's
   parts, and the wiring between them.
 - `src/audio.ts`, `src/cues.ts`: sound as data, and which sound (and whether the orange flash) goes with each thing that happens.
@@ -105,6 +111,13 @@ five islets; all five crates; twelve snowballs or darts smashed; all five cages;
 heroes. There is none for a win as such: a win is always some hero's win, and one event earns one milestone.
 `test/milestones.unit.test.ts` has bots earn every one.
 
+Each, as it is earned, lands as a big medallion over the sky above the hero (who stays in sight, as the run goes on under it), struck in
+an emblem and a metal of its own (`src/ui/badge-marks.ts`: silver for first steps and moves, gold for a round swept and each hero's win,
+ice for close calls and frost vision, an aurora's iris for a run that misses nothing), spinning in a burst of confetti; then it shrinks
+and flies into a gold counter at the end of the readouts, which counts the badges the player has, as the platform lists them. This is the
+SDK's badge reveal (`@frostbite/game-sdk/badges`); badges earned together are revealed one after another, and a browser asked for less
+motion shows them without the movement.
+
 ## What the frame forbids
 
 The platform's frame allows no downloads and no share sheet, so the share card (square or story) is shown as a picture to save by a long
@@ -117,9 +130,9 @@ press or a right click. `DECISIONS.md` names the platform change that would allo
 - Rules, session and milestones: positive, negative and boundary cases; the same seed and inputs give the same run; bots earn every
   milestone and weak play still finishes.
 - The 3D screen with a renderer that draws nothing (a test has no WebGL), the flat screen and the cards on a recording canvas, and the
-  panels and hands in jsdom.
+  panels, hands, strip of controls and badges in jsdom.
 - The bundled page against a simulated platform (`test/*.integration.test.ts`): it connects before it lets a run start, plays a run on
-  the platform's seed, sends it once and saves the best once.
+  the platform's seed, sends it once and saves the best once, and counts the badges the player already has.
 
 ## Ownership
 

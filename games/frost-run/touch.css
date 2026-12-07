@@ -1,15 +1,12 @@
 /* A touch screen. The page keeps to the SDK's three icons, so the hero select has no buttons of its own here: a swipe turns the ring and a
    tap on the screen starts the run, and the card says so. The card is a sheet of a set height along the bottom (held upright) or down the
-   right side (held on its side), the readouts ride the bar along the top with the gauges under them, and the four thumb buttons (hop,
-   duck, shoot and a power) are the SDK's cluster in the bottom right. The thumb buttons are there from the start, so nothing moves when a
+   right side (held on its side), the readouts ride the bar along the top with the gauges under them on the left and the strip of controls
+   on the right (`keys.css`), and the four thumb buttons (hop, duck, shoot and a power) are the SDK's cluster in the bottom right. The thumb buttons are there from the start, so nothing moves when a
    run begins: they are only out of sight until then, and a button the round has not taught yet is dimmed. */
 @media (pointer: coarse) {
   :root {
     --top: calc(max(0.25rem, env(safe-area-inset-top)) + 3.1rem);
     --sheet: 10.25rem;
-  }
-  :root body main .bar .read-best {
-    display: none;
   }
   :root body main:not(.running) > .touch-buttons {
     visibility: hidden;
@@ -24,7 +21,6 @@
     margin-inline-start: max(0.5rem, env(safe-area-inset-left));
     text-align: start;
   }
-  .powers,
   .select .nav,
   .select .primary,
   .select .story,
@@ -102,30 +98,15 @@
     display: grid;
   }
 }
-/* A narrow phone: the signature runs to a third line, and the five readouts are set a little closer so the last is not cut off. */
+/* A narrow phone: the signature runs to a third line (the readouts tighten in `readouts.css`). */
 @media (pointer: coarse) and (orientation: portrait) and (max-width: 23rem) {
   :root {
     --sheet: 11.25rem;
-  }
-  :root body main .score {
-    gap: 0.2rem;
-  }
-  :root body main .score span {
-    gap: 0.25rem;
-    padding-inline: 0.3rem;
   }
 }
 @media (pointer: coarse) and (orientation: portrait) and (max-width: 23rem) and (min-height: 40rem) {
   :root {
     --sheet: 18rem;
-  }
-}
-@media (pointer: coarse) and (max-width: 21.5rem) {
-  :root body main .score {
-    font-size: 0.68rem;
-  }
-  :root body main .score strong {
-    font-size: 0.75rem;
   }
 }
 
@@ -250,13 +231,9 @@
   * {
     transition: none !important;
   }
-  .banner.on,
-  .toast.on {
+  .banner.on {
     animation: none;
     opacity: 1;
-    transform: translate(-50%, 0);
-  }
-  .banner.on {
     transform: none;
   }
   .flash.on {
