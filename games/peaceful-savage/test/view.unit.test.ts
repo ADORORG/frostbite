@@ -48,9 +48,10 @@ let timeline: PlayState[] = [];
 const fallback = (): PlayState => {
   throw new Error("no timeline");
 };
+// Playing a whole run takes seconds, and more under coverage on a busy machine: the limit the game's other 3D tests have.
 beforeAll(() => {
   timeline = timelineOf("zora", 45);
-});
+}, 60_000);
 
 afterEach(() => {
   vi.unstubAllGlobals();
