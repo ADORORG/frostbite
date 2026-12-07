@@ -17,9 +17,10 @@ import {
 } from "./bonus/nursery-run.ts";
 import { factsOf, type LastRun } from "./card/content.ts";
 import { instructions } from "./guide.ts";
-import { createCardPanel, noteMarks } from "./page/card-panel.ts";
+import { createCardPanel } from "./page/card-panel.ts";
 import { element } from "./page/elements.ts";
 import { attachHands, playOfKey, type Action } from "./page/hands.ts";
+import { followMarks } from "./page/marks.ts";
 import { createIdleRuns, startPlay } from "./page/plays.ts";
 import { resultOf } from "./page/result.ts";
 import type { PlayRun, Shown } from "./page/runs.ts";
@@ -59,13 +60,13 @@ let shownLevel: Shown | null = null;
 let runId: string | null = null;
 let titles: ReadonlyMap<string, string> = new Map();
 let heldNote = "";
-// For the player's card: the last run, and the milestones the player is known to have (the platform's list, and what runs here earned).
+// For the player's card: the last run, and (also the badge counter's) the milestones the player is known to have (`page/marks.ts`).
 let lastRun: LastRun | null = null;
 // The secret Sky Nursery, open once the quest is won (and in test mode): the visit going on, and the last one, for its cards.
 let visit: NurseryRun | null = null;
 let lastVisit: NurseryRun | null = null;
 const nurseryOpen = (): boolean => progress.won || testMode.on();
-const marks = new Set<string>();
+const { learn: learnMarks, marks } = followMarks(client, view.reset);
 const card = createCardPanel(() => shareButton.focus());
 
 const localSeed = (): number => Math.floor(Math.random() * 0x1_0000_0000);
@@ -208,8 +209,6 @@ const begin = (nursery = false): Promise<void> =>
     view.level(shownLevel);
     sound.sound.playMusic(trackOf(shownLevel));
   });
-
-const learnMarks = () => noteMarks(client, marks);
 
 function openCard(): void {
   if (loop.running()) return;

@@ -36,6 +36,8 @@ export interface BadgeOptions {
 export interface Badges {
   // The badges already collected (as the platform lists them), counted in the tray.
   collect(ids: Iterable<string>): void;
+  // Another player (`player.changed`): the badges they have, in place of those counted so far.
+  reset(ids: Iterable<string>): void;
   // A badge earned just now, by its id and title; nothing for one already collected.
   earn(id: string, title: string): void;
   // A run is going, or not.
@@ -84,8 +86,8 @@ export function createBadges(
     picture.append(tray);
   } else options.tray.append(tray);
   const collected = new Set<string>();
-  // Badges waiting their turn: the id, the title, and how many are collected with it.
-  const waiting: (readonly [string, string, number])[] = [];
+  // Badges waiting their turn: the id and the title.
+  const waiting: (readonly [string, string])[] = [];
   // The reveal on the page, if one is.
   let revealing: HTMLElement | null = null;
   let live = false;
@@ -94,6 +96,8 @@ export function createBadges(
     count.textContent = String(number);
     label(number);
   };
+  // Those collected that are not still waiting their turn: each is counted as its medallion lands.
+  const landed = (): number => collected.size - waiting.length;
   const stamp = ({ d, stroke = false }: Emblem): SVGSVGElement => {
     const space = "http://www.w3.org/2000/svg";
     const svg = page.createElementNS(space, "svg");
@@ -158,8 +162,8 @@ export function createBadges(
   };
   const next = (): void => {
     const up = waiting.shift();
-    if (up === undefined) return void counted(collected.size);
-    const [id, title, number] = up;
+    if (up === undefined) return void counted(landed());
+    const [id, title] = up;
     // Over the picture where it is now, above everything on the page, so the medallion can fly to a tray outside it. Its sizes follow
     // its width, so over a picture far wider than tall it keeps to twice the height, in the middle, and the words stay on the picture;
     // a picture that is hidden leaves it the whole window.
@@ -193,7 +197,7 @@ export function createBadges(
       make(
         "p",
         "badge-number",
-        `${String(number)} of ${String(total)} collected`,
+        `${String(landed())} of ${String(total)} collected`,
       ),
     );
     shown.append(words);
@@ -210,22 +214,30 @@ export function createBadges(
     }, flyMs);
     setTimeout(() => {
       shown.remove();
-      counted(number);
+      counted(landed());
       tray.classList.add("badge-bump");
       setTimeout(() => tray.classList.remove("badge-bump"), 700);
       revealing = null;
       next();
     }, revealMs);
   };
+  const collect = (ids: Iterable<string>): void => {
+    for (const id of ids) collected.add(id);
+    if (revealing === null) counted(collected.size);
+  };
   return {
-    collect(ids) {
-      for (const id of ids) collected.add(id);
-      if (revealing === null) counted(collected.size);
+    collect,
+    reset(ids) {
+      collected.clear();
+      collect(ids);
+      // The one on show finishes; of those waiting their turn, only the new player's are shown.
+      const theirs = waiting.filter(([id]) => collected.has(id));
+      waiting.splice(0, waiting.length, ...theirs);
     },
     earn(id, title) {
       if (collected.has(id)) return;
       collected.add(id);
-      waiting.push([id, title, collected.size]);
+      waiting.push([id, title]);
       if (revealing === null) next();
     },
     playing(on) {
