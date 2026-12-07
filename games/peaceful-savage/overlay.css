@@ -3,6 +3,7 @@
 .overlay {
   grid-area: 1 / 1;
   position: relative;
+  container-type: size;
   z-index: 3;
   pointer-events: none;
 }
@@ -284,4 +285,11 @@ main[data-phase="over"] .prompt {
   .moment {
     inset-block-end: 4.5rem;
   }
+}
+/* A badge earned in a run is shown small and high, where the toast sits, so while one is up the toast moves just under it (not to the
+   foot, where a moment's panel would cover it). The pop-up starts a tenth of the way down and is as tall as its medallion (26% of a
+   reveal 44% as wide as the picture, which counts as no wider than twice its height; see the SDK's badges-small.css and badge-medal.css)
+   or its two lines of words. */
+:root body:has(.badge-reveal.badge-small) main .toast {
+  inset-block-start: calc(10% + max(4rem, min(11.5cqi, 23cqb, 15rem)) + 0.5rem);
 }
