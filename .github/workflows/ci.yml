@@ -238,18 +238,9 @@ jobs:
       - name: Set up Node and dependencies
         uses: ./.github/actions/setup-node
 
-      # The page's error-reporting and analytics settings are put into the browser code when it is built, so the build for these tests names the
-      # posthog provider for both (and lets the test browsers, which announce themselves as robots, report); the server forwards the reports and
-      # events to stand-ins (see tests/e2e/tests/error-reporting.spec.ts and analytics.spec.ts). Nothing is sent anywhere else.
+      # The build names stand-in telemetry providers for the tests (tests/e2e/src/build-settings.ts).
       - name: Build production artifacts
-        run: >-
-          NEXT_PUBLIC_ANALYTICS_PROVIDER=posthog
-          NEXT_PUBLIC_ANALYTICS_TOKEN=phc_e2e_stand_in_events
-          NEXT_PUBLIC_ANALYTICS_ALLOW_AUTOMATION=true
-          NEXT_PUBLIC_ERROR_REPORTING_PROVIDER=posthog
-          NEXT_PUBLIC_ERROR_REPORTING_TOKEN=phc_e2e_stand_in
-          NEXT_PUBLIC_ERROR_REPORTING_ALLOW_AUTOMATION=true
-          pnpm exec turbo run build
+        run: pnpm --filter @repo/e2e build:app
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
