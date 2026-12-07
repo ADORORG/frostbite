@@ -2,7 +2,7 @@ import { defaultSound } from "@frostbite/game-sdk/audio/settings";
 import { recordingRuns } from "@frostbite/test-kit/simulated-game-host";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { byId, closeGame, play, settle } from "./support/page.ts";
+import { byId, closeGame, connected, play, settle } from "./support/page.ts";
 
 afterEach(closeGame);
 
@@ -12,7 +12,7 @@ const flat = "This device has no WebGL 2, so you play on a map.";
 describe("Peaceful Savage: Light the Tree, bundled and run against a simulated platform", () => {
   it("connects, says it plays on the map here, and lets the player start only once it has", async () => {
     const { window } = await play();
-    await settle();
+    await connected(window);
     expect(byId(window, "status")?.textContent).toBe(`Connected. ${flat}`);
     expect(byId(window, "world")?.hasAttribute("hidden")).toBe(true);
     expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
@@ -22,7 +22,7 @@ describe("Peaceful Savage: Light the Tree, bundled and run against a simulated p
 
   it("carries on from the best the platform hands back", async () => {
     const { window } = await play({ best: 41 });
-    await settle(100);
+    await connected(window);
     expect(byId(window, "best")?.textContent).toBe("41");
   });
 
@@ -33,7 +33,7 @@ describe("Peaceful Savage: Light the Tree, bundled and run against a simulated p
       {},
       { runs: recorded.runs },
     );
-    await settle();
+    await connected(window);
     byId(window, "next")?.dispatchEvent(new window.MouseEvent("click"));
     byId(window, "next")?.dispatchEvent(new window.MouseEvent("click"));
     expect(byId(window, "hero-name")?.textContent).toBe("Zora");
@@ -72,7 +72,7 @@ describe("Peaceful Savage: Light the Tree, bundled and run against a simulated p
   it("sends nothing for a run that was never started", async () => {
     const recorded = recordingRuns();
     const { window } = await play({ best: 0 }, {}, { runs: recorded.runs });
-    await settle();
+    await connected(window);
     byId(window, "end")?.dispatchEvent(new window.MouseEvent("click"));
     await settle(100);
     expect(recorded.submitted).toHaveLength(0);
@@ -84,7 +84,7 @@ describe("Peaceful Savage: Light the Tree, bundled and run against a simulated p
         throw new Error("down");
       },
     });
-    await settle();
+    await connected(window);
     expect(byId(window, "status")?.textContent).toBe(
       `The platform said: unavailable ${flat}`,
     );

@@ -9,6 +9,7 @@ import {
   runGameInSimulatedHost,
   type SimulatedGame,
 } from "@frostbite/test-kit/simulated-game-host";
+import { vi } from "vitest";
 
 import { milestoneIds } from "../../src/rules/milestones.ts";
 
@@ -29,6 +30,17 @@ const manifest = {
 
 export const settle = (ms = 60) =>
   new Promise((resolve) => setTimeout(resolve, ms));
+
+// Waits until the page has finished connecting: the last thing it does is add how the picture is drawn to its status, a moment after
+// Start is enabled. A fixed wait is too short on a busy machine.
+export const connected = (window: Parameters<typeof byId>[0]) =>
+  vi.waitFor(
+    () => {
+      if (!byId(window, "status")?.textContent?.endsWith("on a map."))
+        throw new Error("the page is still connecting");
+    },
+    { interval: 20, timeout: 4_000 },
+  );
 
 type Backend = Parameters<typeof runGameInSimulatedHost>[0]["backend"];
 
