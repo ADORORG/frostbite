@@ -2,10 +2,11 @@ import { perRound, roundCount, ticksPerSecond } from "../rules/constants.ts";
 import { needed, totals } from "../rules/round.ts";
 import type { ItemKind, RunState } from "../rules/types.ts";
 import { kindWords, roundWords, words } from "../words.ts";
+import { createKeys } from "./keys.ts";
 
 // What the player reads while a run goes: the round, the time left and this round's treasure in the bar along the top; and over the screen
-// three meters of the whole run's treasure against the 90% the run needs, the powers and how soon each is back, a banner as each round
-// opens, and a toast for each milestone. Only what changed is written, so the page does little work a frame.
+// the strip of controls along its top (`keys.ts`: what to press, and how soon each power is back), three meters of the whole run's treasure
+// against the 90% the run needs, and a banner as each round opens. Only what changed is written, so the page does little work a frame.
 const kinds: readonly ItemKind[] = ["crystal", "egg", "key"];
 
 function find<T extends HTMLElement>(
@@ -20,14 +21,17 @@ function find<T extends HTMLElement>(
 
 export interface Hud {
   readonly banner: (title: string, line: string) => void;
-  readonly toast: (text: string) => void;
   readonly update: (state: RunState) => void;
   // The one orange moment: a crystal taken. The screen's edge and the crystal count light up for a quarter of a second.
   readonly crystalFlash: () => void;
   readonly reset: () => void;
 }
 
-export function createHud(page: Document, stage: HTMLElement): Hud {
+export function createHud(
+  page: Document,
+  stage: HTMLElement,
+  touch = false,
+): Hud {
   const roundOut = find(page, "#round", HTMLElement);
   const timeOut = find(page, "#time", HTMLElement);
   const counts = {
@@ -41,9 +45,8 @@ export function createHud(page: Document, stage: HTMLElement): Hud {
       find(stage, `.gauge[data-kind="${kind}"]`, HTMLElement),
     ]),
   );
-  const powers = [...stage.querySelectorAll<HTMLElement>(".power")];
+  const keys = createKeys(find(stage, ".keys", HTMLElement), touch);
   const bannerBox = find(stage, ".banner", HTMLElement);
-  const toastBox = find(stage, ".toast", HTMLElement);
   const hud = find(stage, ".hud", HTMLElement);
   const flash = find(stage, ".flash", HTMLElement);
   const written = new Map<HTMLElement, string>();
@@ -53,7 +56,6 @@ export function createHud(page: Document, stage: HTMLElement): Hud {
     element.textContent = text;
   };
   let bannerTimer = 0;
-  let toastTimer = 0;
   let flashTimer = 0;
   let shownRound = -1;
 
@@ -91,18 +93,8 @@ export function createHud(page: Document, stage: HTMLElement): Hud {
     reset() {
       written.clear();
       shownRound = -1;
+      keys.reset();
       hud.classList.add("on");
-    },
-    toast(text) {
-      toastBox.textContent = text;
-      toastBox.classList.remove("on");
-      void toastBox.offsetWidth;
-      toastBox.classList.add("on");
-      window.clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(
-        () => toastBox.classList.remove("on"),
-        2600,
-      );
     },
     update(state) {
       const tally = state.tallies[state.round];
@@ -135,36 +127,7 @@ export function createHud(page: Document, stage: HTMLElement): Hud {
           `${kindWords[kind].many} ${String(sum[kind])} of ${String(needed(kind))} needed`,
         );
       }
-      const p = state.player;
-      const tick = state.tick;
-      for (const power of powers) {
-        const name = power.dataset.power ?? "";
-        const from = Number(power.dataset.round ?? "0");
-        power.hidden = state.round < from;
-        const ready =
-          name === "grow"
-            ? p.growReady
-            : name === "vision"
-              ? p.visionReady
-              : name === "roll"
-                ? p.rollReady
-                : name === "shoot"
-                  ? p.boltReady
-                  : 0;
-        const active =
-          name === "grow"
-            ? tick < p.growUntil
-            : name === "vision"
-              ? tick < p.visionUntil
-              : false;
-        const wait = Math.max(0, ready - tick);
-        power.classList.toggle("wait", wait > 0 && !active);
-        power.classList.toggle("active", active);
-        power.style.setProperty(
-          "--wait",
-          wait > 0 ? String(Math.min(1, wait / 600)) : "0",
-        );
-      }
+      keys.update(state);
       if (state.round !== shownRound && state.phase === "play") {
         shownRound = state.round;
         const round = roundWords[state.round];

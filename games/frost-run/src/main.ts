@@ -13,6 +13,7 @@ import { leads } from "./rules/leads.ts";
 import type { RunState } from "./rules/types.ts";
 import { createRunSession, type RunSession } from "./session.ts";
 import { attachControls } from "./ui/controls.ts";
+import { createEarned } from "./ui/earned.ts";
 import { createFirstCard, guide, heroFrame } from "./ui/guide-card.ts";
 import { createHud } from "./ui/hud.ts";
 import { createResult } from "./ui/result.ts";
@@ -36,7 +37,6 @@ let phase: Phase = "loading";
 let chosen = 0;
 let session: RunSession | null = null;
 let before: RunState | null = null;
-let earnedNow: string[] = [];
 let view: GameView | null = null;
 // A start asked for while the screen was still being made, kept until it is.
 let queued = false;
@@ -52,7 +52,12 @@ const sound = setUpSound({
   save: platform.keepSound,
   track,
 });
-const hud = createHud(document, page.stage);
+const hud = createHud(document, page.stage, touch);
+const earned = createEarned({
+  list: page.earned,
+  spot: page.spot,
+  tray: page.readouts,
+});
 const guideLayer = createFirstCard(page.screen, page.select, touch);
 
 function showChosen(): void {
@@ -141,15 +146,9 @@ pause.subscribe((paused) => {
 });
 
 function onEarned(id: string): void {
-  const title = platform.titleOf(id);
   sound.sfx("milestone");
   platform.report(id);
-  earnedNow.push(title);
-  hud.toast(title);
-  const item = document.createElement("li");
-  item.dataset.milestone = id;
-  item.textContent = title;
-  page.earned.append(item);
+  earned.earn(id, platform.titleOf(id));
 }
 
 async function begin(): Promise<void> {
@@ -162,8 +161,7 @@ async function begin(): Promise<void> {
     next.choose(chosen);
     session = next;
     before = next.state();
-    earnedNow = [];
-    page.earned.replaceChildren();
+    earned.reset();
     screen.begin(chosen);
     phase = "running";
     window.clearTimeout(resultTimer);
@@ -195,7 +193,7 @@ async function finish(finished: RunSession): Promise<void> {
   page.best.textContent = String(platform.best());
   const shown = {
     best: platform.best(),
-    earned: [...earnedNow],
+    earned: earned.titles(),
     newBest,
     state,
   };
@@ -251,6 +249,7 @@ function animate(real: number): void {
 
 async function connect(): Promise<void> {
   page.status.textContent = await platform.connect(sound.apply);
+  earned.collect(platform.unlocked());
   page.best.textContent = String(platform.best());
   page.start.disabled = false;
 }

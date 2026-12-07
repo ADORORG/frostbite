@@ -1,11 +1,15 @@
 @import "@frostbite/game-sdk/audio/panel.css";
 @import "@frostbite/game-sdk/phone.css";
+@import "@frostbite/game-sdk/badges.css";
 @import "./stage.css";
+@import "./readouts.css";
+@import "./keys.css";
 @import "./panels.css";
 @import "./share.css";
 @import "./touch.css";
 
-/* Floe Run: a cold night, frosted glass, and three treasure colours. Orange appears once, for the flash of a crystal's take. */
+/* Floe Run: a cold night, frosted glass, and three treasure colours. Orange appears once, for the flash of a crystal's take; gold is for
+   the badges. */
 :root {
   color-scheme: dark;
   --night: #0b0a08;
@@ -20,6 +24,7 @@
   --key: #bfeaff;
   --danger: #ff6b81;
   --confirm: #f7931a;
+  --gold: #f2c14e;
   --display: ui-monospace, "Cascadia Mono", Menlo, "Courier New", monospace;
   --mono: ui-monospace, "Cascadia Mono", Menlo, "Courier New", monospace;
 }
@@ -87,8 +92,7 @@ button.primary {
   color: #effff8;
 }
 
-/* The bar: the title, the platform's word, and the readouts. The run's readouts keep their room while no run goes, so nothing moves
-   when one starts; each number has room for its widest value. */
+/* The bar: the title, the platform's word, and the readouts (`readouts.css`). */
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -113,82 +117,4 @@ h1 {
 #status {
   color: var(--dim);
   font-size: 0.8rem;
-}
-.score {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.4rem;
-  color: var(--dim);
-  font-size: 0.8rem;
-}
-.score span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--glass);
-}
-.score strong {
-  min-inline-size: 3ch;
-  color: var(--ice);
-  font: 700 0.85rem var(--display);
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-main:not(.running) .read-run {
-  visibility: hidden;
-}
-.read-time.low strong {
-  color: var(--danger);
-  animation: throb 0.5s ease-in-out infinite alternate;
-}
-.read-crystal.struck {
-  border-color: var(--confirm);
-  box-shadow: 0 0 0.8rem var(--confirm);
-}
-.read-crystal.struck strong {
-  color: var(--confirm);
-}
-
-/* Small drawn marks for each treasure, so a count is never told by colour alone. */
-.glyph {
-  display: inline-block;
-  inline-size: 0.7rem;
-  block-size: 0.9rem;
-  flex: none;
-}
-.glyph[data-kind="crystal"] {
-  background: var(--mint);
-  clip-path: polygon(50% 0, 100% 32%, 82% 100%, 18% 100%, 0 32%);
-}
-.glyph[data-kind="egg"] {
-  border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
-  background: var(--egg);
-}
-.glyph[data-kind="key"] {
-  background: var(--key);
-  clip-path: polygon(
-    30% 0,
-    70% 0,
-    70% 34%,
-    58% 34%,
-    58% 62%,
-    90% 62%,
-    90% 74%,
-    58% 74%,
-    58% 84%,
-    80% 84%,
-    80% 96%,
-    42% 100%,
-    42% 34%,
-    30% 34%
-  );
-}
-
-@keyframes throb {
-  to {
-    opacity: 0.55;
-  }
 }

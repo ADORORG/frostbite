@@ -3,10 +3,9 @@
 Answered on 2026-12-03: three.js is kept (1), the bundle size is accepted (2), the game is titled **Floe Run** (3; its id stays
 `frost-run`), and Pip stays as the fifth hero (4).
 
-What this game asks the owners to decide, with what it does now. Items 1 to 4 need an answer before the game is listed; items 5 to 7 are
-notes.
+What this game asked the owners to decide, and what it does now. Items 1 to 4 are answered; items 5 to 7 are notes.
 
-## 1. three.js for the rounds in 3D (proposed: keep it, at Pocket Dragon's pin)
+## 1. three.js for the rounds in 3D (decided: keep it, at Pocket Dragon's pin)
 
 **What.** `three@0.187.0` at run time and `@types/three@0.187.0` for the tests, the same exact pins Pocket Dragon's decision record
 already argues for, so the repository carries one version of it. Only `src/screen/` and `src/view.ts` import it. The rules never touch it.
@@ -17,11 +16,11 @@ WebGL) play on it.
 
 **Licence.** MIT. The SDK's build drops comments from the bundle, so the notice ships as a file: `assets/third-party-notices.txt`.
 
-## 2. The size of the bundle (proposed: accept it for now)
+## 2. The size of the bundle (decided: accepted for now)
 
 | Bundle                         | Minified |   Gzip |
 | ------------------------------ | -------: | -----: |
-| `main.js`                      | 2,342 KB | 692 KB |
+| `main.js`                      | 2,351 KB | 698 KB |
 | the models in it (`packed.ts`) | 1,161 KB | 401 KB |
 
 The frame allows no fetch, so the sixteen Blender models (five heroes, three arenas, the treasure, what is thrown, the props) ship inside
@@ -32,12 +31,12 @@ rules only and has none of this.
 **What is wanted.** Whether about 700 KB gzipped is acceptable for a 3D game. If not, the next steps are fewer or lighter models (the
 arenas are the largest), or a platform route for a game's binary assets, which would be the owners' change to the frame, not this game's.
 
-## 3. The title (proposed: Frost Run; owners to say if it is too close)
+## 3. The title (decided: Floe Run; the id stays `frost-run`)
 
-The catalogue already has **Frost Runner**. The player asked for "Frost Run". If the two read as one game, a different title is a
-one-line change in the manifest and the page (`Floe Run` was the runner-up).
+The catalogue already has **Frost Runner**, and "Frost Run" read as the same game, so the owners titled this one **Floe Run** (the
+runner-up). The id stays `frost-run`, so the folder, the manifest's file, the verifier and every milestone keep their names.
 
-## 4. Five heroes, not four (proposed: keep Pip)
+## 4. Five heroes, not four (decided: keep Pip)
 
 The brief named four heroes for the select: a neon holographic ram (Volt), a baby dragon (Nib), a spirit miner (Lumen) and an ice giant
 (Hrimm). Pip, the round snow creature with a scarf from the first brief, is kept as a fifth and is the default. Each hero has a
@@ -47,7 +46,8 @@ milestone for a win, so dropping Pip would drop `win-as-pip` as well, which is s
 
 Twenty-three, decided by run state alone, each from one event; titles and descriptions are a draft for the owner. Each has a drawing in
 `milestones/`, named for its id, so the staff page's **Define many milestones** takes the folder as it is. `test/milestone-art.unit.test.ts`
-checks every drawing against the platform's sanitiser and size limit.
+checks every drawing against the platform's sanitiser and size limit. In the game, each is struck as a medallion when it is earned
+(`src/ui/badge-marks.ts` picks its emblem and metal), which flies into a gold counter in the readouts.
 
 ## 6. Sharing (a note)
 

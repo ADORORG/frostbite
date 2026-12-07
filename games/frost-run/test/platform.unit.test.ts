@@ -35,7 +35,10 @@ beforeEach(() => {
   host.ready.mockResolvedValue(undefined);
   host.load.mockResolvedValue({ best: 12, sound: defaultSound });
   host.save.mockResolvedValue(undefined);
-  host.list.mockResolvedValue([{ id: "first-crystal", title: "First light" }]);
+  host.list.mockResolvedValue([
+    { id: "first-crystal", status: "unlocked", title: "First light" },
+    { id: "first-key", status: "locked", title: "Key catch" },
+  ]);
   host.start.mockResolvedValue({ runId: "run-9", seed: 77, status: "started" });
 });
 
@@ -49,6 +52,7 @@ describe("what the page asks of the platform", () => {
     expect(platform.titleOf("first-crystal")).toBe("First light");
     expect(platform.titleOf("first-egg")).toBe("Egg in hand");
     expect(platform.titleOf("nothing")).toBe("nothing");
+    expect(platform.unlocked()).toEqual(["first-crystal"]);
     expect(await platform.start()).toBe(77);
     expect(platform.settle(40)).toBe(true);
     expect(platform.settle(3)).toBe(false);
@@ -78,6 +82,7 @@ describe("what the page asks of the platform", () => {
     expect(await platform.connect(vi.fn())).toBe(
       "The platform said: unavailable",
     );
+    expect(platform.unlocked()).toEqual([]);
     const seed = await platform.start();
     expect(Number.isInteger(seed)).toBe(true);
     host.ready.mockRejectedValue(new Error("no frame"));
