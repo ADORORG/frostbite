@@ -1,0 +1,37 @@
+/* A badge earned while a run is going (`badges.ts`, `playing`) keeps clear of the play: the reveal is narrowed and sits high on the
+   picture, a tenth of the way down so the counts a game draws along the top stay in sight, the medallion with its name beside it, without
+   the rays, flash, confetti or count. The reveal is narrowed rather
+   than its parts resized, so the medallion keeps its proportions (its sizes follow the reveal's width, cqi). `badges.css` imports this. */
+.badge-reveal.badge-small {
+  inline-size: calc(var(--width, 100vw) * 0.44);
+  inset-inline-start: calc(var(--left, 0px) + var(--width, 100vw) * 0.28);
+  block-size: auto;
+  padding-block-start: calc(var(--height, 100vh) * 0.1);
+}
+.badge-small .badge-words {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  justify-items: start;
+  align-items: center;
+  column-gap: 4cqi;
+  text-align: start;
+}
+/* Its floor is lower than the big reveal's, so a long name keeps to two lines on a phone. */
+.badge-small .badge-title {
+  align-self: start;
+  font-size: max(0.85rem, 5cqi);
+}
+/* The two lines sit together beside the middle of the medallion, however tall it is. */
+.badge-small .badge-kicker {
+  align-self: end;
+}
+.badge-small .badge-centre {
+  grid-row: span 2;
+}
+.badge-small .badge-rays,
+.badge-small .badge-flash,
+.badge-small .badge-burst,
+.badge-small .badge-number {
+  display: none;
+}
