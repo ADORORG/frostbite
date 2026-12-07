@@ -1,4 +1,5 @@
 @import "@frostbite/game-sdk/audio/panel.css";
+@import "@frostbite/game-sdk/badges.css";
 @import "@frostbite/game-sdk/phone.css";
 @import "./overlay.css";
 
@@ -211,6 +212,24 @@ button:focus-visible {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* The badges collected: the gold counter the medallions fly into, a gold pill among the readouts, its count wide enough for forty. */
+.score > .badge-tray {
+  padding-inline-start: 0.25rem;
+  border-color: #f2c14e;
+}
+.score .badge-count {
+  min-inline-size: 2ch;
+  color: #ffd166;
+  text-align: end;
+}
+/* On a touch screen the line of readouts is narrow, so the counter leads it, where it is never cut off. */
+@media (pointer: coarse) {
+  :root body main .score > .badge-tray {
+    order: -1;
+    flex: none;
   }
 }
 

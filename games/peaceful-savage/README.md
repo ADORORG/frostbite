@@ -116,7 +116,8 @@ and pulls back a little for each of them, so nobody stands between it and the le
   the story's moments, the garden and the tower, what the family makes (`create.ts`), greying, growth (spark, light, levels, mastery)
   and the 40 milestones.
 - `src/session.ts`: one run as the player plays it, and its record. `src/page/run.ts` turns the player's hands into the rules' inputs.
-- `src/page/`: the parts of the page (who leads, the readouts and spark bar, the moment panel, the prompt and toasts, the buttons, the
+- `src/page/`: the parts of the page (the badges: each milestone earned pops up over the picture as a shining medallion, struck with
+  its own emblem and metal, with confetti, then flies into the gold counter among the readouts (`badges.ts`, the SDK's reveal); who leads, the readouts and spark bar, the moment panel, the prompt and toasts, the buttons, the
   keys and the touch screen, the share cards and their panel, and the end of a run played out before the result).
 - `src/script/`: every word the game says, once: the hero cards, the moments' titles, the choices, the clues, relics and toasts.
 - `src/view/`: the 3D view (three.js on WebGL 2), which reads the rules' state and changes nothing: the stage and its light, the

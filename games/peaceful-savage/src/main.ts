@@ -27,6 +27,7 @@ import { createEnding } from "./page/ending.ts";
 import { createStageHands } from "./page/stage-hands.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
+import { attachBadges, learnBadges } from "./page/badges.ts";
 import { createHud, showEarned } from "./page/hud.ts";
 import { createMomentPanel } from "./page/moment.ts";
 import { createOverlay } from "./page/overlay.ts";
@@ -47,6 +48,7 @@ const main = element("main", "main");
 const status = element("status", "p");
 const note = element("note", "p");
 const earnedList = element("earned", "ul");
+const badges = attachBadges();
 const now = (): number => performance.now();
 
 let play: PlatformPlay | null = null;
@@ -190,6 +192,7 @@ const begin = (): Promise<void> =>
         play?.report(id);
         earned.push(id);
         showEarned(earnedList, titles, earned);
+        badges.earn(id, titles.get(id) ?? id);
       },
       onNews: hear,
       seed: ready?.seed ?? Math.floor(Math.random() * 0x1_0000_0000),
@@ -275,8 +278,7 @@ async function connect(): Promise<void> {
     progress = restore(await client.progress.load());
     sound.apply(progress.sound);
     play = await connectToPlatform(client);
-    const listed = await client.milestones.list().catch(() => []);
-    titles = new Map(listed.map(({ id, title }) => [id, title]));
+    titles = await learnBadges(badges, client);
     connected = "Connected.";
   } catch (error) {
     connected =
@@ -287,8 +289,6 @@ async function connect(): Promise<void> {
   status.textContent = connected;
   buttons.start.disabled = false;
   setPhase(phase);
-  // The picture is built once the page has answered the platform and can be started: building it takes a moment (seconds where it is
-  // drawn in software), and nothing waits on it.
   await new Promise((settle) => setTimeout(settle, 0));
   if (!screen.build())
     status.textContent = `${connected} This device has no WebGL 2, so you play on a map.`;
