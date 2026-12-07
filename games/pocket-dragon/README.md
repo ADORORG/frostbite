@@ -185,9 +185,10 @@ with **Share card**), and **Bag** during a run with a backpack (its three foods 
 **Clear**. Nothing scrolls. Before a run the screen shows the first-screen card of the quest or the level, and after one a card with how it
 ended, the score, the best and how to go again (`src/page/result.ts`), both drawn sharp by the SDK on a layer of their own.
 
-Every milestone earned is celebrated with the SDK's badges (`@frostbite/game-sdk/badges`): a big medallion of struck metal lands over the
-screen, spinning, with glitter, rays and confetti and the badge's name, then shrinks and flies into the gold counter of badges in the line
-of counts, which bumps and counts it. Badges earned together come one after another. Each badge has its own emblem and metal
+Every new milestone is celebrated with the SDK's badges (`@frostbite/game-sdk/badges`): a medallion of struck metal lands over the
+screen, spinning, with the badge's name, then flies into the gold counter of badges in the line of counts, which bumps and counts it.
+During a run it is small and high on the screen, under the hearts and the clock, clear of the play; between runs it is big, with glitter, rays and confetti. A badge
+the player already has is not shown again. Badges earned together come one after another. Each badge has its own emblem and metal
 (`src/page/badge-marks.ts`): an egg, a flame, a crown, a rocket and so on, in silver, gold, ice or rainbow iris.
 
 ## Layout

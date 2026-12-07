@@ -55,4 +55,17 @@ describe("the badges", () => {
     expect(document.querySelector(".badge-reveal")).toBeNull();
     expect(tray?.querySelector(".badge-count")?.textContent).toBe("3");
   });
+
+  it("are shown small while a run is going, clear of the play, and big between runs", () => {
+    const view = createView();
+    const small = () =>
+      document
+        .querySelector(".badge-reveal")
+        ?.classList.contains("badge-small");
+    view.running(true);
+    view.badge("first-egg", "First egg");
+    expect(small()).toBe(true);
+    view.running(false);
+    expect(small()).toBe(false);
+  });
 });

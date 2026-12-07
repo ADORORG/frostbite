@@ -3,7 +3,9 @@ import { plainMark, type Emblem, type Mark } from "./emblems.ts";
 // A game's badges (its milestones) as the player sees them, with `badges.css`: a tray that counts the badges collected, and the reveal
 // when one is earned. A medallion lands big over the middle of the game's picture, struck in its metal with its emblem, and spins in 3D, a
 // glint sweeping across it and glitter twinkling, while light flares behind it and confetti bursts; the badge's name shows under it. Then
-// it shrinks and flies into the tray, which bumps and counts it. Badges earned together are revealed one after another.
+// it shrinks and flies into the tray, which bumps and counts it. Badges earned together are revealed one after another. A badge already
+// collected is not revealed again. While the game says a run is going (`playing`), the reveal is small and high on the picture, clear of
+// the play and of the counts along its top (`badges-small.css`).
 //
 // The game names its picture (the stage around its canvas, or the canvas itself): the reveal is centred over it, floating above the page
 // without taking a touch, so play goes on under it. The tray sits in a line of readouts the game names, or else in the picture's top
@@ -34,8 +36,10 @@ export interface BadgeOptions {
 export interface Badges {
   // The badges already collected (as the platform lists them), counted in the tray.
   collect(ids: Iterable<string>): void;
-  // A badge earned just now, by its id and title.
+  // A badge earned just now, by its id and title; nothing for one already collected.
   earn(id: string, title: string): void;
+  // A run is going, or not.
+  playing(on: boolean): void;
 }
 
 export function createBadges(
@@ -80,9 +84,11 @@ export function createBadges(
     picture.append(tray);
   } else options.tray.append(tray);
   const collected = new Set<string>();
-  // Badges waiting their turn: the id, the title, whether it is new, and how many are collected with it.
-  const waiting: (readonly [string, string, boolean, number])[] = [];
-  let busy = false;
+  // Badges waiting their turn: the id, the title, and how many are collected with it.
+  const waiting: (readonly [string, string, number])[] = [];
+  // The reveal on the page, if one is.
+  let revealing: HTMLElement | null = null;
+  let live = false;
 
   const counted = (number: number): void => {
     count.textContent = String(number);
@@ -153,13 +159,14 @@ export function createBadges(
   const next = (): void => {
     const up = waiting.shift();
     if (up === undefined) return void counted(collected.size);
-    busy = true;
-    const [id, title, fresh, number] = up;
+    const [id, title, number] = up;
     // Over the picture where it is now, above everything on the page, so the medallion can fly to a tray outside it. Its sizes follow
     // its width, so over a picture far wider than tall it keeps to twice the height, in the middle, and the words stay on the picture;
     // a picture that is hidden leaves it the whole window.
     const shown = make("div", "badge-reveal");
     shown.setAttribute("role", "status");
+    shown.classList.toggle("badge-small", live);
+    revealing = shown;
     const box = picture.getBoundingClientRect();
     const across = Math.min(box.width, box.height * 2);
     if (across > 0) {
@@ -181,7 +188,7 @@ export function createBadges(
     const words = make("div", "badge-words");
     words.append(
       centre,
-      make("p", "badge-kicker", fresh ? "New badge" : "Badge earned"),
+      make("p", "badge-kicker", "New badge"),
       make("p", "badge-title", title),
       make(
         "p",
@@ -206,20 +213,26 @@ export function createBadges(
       counted(number);
       tray.classList.add("badge-bump");
       setTimeout(() => tray.classList.remove("badge-bump"), 700);
-      busy = false;
+      revealing = null;
       next();
     }, revealMs);
   };
   return {
     collect(ids) {
       for (const id of ids) collected.add(id);
-      if (!busy) counted(collected.size);
+      if (revealing === null) counted(collected.size);
     },
     earn(id, title) {
-      const fresh = !collected.has(id);
+      if (collected.has(id)) return;
       collected.add(id);
-      waiting.push([id, title, fresh, collected.size]);
-      if (!busy) next();
+      waiting.push([id, title, collected.size]);
+      if (revealing === null) next();
+    },
+    playing(on) {
+      live = on;
+      // One on its way to the tray keeps its size, so it does not jump mid-flight.
+      if (revealing !== null && !revealing.classList.contains("badge-fly"))
+        revealing.classList.toggle("badge-small", on);
     },
   };
 }

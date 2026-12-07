@@ -3,6 +3,7 @@
    picture's, or twice the picture's height when that is less, so the medallion and its words fit a phone's picture and a wide desktop's
    alike. Every name starts `badge-`, so nothing here touches a game's own parts. */
 @import "./badge-medal.css";
+@import "./badges-small.css";
 
 /* The tray: a gold coin and the count, as a pill. In a line of readouts it is one more of them; otherwise it sits in the picture's top
    corner. */
