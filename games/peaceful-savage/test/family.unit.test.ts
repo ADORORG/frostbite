@@ -45,13 +45,14 @@ function blocks(hand: Vector3, face: Vector3, radius: number): boolean {
   return off < (radius * along) / toFace.length() + 0.04;
 }
 
+// Playing a whole run takes seconds, and more under coverage on a busy machine: the limit the game's other 3D tests have.
 beforeAll(() => {
   const states = timelineOf("zora", 45);
   const last = states.at(-1);
   if (last === undefined || last.cause !== "lit") throw new Error("no lit run");
   lit = last;
   family = buildFamily(1, 0.2);
-});
+}, 60_000);
 
 describe("the family's big hug at the end", () => {
   it("has Zora hold Sparky in the middle, below every face", () => {
