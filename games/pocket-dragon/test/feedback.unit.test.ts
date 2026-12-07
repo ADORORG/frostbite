@@ -21,8 +21,9 @@ import {
   waveFirst,
   waveWarn,
 } from "../src/rules/woods/constants.ts";
-import { playScene } from "../src/rules/woods/scenes.ts";
+import { playScene, sceneTicks } from "../src/rules/woods/scenes.ts";
 import type { Base, WoodsState } from "../src/rules/woods/types.ts";
+import { burnShare, packedShare } from "../src/screen/rocket.ts";
 
 describe("what is heard", () => {
   it("in Egg Hills: a jump, a breath, an egg, the golden egg, the berry, a charm, melting, a cheer, a bump, a stage and metaplasma", () => {
@@ -163,6 +164,18 @@ describe("what is heard", () => {
     expect(woodsSounds(out, playScene(out, "lair"))).toEqual(["warning"]);
     expect(woodsSounds(out, playScene(out, "peace"))).toEqual(["finish"]);
     expect(woodsSounds(out, playScene(out, "launch"))).toEqual(["launch"]);
+    const leaving = playScene(out, "launch");
+    const into = (share: number) => ({
+      ...leaving,
+      tick: leaving.tick + Math.round(share * sceneTicks.launch),
+    });
+    expect(woodsSounds(into(packedShare - 0.01), into(packedShare))).toEqual([
+      "whoosh",
+    ]);
+    expect(woodsSounds(into(burnShare - 0.01), into(burnShare + 0.01))).toEqual(
+      ["burst"],
+    );
+    expect(woodsSounds(into(0.3), into(0.4))).toEqual([]);
     expect(changed({ allies: [true, false, false] })).toEqual(["join"]);
     expect(changed({ pieces: [false, true, false] })).toEqual(["chest"]);
     expect(changed({ installed: [false, false, true] })).toEqual(["gate"]);

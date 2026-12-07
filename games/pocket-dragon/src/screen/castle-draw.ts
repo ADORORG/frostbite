@@ -1,6 +1,6 @@
 import { block, sprite } from "@frostbite/game-sdk/pixels";
 
-import { stepOf } from "../rules/castle/guild.ts";
+import { eggsSaved, stepOf } from "../rules/castle/guild.ts";
 import { mapHeight, mapWidth } from "../rules/castle/map.ts";
 import { foes, friends, items, king } from "../rules/castle/places.ts";
 import type { CastleState, Spot } from "../rules/castle/types.ts";
@@ -13,6 +13,7 @@ import { drawTile } from "./castle-tiles.ts";
 import { castleWords } from "./castle-words.ts";
 import { spriteScaled } from "./kit-sprites.ts";
 import { drawPack } from "./pack-hud.ts";
+import { eggHeartNote } from "./egg-heart.ts";
 import { colour } from "./palette.ts";
 import {
   crown,
@@ -281,6 +282,13 @@ export function drawCastle(
   landHud(context, state);
   drawPack(context, state.powers, state.tick);
   phaseBanner(context, state);
+  eggHeartNote(
+    context,
+    state.tick,
+    state.eggHeart,
+    state.eggsBefore + eggsSaved(state),
+    44,
+  );
   if (state.goldenEgg)
     write(context, "THE GOLDEN EGG IS YOURS!", width / 2, 40, 12, colour.gold);
 }

@@ -26,7 +26,7 @@ import { sceneTicks } from "../rules/woods/scenes.ts";
 import type { Base, WoodsState } from "../rules/woods/types.ts";
 import { colour } from "../screen/palette.ts";
 import { middleOf } from "../screen/woods-base-tiles.ts";
-import { rocketFoot, rocketLift, shotOf, type Shot } from "./camera.ts";
+import { shotOf, type Shot } from "./camera.ts";
 import { glitchyPoint, makeCast, showCast, type Cast } from "./cast.ts";
 import {
   makeLaser,
@@ -45,12 +45,18 @@ import { makeKitProps, showKitProps } from "./kit.ts";
 import { makeSparky, showSparky } from "./sparky.ts";
 import { animateLand, buildLand, outerWoods, type Land } from "./land.ts";
 import {
+  fogFar,
+  fogNear,
+  makeSky,
+  night,
+  rocketFoot,
+  setSky,
+} from "./launch.ts";
+import {
   makeFactory,
   makePlatform,
-  makeRocket,
   setFactory,
   type Factory,
-  type Rocket,
 } from "./machines.ts";
 import { toward } from "./parts.ts";
 import {
@@ -71,9 +77,10 @@ import {
   type Panel,
   type Valve,
 } from "./props.ts";
+import { makeRocket, setRocket, type Rocket } from "./rocket.ts";
 
 // The woods outside the maze in three dimensions, built once: a moonlit sky and fog, light from the moon (with shadows) and from DeFu's
-// lair, the land, every thing and everyone on it, and her weapons. `show` sets it all as a state of the rules says, playing the models
+// lair, the land, every thing and everyone on it, her weapons, and the sun her rocket flies into. `show` sets it all as a state of the rules says, playing the models
 // on by the time since the last frame, and says where the camera should be.
 export interface World {
   readonly scene: Scene;
@@ -109,7 +116,7 @@ export function makeThings(scene: Scene): Things {
   const platform = makePlatform();
   const platformAt = middleOf("P");
   platform.position.set(platformAt.x, 0, platformAt.y);
-  const rocket = placed(makeRocket(), rocketFoot[0], rocketFoot[2]);
+  const rocket = makeRocket();
   const gate = makeGate();
   gate.position.set(lairGate.x + 0.5, 0, lairGate.y + 0.5);
   const things: Things = {
@@ -138,6 +145,7 @@ export function makeThings(scene: Scene): Things {
     platform,
     factory.root,
     rocket.root,
+    rocket.chute,
     gate,
     things.bubble,
     things.heart,
@@ -196,16 +204,7 @@ export function showThings(
   );
   const working = !base.broken.every(Boolean);
   setFactory(things.factory, working, time);
-  const { rocket } = things;
-  const launching =
-    state.scene?.id === "launch"
-      ? Math.min(1, (state.tick - state.scene.start) / sceneTicks.launch)
-      : null;
-  rocket.shield.visible = working && base.lairStart >= 0 && launching === null;
-  rocket.shieldPaint.opacity = 0.16 + Math.abs(Math.sin(time * 3)) * 0.12;
-  rocket.root.position.y = launching === null ? 0 : rocketLift(launching);
-  rocket.flame.visible = launching !== null;
-  rocket.flame.scale.y = 1 + Math.sin(time * 30) * 0.15;
+  setRocket(things.rocket, state, base, working, time);
   const open = base.pieces.every(Boolean);
   things.gate.position.y = toward(
     things.gate.position.y,
@@ -232,8 +231,8 @@ export function showThings(
 
 export function buildWorld(): World {
   const scene = new Scene();
-  scene.background = new Color("#1a0e3d");
-  scene.fog = new Fog("#1a0e3d", 13, 30);
+  scene.background = new Color(night);
+  scene.fog = new Fog(night, fogNear, fogFar);
   const lights = makeLights(scene);
   const land: Land = buildLand();
   scene.add(land.root, outerWoods());
@@ -246,7 +245,8 @@ export function buildWorld(): World {
   const laser: Laser = makeLaser();
   const wave: Wave = makeWave();
   const party: Party = makeParty();
-  scene.add(laser.root, wave.root, party.confetti, ...party.smoke);
+  const sky = makeSky();
+  scene.add(laser.root, wave.root, party.confetti, ...party.smoke, sky.root);
   return {
     scene,
     show(state, base, time, dt) {
@@ -271,6 +271,7 @@ export function buildWorld(): World {
       const up = cast.glitchy.root.position.y;
       showFrost(frost, scene, state, base, [x, up, z], dt);
       showSparky(sparky, state, base, [x, up, z], time, dt);
+      setSky(sky, scene, playing?.id === "launch" ? share : null, time);
       const shot = shotOf(state, base, [x, up, z]);
       const inside = z < lairRow + 1;
       lights.sky.intensity = toward(

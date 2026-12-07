@@ -1,0 +1,255 @@
+/* A game's badges (`badges.ts`): the tray that counts them, the reveal when one is earned, and the medallion it shows, struck in one of
+   four metals with an edge of stacked rims. The reveal floats over the game's picture and its sizes follow its own width (cqi): the
+   picture's, or twice the picture's height when that is less, so the medallion and its words fit a phone's picture and a wide desktop's
+   alike. Every name starts `badge-`, so nothing here touches a game's own parts. */
+@import "./badge-medal.css";
+
+/* The tray: a gold coin and the count, as a pill. In a line of readouts it is one more of them; otherwise it sits in the picture's top
+   corner. */
+.badge-tray {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem 0.15rem 0.25rem;
+  border: 0.125rem solid #f2c14e;
+  border-radius: 999px;
+  background: rgb(18 8 43 / 0.82);
+  color: #ffe9a8;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.badge-stage {
+  position: relative;
+}
+.badge-corner {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  z-index: 5;
+  font-size: 0.875rem;
+}
+.badge-coin {
+  display: inline-block;
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 200deg,
+    #fff4c2,
+    #f2c14e,
+    #9c6a12,
+    #ffe28a,
+    #f2c14e,
+    #fff4c2
+  );
+  box-shadow:
+    inset 0 0 0 0.1em #fff3c4,
+    0 0 0.4em rgb(242 193 78 / 0.7);
+}
+.badge-count {
+  color: #ffe9a8;
+  font-variant-numeric: tabular-nums;
+}
+.badge-of {
+  color: #b9aaec;
+  font-size: 0.9em;
+}
+.badge-bump {
+  animation: badge-bump 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* The reveal: over the picture, above everything on the page, nothing in the way of a finger. */
+.badge-reveal {
+  position: fixed;
+  inset-block-start: var(--top, 0);
+  inset-inline-start: var(--left, 0);
+  inline-size: var(--width, 100vw);
+  block-size: var(--height, 100vh);
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  overflow: visible;
+  pointer-events: none;
+}
+.badge-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7cqi;
+  text-align: center;
+}
+.badge-words p {
+  margin: 0;
+}
+/* The medallion's own perspective, a little over half the picture's width away. */
+.badge-centre {
+  position: relative;
+  display: grid;
+  place-items: center;
+  perspective: 60cqi;
+}
+.badge-rays,
+.badge-flash,
+.badge-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+.badge-rays {
+  inline-size: 72cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    rgb(255 209 102 / 0.4) 0deg 7deg,
+    transparent 7deg 20deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 66%);
+  mask: radial-gradient(circle, #000 18%, transparent 66%);
+  animation:
+    badge-rays-in 0.5s ease-out 0.3s both,
+    badge-rays-turn 8s linear infinite;
+}
+.badge-flash {
+  inline-size: 40cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fffbe6 0 14%,
+    rgb(255 209 102 / 0.75) 30%,
+    transparent 66%
+  );
+  animation: badge-flash 0.9s ease-out 0.35s both;
+}
+.badge-confetto {
+  position: absolute;
+  inline-size: 1.1cqi;
+  block-size: 1.8cqi;
+  border-radius: 0.2cqi;
+  background: var(--c);
+  animation: badge-confetti 2s cubic-bezier(0.15, 0.75, 0.35, 1) var(--delay)
+    both;
+}
+
+/* The words under it. */
+.badge-kicker {
+  color: #ffd166;
+  font-size: max(0.7rem, 2.1cqi);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-shadow: 0 0 0.6rem #000000;
+  animation: badge-rise-in 0.5s ease-out 0.5s both;
+}
+.badge-title {
+  background: linear-gradient(180deg, #fffbe8, #ffd166 55%, #e0a23a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: max(1.15rem, 5cqi);
+  font-weight: 900;
+  filter: drop-shadow(0 0.3cqi 0 #3a2400)
+    drop-shadow(0 0 1.2cqi rgb(255 209 102 / 0.6));
+  animation: badge-title-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.6s both;
+}
+.badge-number {
+  color: #ece8ff;
+  font-size: max(0.7rem, 1.9cqi);
+  text-shadow: 0 0 0.5rem #000000;
+  animation: badge-rise-in 0.5s ease-out 0.8s both;
+}
+
+/* Off to the tray: the medallion spins small into it as everything else fades. */
+.badge-fly .badge-medal {
+  animation: badge-medal-fly 0.8s cubic-bezier(0.55, 0, 0.75, 0.25) forwards;
+}
+.badge-fly .badge-rays,
+.badge-fly .badge-flash,
+.badge-fly .badge-burst,
+.badge-fly .badge-kicker,
+.badge-fly .badge-title,
+.badge-fly .badge-number {
+  animation: badge-fade-out 0.35s ease forwards;
+}
+
+/* Asked for less motion, the medallion and the words just show, and go. */
+@media (prefers-reduced-motion: reduce) {
+  .badge-reveal *,
+  .badge-bump {
+    animation: none !important;
+  }
+}
+
+@keyframes badge-bump {
+  40% {
+    transform: scale(1.4);
+    box-shadow: 0 0 1.5rem #ffd166;
+  }
+}
+@keyframes badge-medal-fly {
+  100% {
+    transform: translate(var(--fly-x, 40cqi), var(--fly-y, -25cqi)) scale(0.1)
+      rotateY(720deg);
+    opacity: 0.5;
+  }
+}
+@keyframes badge-rays-in {
+  from {
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+@keyframes badge-rays-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes badge-flash {
+  0% {
+    scale: 0.2;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    scale: 2.6;
+    opacity: 0;
+  }
+}
+@keyframes badge-confetti {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  35% {
+    transform: translate(var(--dx), var(--dy)) scale(1)
+      rotate(calc(var(--spin) * 0.4));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) + 32cqi))
+      scale(0.9) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+@keyframes badge-rise-in {
+  from {
+    transform: translateY(1.5cqi);
+    opacity: 0;
+  }
+}
+@keyframes badge-title-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes badge-fade-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { createBadges } from "@frostbite/game-sdk/badges";
 import { cardFor, type Phase } from "@frostbite/game-sdk/card";
 import type { ResultCard } from "@frostbite/game-sdk/guide";
 import { createGuideLayer } from "@frostbite/game-sdk/guide-layer";
@@ -6,18 +7,20 @@ import { chapterTitles } from "../chapters.ts";
 import { guides } from "../guide.ts";
 import { isOpen, type FameEntry, type Progress } from "../progress.ts";
 import { playIds, type PlayId } from "../rules/constants.ts";
+import { milestoneIds } from "../rules/milestones.ts";
 import { clockOf } from "../score.ts";
 import { drawTestMark } from "../screen/test-mark.ts";
 import { createDepthView, type DepthView } from "../three/stage.ts";
+import { pocketMarks } from "./badge-marks.ts";
 import { buttonsIn, element } from "./elements.ts";
 import { createExtras, extrasFor } from "./extras.ts";
 import type { Action } from "./hands.ts";
 import type { PlayRun, Shown } from "./runs.ts";
 import { attachTab } from "./tab.ts";
 
-// What the page shows: the screen with its card (the first-screen card before a run, the card after one), the counts above it, the quest
-// and levels to choose from, and on a touch screen the thumb marks, the Levels and Bag tab and the buttons of the place Glitchy is in; the
-// milestones earned and the Hall of Fame. Every place a number or a word changes has a place of its own that never grows, so nothing under
+// What the page shows: the screen with its card (the first-screen card before a run, the card after one), the counts above it (with the
+// badges collected), the quest and levels to choose from, and on a touch screen the thumb marks, the Levels and Bag tab and the buttons
+// of the place Glitchy is in; the milestones earned, each badge's medallion as it is earned, and the Hall of Fame. Every place a number or a word changes has a place of its own that never grows, so nothing under
 // the player's thumb moves.
 export const logicalWidth = 256;
 export const logicalHeight = 144;
@@ -80,6 +83,13 @@ export function createView({ hold = () => undefined }: ViewOptions = {}) {
     element(`stat-${String(at)}`, "strong"),
   );
   const earnedList = element("earned", "ul");
+  // Each badge earned flashes up over the screen as a spinning medallion and flies into a gold counter in the line of counts
+  // (`badge-marks.ts`).
+  const badges = createBadges(screen, {
+    markOf: pocketMarks,
+    total: milestoneIds.length,
+    tray: element("readouts", "p"),
+  });
   const startButton = element("start", "button");
   const pauseButton = element("pause", "button");
   const shareButton = element("share", "button");
@@ -175,6 +185,9 @@ export function createView({ hold = () => undefined }: ViewOptions = {}) {
         }),
       );
     },
+    // A badge earned just now, and the badges the player already has (the platform's list).
+    badge: (id: string, title: string): void => badges.earn(id, title),
+    collect: (ids: Iterable<string>): void => badges.collect(ids),
     earned(ids: readonly string[], titles: ReadonlyMap<string, string>): void {
       earnedList.replaceChildren(
         ...ids.map((id) => {
