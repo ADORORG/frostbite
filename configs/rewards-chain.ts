@@ -148,6 +148,7 @@ function configuredChain(
               },
         chain: chainRefSchema.parse(beta.chain.chainId),
         feeApi,
+        feeReuseMs: rewardsPolicy.feeReuseMs,
         maxPreviewBytes: rewardsPolicy.maxPreviewBytes,
         network: beta.network,
         now: platform.now,

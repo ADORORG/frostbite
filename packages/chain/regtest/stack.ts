@@ -92,6 +92,7 @@ export async function regtest() {
       kind: "bitcoin-alkanes",
       settings: {
         feeApi: null,
+        feeReuseMs: 0,
         administration: {
           maxCodeBytes: 512 * 1024,
           maxDrawingBytes: 16_384n,

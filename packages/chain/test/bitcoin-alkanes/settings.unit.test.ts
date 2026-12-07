@@ -58,6 +58,7 @@ describe("the services the adapter is wired to", () => {
   const random = (length: number) => new Uint8Array(length);
   const settings: AlkanesChainSettings = {
     feeApi: null,
+    feeReuseMs: 0,
     administration: {
       maxCodeBytes: 1000,
       maxDrawingBytes: 2048n,
@@ -167,6 +168,32 @@ describe("the services the adapter is wired to", () => {
     ).toBe(2.5);
     // With no source it is the node that is asked; here the node is offline.
     await expect(rateOf({ ...settings, feeApi: null })).rejects.toThrow();
+  });
+
+  it("reuse a rate, the explorer's or the operator's, for as long as the settings say", async () => {
+    const asksFor = async (feeReuseMs: number) => {
+      let asks = 0;
+      const node = alkanesServices({
+        ...settings,
+        feeApi: {
+          adapter: "mempool",
+          fallbackSatPerVb: 2.5,
+          fetch: () => {
+            asks += 1;
+            return Promise.reject(new Error("offline"));
+          },
+          network: "signet",
+          timeoutMs: 400,
+        },
+        feeReuseMs,
+      }).nodes.get(settings.chain);
+      expect([await node?.feeRate(1), await node?.feeRate(1)]).toEqual([
+        2.5, 2.5,
+      ]);
+      return asks;
+    };
+    expect(await asksFor(1_000)).toBe(1);
+    expect(await asksFor(0)).toBe(2);
   });
 
   it("stop boot on a fallback rate that cannot be one", () => {
