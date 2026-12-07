@@ -13,6 +13,7 @@ import {
   type FeeSource,
   type FeeSourceSettings,
 } from "../fee-sources/index.ts";
+import { reuseFeeRate } from "./node/fee-reuse.ts";
 import { createRpcNode } from "./node/node.ts";
 import { createJsonRpc, type FetchLike } from "./node/transport.ts";
 import type { TransactionOptions } from "./options.ts";
@@ -70,6 +71,8 @@ export interface AlkanesChainSettings {
   // - `fixed`: a rate the operator set, for when no explorer can be reached;
   // - `null`: the node's estimates are used (a chain whose node prices fees sensibly, such as a local regtest).
   readonly feeApi: FeeSourceSettings | null;
+  // How long a fee rate read to price a transaction is reused; 0: it is read every time.
+  readonly feeReuseMs: number;
   readonly maxPreviewBytes: number;
   readonly network: BitcoinNetwork;
   readonly now: () => Date;
@@ -107,14 +110,17 @@ export function alkanesServices(
     nodes: new Map([
       [
         settings.chain,
-        createRpcNode(
-          createJsonRpc({
-            fetch: settings.rpc.fetch,
-            headers: settings.rpc.headers,
-            timeoutMs: settings.rpc.timeoutMs,
-            url: settings.rpc.url,
-          }),
-          feeSourceOf(settings.feeApi),
+        reuseFeeRate(
+          createRpcNode(
+            createJsonRpc({
+              fetch: settings.rpc.fetch,
+              headers: settings.rpc.headers,
+              timeoutMs: settings.rpc.timeoutMs,
+              url: settings.rpc.url,
+            }),
+            feeSourceOf(settings.feeApi),
+          ),
+          { now: settings.now, reuseMs: settings.feeReuseMs },
         ),
       ],
     ]),
