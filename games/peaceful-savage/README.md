@@ -103,7 +103,9 @@ its line to the lead clear of the ground and of the walls.
   run as it stands.
 - **Touch.** A swipe chooses who leads and a tap starts. In a run, a finger dragged on the screen walks (dragged further, it runs), a
   tap acts, and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat. Four buttons in the
-  corner jump (in a moment, act), open vision, practise the skill most worth practising, and show the share cards.
+  corner jump (in a moment, act), open vision, practise the skill most worth practising, and show the share cards. They are out of
+  sight (keeping their places) until a run starts, except Cards while there are share cards; before a run only the two sound switches
+  show, and pause comes with the run.
 
 The family found walks close at the lead's sides, not in single file (on the lead's own path through a doorway), and the camera rises
 and pulls back a little for each of them, so nobody stands between it and the lead.
@@ -125,7 +127,11 @@ and pulls back a little for each of them, so nobody stands between it and the le
   laid exactly, as on a shoulder in the hug), the farewell (`farewell.ts`, `family-farewell.ts`) and its show (`show.ts`), the world
   (`world/`: the house, the meadow, the garden, the tree and its three strands, the giant sly snake, the ancestors who come home, the
   stage, the band's instruments and the dancing crowd, Sparky, the looking glasses and the pond, the swing, what the family makes) and
-  the gold line-work of the magic, with its holographic shapes (`world/holograms.ts`, `world/sigils.ts`).
+  the gold line-work of the magic, with its holographic shapes (`world/holograms.ts`, `world/sigils.ts`). The world and the family are made a part at a time
+  (`assemble.ts`), after the page has answered the platform, so it can be started at once. With no graphics card (the picture drawn in
+  software) it is made lighter (`software.ts`): fewer pixels, short coils and coarser heads, the small instanced things thinned to a
+  budget of triangles, no ink lines, small things far off left undrawn, parts brought in a few at a time, shaders built ahead off the
+  page's thread, and the picture drawn at most a quarter of the time.
 - `src/screen/`: the flat map for a device with no WebGL 2, and the card after a run. `src/guide.ts` is the first-screen card.
 - `src/audio.ts`, `src/concert.ts`, `src/feedback.ts`: a lullaby, the show's groove and the effects, as data, and which effect each kind
   of news plays.

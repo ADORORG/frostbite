@@ -97,20 +97,31 @@ const turnToward = (
 // The line-up stands in the meadow before the front door, the house behind it.
 const standAt = new Vector3(0, 0, -7);
 
-export function buildFamily(detail: number, hairAmount: number): Family {
-  // Each of the family has a colour of their own, so a lead greyed by poor choices greys alone.
-  const tones = {
-    ali: { value: 1 },
-    heerah: { value: 1 },
-    kai: { value: 1 },
-    zora: { value: 1 },
-  };
-  const characters = Object.fromEntries(
-    heroIds.map((hero) => [
-      hero,
-      buildCharacter(hero, { detail, hairAmount, tone: tones[hero] }),
-    ]),
-  ) as Record<HeroId, Character>;
+// Each of the family has a colour of their own, so a lead greyed by poor choices greys alone.
+export type Tones = Record<HeroId, { value: number }>;
+export const familyTones = (): Tones => ({
+  ali: { value: 1 },
+  heerah: { value: 1 },
+  kai: { value: 1 },
+  zora: { value: 1 },
+});
+
+// The family, from its four made ahead (one at a time, so the page can answer between them: `assemble.ts`) with their tones, or made
+// here all at once.
+export function buildFamily(
+  detail: number,
+  hairAmount: number,
+  made?: { characters: Record<HeroId, Character>; tones: Tones },
+): Family {
+  const tones = made?.tones ?? familyTones();
+  const characters =
+    made?.characters ??
+    (Object.fromEntries(
+      heroIds.map((hero) => [
+        hero,
+        buildCharacter(hero, { detail, hairAmount, tone: tones[hero] }),
+      ]),
+    ) as Record<HeroId, Character>);
   const group = new Group();
   group.name = "family";
   for (const hero of heroIds) group.add(characters[hero].root);

@@ -15,11 +15,11 @@ import { isHero, stepOf } from "../rules/moment.ts";
 import type { PlayState } from "../rules/types.ts";
 import { dancing } from "./acting.ts";
 import { createCameraRig, type Intent } from "./camera.ts";
-import { buildFamily, type Placed } from "./family.ts";
+import { assemble, type Parts } from "./assemble.ts";
+import type { Placed } from "./family.ts";
 import { createStage, qualities, type Stage } from "./stage.ts";
 import { farewellShot } from "./farewell.ts";
 import type { StageControl } from "./show.ts";
-import { buildWorld } from "./world.ts";
 import { groundAt } from "./world/meadow.ts";
 
 // The three-dimensional view of a run: the stage, the world and the family on it, and the camera that knows them. It reads the state the
@@ -43,6 +43,8 @@ export interface ViewFrame {
 export interface DepthView {
   // The way the camera looks across the ground (x and z, not of any length), for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
+  // Settles once the world and the family are made and the picture can be drawn.
+  readonly ready: Promise<void>;
   show(frame: ViewFrame): void;
 }
 
@@ -128,15 +130,11 @@ export function createDepthView(
   if (quality === undefined) return null;
   const stage: Stage | null = createStage(canvas, quality);
   if (stage === null) return null;
-  // Drawn in software, the glasses and the pond show no reflection (each would draw the whole scene again).
-  const drawn = stage.quality;
-  const world = buildWorld(
-    drawn.amount,
-    drawn.lights,
-    stage.software ? 0 : drawn.shadows > 0 ? 512 : 256,
-  );
-  const family = buildFamily(drawn.detail, drawn.amount);
-  stage.scene.add(world.group, family.group);
+  // The world and the family are made a part at a time, and nothing is drawn until they are (`assemble.ts`).
+  let parts: Parts | null = null;
+  const ready = assemble(stage).then((made) => {
+    parts = made;
+  });
   const rig = createCameraRig();
   const chosenRing = new Mesh(
     new TorusGeometry(1, 0.035, 8, 48),
@@ -157,6 +155,7 @@ export function createDepthView(
   let endedAt: number | null = null;
   const looking = new Vector3();
   return {
+    ready,
     forward() {
       stage.camera.getWorldDirection(looking);
       return { x: looking.x, z: looking.z };
@@ -165,7 +164,8 @@ export function createDepthView(
       // A slow picture (one drawn in software, where a frame can take a second) is drawn at most a third of the time, resting twice as
       // long as the last one took, so the page always has time to answer the player.
       const started = now();
-      if (started < restUntil) return;
+      if (parts === null || started < restUntil) return;
+      const { family, sight, world } = parts;
       stage.fit();
       const time = now() / 1000;
       const dt =
@@ -269,9 +269,12 @@ export function createDepthView(
       }
       stage.follow(framed.at);
       stage.warm(world.warmth);
+      stage.camera.updateMatrixWorld();
+      stage.scene.updateMatrixWorld();
+      sight(stage.camera);
       stage.render();
       const took = now() - started;
-      restUntil = took > 40 ? now() + took * 2 : 0;
+      restUntil = took > 40 ? now() + took * (stage.software ? 3 : 2) : 0;
     },
   };
 }

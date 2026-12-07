@@ -4984,5 +4984,1045 @@
       "x": 0,
       "y": 0
     }
+  ],
+  "peaceful-savage@1280x800": [
+    {
+      "h": 800,
+      "name": "main#main",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 43,
+      "name": "div.bar",
+      "w": 1256,
+      "x": 12,
+      "y": 8
+    },
+    {
+      "h": 17,
+      "name": "p#status",
+      "w": 323,
+      "x": 12,
+      "y": 34
+    },
+    {
+      "h": 25,
+      "name": "p.score",
+      "w": 661,
+      "x": 607,
+      "y": 17
+    },
+    {
+      "h": 17,
+      "name": "strong#colour",
+      "w": 35,
+      "x": 667,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#family",
+      "w": 40,
+      "x": 779,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#threads",
+      "w": 39,
+      "x": 907,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#level",
+      "w": 35,
+      "x": 1015,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#score",
+      "w": 35,
+      "x": 1123,
+      "y": 21
+    },
+    {
+      "h": 25,
+      "name": "span.best",
+      "w": 92,
+      "x": 1176,
+      "y": 17
+    },
+    {
+      "h": 17,
+      "name": "strong#best",
+      "w": 35,
+      "x": 1221,
+      "y": 21
+    },
+    {
+      "h": 531,
+      "name": "div#stage.stage",
+      "w": 1256,
+      "x": 12,
+      "y": 59
+    },
+    {
+      "h": 0,
+      "name": "canvas#world",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 525,
+      "name": "canvas#screen",
+      "w": 1250,
+      "x": 15,
+      "y": 62
+    },
+    {
+      "h": 525,
+      "name": "div.overlay",
+      "w": 1250,
+      "x": 15,
+      "y": 62
+    },
+    {
+      "h": 14,
+      "name": "div#spark.spark",
+      "w": 228,
+      "x": 27,
+      "y": 74
+    },
+    {
+      "h": 10,
+      "name": "span#spark-fill",
+      "w": 134,
+      "x": 29,
+      "y": 76
+    },
+    {
+      "h": 0,
+      "name": "p#toast.toast",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#prompt.prompt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#hero.hero",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#hero-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-tag.hero-tag",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "dl#hero-stats.hero-stats",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-ability.hero-ability",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-lesson.hero-lesson",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-story.hero-story",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-panel.card-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#card-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-image",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#card-hint.card-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-previous",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#card-count",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-next",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-download",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-share",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#moment.moment",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#moment-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#moment-said.moment-said",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#moment-hint.moment-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#beat.beat",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.beat-mark",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#beat-ring",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#breath.breath",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#breath-fill",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#choices.choices",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#choice-0",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#choice-1",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 142,
+      "name": "div.foot",
+      "w": 1256,
+      "x": 12,
+      "y": 598
+    },
+    {
+      "h": 90,
+      "name": "div#sound",
+      "w": 288,
+      "x": 12,
+      "y": 598
+    },
+    {
+      "h": 90,
+      "name": "div.sound-panel",
+      "w": 288,
+      "x": 12,
+      "y": 598
+    },
+    {
+      "h": 36,
+      "name": "span.sound-panel__hint",
+      "w": 288,
+      "x": 12,
+      "y": 652
+    },
+    {
+      "h": 48,
+      "name": "p#note",
+      "w": 952,
+      "x": 316,
+      "y": 619
+    },
+    {
+      "h": 44,
+      "name": "div.actions",
+      "w": 1072,
+      "x": 12,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#start",
+      "w": 112,
+      "x": 12,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#pause",
+      "w": 112,
+      "x": 132,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#previous",
+      "w": 112,
+      "x": 252,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#next",
+      "w": 112,
+      "x": 372,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#act",
+      "w": 112,
+      "x": 492,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#jump",
+      "w": 112,
+      "x": 612,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#vision",
+      "w": 112,
+      "x": 732,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#end",
+      "w": 112,
+      "x": 852,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "button#cards",
+      "w": 112,
+      "x": 972,
+      "y": 696
+    },
+    {
+      "h": 44,
+      "name": "section.lists",
+      "w": 1256,
+      "x": 12,
+      "y": 748
+    },
+    {
+      "h": 44,
+      "name": "div.skills",
+      "w": 744,
+      "x": 12,
+      "y": 748
+    },
+    {
+      "h": 20,
+      "name": "h2#skills-title",
+      "w": 64,
+      "x": 12,
+      "y": 760
+    },
+    {
+      "h": 44,
+      "name": "ul#skills",
+      "w": 668,
+      "x": 88,
+      "y": 748
+    },
+    {
+      "h": 44,
+      "name": "div.earned",
+      "w": 496,
+      "x": 772,
+      "y": 748
+    },
+    {
+      "h": 20,
+      "name": "h2#earned-title",
+      "w": 118,
+      "x": 772,
+      "y": 760
+    },
+    {
+      "h": 36,
+      "name": "ul#earned",
+      "w": 0,
+      "x": 902,
+      "y": 752
+    },
+    {
+      "h": 0,
+      "name": "div.touch-buttons",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "peaceful-savage@1440x900": [
+    {
+      "h": 900,
+      "name": "main#main",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 43,
+      "name": "div.bar",
+      "w": 1416,
+      "x": 12,
+      "y": 8
+    },
+    {
+      "h": 17,
+      "name": "p#status",
+      "w": 323,
+      "x": 12,
+      "y": 34
+    },
+    {
+      "h": 25,
+      "name": "p.score",
+      "w": 661,
+      "x": 767,
+      "y": 17
+    },
+    {
+      "h": 17,
+      "name": "strong#colour",
+      "w": 35,
+      "x": 827,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#family",
+      "w": 40,
+      "x": 939,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#threads",
+      "w": 39,
+      "x": 1067,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#level",
+      "w": 35,
+      "x": 1175,
+      "y": 21
+    },
+    {
+      "h": 17,
+      "name": "strong#score",
+      "w": 35,
+      "x": 1283,
+      "y": 21
+    },
+    {
+      "h": 25,
+      "name": "span.best",
+      "w": 92,
+      "x": 1336,
+      "y": 17
+    },
+    {
+      "h": 17,
+      "name": "strong#best",
+      "w": 35,
+      "x": 1381,
+      "y": 21
+    },
+    {
+      "h": 631,
+      "name": "div#stage.stage",
+      "w": 1416,
+      "x": 12,
+      "y": 59
+    },
+    {
+      "h": 0,
+      "name": "canvas#world",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 625,
+      "name": "canvas#screen",
+      "w": 1410,
+      "x": 15,
+      "y": 62
+    },
+    {
+      "h": 625,
+      "name": "div.overlay",
+      "w": 1410,
+      "x": 15,
+      "y": 62
+    },
+    {
+      "h": 14,
+      "name": "div#spark.spark",
+      "w": 228,
+      "x": 27,
+      "y": 74
+    },
+    {
+      "h": 10,
+      "name": "span#spark-fill",
+      "w": 134,
+      "x": 29,
+      "y": 76
+    },
+    {
+      "h": 0,
+      "name": "p#toast.toast",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#prompt.prompt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#hero.hero",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#hero-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-tag.hero-tag",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "dl#hero-stats.hero-stats",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-ability.hero-ability",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-lesson.hero-lesson",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#hero-story.hero-story",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-panel.card-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#card-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-image",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#card-hint.card-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-previous",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#card-count",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-next",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.card-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-download",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-share",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#moment.moment",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#moment-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#moment-said.moment-said",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#moment-hint.moment-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#beat.beat",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.beat-mark",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#beat-ring",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#breath.breath",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#breath-fill",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#choices.choices",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#choice-0",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#choice-1",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 142,
+      "name": "div.foot",
+      "w": 1416,
+      "x": 12,
+      "y": 698
+    },
+    {
+      "h": 90,
+      "name": "div#sound",
+      "w": 288,
+      "x": 12,
+      "y": 698
+    },
+    {
+      "h": 90,
+      "name": "div.sound-panel",
+      "w": 288,
+      "x": 12,
+      "y": 698
+    },
+    {
+      "h": 36,
+      "name": "span.sound-panel__hint",
+      "w": 288,
+      "x": 12,
+      "y": 752
+    },
+    {
+      "h": 48,
+      "name": "p#note",
+      "w": 1112,
+      "x": 316,
+      "y": 719
+    },
+    {
+      "h": 44,
+      "name": "div.actions",
+      "w": 1072,
+      "x": 12,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#start",
+      "w": 112,
+      "x": 12,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#pause",
+      "w": 112,
+      "x": 132,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#previous",
+      "w": 112,
+      "x": 252,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#next",
+      "w": 112,
+      "x": 372,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#act",
+      "w": 112,
+      "x": 492,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#jump",
+      "w": 112,
+      "x": 612,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#vision",
+      "w": 112,
+      "x": 732,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#end",
+      "w": 112,
+      "x": 852,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "button#cards",
+      "w": 112,
+      "x": 972,
+      "y": 796
+    },
+    {
+      "h": 44,
+      "name": "section.lists",
+      "w": 1416,
+      "x": 12,
+      "y": 848
+    },
+    {
+      "h": 44,
+      "name": "div.skills",
+      "w": 840,
+      "x": 12,
+      "y": 848
+    },
+    {
+      "h": 20,
+      "name": "h2#skills-title",
+      "w": 64,
+      "x": 12,
+      "y": 860
+    },
+    {
+      "h": 44,
+      "name": "ul#skills",
+      "w": 746,
+      "x": 88,
+      "y": 848
+    },
+    {
+      "h": 44,
+      "name": "div.earned",
+      "w": 560,
+      "x": 868,
+      "y": 848
+    },
+    {
+      "h": 20,
+      "name": "h2#earned-title",
+      "w": 118,
+      "x": 868,
+      "y": 860
+    },
+    {
+      "h": 36,
+      "name": "ul#earned",
+      "w": 0,
+      "x": 998,
+      "y": 852
+    },
+    {
+      "h": 0,
+      "name": "div.touch-buttons",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    }
   ]
 }

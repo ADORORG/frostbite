@@ -93,7 +93,7 @@ export function buildCharacter(
   for (const mesh of meshes)
     mesh.add(inkedSkin(mesh.geometry, rig.skeleton, ink));
   const clothes = buildClothes(rig, look, options.tone);
-  const face = buildFace(rig, look, options.tone);
+  const face = buildFace(rig, look, options.tone, options.detail > 0);
   const hair = buildHair(
     rig,
     look,

@@ -45,6 +45,9 @@ const canvasWith = (context: unknown, width = 0, height = 0) =>
   }) as unknown as HTMLCanvasElement;
 
 let timeline: PlayState[] = [];
+const fallback = (): PlayState => {
+  throw new Error("no timeline");
+};
 beforeAll(() => {
   timeline = timelineOf("zora", 45);
 });
@@ -65,11 +68,20 @@ describe("the three-dimensional view", () => {
     expect(createDepthView(canvasWith(new FakeContext()), 1)).toBeNull();
   });
 
-  it("shows a whole run: the line-up, every kind of moment, the finale and the lit tree, filling its box", () => {
+  it("shows a whole run: the line-up, every kind of moment, the finale and the lit tree, filling its box", async () => {
     vi.stubGlobal("WebGL2RenderingContext", FakeContext);
     let clock = 0;
     const view = createDepthView(canvasWith(new FakeContext()), 2, () => clock);
     if (view === null) throw new Error("the view was not made");
+    // Nothing is drawn until the world and the family are made, a part at a time.
+    view.show({
+      alpha: 1,
+      previous: timeline[0] ?? fallback(),
+      select: "heerah",
+      state: timeline[0] ?? fallback(),
+    });
+    expect(made.renders).toBe(0);
+    await view.ready;
     const intents = new Set<string>();
     const steps = new Set<string>();
     let previous = timeline[0];
@@ -109,11 +121,12 @@ describe("the three-dimensional view", () => {
     expect(Math.hypot(ahead.x, ahead.z)).toBeGreaterThan(0.2);
   }, 120_000);
 
-  it("is built lighter for a slower device, and widens its lens on a box narrower than the screen's shape", () => {
+  it("is built lighter for a slower device, and widens its lens on a box narrower than the screen's shape", async () => {
     vi.stubGlobal("WebGL2RenderingContext", FakeContext);
     const light = createDepthView(canvasWith(new FakeContext(), 400, 900), 0);
     if (light === null) throw new Error("the view was not made");
     const middle = createDepthView(canvasWith(new FakeContext()), 1);
+    await Promise.all([light.ready, middle?.ready]);
     const shown = timeline.slice(0, 40);
     for (const state of shown) {
       light.show({ alpha: 1, previous: state, select: "kai", state });
@@ -123,11 +136,12 @@ describe("the three-dimensional view", () => {
     expect(made.renders).toBe(shown.length * 2);
   }, 60_000);
 
-  it("plays out the two endings: the ancestors' farewell and the family's flight, and a lead gone grey taken into the coil", () => {
+  it("plays out the two endings: the ancestors' farewell and the family's flight, and a lead gone grey taken into the coil", async () => {
     vi.stubGlobal("WebGL2RenderingContext", FakeContext);
     let clock = 0;
     const view = createDepthView(canvasWith(new FakeContext()), 1, () => clock);
     if (view === null) throw new Error("the view was not made");
+    await view.ready;
     const lit = timeline.at(-1);
     const before = timeline.find((each) => each.moment?.kind === "finale");
     if (lit === undefined || before === undefined) throw new Error("no finale");

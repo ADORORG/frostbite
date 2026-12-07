@@ -62,9 +62,9 @@ export const qualities: readonly Quality[] = [
 export const softwareQuality: Quality = {
   amount: 0.12,
   bloom: false,
-  detail: 1,
+  detail: 0,
   lights: false,
-  pixels: 0.45,
+  pixels: 0.3,
   shadows: 0,
 };
 
@@ -135,6 +135,8 @@ export interface Stage {
   fit(): void;
   // Sets the lens for a shot framed at 16 by 9: on a box narrower than that the view widens, so the sides of the shot stay in.
   lens(fov: number): void;
+  // Builds every shader the scene needs, without holding the page where the browser can build them on another thread.
+  prepare(): Promise<void>;
   render(): void;
   readonly scene: Scene;
   // Moves the key light's shadows to where the lead is.
@@ -229,6 +231,13 @@ export function createStage(
     follow(at) {
       key.target.position.copy(at);
       key.position.copy(at).add(offset);
+    },
+    async prepare() {
+      try {
+        await renderer.compileAsync(scene, camera);
+      } catch {
+        // Whatever could not be built ahead is built when it is first drawn.
+      }
     },
     render() {
       if (glow === null) renderer.render(scene, camera);

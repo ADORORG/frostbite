@@ -21,7 +21,8 @@ import type { Look } from "./looks.ts";
 // hair: packed so close that no single one is seen, only the texture of them, and a soft outline where their ends stand free.
 export function coilGeometry(detail: number): BufferGeometry {
   const points: Vector3[] = [];
-  const steps = 9 + detail * 6;
+  // Detail 0 (a picture drawn in software) is a short plain spring of a third the triangles.
+  const steps = detail === 0 ? 6 : 9 + detail * 6;
   for (let at = 0; at <= steps; at += 1) {
     const t = at / steps;
     const angle = t * Math.PI * 2 * 3.5;
@@ -31,7 +32,7 @@ export function coilGeometry(detail: number): BufferGeometry {
   }
   return new TubeGeometry(
     new CatmullRomCurve3(points),
-    steps + 3,
+    detail === 0 ? steps : steps + 3,
     0.11,
     3,
     false,

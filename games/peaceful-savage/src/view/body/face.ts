@@ -30,7 +30,7 @@ const lidsFor: Readonly<Record<Expression, readonly [number, number]>> = {
   worry: [-0.74, 0.76],
 };
 
-export function buildFace(rig: Rig, look: Look, tone: Tone): Face {
+export function buildFace(rig: Rig, look: Look, tone: Tone, fine = true): Face {
   const r = rig.build.head;
   const shape = headOf(look.face);
   const portrait = buildPortrait(
@@ -41,7 +41,7 @@ export function buildFace(rig: Rig, look: Look, tone: Tone): Face {
   );
   const skin = toon(tone, { color: look.skin, rim: 0.22, soft: true });
   const head = new Mesh(
-    headGeometry(shape),
+    headGeometry(shape, false, fine),
     toon(tone, {
       color: "#ffffff",
       map: portrait.texture,
@@ -50,7 +50,7 @@ export function buildFace(rig: Rig, look: Look, tone: Tone): Face {
     }),
   );
   head.castShadow = true;
-  head.add(new Mesh(headGeometry(shape, true), inkMaterial(0.04)));
+  head.add(new Mesh(headGeometry(shape, true, fine), inkMaterial(0.04)));
   const frame = new Object3D();
   frame.position.set(0, r * 0.88, 0.005);
   frame.scale.setScalar(r);

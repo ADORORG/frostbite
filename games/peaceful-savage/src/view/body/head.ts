@@ -24,8 +24,15 @@ export const faceScale = 0.5;
 export const faceCentre = -0.3;
 
 // The head's skin; or, `plain`, the head without its hollows, for the ink line round it.
-export function headGeometry(head: Head, plain = false): BufferGeometry {
-  const sphere = new SphereGeometry(1, 80, 60).rotateY(-Math.PI / 2);
+export function headGeometry(
+  head: Head,
+  plain = false,
+  fine = true,
+): BufferGeometry {
+  // A picture drawn in software gets a head of a quarter the triangles (the face is painted on, so it still reads).
+  const sphere = new SphereGeometry(1, fine ? 80 : 40, fine ? 60 : 30).rotateY(
+    -Math.PI / 2,
+  );
   sphere.deleteAttribute("uv");
   sphere.deleteAttribute("normal");
   const geometry = mergeVertices(sphere);

@@ -284,11 +284,14 @@ async function connect(): Promise<void> {
         ? `The platform said: ${error.code}`
         : "Could not connect to the platform. You can still play.";
   }
-  status.textContent = screen.build()
-    ? connected
-    : `${connected} This device has no WebGL 2, so you play on a map.`;
+  status.textContent = connected;
   buttons.start.disabled = false;
   setPhase(phase);
+  // The picture is built once the page has answered the platform and can be started: building it takes a moment (seconds where it is
+  // drawn in software), and nothing waits on it.
+  await new Promise((settle) => setTimeout(settle, 0));
+  if (!screen.build())
+    status.textContent = `${connected} This device has no WebGL 2, so you play on a map.`;
 }
 
 setPhase("ready");
