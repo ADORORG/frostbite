@@ -4,6 +4,7 @@ import {
   Matrix4,
   Mesh,
   Quaternion,
+  RingGeometry,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -24,15 +25,26 @@ import { metres } from "./rooms.ts";
 // serpent.ts). All of this is only seen: the rules know the hill, and nothing else of the snake.
 export interface Burrow {
   readonly group: Group;
-  // `under` is whether the snake is still under the ground, `up` how far it has risen out of the hill (0 to 1), and `vision` whether
-  // Savage Vision is open (which shows a light where it is).
-  update(under: boolean, up: number, time: number, vision: boolean): void;
+  // `under` is whether the snake is still under the ground, `up` how far it has risen out of the hill (0 to 1), `vision` whether
+  // Savage Vision is open (which shows a light where it is), and `healed` how far the torn earth has grown over again once the tree is
+  // lit (0 to 1).
+  update(
+    under: boolean,
+    up: number,
+    time: number,
+    vision: boolean,
+    healed?: number,
+  ): void;
 }
 
 const hill = { x: metres(places.hill.x), z: metres(places.hill.z) };
 // The earth it breaks open as it rises: how far the torn ground reaches, and how many clods are thrown.
 export const torn = { deep: 5, wide: 4.6, z: hill.z + 0.1 };
 const thrown = 56;
+// How far the torn earth has grown over (0 to 1), `since` seconds after the tree is lit: it closes while the family hugs at the tree,
+// and is whole before they come out for the show (`farewell.ts`), which is watched from the hillside.
+export const healedAt = (since: number): number =>
+  Math.min(1, Math.max(0, (since - 3) / 6));
 
 // Where it is on its way round the meadow, `along` in radians: a wide figure of eight that passes under the hill.
 export function burrowAt(along: number): Vector3 {
@@ -67,10 +79,31 @@ export function buildBurrow(tone: Tone): Burrow {
   );
   back.castShadow = true;
   inked(back, 0.02);
-  // The torn ground where it comes up, and the clods thrown out of it.
-  const scar = new Mesh(new SphereGeometry(1, 28, 8), earth);
-  scar.position.set(hill.x, groundAt(hill.x, torn.z) - 0.02, torn.z);
+  // The torn ground where it comes up, and the clods thrown out of it. The torn ground lies on the hill, following its curve: a disc of
+  // rings whose points are laid on the ground wherever it reaches (a flat plate would stand out over the hill's slopes like a table).
+  const disc = new RingGeometry(0.02, 1, 36, 8).rotateX(-Math.PI / 2);
+  const spot = disc.getAttribute("position");
+  const unit = Array.from({ length: spot.count }, (_, index) => [
+    spot.getX(index),
+    spot.getZ(index),
+  ]);
+  const scar = new Mesh(disc, earth);
   scar.receiveShadow = true;
+  let spread = -1;
+  // Lays the torn ground over the hill, `reach` of its full size.
+  const lay = (reach: number): void => {
+    if (Math.abs(reach - spread) < 0.004) return;
+    spread = reach;
+    unit.forEach(([across = 0, along = 0], index) => {
+      const x = hill.x + across * torn.wide * reach;
+      const z = torn.z + along * torn.deep * reach;
+      spot.setXYZ(index, x, groundAt(x, z) + 0.04, z);
+    });
+    spot.needsUpdate = true;
+    disc.computeVertexNormals();
+    disc.computeBoundingBox();
+    disc.computeBoundingSphere();
+  };
   const burst = new InstancedMesh(new SphereGeometry(1, 7, 5), earth, thrown);
   burst.frustumCulled = false;
   burst.castShadow = true;
@@ -98,18 +131,20 @@ export function buildBurrow(tone: Tone): Burrow {
   const size = new Vector3();
   return {
     group,
-    update(under, up, time, vision) {
-      // As it rises the ground tears open under it, and the clods fly out, fall and lie where they land.
-      scar.visible = up > 0.01;
-      scar.scale.set(torn.wide * up, 0.06, torn.deep * up);
-      burst.visible = up > 0.01;
+    update(under, up, time, vision, healed = 0) {
+      // As it rises the ground tears open under it, and the clods fly out, fall and lie where they land. Once the tree is lit the earth
+      // grows over again: the tear closes and the clods sink into the grass, so the hill is whole for the family's show.
+      const open = up * (1 - healed);
+      scar.visible = open > 0.01;
+      if (scar.visible) lay(open);
+      burst.visible = open > 0.01;
       if (burst.visible) {
         flung.forEach((clod, index) => {
           const t = Math.max(0, Math.min(1, (up - clod.when) / 0.6));
           const out = clod.far * t;
           const x = hill.x + Math.cos(clod.way) * torn.wide * out;
           const z = torn.z + Math.sin(clod.way) * torn.deep * out;
-          size.setScalar(t > 0 ? clod.size : 0);
+          size.setScalar(t > 0 ? clod.size * (1 - healed) : 0);
           matrix.compose(
             new Vector3(
               x,

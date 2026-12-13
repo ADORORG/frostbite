@@ -21,7 +21,7 @@ import { buildGarden } from "./world/garden.ts";
 import { buildMeadow, groundAt } from "./world/meadow.ts";
 import { createRooms } from "./world/rooms.ts";
 import type { Riding } from "./ride.ts";
-import { buildBurrow } from "./world/burrow.ts";
+import { buildBurrow, healedAt } from "./world/burrow.ts";
 import { buildCar } from "./world/car.ts";
 import { buildSerpent } from "./world/serpent.ts";
 import { buildSparky } from "./world/sparky.ts";
@@ -198,7 +198,8 @@ export function buildWorld(
         vision,
         up,
       );
-      burrow.update(!finale && state.cause === null, up, time, vision);
+      const healed = ending.kind === "lit" ? healedAt(ending.since) : 0;
+      burrow.update(!finale && state.cause === null, up, time, vision, healed);
       // The ones it let go come home to the tree, and greet the family; and then the show, with them all round the stage.
       const lit = ending.kind === "lit" ? ending.since : null;
       ancestors.update(lit, time);
