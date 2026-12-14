@@ -1,0 +1,72 @@
+// Everything the rules measure, in whole numbers: a place is in millimetres on the floor plan (x to the east, z to the south), a time is
+// in ticks (thirty a second), and the dragon's health, stamina and fire are each out of a thousand. Nothing here is a fraction, so every
+// engine plays a run out the same way.
+export const gameId = "pocket-dragon-adventures";
+export const verifierId = "pocket-dragon-adventures";
+export const verifierVersion = 1;
+
+export const ticksPerSecond = 30;
+// The longest a run may last (twelve minutes), and so a bound on the work one replay does.
+export const maxTicks = 21_600;
+
+// The dragon: how wide it is, and how far it goes in a tick walking, running and rolling.
+export const bodyRadius = 300;
+export const walkStep = 93;
+export const runStep = 180;
+export const rollStep = 200;
+export const rollTicks = 12;
+// A roll keeps the dragon safe from beams, jets and blades for all but its last two ticks, and must cool for a moment after.
+export const rollSafeTicks = 10;
+export const rollRest = 8;
+export const hopTicks = 16;
+
+// Health, stamina and fire, each out of `full`.
+export const full = 1000;
+export const runCost = 6;
+export const rollCost = 250;
+export const hopCost = 120;
+export const staminaBack = 4;
+export const fireCost = 7;
+export const fireBack = 5;
+// How long fire waits after a breath before it starts to come back.
+export const fireRest = 15;
+export const potionHeals = 400;
+export const startPotions = 1;
+
+// What hurts, and how much. A hit leaves the dragon safe from the next for `hurtTicks`.
+export const laserHurt = 220;
+export const jetHurt = 190;
+export const bladeHurt = 210;
+export const rockHurt = 150;
+export const collapseHurt = 300;
+export const lavaHurt = 60;
+export const hurtTicks = 30;
+// Molten floor burns every `lavaEvery` ticks the dragon stands on it.
+export const lavaEvery = 10;
+
+// Fire: how far it reaches, how wide its cone is (the cosine of its half-angle, out of a thousand), and how many ticks of fire each
+// kind of thing needs.
+export const fireReach = 3_200;
+export const fireCone = 819;
+export const braziersNeed = 20;
+export const vinesNeed = 30;
+export const trapsNeed = 25;
+
+// How near the dragon must be to reach for a thing, to pick up a shard or a potion, and to reach into the shrine's nest.
+export const actReach = 1_400;
+export const pickReach = 700;
+export const nestReach = 2_200;
+export const incubatorReach = 1_800;
+
+// The collapse: how fast it comes (millimetres a tick), how far it shoves the dragon on when it catches it, how often a rock falls and
+// how long its shadow shows before it lands.
+export const collapseStep = 73;
+export const collapseShove = 2_500;
+export const rockEvery = 36;
+export const rockWarning = 24;
+export const rockReach = 800;
+// How long the eggs take to hatch, from the moment they go into the incubator.
+export const hatchTicks = 150;
+
+export const eggCount = 3;
+export const shardCount = 24;

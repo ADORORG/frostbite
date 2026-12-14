@@ -1,0 +1,48 @@
+import { crossingBraziers } from "../rules/level.ts";
+import { countOf, has } from "../rules/state.ts";
+import type { PlayState } from "../rules/types.ts";
+import { shrineOpen, sanctumOpen } from "../rules/world.ts";
+import type { ToastKey } from "../script/lines.ts";
+
+// What just happened in the run, worked out by comparing the state before and after some ticks: the page turns each piece of news into a
+// toast, a sound, or (for a rune stone) its clue. The rules keep no news of their own; this is only for the page.
+export type News =
+  | { readonly kind: ToastKey }
+  | { readonly kind: "rune"; readonly index: number }
+  | { readonly kind: "hatched" };
+
+const gained = (before: number, after: number): boolean =>
+  countOf(after) > countOf(before);
+
+export function newsOf(before: PlayState, after: PlayState): readonly News[] {
+  const news: News[] = [];
+  if (gained(before.lit, after.lit)) {
+    const crossing =
+      (after.lit & crossingBraziers) === crossingBraziers &&
+      (before.lit & crossingBraziers) !== crossingBraziers;
+    news.push({ kind: crossing ? "crossing" : "brazier" });
+  }
+  for (let index = 0; index < 3; index += 1)
+    if (has(after.read, index) && !has(before.read, index))
+      news.push({ index, kind: "rune" });
+  if (gained(before.eggs & 0b11, after.eggs & 0b11)) news.push({ kind: "egg" });
+  if (has(after.eggs, 2) && !has(before.eggs, 2)) news.push({ kind: "heart" });
+  if (gained(before.shards, after.shards)) news.push({ kind: "shard" });
+  if (gained(before.found, after.found)) news.push({ kind: "potion" });
+  if (after.drunk > before.drunk) news.push({ kind: "drink" });
+  if (gained(before.burnt, after.burnt)) news.push({ kind: "vine" });
+  if (gained(before.dark, after.dark)) news.push({ kind: "trap" });
+  if (sanctumOpen(after) && !sanctumOpen(before))
+    news.push({ kind: "portcullis" });
+  if (shrineOpen(after) && !shrineOpen(before)) news.push({ kind: "gate" });
+  if (after.lastHurt !== before.lastHurt && after.lastHurt >= 0)
+    news.push({ kind: "hurt" });
+  if (after.phase === "out" && before.phase === "escape")
+    news.push({ kind: "out" });
+  if (after.ended && !before.ended) {
+    if (after.cause === "hatched") news.push({ kind: "hatched" });
+    else if (after.cause === "fainted") news.push({ kind: "fainted" });
+    else if (after.cause === "time") news.push({ kind: "time" });
+  }
+  return news;
+}

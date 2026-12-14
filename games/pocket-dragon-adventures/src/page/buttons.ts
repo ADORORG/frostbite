@@ -1,0 +1,66 @@
+import { byInput } from "@frostbite/game-sdk/touch";
+
+import type { Hands } from "./controls.ts";
+import { element } from "./elements.ts";
+
+// The buttons under the screen, for a mouse and for a keyboard's Tab: Start (Go again after a run), Pause, Fire (held, it breathes), Hop,
+// Roll, Act, Drink and End run (which sends the run as it stands). None of them ever leaves its place: a button not on offer is greyed out,
+// and Start is only made invisible while a run goes. The page's main is marked `running` during a run, so a touch screen shows its thumb
+// buttons only then (`styles.css`). `ending` is the end of a run playing out (the hatching, or the dragon sitting down) before the card.
+export type Phase = "ending" | "over" | "ready" | "running";
+
+export interface Buttons {
+  readonly show: (phase: Phase) => void;
+  readonly start: HTMLButtonElement;
+}
+
+export function attachButtons(hands: Hands): Buttons {
+  const start = element("start", "button");
+  const pause = element("pause", "button");
+  const fire = element("fire", "button");
+  const plays = (["hop", "roll", "act", "drink"] as const).map((name) => {
+    const button = element(name, "button");
+    button.addEventListener("click", () => hands[name]());
+    return button;
+  });
+  const end = element("end", "button");
+  const main = start.closest("main");
+  start.addEventListener("click", hands.start);
+  end.addEventListener("click", hands.end);
+  pause.addEventListener("click", hands.pause);
+  fire.addEventListener("pointerdown", () => hands.fire(true));
+  fire.addEventListener("pointerup", () => hands.fire(false));
+  fire.addEventListener("pointerleave", () => hands.fire(false));
+  // A keyboard (or a screen reader) presses a focused button with a click no pointer began: a short breath.
+  fire.addEventListener("click", (event) => {
+    if (event.detail !== 0) return;
+    hands.fire(true);
+    setTimeout(() => hands.fire(false), 600);
+  });
+  return {
+    show(phase) {
+      const going = phase === "running";
+      start.hidden = going;
+      pause.disabled = !going;
+      fire.disabled = !going;
+      for (const button of plays) button.disabled = !going;
+      end.disabled = !going;
+      main?.classList.toggle("running", going);
+    },
+    start,
+  };
+}
+
+// The line under the screen for each phase: how to begin, and, in a run, how to play.
+export function noteFor(phase: Phase): string {
+  if (phase === "over" || phase === "ending") return "";
+  if (phase === "running")
+    return byInput(
+      "Arrows walk and Shift runs. F breathes fire, Space hops, C rolls, E reaches and Q drinks a potion.",
+      "Drag to walk and further to run. Tap to reach. The buttons breathe fire, hop, roll and drink.",
+    );
+  return byInput(
+    "Press Enter to start the quest.",
+    "Tap the screen to start the quest.",
+  );
+}

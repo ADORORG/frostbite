@@ -1,0 +1,104 @@
+import { byInput } from "@frostbite/game-sdk/touch";
+
+import { full } from "../rules/constants.ts";
+import { countOf } from "../rules/state.ts";
+import type { PlayState } from "../rules/types.ts";
+import { scoreOf } from "../rules/score.ts";
+import { element } from "./elements.ts";
+import { drawMinimap } from "./minimap.ts";
+import { promptOf, questOf } from "./quest.ts";
+
+// Everything over the picture and in the bar above it, as page elements so the words stay sharp: the readouts (eggs, shards, score,
+// best), the quest tracker, the round map, the dragon's three bars (health red, fire blue, stamina gold) and its potions, the prompt for
+// what it can reach, a toast for what just happened, a rune stone's clue while it is being read, and a warning when the shrine is coming
+// down close behind. It writes to an element only when what it shows changes.
+export interface Hud {
+  show(state: PlayState, best: number, time: number): void;
+  toast(text: string, time: number): void;
+  clue(text: string, time: number): void;
+}
+
+const toastMs = 2_200;
+const clueMs = 6_500;
+
+export function createHud(): Hud {
+  const eggs = element("eggs", "strong");
+  const shards = element("shards", "strong");
+  const score = element("score", "strong");
+  const bestOut = element("best", "strong");
+  const bars = (["health", "fire", "stamina"] as const).map((name) => ({
+    fill: element(`${name}-fill`, "span"),
+    meter: element(`${name}-meter`, "div"),
+    name,
+  }));
+  const potions = element("potions", "strong");
+  const questTitle = element("quest-title", "p");
+  const questSteps = element("quest-steps", "ul");
+  const prompt = element("prompt", "p");
+  const toast = element("toast", "p");
+  const clue = element("clue", "p");
+  const danger = element("danger", "p");
+  const map = element("minimap", "canvas");
+  const mapContext = map.getContext("2d");
+  const shown = new Map<HTMLElement, string>();
+  const write = (into: HTMLElement, text: string): void => {
+    if (shown.get(into) === text) return;
+    shown.set(into, text);
+    into.textContent = text;
+  };
+  let toastUntil = 0;
+  let clueUntil = 0;
+  let stepsShown = "";
+  return {
+    clue(text, time) {
+      write(clue, text);
+      clue.hidden = false;
+      clueUntil = time + clueMs;
+    },
+    show(state, best, time) {
+      write(eggs, `${String(countOf(state.eggs))}/3`);
+      write(shards, `${String(countOf(state.shards))}/24`);
+      write(score, String(scoreOf(state)));
+      write(bestOut, String(best));
+      for (const bar of bars) {
+        const value = state[bar.name];
+        const percent = String(Math.round((Math.max(0, value) / full) * 100));
+        if (shown.get(bar.fill) !== percent) {
+          shown.set(bar.fill, percent);
+          bar.fill.style.inlineSize = `${percent}%`;
+          bar.meter.setAttribute("aria-valuenow", percent);
+        }
+      }
+      write(potions, String(state.potions));
+      const quest = questOf(state);
+      write(questTitle, quest.title);
+      const steps = quest.steps
+        .map((step) => `${step.done ? "1" : "0"}${step.text}`)
+        .join("|");
+      if (steps !== stepsShown) {
+        stepsShown = steps;
+        questSteps.replaceChildren(
+          ...quest.steps.map((step) => {
+            const item = document.createElement("li");
+            item.textContent = step.text;
+            item.classList.toggle("done", step.done);
+            return item;
+          }),
+        );
+      }
+      const reach = promptOf(state);
+      write(prompt, reach === null ? "" : `${byInput("E", "Tap")} · ${reach}`);
+      prompt.hidden = reach === null;
+      toast.hidden = time > toastUntil;
+      clue.hidden = time > clueUntil;
+      const near = state.phase === "escape" && state.front - state.x < 4_000;
+      danger.hidden = !near;
+      if (mapContext !== null) drawMinimap(mapContext, state, map.width);
+    },
+    toast(text, time) {
+      write(toast, text);
+      toast.hidden = false;
+      toastUntil = time + toastMs;
+    },
+  };
+}

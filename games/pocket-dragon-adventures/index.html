@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pocket Dragon Adventures: Dungeon Quest</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="main" data-phase="ready">
+      <div class="bar">
+        <header>
+          <h1>Pocket Dragon Adventures: Dungeon Quest</h1>
+          <p id="status">Connecting to the platform…</p>
+        </header>
+        <p id="readouts" class="score">
+          <span>Eggs <strong id="eggs">0/3</strong></span>
+          <span>Shards <strong id="shards">0/24</strong></span>
+          <span>Score <strong id="score">0</strong></span>
+          <span class="best">Best <strong id="best">0</strong></span>
+        </p>
+      </div>
+      <div id="stage" class="stage">
+        <canvas
+          id="world"
+          width="640"
+          height="360"
+          aria-hidden="true"
+          hidden
+        ></canvas>
+        <canvas
+          id="screen"
+          width="640"
+          height="360"
+          role="img"
+          aria-label="The game screen: a little tiger dragon exploring the Forgotten Depths, a dungeon of torchlit stone, for rare neon eggs"
+        ></canvas>
+        <div class="overlay">
+          <div class="corner">
+            <canvas
+              id="minimap"
+              class="minimap"
+              width="120"
+              height="120"
+              aria-hidden="true"
+            ></canvas>
+            <div class="quest">
+              <p id="quest-title" class="quest-title"></p>
+              <ul id="quest-steps" class="quest-steps"></ul>
+            </div>
+          </div>
+          <p id="danger" class="danger" hidden>
+            The shrine is falling behind you
+          </p>
+          <p id="toast" class="toast" aria-live="polite" hidden></p>
+          <p id="clue" class="clue" aria-live="polite" hidden></p>
+          <p id="prompt" class="prompt" hidden></p>
+          <div class="vitals">
+            <span class="portrait" aria-hidden="true"></span>
+            <div class="bars">
+              <div
+                id="health-meter"
+                class="meter health"
+                role="meter"
+                aria-label="Health"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+              >
+                <span id="health-fill"></span>
+              </div>
+              <div
+                id="fire-meter"
+                class="meter fire"
+                role="meter"
+                aria-label="Fire"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+              >
+                <span id="fire-fill"></span>
+              </div>
+              <div
+                id="stamina-meter"
+                class="meter stamina"
+                role="meter"
+                aria-label="Stamina"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+              >
+                <span id="stamina-fill"></span>
+              </div>
+            </div>
+          </div>
+          <p class="potion" aria-label="Potions">
+            <span class="flask" aria-hidden="true"></span
+            ><strong id="potions">1</strong>
+          </p>
+        </div>
+      </div>
+      <div class="foot">
+        <div id="sound"></div>
+        <p id="note" aria-live="polite"></p>
+        <div class="actions">
+          <button id="start" type="button" disabled>Start quest</button>
+          <button id="pause" type="button" disabled>Pause</button>
+          <button id="fire" type="button" disabled>Fire</button>
+          <button id="hop" type="button" disabled>Hop</button>
+          <button id="roll" type="button" disabled>Roll</button>
+          <button id="act" type="button" disabled>Reach</button>
+          <button id="drink" type="button" disabled>Drink</button>
+          <button id="end" type="button" disabled>End run</button>
+        </div>
+      </div>
+      <section class="earned" aria-labelledby="earned-title">
+        <h2 id="earned-title">Earned this run</h2>
+        <ul id="earned" aria-label="Milestones earned this run"></ul>
+      </section>
+    </main>
+    <script src="main.js"></script>
+  </body>
+</html>

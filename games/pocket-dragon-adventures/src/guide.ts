@@ -1,0 +1,20 @@
+import type { Guide } from "@frostbite/game-sdk/guide";
+
+// What the first screen says before the first run: the quest, what the player does, and how to begin. It is drawn by the SDK over the idle
+// screen, where the dragon waits in its beam of light.
+export const guide: Guide = {
+  lines: [
+    "FIND THREE RARE NEON EGGS IN THE DEPTHS",
+    "ARROWS WALK, SHIFT RUNS, F BREATHES FIRE",
+    "SPACE HOPS, C ROLLS, E REACHES, Q DRINKS",
+    "TAKE THE HEART EGG, THEN RUN FOR IT",
+  ],
+  start: "ENTER TO START",
+  title: "POCKET DRAGON ADVENTURES: DUNGEON QUEST",
+  touchLines: [
+    "FIND THREE RARE NEON EGGS IN THE DEPTHS",
+    "DRAG TO WALK, FURTHER TO RUN, TAP TO REACH",
+    "BUTTONS: FIRE, HOP, ROLL AND DRINK",
+    "TAKE THE HEART EGG, THEN RUN FOR IT",
+  ],
+};

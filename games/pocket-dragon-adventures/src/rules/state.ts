@@ -1,0 +1,71 @@
+import { startState } from "@frostbite/game-sdk/seeded";
+
+import { full, startPotions } from "./constants.ts";
+import { braziers, spawn, traps, vines } from "./level.ts";
+import type { PlayState } from "./types.ts";
+
+// How many things fire can work on: the braziers, then the vines, then the traps, in that order in `heat`.
+export const heatCount = braziers.length + vines.length + traps.length;
+export const vineHeat = braziers.length;
+export const trapHeat = braziers.length + vines.length;
+
+// A new run: the dragon arriving in the Beam Hall's beam, facing north, whole and rested, with one potion; every brazier cold, every
+// vine grown, every trap live, no rune read, no egg or shard found.
+export function startRun(seed: number): PlayState {
+  return {
+    breathed: false,
+    breathing: false,
+    burnt: 0,
+    caught: 0,
+    cause: null,
+    dark: 0,
+    dodgedBlade: false,
+    dodgedLaser: false,
+    drunk: 0,
+    eggs: 0,
+    ended: false,
+    escapeAt: -1,
+    facing: 0,
+    fire: full,
+    fireRest: 0,
+    found: 0,
+    front: 0,
+    hatchAt: -1,
+    health: full,
+    heat: new Array<number>(heatCount).fill(0),
+    hoppedLava: false,
+    hurt: 0,
+    lastHurt: -1,
+    airborne: 0,
+    lit: 0,
+    nextRock: 0,
+    outAt: -1,
+    phase: "explore",
+    potions: startPotions,
+    read: 0,
+    rng: startState(seed),
+    rocks: [],
+    rollRest: 0,
+    rolling: 0,
+    running: false,
+    scorched: false,
+    scorching: 0,
+    scratched: false,
+    shards: 0,
+    stamina: full,
+    tick: 0,
+    way: -1,
+    x: spawn.x,
+    z: spawn.z,
+  };
+}
+
+// Whether a bit is set in a set.
+export const has = (set: number, index: number): boolean =>
+  ((set >> index) & 1) === 1;
+// How many bits of a set are set.
+export function countOf(set: number): number {
+  let count = 0;
+  for (let rest = set; rest !== 0; rest >>>= 1) count += rest & 1;
+  return count;
+}

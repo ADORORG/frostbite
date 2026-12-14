@@ -1,0 +1,211 @@
+import { at, type Point } from "../../src/rules/geometry.ts";
+import {
+  braziers,
+  eggs,
+  incubator,
+  runeStones,
+  trapAt,
+  traps,
+} from "../../src/rules/level.ts";
+
+// The bots' plans for the Forgotten Depths, step by step: where to walk, what to burn from where, what to reach for. The careful plan
+// takes everything (every shard, potion, brazier, vine, laser rune, rune stone and egg) and puts out every laser rune before crossing its
+// beam; the quick plan takes only what the shrine needs and runs the gallery's beams with rolls.
+export type Step =
+  | { readonly kind: "go"; readonly to: Point }
+  | {
+      readonly kind: "burn";
+      readonly from: Point;
+      readonly target: Point;
+      readonly thing: BurnTarget;
+    }
+  | { readonly kind: "act"; readonly from: Point; readonly toward: Point }
+  | { readonly kind: "roll-through"; readonly to: Point }
+  | { readonly kind: "escape" }
+  | { readonly kind: "hatch" };
+
+// Which bit of which set a burn is done with.
+export interface BurnTarget {
+  readonly set: "lit" | "burnt" | "dark";
+  readonly index: number;
+}
+
+const go = (x: number, z: number): Step => ({ kind: "go", to: at(x, z) });
+const brazier = (index: number, x: number, z: number): Step => ({
+  from: at(x, z),
+  kind: "burn",
+  target: braziers[index] ?? at(0, 0),
+  thing: { index, set: "lit" },
+});
+const vine = (index: number, x: number, z: number, target: Point): Step => ({
+  from: at(x, z),
+  kind: "burn",
+  target,
+  thing: { index, set: "burnt" },
+});
+const trap = (index: number): Step => {
+  const x = traps[index] ?? 0;
+  return {
+    from: at(x + 1_300, -19_200),
+    kind: "burn",
+    target: trapAt(x),
+    thing: { index, set: "dark" },
+  };
+};
+const reach = (x: number, z: number, toward: Point | undefined): Step => ({
+  from: at(x, z),
+  kind: "act",
+  toward: toward ?? at(0, 0),
+});
+
+const beamHall: readonly Step[] = [
+  go(0, 2_000),
+  go(-2_000, -3_000),
+  go(2_000, -5_000),
+  go(0, -9_000),
+  go(0, -14_500),
+];
+
+const crossing: readonly Step[] = [
+  go(-4_500, -15_000),
+  brazier(0, -1_700, -16_500),
+  go(4_500, -15_000),
+  brazier(1, 1_700, -16_500),
+  reach(0, -18_800, runeStones[0]),
+  go(5_000, -21_000),
+  go(4_500, -25_000),
+  brazier(3, 1_700, -23_500),
+  go(-4_500, -25_000),
+  brazier(2, -1_700, -23_500),
+];
+
+const westCareful: readonly Step[] = [
+  go(-5_000, -19_500),
+  trap(0),
+  trap(1),
+  go(-15_000, -20_600),
+  trap(2),
+  trap(3),
+  go(-22_000, -19_100),
+  trap(4),
+  trap(5),
+  go(-29_000, -20_700),
+  go(-34_500, -20_000),
+  reach(-36_600, -20_000, eggs[0]),
+  go(-35_000, -17_000),
+  go(-39_500, -16_800),
+  go(-39_000, -23_500),
+  reach(-37_000, -22_000, runeStones[1]),
+  go(-34_000, -20_000),
+  go(-5_000, -20_000),
+  go(0, -18_500),
+];
+
+const eastCareful: readonly Step[] = [
+  vine(0, 7_600, -20_000, at(9_500, -20_000)),
+  go(12_000, -19_000),
+  go(14_500, -20_000),
+  brazier(4, 16_500, -16_700),
+  go(15_000, -20_000),
+  go(16_000, -26_000),
+  brazier(6, 21_750, -23_200),
+  go(19_700, -23_800),
+  go(19_700, -26_300),
+  vine(1, 21_750, -26_200, at(21_750, -27_900)),
+  go(21_750, -30_000),
+  go(21_750, -26_500),
+  go(28_000, -26_000),
+  brazier(5, 27_000, -16_800),
+  vine(2, 21_750, -14_000, at(21_750, -12_100)),
+  go(22_000, -10_000),
+  go(21_750, -14_000),
+  go(29_000, -20_000),
+  go(33_000, -20_000),
+  reach(33_300, -20_000, eggs[1]),
+  go(36_000, -18_000),
+  reach(35_000, -21_000, runeStones[2]),
+  go(29_000, -20_000),
+  go(5_500, -20_000),
+];
+
+const shrine: readonly Step[] = [
+  go(0, -24_500),
+  go(0, -30_000),
+  go(0, -35_000),
+  go(-5_500, -36_000),
+  go(5_500, -36_000),
+  go(2_000, -36_000),
+  reach(0, -41_300, eggs[2]),
+  { kind: "escape" },
+  { kind: "hatch" },
+];
+
+export const carefulPlan: readonly Step[] = [
+  ...beamHall,
+  ...crossing,
+  ...westCareful,
+  ...eastCareful,
+  ...shrine,
+];
+
+// The whole plan: the careful one, but first rolling through the gallery's first beam and back while it fires, before putting it out.
+const firstBeam = traps[0] ?? 0;
+export const wholePlan: readonly Step[] = [
+  ...beamHall,
+  ...crossing,
+  go(-5_000, -19_500),
+  { kind: "roll-through", to: at(firstBeam - 900, -20_000) },
+  { kind: "roll-through", to: at(firstBeam + 900, -20_000) },
+  ...westCareful,
+  ...eastCareful,
+  ...shrine,
+];
+
+// The quick plan: through the gallery's live beams with a roll at each, and only what the shrine asks for.
+const westQuick: readonly Step[] = [
+  go(-5_000, -19_500),
+  ...traps.map((x): Step => ({
+    kind: "roll-through",
+    to: at(x - 900, -20_000),
+  })),
+  go(-34_500, -20_000),
+  reach(-36_600, -20_000, eggs[0]),
+  reach(-37_000, -22_000, runeStones[1]),
+  go(-34_000, -20_000),
+  ...[...traps]
+    .reverse()
+    .map((x): Step => ({ kind: "roll-through", to: at(x + 900, -20_000) })),
+  go(-5_000, -20_000),
+  go(0, -18_500),
+];
+
+const eastQuick: readonly Step[] = [
+  vine(0, 7_600, -20_000, at(9_500, -20_000)),
+  go(14_500, -20_000),
+  brazier(4, 16_500, -16_700),
+  brazier(6, 21_750, -23_200),
+  brazier(5, 27_000, -16_800),
+  go(29_000, -20_000),
+  reach(33_300, -20_000, eggs[1]),
+  reach(35_000, -21_000, runeStones[2]),
+  go(29_000, -20_000),
+  go(5_500, -20_000),
+];
+
+export const quickPlan: readonly Step[] = [
+  go(0, -14_500),
+  brazier(0, -1_700, -16_500),
+  brazier(1, 1_700, -16_500),
+  reach(0, -18_800, runeStones[0]),
+  brazier(3, 1_700, -23_500),
+  brazier(2, -1_700, -23_500),
+  ...westQuick,
+  ...eastQuick,
+  go(0, -24_500),
+  go(0, -35_000),
+  reach(0, -41_300, eggs[2]),
+  { kind: "escape" },
+  { kind: "hatch" },
+];
+
+export const incubatorSpot = at(incubator.x + 1_100, incubator.z);

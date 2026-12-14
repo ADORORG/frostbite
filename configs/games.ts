@@ -23,6 +23,7 @@ import { pocketDragonGame } from "./games/pocket-dragon.ts";
 import { permafrostGame } from "./games/permafrost.ts";
 import { frostRunGame } from "./games/frost-run.ts";
 import { peacefulSavageGame } from "./games/peaceful-savage.ts";
+import { pocketDragonAdventuresGame } from "./games/pocket-dragon-adventures.ts";
 // game:new adds imports above this line.
 
 // Games that exist to check the platform, listed only where it is run for development or tests.
@@ -53,6 +54,7 @@ export const games = defineGames([
   permafrostGame,
   frostRunGame,
   peacefulSavageGame,
+  pocketDragonAdventuresGame,
   // game:new adds games above this line.
 ]);
 

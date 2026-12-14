@@ -1,0 +1,98 @@
+import {
+  commonEffects,
+  tone,
+  type Effect,
+} from "@frostbite/game-sdk/audio/effects";
+import type { Track } from "@frostbite/game-sdk/audio/tracks";
+
+// The game's sound, as data: a low, slow loop for the Depths (a droning bass in D minor under a sparse, echoing tune) and the effects of
+// the quest: a whoosh of fire, a brazier catching, the chime of a shard, the hum of a rune stone, the sparkle of an egg, a hit, the
+// rumble of the collapse and the hatching's bright run of notes. Nothing here is a file: the SDK plays it with the browser's audio.
+const rest = (count: number): null[] =>
+  Array.from({ length: count }, () => null);
+
+export const track: Track = {
+  name: "forgotten-depths",
+  tempo: 84,
+  voices: [
+    {
+      gain: 0.22,
+      hold: 6,
+      notes: [38, ...rest(7), 38, ...rest(7), 34, ...rest(7), 36, ...rest(7)],
+      wave: "triangle",
+    },
+    {
+      gain: 0.07,
+      hold: 2.5,
+      notes: [
+        62,
+        null,
+        65,
+        null,
+        69,
+        ...rest(3),
+        67,
+        null,
+        65,
+        null,
+        64,
+        ...rest(3),
+        62,
+        null,
+        69,
+        null,
+        70,
+        ...rest(3),
+        69,
+        ...rest(7),
+      ],
+      wave: "sine",
+    },
+    {
+      gain: 0.04,
+      hold: 1,
+      notes: [
+        ...rest(6),
+        81,
+        null,
+        ...rest(6),
+        77,
+        null,
+        ...rest(14),
+        76,
+        null,
+      ],
+      wave: "square",
+    },
+  ],
+};
+
+export const effects = {
+  brazier: [
+    tone("noise", 0, 0, 0.35, 0.3),
+    tone("sawtooth", 140, 320, 0.3, 0.18),
+  ],
+  egg: [
+    tone("sine", 880, 1320, 0.15, 0.3),
+    tone("sine", 1320, 1760, 0.2, 0.25, 0.12),
+    tone("sine", 1760, 2093, 0.3, 0.2, 0.26),
+  ],
+  fire: [tone("noise", 0, 0, 0.25, 0.22)],
+  hatch: commonEffects.win,
+  hop: [tone("triangle", 330, 660, 0.14, 0.3)],
+  hurt: [tone("sawtooth", 220, 90, 0.25, 0.35), tone("noise", 0, 0, 0.12, 0.2)],
+  milestone: commonEffects.good,
+  roll: [
+    tone("noise", 0, 0, 0.18, 0.18),
+    tone("triangle", 260, 160, 0.18, 0.2),
+  ],
+  rumble: [tone("noise", 0, 0, 0.9, 0.4), tone("sine", 55, 40, 0.9, 0.4)],
+  rune: [
+    tone("sine", 392, 392, 0.4, 0.25),
+    tone("sine", 587, 587, 0.5, 0.2, 0.15),
+  ],
+  shard: [tone("square", 1320, 1760, 0.07, 0.18)],
+  start: commonEffects.start,
+} as const satisfies Record<string, Effect>;
+
+export type EffectName = keyof typeof effects;
