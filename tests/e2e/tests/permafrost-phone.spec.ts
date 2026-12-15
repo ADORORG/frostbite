@@ -12,6 +12,7 @@ import {
   screenWidth,
 } from "@game/permafrost/screen/layout";
 import { expectConnectedToPlatform } from "./support/platform-connection.ts";
+import { expectRunStarted } from "./support/run-started.ts";
 
 // Permafrost on a phone: while a run goes, nothing the platform or the game lays over the screen may cover the board (where the pieces are), the
 // piece held or the pieces to come. The readouts and four buttons sit in the side columns instead (`games/permafrost/touch-layout.css`), and
@@ -71,7 +72,7 @@ for (const size of frames)
       (shownTop + shownBottom) / 2,
     );
     const frame = page.frameLocator('[data-testid="game-frame"]');
-    await expect(frame.locator("#pause")).toBeEnabled();
+    await expectRunStarted(frame);
     await page.waitForTimeout(600);
     const found = await frame.locator("body").evaluate(() => {
       const rect = (el: Element): Rect => {

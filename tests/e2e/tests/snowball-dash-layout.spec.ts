@@ -1,5 +1,6 @@
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 import { expect, test, type FrameLocator } from "@playwright/test";
+import { expectRunStarted } from "./support/run-started.ts";
 
 // Snowball Dash is played against the clock, so nothing under the player's thumb may move while it runs: the screen, the controls, the note
 // and the list of what was earned keep the same boxes before a run, during it (as milestones are earned and listed), and after it ends.
@@ -63,7 +64,7 @@ for (const size of [
       await page.waitForTimeout(restartDelayMs + 100);
       await game.locator("#screen").tap();
     }
-    await expect(game.locator("#pause")).toBeEnabled();
+    await expectRunStarted(game);
     expect(await boxes(game, shown)).toEqual(before);
     // One hop earns the first milestone, which is listed: the list gains an item and nothing around it moves.
     await page.keyboard.down("Space");
