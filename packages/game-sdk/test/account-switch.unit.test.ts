@@ -127,7 +127,11 @@ describe("records in a browser that more than one account uses", () => {
 
   it("leaves nothing of an account's records for a visitor who is signed out", async () => {
     const shared = browser();
-    await shared.open(account(playerA, []).port).backend.unlock("one", at, 1);
+    const first = shared.open(account(playerA, []).port);
+    await first.backend.unlock("one", at, 1);
+    // The unlock is sent behind the call; the visitor comes once it has been.
+    await vi.waitFor(() => expect(first.backend.status()).toBe("account"));
+    await vi.waitFor(() => expect(first.local.owner()).toBe(playerA));
     const visitor = shared.open(
       account(playerA, [], { kind: "signed-out" }).port,
     );

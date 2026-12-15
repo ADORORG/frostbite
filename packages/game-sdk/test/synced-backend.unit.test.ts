@@ -109,8 +109,10 @@ describe("the backend that syncs with the account", () => {
     const { backend, sync } = setup();
     await backend.loadProgress();
     await backend.saveProgress({ taps: 11 }, at);
-    await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(2));
-    expect(sync.mock.calls[1]?.[0].progress).toEqual({
+    // Each change asks who the records belong to (nothing sent), then sends the state.
+    await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(3));
+    expect(sync.mock.calls[1]?.[0]).toEqual(empty);
+    expect(sync.mock.calls[2]?.[0].progress).toEqual({
       savedAt: at.toISOString(),
       state: { taps: 11 },
     });
@@ -121,8 +123,8 @@ describe("the backend that syncs with the account", () => {
       counted: false,
       unlockedAt: at.toISOString(),
     });
-    await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(3));
-    expect(sync.mock.calls[2]?.[0].milestones.map(({ id }) => id)).toEqual([
+    await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(5));
+    expect(sync.mock.calls[4]?.[0].milestones.map(({ id }) => id)).toEqual([
       "ten-taps",
       "first-five",
     ]);

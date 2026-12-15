@@ -149,7 +149,7 @@ Differences the owner should confirm or change (the merge rule is one function, 
 ## 9. Amendment 3 (owner, 2026-10-13): the player's id for a game
 
 A game is told an opaque, random id for the player in that game (`player.identity`, and the `player.changed` event
-when it changes). It is this browser's until the player signs in, then the account's, stored with the player's save
+when it changes). It is this browser's until the player signs in, then the account's (and the browser's again if the player signs out), stored with the player's save
 for that game (migration `game_player_id`). It is not derived from the account or from another game's id, so games
 cannot link a player. Name and avatar are not exposed (no profile exists yet).
 

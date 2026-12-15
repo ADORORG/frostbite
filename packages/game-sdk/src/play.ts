@@ -8,12 +8,12 @@ import type { CabinetRuns } from "./cabinet-runs.ts";
 // milestones are the game's own report.
 export interface PlatformPlay {
   // Tells the platform a milestone was earned, if the game's manifest declares it (the manifest decides which of the game's marks
-  // count) and it has not been told already. A failed call is dropped and tried again the next time the game makes the mark.
+  // count) and it has not been told already for this player. A failed call is dropped and tried again the next time the game makes the mark.
   report(milestone: string): void;
   readonly runs: CabinetRuns;
 }
 
-type PlayClient = Pick<GameClient, "milestones" | "run">;
+type PlayClient = Pick<GameClient, "milestones" | "on" | "run">;
 
 export async function connectToPlatform(
   client: PlayClient,
@@ -22,6 +22,8 @@ export async function connectToPlatform(
     (await client.milestones.list().catch(() => [])).map(({ id }) => id),
   );
   const reported = new Set<string>();
+  // What was reported was reported for the player there was: a new player earns it again, and it is told again.
+  client.on("player.changed", () => reported.clear());
   return {
     report(milestone) {
       if (!declared.has(milestone) || reported.has(milestone)) return;
