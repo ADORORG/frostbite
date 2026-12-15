@@ -23,7 +23,7 @@ export function PageFrame({
       <section className="arcade-section arcade-section--raised">
         <p className="arcade-eyebrow">{eyebrow}</p>
         <h1>{heading}</h1>
-        <p>{intro}</p>
+        <p className="arcade-section__intro">{intro}</p>
         {children}
       </section>
     </AppShell>
