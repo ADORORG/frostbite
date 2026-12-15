@@ -87,6 +87,15 @@ their own box, and animation keys a straight line already gives are dropped. `ar
 
     blender --background --python art/blender/build_all.py
 
+No script is over 300 lines. In `art/blender/`: `lib_scene.py`, `lib_mesh.py`, `lib_rig.py`, `lib_export.py` and `lib_preview.py` are the
+shared helpers (scenes, materials and meshes, rigs and actions, glTF export, preview renders); `anim_layers.py` and `anim_clips.py` are the
+building blocks and the eleven clips every hero plays, put together by `anim.py`; `hero_*.py` and `props.py` build the models; `arena_shapes.py`,
+`arena_aurora.py` and `arenas.py` build the three rounds; `pack_glb.py`, `pack_meshes.py` and `pack_clips.py` are the parts of `pack.py`.
+`build_all.py` lists every module in `MODULES`, so a rebuild in an open Blender reloads them all; a new module goes in that list. The
+milestone drawings are made by `art/milestones.py` (plain Python 3) from the modules in `art/milestone_art/`; their test checks the
+drawings it wrote. The Blender scripts need Blender and numpy, which the test suite does not have, so after changing one, build the art
+again and look at it.
+
 A test (`test/models.unit.test.ts`) checks that every packed mesh keeps bounds that hold all of its points, so three.js never leaves out
 ground that is still in the picture.
 
