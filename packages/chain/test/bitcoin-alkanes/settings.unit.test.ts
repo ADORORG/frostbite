@@ -50,8 +50,6 @@ describe("template entries", () => {
     );
     expect(read).toEqual(["milestone-collectible"]);
   });
-
-  it("stop boot on an Alkane that is not block:tx", () => {});
 });
 
 describe("the services the adapter is wired to", () => {
