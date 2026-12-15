@@ -75,13 +75,18 @@ describe("the 3D screen", () => {
       expect(sounds).toContain(name);
   });
 
-  it("plays every hero through the rounds, the hits and the smashes, and back to the select", () => {
-    for (let lead = 0; lead < 4; lead += 1) {
+  // One test for each hero, so each run is held to the limit on its own and a slow machine fails the one it is slow on.
+  it.each([0, 1, 2, 3])(
+    "plays hero %i through the rounds, the hits and the smashes, and back to the select",
+    (lead) => {
       const { moment, screen } = play(lead, lead % 2 === 0 ? hunter : strong);
       expect(moment.sfx).toHaveBeenCalled();
       screen.select(lead);
       screen.show(1 / 60, null);
-    }
+    },
+  );
+
+  it("is heard crushing and firing a bolt in a run played by the hunter", () => {
     const { moment } = play(1, hunter, 7919);
     const sounds = moment.sfx.mock.calls.map(([name]) => name);
     expect(sounds).toContain("crush");

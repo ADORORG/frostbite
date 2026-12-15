@@ -34,6 +34,11 @@ export default packageVitestConfig({
 });
 ```
 
+Every run is also capped at `testWorkerShare` (half the cores) workers. The root scripts run two workspaces at once
+(`turbo run ... --concurrency=2`), and vitest's default of every core but one for each put about twenty workers on twelve cores
+(load average 21): first renders and module loads then took seconds, and tests with ample room under their limit timed out. Capped, the
+same two-package run held the load at about 8 with the same wall time. If the root scripts' concurrency changes, change the share with it.
+
 Inline vitest projects do not inherit the root's `environment`, so the option is applied to each project.
 
 ## Workspaces that keep their own file
