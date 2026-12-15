@@ -1,36 +1,59 @@
-import { type Group, Quaternion, Vector3 } from "three";
+import { Group, Matrix4, Quaternion, Vector3 } from "three";
 
 import { hopTicks, hurtTicks, rollTicks } from "../rules/constants.ts";
 import { eggs, incubator, runeStones } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
-import type { Action } from "./dragon/actions.ts";
-import { tigerLook } from "./dragon/look.ts";
-import { type Motion, poseDragon } from "./dragon/motion.ts";
-import { buildDragon, type DragonRig } from "./dragon/rig.ts";
+import { type Action, acted } from "./beast/acts.ts";
+import { gaitStance, strideRate } from "./beast/gait.ts";
+import { type Idle, idled } from "./beast/idles.ts";
+import { loadBeast } from "./beast/load.ts";
+import { applyStance, blinkAt } from "./beast/pose.ts";
+import { type BeastRig, buildBeast } from "./beast/rig.ts";
+import { blendInto } from "./beast/stance.ts";
+import { createWeight } from "./beast/weight.ts";
+import { createIdling } from "./idling.ts";
 
-// The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves. Where it is and which way it faces come
-// from the rules; how fast it goes is measured from where it has been, so a blocked walk is a standstill; its stride runs on with the
-// distance covered; and what it is doing (rolling, hopping, breathing fire, flinching, reaching for an egg, cheering the hatchlings) is
-// laid over the gait, each eased in and out. Its eyes go to the nearest thing worth a look.
+// The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves on four legs. Where it is and which way it
+// faces come from the rules; how fast it goes is measured from where it has been, so a blocked walk is a standstill; its stride runs on
+// with the ground covered; what it is doing (landing from the beam, rolling, hopping, breathing fire, flinching, reaching for an egg,
+// cheering the hatchlings) is laid over the gait; and left standing it plays its idles. Its eyes go to the nearest thing worth a look.
 export interface Hero {
-  readonly rig: DragonRig;
   readonly group: Group;
   // Where it stands, in metres, and the way it faces (radians clockwise from north).
   readonly at: Vector3;
   yaw(): number;
+  // The idle it is playing, if any, and how far through it (0 to 1).
+  idle(): { readonly name: Idle; readonly t: number } | null;
+  // The rig, once the model is read (for the beam-in and the portrait).
+  rig(): BeastRig | null;
+  // How fast it goes (metres a second) and how long it has stood idle (seconds).
+  speed(): number;
+  still(): number;
   update(
     state: PlayState,
     previous: PlayState,
     alpha: number,
     dt: number,
     time: number,
+    view: HeroView,
   ): void;
   // The mouth, and the way the fire goes from it, in the world.
   mouth(at: Vector3, way: Vector3): void;
   dispose(): void;
 }
 
-// The dragon is drawn half as big again as its model: about 1.1 metres from its feet to the tips of its horns.
+export interface HeroView {
+  // How far round from the way the dragon faces the camera stands (radians, left positive).
+  readonly toward: number;
+  // How far through the beam-in's landing (0 to 1; 1 once landed).
+  readonly arrive: number;
+  // Seconds since the supercharged move began (or a large number).
+  readonly charged: number;
+  // Whether a run is being played (not the title or a replay's pause).
+  readonly live: boolean;
+}
+
+// The dragon is drawn half as big again as its model: about a metre from its paws to the tips of its horns.
 export const heroScale = 1.5;
 
 const tau = Math.PI * 2;
@@ -71,8 +94,12 @@ export function actionOf(
     readonly reach: number;
     readonly hurt: number;
     readonly fire: number;
+    readonly arrive: number;
+    readonly charged: number;
   },
 ): { readonly action: Action; readonly t: number } {
+  if (since.arrive < 1) return { action: "land", t: since.arrive };
+  if (since.charged < 1.4) return { action: "super", t: since.charged / 1.4 };
   if (state.rolling > 0)
     return {
       action: "roll",
@@ -86,40 +113,66 @@ export function actionOf(
   if (since.hurt < hurtTicks / 30)
     return { action: "hurt", t: since.hurt / (hurtTicks / 30) };
   if (since.fire < 1) return { action: "fire", t: since.fire };
-  if (since.reach < 0.9) return { action: "reach", t: since.reach / 0.9 };
+  if (since.reach < 1.1) return { action: "reach", t: since.reach / 1.1 };
   return { action: "none", t: 0 };
 }
 
+// Where the mouth is on the grown dragon at rest, and the way it breathes.
+const mouthAt = new Vector3(0, 0.43, 0.44);
+const breathWay = new Vector3(0, -0.12, 1).normalize();
+
 export function createHero(detail: number): Hero {
-  const rig = buildDragon(tigerLook, detail);
-  const group = rig.root;
-  group.scale.setScalar(heroScale);
+  const group = new Group();
+  let rig: BeastRig | null = null;
+  let mouthLocal = new Vector3();
+  void loadBeast().then((template) => {
+    const built = buildBeast(template, "hero", detail);
+    built.root.scale.setScalar(heroScale);
+    group.add(built.root);
+    built.root.updateMatrixWorld(true);
+    const head = built.bones.head;
+    mouthLocal = mouthAt
+      .clone()
+      .applyMatrix4(new Matrix4().copy(head.matrixWorld).invert());
+    rig = built;
+  });
   const at = new Vector3();
   const last = new Vector3();
+  const headQ = new Quaternion();
+  const idling = createIdling();
   let yaw = 0;
   let speed = 0;
   let stride = 0;
   let started = false;
   let lastHurt = -1;
   let lastAct = "";
-  // Seconds since the last reach and hurt; the fire's own clock runs from 0 to 0.5 while breathing (held there), then on to 1.
   let reach = 9;
   let hurt = 9;
   let fire = 1;
   let lookYaw = 0;
-  const forward = new Vector3();
-  const turn = new Quaternion();
+  const weight = createWeight();
   return {
     at,
-    dispose: () => rig.dispose(),
+    dispose: () => rig?.dispose(),
     group,
+    idle: () => idling.now(),
     mouth(point, way) {
-      rig.face.root.localToWorld(point.set(0, -0.045, 0.2));
-      rig.face.root.getWorldQuaternion(turn);
-      way.copy(forward.set(0, -0.12, 1).normalize()).applyQuaternion(turn);
+      if (rig === null) {
+        point.copy(at).setY(0.6);
+        way.set(Math.sin(yaw), -0.1, -Math.cos(yaw));
+        return;
+      }
+      const head = rig.bones.head;
+      point.copy(mouthLocal).applyMatrix4(head.matrixWorld);
+      head.getWorldQuaternion(headQ);
+      way
+        .copy(breathWay)
+        .applyQuaternion(headQ.multiply(rig.rest(head).inverse));
     },
-    rig,
-    update(state, previous, alpha, dt, time) {
+    rig: () => rig,
+    speed: () => speed,
+    still: () => idling.still(),
+    update(state, previous, alpha, dt, time, view) {
       at.set(
         (previous.x + (state.x - previous.x) * alpha) / 1000,
         0,
@@ -132,14 +185,17 @@ export function createHero(detail: number): Hero {
       const measured = dt > 0 ? Math.min(7, moved / dt) : 0;
       speed += (measured - speed) * (1 - Math.exp(-12 * dt));
       const turning = wrap(yawOf(state.facing) - yaw);
-      yaw = wrap(
-        yaw + turning * (state.rolling > 0 ? 1 : 1 - Math.exp(-14 * dt)),
+      const step = turning * (state.rolling > 0 ? 1 : 1 - Math.exp(-11 * dt));
+      yaw = wrap(yaw + step);
+      // Turning on the spot steps the paws round too.
+      const gait = Math.max(
+        speed / heroScale,
+        dt > 0 ? Math.min(0.9, (Math.abs(step) / dt) * 0.16) : 0,
       );
-      // The stride runs on with the distance covered: one whole step for each four reaches of the legs (shorter walking than running).
-      const gait = speed / heroScale;
-      const reachOf = gait > 2.2 ? 0.22 : 0.17;
       stride =
-        (stride + (moved / heroScale / (4 * reachOf)) * tau) % (tau * 1000);
+        (stride +
+          (moved / heroScale + Math.abs(step) * 0.12) * strideRate(gait)) %
+        (tau * 1000);
       const act = `${String(state.eggs)}.${String(state.read)}.${state.phase}.${String(state.potions)}`;
       if (lastAct !== "" && act !== lastAct) reach = 0;
       lastAct = act;
@@ -150,33 +206,45 @@ export function createHero(detail: number): Hero {
       fire = state.breathing
         ? Math.min(0.5, fire < 1 ? fire + dt * 4 : 0)
         : Math.min(1, fire + dt * 2.5);
-      const doing = actionOf(state, alpha, { fire, hurt, reach });
+      const doing = actionOf(state, alpha, {
+        arrive: view.arrive,
+        charged: view.charged,
+        fire,
+        hurt,
+        reach,
+      });
+      const idle = idling.update(
+        dt,
+        doing.action === "none" && gait < 0.08 && view.live && !state.ended,
+      );
       const target = lookTarget(state);
       const wanted =
         target === null
           ? Math.sin(time * 0.37) * 0.25
-          : wrap(yaw - bearing(target.x / 1000 - at.x, target.z / 1000 - at.z));
+          : wrap(bearing(target.x / 1000 - at.x, target.z / 1000 - at.z) - yaw);
       lookYaw +=
-        (Math.max(-1, Math.min(1, wanted)) - lookYaw) * (1 - Math.exp(-5 * dt));
-      const lift =
-        doing.action === "hop"
-          ? (Math.sin(Math.PI * Math.min(1, doing.t)) * 0.45) / heroScale
-          : 0;
-      const motion: Motion = {
-        action: doing.action,
-        actionT: doing.t,
-        lean:
-          Math.max(-1, Math.min(1, turning * 1.5)) * Math.min(1, gait / 1.5),
-        lift,
-        lookPitch: state.phase === "hatching" ? -0.25 : 0,
-        lookYaw,
-        speed: gait,
+        (Math.max(-0.9, Math.min(0.9, -wanted)) - lookYaw) *
+        (1 - Math.exp(-5 * dt));
+      const stance = gaitStance(
+        gait,
         stride,
+        Math.max(-1, Math.min(1, turning * 1.5)),
         time,
-      };
+      );
+      stance.headYaw += lookYaw * (1 - Math.min(1, gait));
+      const action = acted(doing.action, doing.t, time);
+      blendInto(stance, action.stance, action.weight);
+      if (idle !== null) {
+        const played = idled(idle.name, idle.t, time, view.toward);
+        blendInto(stance, played.stance, played.weight);
+      }
+      if (doing.action === "hop")
+        stance.lift += Math.sin(Math.PI * Math.min(1, doing.t)) * 0.3;
+      stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
+      weight.apply(stance, gait, dt);
       group.position.copy(at);
       group.rotation.set(0, Math.PI - yaw, 0);
-      poseDragon(rig, motion);
+      if (rig !== null) applyStance(rig, stance, time);
     },
     yaw: () => yaw,
   };

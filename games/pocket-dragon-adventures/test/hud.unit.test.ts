@@ -53,6 +53,18 @@ describe("the readouts over the picture", () => {
     expect(byId("quest-steps").children).toHaveLength(3);
   });
 
+  it("fill the plasma bar toward a nova, and light it up once one is ready", () => {
+    const hud = createHud();
+    hud.show({ ...startRun(1), plasma: 10 }, 0, 0);
+    expect(byId("plasma-fill").style.inlineSize).toBe("50%");
+    expect(byId("plasma-meter").classList.contains("ready")).toBe(false);
+    hud.show({ ...startRun(1), plasma: 45 }, 0, 0);
+    expect(byId("plasma-meter").getAttribute("aria-valuenow")).toBe("100");
+    expect(byId("plasma-meter").classList.contains("ready")).toBe(true);
+    hud.show({ ...startRun(1), novaRest: 30, plasma: 45 }, 0, 0);
+    expect(byId("plasma-meter").classList.contains("ready")).toBe(false);
+  });
+
   it("prompts for what is in reach, and warns when the collapse is close behind", () => {
     const hud = createHud();
     const egg = eggs[0] ?? { x: 0, z: 0 };

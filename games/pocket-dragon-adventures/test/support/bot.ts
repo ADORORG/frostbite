@@ -126,6 +126,18 @@ function perform(step: Step, hands: BotHands, arrived: Set<Step>): boolean {
       return true;
     case "roll-through":
       return rollThrough(step.to, hands);
+    case "nova":
+      if (arrived.has(step)) return state.nova === 0;
+      if (!near(state, step.from, 200)) {
+        hands.way(headingTo(state, step.from));
+        return false;
+      }
+      hands.way(-1);
+      if (state.novaRest > 0) return false;
+      if (!hands.send("super"))
+        throw new Error(`no plasma nova at ${step.from.x},${step.from.z}`);
+      arrived.add(step);
+      return false;
     case "escape":
       return escapeMove(hands);
     case "hatch":

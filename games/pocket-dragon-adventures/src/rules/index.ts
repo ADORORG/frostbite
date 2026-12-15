@@ -21,6 +21,7 @@ import {
   verifierVersion,
 } from "./constants.ts";
 import { headingCount } from "./geometry.ts";
+import { startNova } from "./plasma.ts";
 import { earnedBy } from "./milestones.ts";
 import { scoreOf } from "./score.ts";
 import { startRun } from "./state.ts";
@@ -86,6 +87,7 @@ function roll(state: PlayState): Stepped<PlayState> {
       ...state,
       facing,
       rolling: rollTicks,
+      rolls: state.rolls + 1,
       stamina: state.stamina - rollCost,
     },
   };
@@ -98,7 +100,12 @@ function hop(state: PlayState): Stepped<PlayState> {
   if (state.stamina < hopCost) return refuse("too tired to hop");
   return {
     ok: true,
-    state: { ...state, airborne: hopTicks, stamina: state.stamina - hopCost },
+    state: {
+      ...state,
+      airborne: hopTicks,
+      hops: state.hops + 1,
+      stamina: state.stamina - hopCost,
+    },
   };
 }
 
@@ -129,6 +136,8 @@ function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
       return timed(state, input.data, [], act);
     case "drink":
       return timed(state, input.data, [], drink);
+    case "super":
+      return timed(state, input.data, [], startNova);
     case "end":
       // Closing the run: where it ended by itself on that very tick (the eggs hatched, the dragon fainted, time ran out), the end only
       // marks the spot, so a replay reaches the ending; otherwise the player left.

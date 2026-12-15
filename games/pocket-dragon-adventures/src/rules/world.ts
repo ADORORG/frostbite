@@ -46,7 +46,7 @@ const around = (point: Point, half: number): Box =>
   box(point.x - half, point.z - half, point.x + half, point.z + half);
 
 // The things that are always solid: pillars, braziers, rune stones, the two pedestals, the shrine's nest and the incubator.
-const fixedSolids: readonly Box[] = [
+export const fixedSolids: readonly Box[] = [
   ...pillars,
   ...braziers.map((point) => around(point, brazierSize)),
   ...runeStones.map((point) => around(point, runeSize)),

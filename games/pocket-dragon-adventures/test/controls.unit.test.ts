@@ -19,6 +19,7 @@ function hands(running = true) {
     end: note("end"),
     fire: (on) => void calls.push(`fire ${String(on)}`),
     hop: note("hop"),
+    nova: note("nova"),
     pause: note("pause"),
     roll: note("roll"),
     running: () => running,
@@ -46,7 +47,7 @@ afterEach(() => {
 });
 
 describe("the keyboard", () => {
-  it("walks, runs, breathes fire, hops, rolls, reaches and drinks during a run", () => {
+  it("walks, runs, breathes fire, hops, rolls, unleashes a nova, reaches and drinks during a run", () => {
     const { calls, made } = hands();
     detach = attachKeyboard(made);
     key("KeyW");
@@ -57,7 +58,15 @@ describe("the keyboard", () => {
     key("ShiftLeft", "keyup");
     key("KeyF");
     key("KeyF", "keyup");
-    for (const code of ["Space", "KeyC", "KeyE", "KeyQ", "KeyP", "Enter"])
+    for (const code of [
+      "Space",
+      "KeyC",
+      "KeyX",
+      "KeyE",
+      "KeyQ",
+      "KeyP",
+      "Enter",
+    ])
       key(code);
     expect(calls).toEqual([
       "steer 0,1",
@@ -70,6 +79,7 @@ describe("the keyboard", () => {
       "fire false",
       "hop",
       "roll",
+      "nova",
       "act",
       "drink",
       "pause",
@@ -99,11 +109,19 @@ describe("the touch screen", () => {
     pointer(screen, "pointerdown", { x: 50, y: 50 });
     pointer(screen, "pointerup", { x: 51, y: 50 });
     pointer(screen, "pointerdown", { kind: "mouse", x: 50, y: 50 });
-    expect(calls).toEqual(["steer 0,30", "steer 0,90 fast", "stop", "act"]);
+    const flask = main.querySelector(".potion");
+    if (flask !== null) pointer(flask, "pointerdown");
+    expect(calls).toEqual([
+      "steer 0,30",
+      "steer 0,90 fast",
+      "stop",
+      "act",
+      "drink",
+    ]);
     const buttons = main.querySelectorAll("button");
     const labels = [...buttons].map((button) => button.textContent);
     expect(labels).toEqual(
-      expect.arrayContaining(["Fire", "Hop", "Roll", "Drink"]),
+      expect.arrayContaining(["Fire", "Hop", "Roll", "Nova"]),
     );
   });
 
@@ -127,7 +145,16 @@ describe("the buttons under the screen", () => {
     expect(byId<HTMLButtonElement>("hop").disabled).toBe(false);
     expect(byId("main").classList.contains("running")).toBe(true);
     byId<HTMLButtonElement>("start").disabled = false;
-    for (const id of ["hop", "roll", "act", "drink", "end", "pause", "start"])
+    for (const id of [
+      "hop",
+      "roll",
+      "nova",
+      "act",
+      "drink",
+      "end",
+      "pause",
+      "start",
+    ])
       byId(id).click();
     const fire = byId("fire");
     pointer(fire, "pointerdown");
@@ -140,6 +167,7 @@ describe("the buttons under the screen", () => {
     expect(calls).toEqual([
       "hop",
       "roll",
+      "nova",
       "act",
       "drink",
       "end",

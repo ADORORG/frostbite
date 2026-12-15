@@ -1,4 +1,6 @@
+import { novaCost } from "../rules/constants.ts";
 import { crossingBraziers } from "../rules/level.ts";
+import { plasmaLeft } from "../rules/plasma.ts";
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { shrineOpen, sanctumOpen } from "../rules/world.ts";
@@ -9,6 +11,7 @@ import type { ToastKey } from "../script/lines.ts";
 export type News =
   | { readonly kind: ToastKey }
   | { readonly kind: "rune"; readonly index: number }
+  | { readonly kind: "plasma" }
   | { readonly kind: "hatched" };
 
 const gained = (before: number, after: number): boolean =>
@@ -28,6 +31,12 @@ export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   if (gained(before.eggs & 0b11, after.eggs & 0b11)) news.push({ kind: "egg" });
   if (has(after.eggs, 2) && !has(before.eggs, 2)) news.push({ kind: "heart" });
   if (gained(before.shards, after.shards)) news.push({ kind: "shard" });
+  if (after.plasma > before.plasma) {
+    const ready =
+      plasmaLeft(after) >= novaCost && plasmaLeft(before) < novaCost;
+    news.push({ kind: ready ? "charged" : "plasma" });
+  }
+  if (after.novas > before.novas) news.push({ kind: "nova" });
   if (gained(before.found, after.found)) news.push({ kind: "potion" });
   if (after.drunk > before.drunk) news.push({ kind: "drink" });
   if (gained(before.burnt, after.burnt)) news.push({ kind: "vine" });

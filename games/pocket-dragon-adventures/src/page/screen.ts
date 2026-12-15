@@ -22,6 +22,8 @@ export interface ScreenFrame {
   readonly running: boolean;
   readonly state: PlayState;
   readonly time: number;
+  // Seconds into the opening, while it plays.
+  readonly opening?: number;
 }
 
 export interface Screen {
@@ -30,6 +32,8 @@ export interface Screen {
   readonly draw: (frame: ScreenFrame) => void;
   // The way the camera looks, for steering by the screen.
   readonly forward: () => Ground;
+  // Whether the opening can be played.
+  readonly openingReady: () => boolean;
 }
 
 export function createScreen(hud: Hud): Screen {
@@ -40,6 +44,7 @@ export function createScreen(hud: Hud): Screen {
   screen.height = mapHeight;
   let depth: DepthView | null = null;
   let flat: CanvasRenderingContext2D | null = null;
+  let faced = false;
   return {
     build() {
       depth = createDepthView(
@@ -58,11 +63,42 @@ export function createScreen(hud: Hud): Screen {
           running: frame.running,
           state: frame.state,
           time: frame.time,
+          ...(frame.opening === undefined ? {} : { opening: frame.opening }),
         });
       else if (flat !== null) drawMap(flat, frame.state, frame.time / 1000);
+      if (!faced && depth !== null) faced = showPortrait(depth.portrait());
       hud.show(frame.state, frame.best, frame.time);
       layer.show(frame.card);
     },
     forward: () => depth?.forward() ?? north,
+    openingReady: () => depth?.openingReady() ?? false,
   };
+}
+
+// Paints the dragon's face into the portrait in the corner, over a dark round ground; true once done.
+function showPortrait(image: ImageData | null): boolean {
+  const canvas = document.getElementById("portrait");
+  if (image === null || !(canvas instanceof HTMLCanvasElement)) return false;
+  const context = canvas.getContext("2d");
+  const scratch = document.createElement("canvas");
+  scratch.width = image.width;
+  scratch.height = image.height;
+  const pen = scratch.getContext("2d");
+  if (context === null || pen === null) return false;
+  pen.putImageData(image, 0, 0);
+  const ground = context.createRadialGradient(
+    canvas.width / 2,
+    canvas.height * 0.4,
+    0,
+    canvas.width / 2,
+    canvas.height / 2,
+    canvas.width * 0.7,
+  );
+  ground.addColorStop(0, "#1f4a50");
+  ground.addColorStop(1, "#061214");
+  context.fillStyle = ground;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(scratch, 0, 0, canvas.width, canvas.height);
+  canvas.hidden = false;
+  return true;
 }

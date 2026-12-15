@@ -4,9 +4,10 @@ import { attachTouchButtons } from "@frostbite/game-sdk/touch-buttons";
 import { type Held, pushOf } from "./steer.ts";
 
 // The player's hands. On a keyboard: the arrows or WASD walk (the way the camera looks is up), Shift held runs on all fours, F or J held
-// breathes fire, Space hops, C or K rolls, E reaches for what is near (an egg, a rune stone, the nest, the incubator), Q drinks a potion,
-// Enter starts and P pauses. On a touch screen: a finger dragged on the screen walks (dragged further, it runs) and a tap reaches; four
-// buttons in the corner breathe fire (held), hop, roll and drink.
+// breathes fire, Space hops, C or K rolls, X or L unleashes a plasma nova, E reaches for what is near (an egg, a rune stone, the nest,
+// the incubator), Q drinks a potion, Enter starts and P pauses. On a touch screen: a finger dragged on the screen walks (dragged further,
+// it runs) and a tap reaches; four buttons in the corner breathe fire (held), hop, roll and unleash a nova, and a tap on the potion flask
+// in the corner drinks one.
 export interface Hands {
   readonly act: () => void;
   readonly drink: () => void;
@@ -17,6 +18,7 @@ export interface Hands {
   readonly roll: () => void;
   readonly running: () => boolean;
   readonly start: () => void;
+  readonly nova: () => void;
   // Where the player pushes (right and up), or null to stand still; and whether they run.
   readonly steer: (
     push: { readonly x: number; readonly y: number } | null,
@@ -31,6 +33,7 @@ type Action =
   | "fire"
   | "hop"
   | "left"
+  | "nova"
   | "pause"
   | "right"
   | "roll"
@@ -51,10 +54,12 @@ export const keys: Readonly<Record<string, Action>> = {
   KeyF: "fire",
   KeyJ: "fire",
   KeyK: "roll",
+  KeyL: "nova",
   KeyP: "pause",
   KeyQ: "drink",
   KeyS: "down",
   KeyW: "up",
+  KeyX: "nova",
   NumpadEnter: "start",
   ShiftLeft: "run",
   ShiftRight: "run",
@@ -100,6 +105,7 @@ export function attachKeyboard(hands: Hands): () => void {
     else if (action === "act") hands.act();
     else if (action === "hop") hands.hop();
     else if (action === "roll") hands.roll();
+    else if (action === "nova") hands.nova();
     else hands.drink();
   });
 }
@@ -155,10 +161,17 @@ export function attachTouch(
     },
     { label: "Hop", press: hands.hop, release: () => undefined },
     { label: "Roll", press: hands.roll, release: () => undefined },
-    { label: "Drink", press: hands.drink, release: () => undefined },
+    { label: "Nova", press: hands.nova, release: () => undefined },
   ]);
+  const flask = main.querySelector(".potion");
+  const drink = (event: Event): void => {
+    event.preventDefault();
+    hands.drink();
+  };
+  flask?.addEventListener("pointerdown", drink);
   return () => {
     buttons();
+    flask?.removeEventListener("pointerdown", drink);
     screen.removeEventListener("pointerdown", down);
     screen.removeEventListener("pointermove", move);
     screen.removeEventListener("pointerup", up);

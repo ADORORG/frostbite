@@ -21,7 +21,7 @@
   max-inline-size: 46%;
 }
 .minimap {
-  inline-size: clamp(3.5rem, 9vw, 6.5rem);
+  inline-size: clamp(2.8rem, 6.5vw, 4.6rem);
   block-size: auto;
   aspect-ratio: 1;
 }
@@ -110,10 +110,12 @@
   align-items: center;
   gap: 0.5em;
 }
-/* The portrait: a tiger-striped orange disc with two big gold eyes, the dragon at a glance. */
+/* The portrait: the dragon's own face, painted from its model (a tiger-striped disc with two big gold eyes until then). */
 .portrait {
-  inline-size: 2.8em;
-  block-size: 2.8em;
+  position: relative;
+  overflow: hidden;
+  inline-size: 3.2em;
+  block-size: 3.2em;
   border: 0.15em solid var(--gold);
   border-radius: 50%;
   background:
@@ -140,6 +142,12 @@
       transparent 82%
     ),
     radial-gradient(circle at 50% 62%, #ef8233 30%, #e9782a 31%, #b5541a 100%);
+}
+.portrait canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
 }
 .bars {
   display: flex;
@@ -169,6 +177,31 @@
 .stamina span {
   background: linear-gradient(90deg, #b07a12, #ffd24a);
 }
+.plasma span {
+  inline-size: 0;
+  background: linear-gradient(90deg, #0a8fa8, #7ff4ff);
+}
+.plasma.ready {
+  border-color: #b8fbff;
+  box-shadow: 0 0 0.6em #7ff4ff;
+  animation: charged 900ms ease-in-out infinite alternate;
+}
+.plasma.ready span {
+  background: linear-gradient(90deg, #7ff4ff, #ffffff, #7ff4ff);
+}
+@keyframes charged {
+  from {
+    box-shadow: 0 0 0.25em #7ff4ff;
+  }
+  to {
+    box-shadow: 0 0 0.9em #c6fdff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plasma.ready {
+    animation: none;
+  }
+}
 .potion {
   position: absolute;
   inset-block-end: 4%;
@@ -180,6 +213,16 @@
   border: 0.125rem solid rgb(255 255 255 / 0.25);
   border-radius: 0.4em;
   background: rgb(0 0 0 / 0.5);
+}
+/* On a touch screen the thumb buttons take the bottom right corner, so the potions sit above the portrait, and a tap on them drinks one. */
+@media (pointer: coarse) {
+  .potion {
+    inset-block-end: calc(4% + 4em);
+    inset-inline: 2% auto;
+    padding: 0.5em 0.8em;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
 }
 .flask {
   inline-size: 1em;

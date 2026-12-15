@@ -1,0 +1,201 @@
+/* The opening's title: a flash of white as the dragon goes through the portal, then the name slamming in, bold, in fire and portal light,
+   a shine sweeping across it and a ring of light bursting out behind it, the quest's name rising under it. The HUD stays away meanwhile. */
+main[data-opening] .overlay {
+  visibility: hidden;
+}
+.opening {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6em;
+  overflow: hidden;
+  pointer-events: none;
+  text-align: center;
+}
+.opening[hidden] {
+  display: none;
+}
+.opening[data-stage="out"] {
+  animation: opening-out 550ms ease-in forwards;
+}
+.opening-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 55%,
+    #ffffff 0%,
+    #c9fbff 35%,
+    rgb(127 244 255 / 0) 80%
+  );
+  opacity: 0;
+}
+.opening-title {
+  position: relative;
+  display: grid;
+  margin: 0;
+  font-family: "Arial Black", "Helvetica Neue", Impact, system-ui, sans-serif;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0;
+}
+.opening-title::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 190 80 / 0.55),
+    rgb(255 120 30 / 0.15) 60%,
+    transparent
+  );
+  opacity: 0;
+}
+.opening-pocket,
+.opening-adventures {
+  display: block;
+  background-repeat: no-repeat;
+  background-size:
+    260% 100%,
+    100% 100%;
+  background-position:
+    160% 0,
+    0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.035em #2a0c04;
+}
+.opening-pocket {
+  font-size: clamp(1.9rem, 8vw, 5.6rem);
+  background-image:
+    linear-gradient(
+      105deg,
+      transparent 42%,
+      rgb(255 255 255 / 0.95) 50%,
+      transparent 58%
+    ),
+    linear-gradient(180deg, #fff7d6 0%, #ffd24a 36%, #ff8a1a 62%, #c2380a 100%);
+  filter: drop-shadow(0 0.06em 0 #2a0c04)
+    drop-shadow(0 0 0.3em rgb(255 140 40 / 0.85));
+}
+.opening-adventures {
+  font-size: clamp(1.4rem, 5.6vw, 4rem);
+  background-image:
+    linear-gradient(
+      105deg,
+      transparent 42%,
+      rgb(255 255 255 / 0.95) 50%,
+      transparent 58%
+    ),
+    linear-gradient(180deg, #ffffff 0%, #b8fbff 38%, #2ad8ff 68%, #0a5f9a 100%);
+  filter: drop-shadow(0 0.06em 0 #04202c)
+    drop-shadow(0 0 0.3em rgb(70 220 255 / 0.85));
+}
+.opening-quest {
+  color: #ffe7a8;
+  text-transform: uppercase;
+  font-size: clamp(0.8rem, 2.4vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 0.45em;
+  text-shadow: 0 0 0.6em rgb(255 160 60 / 0.9);
+  opacity: 0;
+}
+.opening-skip {
+  position: absolute;
+  inset-block-end: 4%;
+  inset-inline-end: 3%;
+  color: rgb(246 236 216 / 0.75);
+  font-size: clamp(0.65rem, 1.4vw, 0.85rem);
+}
+.opening[data-stage="title"] .opening-flash {
+  animation: opening-flash 900ms ease-out forwards;
+}
+.opening[data-stage="title"] .opening-title {
+  animation: opening-slam 950ms cubic-bezier(0.18, 1.5, 0.4, 1) 120ms forwards;
+}
+.opening[data-stage="title"] .opening-title::before {
+  animation: opening-burst 1100ms ease-out 250ms forwards;
+}
+.opening[data-stage="title"] .opening-pocket,
+.opening[data-stage="title"] .opening-adventures {
+  animation: opening-shine 1400ms ease-in-out 900ms forwards;
+}
+.opening[data-stage="title"] .opening-quest {
+  animation: opening-rise 700ms ease-out 800ms forwards;
+}
+@keyframes opening-flash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes opening-slam {
+  0% {
+    opacity: 0;
+    transform: scale(3.4) rotate(-5deg);
+    filter: blur(14px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.93) rotate(1.2deg);
+    filter: blur(0);
+  }
+  72% {
+    transform: scale(1.05) rotate(-0.5deg);
+  }
+  86% {
+    transform: scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes opening-burst {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+@keyframes opening-shine {
+  0% {
+    background-position:
+      160% 0,
+      0 0;
+  }
+  100% {
+    background-position:
+      -60% 0,
+      0 0;
+  }
+}
+@keyframes opening-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0.8em);
+    letter-spacing: 1.2em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: 0.45em;
+  }
+}
+@keyframes opening-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -97,6 +97,9 @@ describe("the news", () => {
     expect(kinds({ eggs: 0b001 })).toEqual(["egg"]);
     expect(kinds({ eggs: 0b111 }, { eggs: 0b011 })).toEqual(["heart"]);
     expect(kinds({ shards: 0b1 })).toEqual(["shard"]);
+    expect(kinds({ plasma: 1 })).toEqual(["plasma"]);
+    expect(kinds({ plasma: 20 }, { plasma: 19 })).toEqual(["charged"]);
+    expect(kinds({ novas: 1, spent: 20 })).toEqual(["nova"]);
     expect(kinds({ found: 0b1 })).toEqual(["potion"]);
     expect(kinds({ drunk: 1 })).toEqual(["drink"]);
     expect(kinds({ burnt: 0b1 })).toEqual(["vine"]);
@@ -128,6 +131,9 @@ describe("the news", () => {
     expect(soundOf({ kind: "hatched" })).toBe("hatch");
     expect(soundOf({ kind: "vine" })).toBe("fire");
     expect(soundOf({ kind: "trap" })).toBe("fire");
+    expect(soundOf({ kind: "plasma" })).toBe("plasma");
+    expect(soundOf({ kind: "charged" })).toBe("charged");
+    expect(soundOf({ kind: "nova" })).toBe("nova");
     expect(soundOf({ kind: "out" })).toBeNull();
     for (const effect of Object.values(effects))
       expect(effect.length).toBeGreaterThan(0);

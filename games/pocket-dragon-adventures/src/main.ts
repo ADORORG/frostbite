@@ -24,6 +24,7 @@ import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
 import { createHud } from "./page/hud.ts";
+import { createOpeningShow } from "./page/opening.ts";
 import type { News } from "./page/news.ts";
 import { type Play, startPlay } from "./page/run.ts";
 import { createScreen } from "./page/screen.ts";
@@ -76,12 +77,19 @@ const running = (): boolean => phase === "running" && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 const hud = createHud();
 const screen = createScreen(hud);
+const opening = createOpeningShow(
+  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+);
+// When the three-dimensional view was made: the first-screen card waits a moment for the opening to begin.
+let builtAt = Number.NaN;
+const openingWaitMs = 3_000;
 
 function hear(news: News): void {
   const effect = soundOf(news);
   if (effect !== null) sound.sfx(effect);
   if (news.kind === "rune") hud.clue(clues[news.index] ?? "", now());
-  else if (news.kind !== "hatched") hud.toast(toasts[news.kind], now());
+  else if (news.kind !== "hatched" && news.kind !== "plasma")
+    hud.toast(toasts[news.kind], now());
 }
 
 function setPhase(next: Phase): void {
@@ -106,6 +114,15 @@ const animate = (): void => {
   const time = now();
   const state = shownState();
   if (phase === "ending" && time >= endingUntil) setPhase("over");
+  if (
+    phase === "ready" &&
+    screen.openingReady() &&
+    time - builtAt < openingWaitMs
+  )
+    opening.begin(time);
+  const intro = opening.at(time);
+  const waiting =
+    intro !== null || (opening.pending() && time - builtAt < openingWaitMs);
   screen.draw({
     alpha: running()
       ? Math.min(1, ((time - tickedAt) * ticksPerSecond) / 1000)
@@ -113,7 +130,9 @@ const animate = (): void => {
     best: progress.best,
     card:
       phase === "ready"
-        ? guide
+        ? waiting
+          ? null
+          : guide
         : phase === "over"
           ? resultOf(state, progress.best, newBest)
           : null,
@@ -121,6 +140,7 @@ const animate = (): void => {
     running: running() || phase === "ending",
     state,
     time,
+    ...(intro === null ? {} : { opening: intro }),
   });
   if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
 };
@@ -190,6 +210,7 @@ const begin = (): Promise<void> =>
   });
 
 function start(): void {
+  if (opening.skip(now())) return;
   if (phase === "ending") {
     endingUntil = 0;
     return;
@@ -218,6 +239,7 @@ const hands: Hands = {
     current?.hop();
     sound.sfx("hop");
   },
+  nova: () => void (playing() && current?.nova()),
   pause: () => void (loop.running() && pause.toggle()),
   roll: () => {
     if (!playing()) return;
@@ -232,6 +254,12 @@ const hands: Hands = {
 };
 
 attachKeyboard(hands);
+// Any key, click or tap skips the opening (without also starting a run).
+window.addEventListener("keydown", () => void opening.skip(now()));
+element("stage", "div").addEventListener(
+  "pointerdown",
+  () => void opening.skip(now()),
+);
 const buttons = attachButtons(hands);
 // A tap starts a run only once Start has been on offer for a moment, so the tap that ends a run does not begin the next.
 const touched: Hands = {
@@ -261,7 +289,8 @@ async function connect(): Promise<void> {
   buttons.start.disabled = false;
   setPhase(phase);
   await new Promise((settle) => setTimeout(settle, 0));
-  if (!screen.build())
+  if (screen.build()) builtAt = now();
+  else
     status.textContent = `${connected} This device has no WebGL 2, so you play on a map.`;
 }
 

@@ -1,15 +1,26 @@
 import { Color, Mesh, Vector3 } from "three";
 
-import { eggs, exitRubble, nestSize, rooms } from "../rules/level.ts";
+import { exitRubble, spawn } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
-import { shrineReady } from "../rules/world.ts";
 import { createBubble } from "./bubble.ts";
-import { createCameraRig, type Shot } from "./camera.ts";
+import { createCameraRig } from "./camera.ts";
+import { createBeam, landSeconds } from "./fx/beam.ts";
 import { createGlows } from "./fx/glow.ts";
-import { createParticles, sprays } from "./fx/particles.ts";
+import { createParticles } from "./fx/particles.ts";
+import { createPlasma, novaSince } from "./fx/plasma.ts";
+import { breathe, showHolo, towardCamera } from "./framing.ts";
 import { createHatch } from "./hatch.ts";
-import { createHero, heroScale } from "./hero.ts";
+import { loadBeast } from "./beast/load.ts";
+import { createHero } from "./hero.ts";
+import { outsideShare, shotFor } from "./shots.ts";
 import { createLighting, type Lamp } from "./lights.ts";
+import {
+  createOpening,
+  type Opening,
+  openingSeconds,
+} from "./opening/opening.ts";
+import { endOpening, type OpeningParts, playOpening } from "./opening/play.ts";
+import { paintPortrait } from "./portrait.ts";
 import { createStage, qualities, softwareQuality } from "./stage.ts";
 import { createAnimator } from "./world/animate.ts";
 import { buildDepths } from "./world/depths.ts";
@@ -27,39 +38,26 @@ export interface DepthFrame {
   readonly running: boolean;
   // False to move everything on without drawing (to let the camera and the motion settle).
   readonly draw?: boolean;
+  // Seconds into the opening, while it plays.
+  readonly opening?: number;
 }
 
 export interface DepthView {
   show(frame: DepthFrame): void;
   // The way the camera looks across the ground, for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
+  // The dragon's face for the corner of the screen, once the model is read and painted (null until then, or where it cannot be).
+  portrait(): ImageData | null;
+  // Whether the opening is ready to play (the model is read); false once it has been played.
+  openingReady(): boolean;
   dispose(): void;
 }
+
+export { outsideShare, shotFor } from "./shots.ts";
 
 const deep = new Color("#08171a");
 const dread = new Color("#2a0f0a");
 const dusk = new Color("#c98f88");
-
-// How far out of the Depths the dragon is, 0 inside to 1 out on the savanna.
-export const outsideShare = (x: number): number =>
-  Math.max(0, Math.min(1, (-58.5 - x) / 5));
-
-// The shot the moment asks for: arriving in the beam, reaching into the nest, the shrine coming down, the hatching, the end.
-export function shotFor(state: PlayState, running: boolean): Shot {
-  const nest = eggs[2];
-  if (!running && state.tick === 0) return "arrive";
-  if (state.ended && state.cause !== "hatched") return "over";
-  if (state.phase === "hatching") return "hatch";
-  if (state.phase === "explore" && state.tick < 30 && state.way < 0)
-    return "arrive";
-  if (state.phase === "explore" && nest !== undefined && shrineReady(state)) {
-    const near =
-      Math.hypot(state.x - nest.x, state.z - nest.z) < nestSize + 1_200;
-    if (near) return "nest";
-  }
-  if (state.phase === "escape" && state.x > rooms.fireRun.x1) return "collapse";
-  return "follow";
-}
 
 export function createDepthView(
   canvas: HTMLCanvasElement,
@@ -77,9 +75,8 @@ export function createDepthView(
     if (part instanceof Mesh) part.receiveShadow = true;
   });
   const hero = createHero(stage.quality.detail);
-  hero.group.traverse((part) => {
-    if (part instanceof Mesh) part.castShadow = true;
-  });
+  const beam = createBeam(stage.quality.detail);
+  const spawnAt = new Vector3(spawn.x / 1000, 0, spawn.z / 1000);
   const bubble = createBubble(depths.eggSize);
   const hatch = createHatch(
     depths.outside.pad,
@@ -94,9 +91,12 @@ export function createDepthView(
   const fire = createParticles(Math.round(140 + 260 * stage.quality.amount));
   const dust = createParticles(150);
   const lighting = createLighting(stage.quality.lights, stage.quality.shadows);
+  const plasma = createPlasma(Math.round(120 + 120 * stage.quality.amount));
   scene.add(
+    plasma.group,
     depths.group,
     hero.group,
+    beam.group,
     bubble.group,
     hatch.group,
     glows.mesh,
@@ -107,9 +107,6 @@ export function createDepthView(
   const animator = createAnimator(depths);
   const sources = createSources(depths);
   const lamps: Lamp[] = [];
-  const mouth = new Vector3();
-  const way = new Vector3();
-  const push = new Vector3();
   const air = new Color();
   const look = new Vector3();
   const centre = new Vector3();
@@ -118,12 +115,44 @@ export function createDepthView(
   let hurtShake = 0;
   let lastHurt = -1;
   void stage.prepare();
+  let face: ImageData | null = null;
+  let opening: Opening | null = null;
+  let played = false;
+  const parts: OpeningParts = {
+    dust,
+    fire,
+    glows,
+    lamps,
+    lighting,
+    smoke,
+    stage,
+    world: [
+      depths.group,
+      hero.group,
+      beam.group,
+      bubble.group,
+      hatch.group,
+      plasma.group,
+    ],
+  };
+  void loadBeast().then((template) => {
+    opening = createOpening(template, stage.quality.detail);
+    opening.group.visible = false;
+    scene.add(opening.group);
+    try {
+      face = paintPortrait(stage.renderer, template);
+    } catch {
+      face = null;
+    }
+  });
   return {
     dispose() {
       hero.dispose();
       stage.renderer.dispose();
     },
     forward: () => rig.forward(),
+    openingReady: () => opening !== null,
+    portrait: () => face,
     show(frame) {
       const { state } = frame;
       const seconds = frame.time / 1000;
@@ -132,25 +161,38 @@ export function createDepthView(
         : Math.max(0, Math.min(0.1, seconds - last));
       last = seconds;
       stage.fit();
-      hero.update(state, frame.previous, frame.alpha, dt, seconds);
-      // Arriving: the dragon gathers out of the beam of light over its first moments.
-      const arriving =
-        frame.running && state.tick < 24 ? (state.tick + frame.alpha) / 24 : 1;
-      hero.group.scale.setScalar(heroScale * Math.max(0.02, arriving));
-      if (frame.running && state.tick < 40 && Math.sin(seconds * 70) > 0.3)
-        fire.emit(
-          push.copy(hero.at).setY(0.2),
-          new Vector3(
-            Math.sin(seconds * 31) * 0.4,
-            1.6,
-            Math.cos(seconds * 29) * 0.4,
-          ),
-          sprays.pixel,
-          0.7,
+      if (
+        opening !== null &&
+        frame.opening !== undefined &&
+        frame.opening < openingSeconds
+      ) {
+        played = true;
+        playOpening(
+          parts,
+          opening,
+          frame.opening,
+          dt,
+          seconds,
+          frame.draw !== false,
         );
-      depths.beam.shine(
-        frame.running ? Math.max(0, 0.7 * (1 - state.tick / 60)) : 0.22,
-      );
+        return;
+      }
+      // Once played (to its end or skipped), or once a run begins, the opening gives way to the Depths.
+      if (opening !== null && (played || frame.running)) {
+        endOpening(parts, opening);
+        opening = null;
+      }
+      // The beam-in: the dragon arrives as a hologram in a shower of light and turns into itself, head to paws, as it lands.
+      const since = frame.running ? (state.tick + frame.alpha) / 30 : null;
+      hero.update(state, frame.previous, frame.alpha, dt, seconds, {
+        arrive: since === null ? 0.24 : Math.min(1, since / landSeconds),
+        charged: novaSince(state, frame.alpha),
+        live: frame.running,
+        toward: towardCamera(hero, camera.position),
+      });
+      beam.update(since, spawnAt, seconds);
+      showHolo(hero, since, seconds);
+      depths.beam.shine(0);
       bubble.update(
         state,
         hero.at,
@@ -166,27 +208,9 @@ export function createDepthView(
       hatch.update(Number.isNaN(hatchSeen) ? -1 : seconds - hatchSeen, hero.at);
       animator.update(state, frame.alpha, dt, seconds, fire, dust);
       // The dragon's breath.
-      let breath: Vector3 | null = null;
-      if (state.breathing) {
-        hero.mouth(mouth, way);
-        for (let k = 0; k < 5; k += 1)
-          fire.emit(
-            mouth,
-            push
-              .copy(way)
-              .multiplyScalar(6.5 + k)
-              .add(
-                new Vector3(
-                  Math.sin(seconds * 41 + k) * 0.5,
-                  0.4,
-                  Math.cos(seconds * 37 + k) * 0.5,
-                ),
-              ),
-            sprays.breath,
-            0.06,
-          );
-        breath = look.copy(mouth).addScaledVector(way, 1.4);
-      }
+      const breath = state.breathing
+        ? breathe(hero, fire, seconds, look)
+        : null;
       // Light: the glows and the nearest lamps; then the flying bits.
       lamps.length = 0;
       const steady = sources.gather(
@@ -197,12 +221,23 @@ export function createDepthView(
         glows,
         lamps,
       );
-      const flying = fire.update(dt, glows, steady);
-      glows.clearFrom(steady + flying);
+      const motes = plasma.update(
+        state,
+        frame.alpha,
+        seconds,
+        hero.at,
+        glows,
+        steady,
+        fire,
+      );
+      const flying = fire.update(dt, glows, steady + motes);
+      glows.clearFrom(steady + motes + flying);
       glows.commit(seconds);
       smoke.clearFrom(dust.update(dt, smoke, 0));
       smoke.commit(seconds);
       const outside = outsideShare(hero.at.x);
+      if (beam.lamp.power > 0.01) lamps.push(beam.lamp);
+      if (plasma.lamp.power > 0.01) lamps.unshift(plasma.lamp);
       lighting.update(lamps, hero.at, seconds, outside);
       // The air: deep teal in the Depths, smoky red as they come down, the evening's haze outside.
       const escaping = state.phase === "escape" ? 1 : 0;
@@ -226,7 +261,7 @@ export function createDepthView(
         hero.at,
         dust,
       );
-      const shot = shotFor(state, frame.running);
+      const shot = shotFor(state, frame.running, hero.still() > 2.2);
       const focus =
         shot === "hatch"
           ? centre.copy(depths.outside.pad).setY(0).lerp(hero.at, 0.4)
@@ -245,8 +280,9 @@ export function createDepthView(
         hero.yaw(),
         dt,
         seconds,
-        quake + hurtShake,
+        quake + hurtShake + plasma.shake(),
         fence,
+        hero.speed(),
       );
       stage.lens(state.phase === "escape" && state.running ? 60 : 55);
       if (frame.draw !== false) stage.render();

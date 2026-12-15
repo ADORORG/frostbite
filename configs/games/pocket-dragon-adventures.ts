@@ -37,7 +37,7 @@ export const pocketDragonAdventuresGame = defineGame({
     video: null,
   },
   description:
-    "Pocket Dragons' tiger dragon arrives in a beam of light in the Forgotten Depths, a dungeon of torchlit stone, cracked vaults and creeping vines, hunting three rare neon eggs. Breathe fire to light the Crossing's braziers and the crypt's, burn the vines from the doorways and put the Rune Gallery's laser runes to sleep (or roll through between their blinks). Read the three rune stones for their clues, lift the violet egg from the west chamber and the cyan egg from the sanctum behind the portcullis, and the shrine gate sinks away. Take the Heart Egg from the shrine's nest and the Depths start to fall: run west down the Fire Run ahead of the collapse, rolling under swinging blades and through jets of fire, hopping the molten cracks and dodging falling rocks by their shadows. Out under the evening sky, set the eggs in the old incubator and watch three hatchlings break out of their shells. Gather crystal shards and healing potions on the way. Arrows walk, Shift runs on all fours, F breathes fire, Space hops, C rolls, E reaches and Q drinks; on a phone, drag to walk, tap to reach, and use the buttons. The first quest of Pocket Dragon Adventures. Twenty-three milestones, each checked by replaying your run.",
+    "Pocket Dragons' tiger dragon arrives in a beam of light in the Forgotten Depths, a dungeon of torchlit stone, cracked vaults and creeping vines, hunting three rare neon eggs. Breathe fire to light the Crossing's braziers and the crypt's, burn the vines from the doorways and put the Rune Gallery's laser runes to sleep (or roll through between their blinks). Read the three rune stones for their clues, lift the violet egg from the west chamber and the cyan egg from the sanctum behind the portcullis, and the shrine gate sinks away. Take the Heart Egg from the shrine's nest and the Depths start to fall: run west down the Fire Run ahead of the collapse, rolling under swinging blades and through jets of fire, hopping the molten cracks and dodging falling rocks by their shadows. Out under the evening sky, set the eggs in the old incubator and watch three hatchlings break out of their shells. Gather crystal shards and healing potions on the way. Arrows walk, Shift runs, F breathes fire, Space hops, C rolls, X unleashes a plasma nova, E reaches and Q drinks; on a phone, drag to walk, tap to reach, and use the buttons. Gather the motes of plasma laid along the way and spend them on a plasma nova (X): the dragon rears up and slams down, lighting every brazier, burning every vine and putting out every laser rune around it at once. The first quest of Pocket Dragon Adventures. Forty milestones, each checked by replaying your run.",
   id: "pocket-dragon-adventures",
   launch: { mode: "embedded" },
   milestones: [
@@ -54,16 +54,46 @@ export const pocketDragonAdventuresGame = defineGame({
       "A crystal shard, glowing in your claws.",
     ),
     once(
+      "first-plasma",
+      "First plasma",
+      "Gather a mote of plasma.",
+      "A spark of plasma, fizzing in your fur.",
+    ),
+    once(
       "first-rune",
       "First rune",
       "Read a rune stone.",
       "The old stone spoke its clue.",
     ),
     once(
+      "first-brazier",
+      "First brazier",
+      "Light a brazier.",
+      "The first brazier roars back to life.",
+    ),
+    once(
       "light-the-way",
       "Light the way",
       "Light all four braziers of the Crossing.",
       "The Crossing blazed, and the way to the shrine woke.",
+    ),
+    once(
+      "crossing-ring",
+      "Ring of light",
+      "Gather all eight motes of plasma round the Crossing.",
+      "You walked the Crossing's whole ring of light.",
+    ),
+    once(
+      "first-roll",
+      "Tuck and roll",
+      "Roll.",
+      "Curled up tight and tumbling.",
+    ),
+    once(
+      "first-trap",
+      "First rune asleep",
+      "Put out a laser rune with fire.",
+      "One laser rune, glowing no more.",
     ),
     once(
       "laser-dodger",
@@ -82,6 +112,18 @@ export const pocketDragonAdventuresGame = defineGame({
       "The violet egg",
       "Lift the violet egg in the west chamber.",
       "The first rare neon egg was yours.",
+    ),
+    once(
+      "potion-found",
+      "Potion finder",
+      "Pick up a healing potion.",
+      "A healing potion, safe in your pack.",
+    ),
+    once(
+      "first-vine",
+      "First vine",
+      "Burn a curtain of vines.",
+      "The first vines curl away in the fire.",
     ),
     once(
       "vine-burner",
@@ -108,6 +150,48 @@ export const pocketDragonAdventuresGame = defineGame({
       "Every clue of the Depths, read.",
     ),
     once(
+      "shard-dozen",
+      "A dozen shards",
+      "Gather twelve crystal shards.",
+      "Twelve shards, half the Depths' glitter.",
+    ),
+    once(
+      "both-potions",
+      "Well stocked",
+      "Pick up both healing potions.",
+      "Both potions found, nothing left to chance.",
+    ),
+    once(
+      "plasma-trail",
+      "Plasma trail",
+      "Gather forty motes of plasma.",
+      "Forty motes of plasma, crackling in your claws.",
+    ),
+    once(
+      "supercharged",
+      "Supercharged",
+      "Unleash a plasma nova.",
+      "You reared up and let the plasma go.",
+    ),
+    once(
+      "nova-blast",
+      "Nova blast",
+      "Catch three things alight with one plasma nova.",
+      "One nova, and the whole room lit at once.",
+    ),
+    once(
+      "double-nova",
+      "Double nova",
+      "Unleash two plasma novas in one run.",
+      "Twice the plasma, twice the bang.",
+    ),
+    once(
+      "fire-breather",
+      "Fire breather",
+      "Breathe fire for ten seconds in all.",
+      "Ten whole seconds of fire, and still warm.",
+    ),
+    once(
       "shrine-open",
       "The shrine opens",
       "Meet the shrine's conditions so its gate sinks away.",
@@ -125,6 +209,7 @@ export const pocketDragonAdventuresGame = defineGame({
       "Gather all twenty-four crystal shards.",
       "Not one shard left behind.",
     ),
+    once("first-hop", "Hop to it", "Hop.", "Up and over, light on your paws."),
     once(
       "hopper",
       "Hopper",
@@ -136,6 +221,12 @@ export const pocketDragonAdventuresGame = defineGame({
       "Blade roll",
       "Roll under a swinging blade unhurt.",
       "Under the blade, clean through.",
+    ),
+    once(
+      "plasma-hoard",
+      "Plasma hoard",
+      "Gather seventy-five motes of plasma.",
+      "Seventy-five motes: you are glowing.",
     ),
     once(
       "escaped",
@@ -160,6 +251,12 @@ export const pocketDragonAdventuresGame = defineGame({
       "Untouched",
       "Get out without being hurt once in the escape.",
       "Out of the falling Depths without a scratch.",
+    ),
+    once(
+      "healthy-escape",
+      "Hale and hearty",
+      "Get out of the Depths with most of your health.",
+      "Out under the sky, barely a scratch on you.",
     ),
     once(
       "hatched",
@@ -191,7 +288,7 @@ export const pocketDragonAdventuresGame = defineGame({
     replay: {
       id: "pocket-dragon-adventures",
       sha256:
-        "54c4f5d9e5cd5fd7f3c2d48afffa569582ce04159e54575353f6048c6f284bd5",
+        "795347a9254d2343a68fdec14dfbd33ace9b474b0eeca1a596403dbd82a13a85",
       version: 1,
     },
   },

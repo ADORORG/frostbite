@@ -8,7 +8,7 @@ import {
 } from "three";
 
 import { eggs, rooms } from "../../rules/level.ts";
-import { paintByUv, smooth } from "../dragon/paint.ts";
+import { paintByUv, smooth } from "../paint.ts";
 import { eggMaterial, eggShape, neon } from "./eggs.ts";
 import { type Kit, solid } from "./kit.ts";
 

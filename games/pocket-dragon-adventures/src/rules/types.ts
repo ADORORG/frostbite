@@ -41,6 +41,20 @@ export interface PlayState {
   readonly drunk: number;
   // Ticks stood on molten floor, in a row.
   readonly scorching: number;
+  // Plasma: how many motes gathered and how many spent, which motes are gone (thirty to a word), and the plasma nova: ticks left of it,
+  // ticks before another may start, and how many were unleashed.
+  readonly plasma: number;
+  readonly spent: number;
+  readonly motes: readonly number[];
+  readonly nova: number;
+  readonly novaRest: number;
+  readonly novas: number;
+  // The most things one nova has caught at once.
+  readonly bestBlast: number;
+  // How many rolls and hops so far, and how many ticks of fire breathed.
+  readonly rolls: number;
+  readonly hops: number;
+  readonly breaths: number;
 
   // The world, as bit sets: braziers lit (seven), vines burnt (three), rune traps put out (six), rune stones read (three), eggs found
   // (three), shards gathered (twenty-four) and potions picked up (two).

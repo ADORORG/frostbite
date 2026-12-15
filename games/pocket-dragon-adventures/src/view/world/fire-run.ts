@@ -19,7 +19,7 @@ import {
   runMiddle,
   shrineGate,
 } from "../../rules/level.ts";
-import { noise, paintByUv, smooth } from "../dragon/paint.ts";
+import { noise, paintByUv, smooth } from "../paint.ts";
 import { type Kit, solid } from "./kit.ts";
 
 // The Fire Run: a long corridor west from the shrine, with carved dragon heads in its walls that breathe fire across it, great blades

@@ -1,7 +1,7 @@
 import { startState } from "@frostbite/game-sdk/seeded";
 
 import { full, startPotions } from "./constants.ts";
-import { braziers, spawn, traps, vines } from "./level.ts";
+import { braziers, plasmaMotes, spawn, traps, vines } from "./level.ts";
 import type { PlayState } from "./types.ts";
 
 // How many things fire can work on: the braziers, then the vines, then the traps, in that order in `heat`.
@@ -37,21 +37,31 @@ export function startRun(seed: number): PlayState {
     hurt: 0,
     lastHurt: -1,
     airborne: 0,
+    bestBlast: 0,
+    breaths: 0,
+    hops: 0,
     lit: 0,
+    motes: new Array<number>(Math.ceil(plasmaMotes.length / 30)).fill(0),
     nextRock: 0,
+    nova: 0,
+    novaRest: 0,
+    novas: 0,
     outAt: -1,
     phase: "explore",
+    plasma: 0,
     potions: startPotions,
     read: 0,
     rng: startState(seed),
     rocks: [],
     rollRest: 0,
     rolling: 0,
+    rolls: 0,
     running: false,
     scorched: false,
     scorching: 0,
     scratched: false,
     shards: 0,
+    spent: 0,
     stamina: full,
     tick: 0,
     way: -1,

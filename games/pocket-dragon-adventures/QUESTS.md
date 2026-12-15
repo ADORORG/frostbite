@@ -7,10 +7,15 @@ is not lost. Everything in it is a draft for the owner.
 
 ## What every quest shares
 
-- **The dragon**: `src/view/dragon/` builds a Pocket Dragon joint by joint from a look (`look.ts`: colours, head and eye sizes, horns,
-  lids, what it wears). A new species is a new look (and, where its body differs, a new layout in `rig.ts`), not a new model.
-- **The moves**: walking, running on all fours, breathing fire, rolling, hopping, reaching, drinking (`src/rules/move.ts`, `fire.ts`,
-  `act.ts`, `index.ts`), the three bars (health, fire, stamina) and the hit-and-safety rule (`harm.ts`).
+- **The dragon**: `src/view/beast/` reads a Pocket Dragon's model (sculpted and rigged by a Blender script, see the README) and moves it:
+  the 37-bone rig, the gaits on all fours, actions, nine idles, weight and breath, fur shells and the hologram. A new species is a new
+  run of the Blender script with its own shapes and paint, exported into its own `model.json`, and its own coat (`skins.ts`); the rig's
+  bone names stay the same, so every pose, gait, idle and action works on it unchanged.
+- **The moves**: walking, running on all fours, breathing fire, rolling, hopping, reaching, drinking, gathering plasma and the plasma nova
+  (`src/rules/move.ts`, `fire.ts`, `act.ts`, `plasma.ts`, `index.ts`), the bars (health, fire, plasma, stamina) and the hit-and-safety
+  rule (`harm.ts`).
+- **The opening**: a short scene before the title (`src/view/opening/`): each quest can set its own (the dragon fleeing its place's
+  danger into the portal), keeping the page's title and skipping (`src/page/opening.ts`, `opening.css`).
 - **The shape of a quest**: explore and solve, take the prize, escape as the place comes down, bring the eggs home and hatch them
   (`escape.ts`, `act.ts`, the phases in `types.ts`).
 - **The page**: controls, buttons, the session and its records, the quest tracker, the round map, the readouts, toasts and clues, the
@@ -29,7 +34,8 @@ is not lost. Everything in it is a draft for the owner.
 | The escape      | the collapse sweeping west, the Fire Run                                     | a flood, an avalanche, an eruption, a storm                     |
 | The look        | stone, torches, vines, the savanna outside (`src/view/world/`)               | its own surfaces, plants, sky, light and weather                |
 | Words and sound | `src/script/lines.ts`, `src/audio.ts`                                        | its own                                                         |
-| Milestones      | 23, in `milestones.ts` and the manifest                                      | 10 to 40 of its own                                             |
+| Milestones      | 40, in `milestones.ts` and the manifest                                      | 10 to 40 of its own                                             |
+| Plasma          | 94 motes along the way (`plasmaMotes` in `level.ts`)                         | its own trail, leading to what a nova should catch              |
 
 ## The sixteen species locations (a draft list)
 
@@ -61,7 +67,8 @@ The names of the species and the order of the locations are the owner's to set; 
    `hazards.ts` and `harm.ts` for the new traps, and `escape.ts` for the new escape.
 3. Rewrite `src/script/lines.ts` (tracker, prompts, toasts, clues) and `src/audio.ts`.
 4. Build the place in `src/view/world/` (surfaces, rooms, props, outside); keep `fx/`, `camera.ts`, `lights.ts` and the page.
-5. Give the species its look in `src/view/dragon/look.ts` (and its layout in `rig.ts` if its body differs).
+5. Give the species its model (the Blender script with its shapes and paint, exported into `src/view/beast/model.json`) and its coat in
+   `src/view/beast/skins.ts`.
 6. Write its milestones (10 to 40), its milestone drawings, its bots' plans, its sample run, and pin its verifier.
 
 ## Decisions for the owner

@@ -1,6 +1,7 @@
 import { byInput } from "@frostbite/game-sdk/touch";
 
-import { full } from "../rules/constants.ts";
+import { full, novaCost } from "../rules/constants.ts";
+import { plasmaLeft } from "../rules/plasma.ts";
 import { countOf } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { scoreOf } from "../rules/score.ts";
@@ -9,7 +10,8 @@ import { drawMinimap } from "./minimap.ts";
 import { promptOf, questOf } from "./quest.ts";
 
 // Everything over the picture and in the bar above it, as page elements so the words stay sharp: the readouts (eggs, shards, score,
-// best), the quest tracker, the round map, the dragon's three bars (health red, fire blue, stamina gold) and its potions, the prompt for
+// best), the quest tracker, the round map, the dragon's four bars (health red, fire blue, plasma cyan, filling toward a nova and glowing
+// once one is ready, and stamina gold) and its potions, the prompt for
 // what it can reach, a toast for what just happened, a rune stone's clue while it is being read, and a warning when the shrine is coming
 // down close behind. It writes to an element only when what it shows changes.
 export interface Hud {
@@ -32,6 +34,8 @@ export function createHud(): Hud {
     name,
   }));
   const potions = element("potions", "strong");
+  const plasmaFill = element("plasma-fill", "span");
+  const plasmaMeter = element("plasma-meter", "div");
   const questTitle = element("quest-title", "p");
   const questSteps = element("quest-steps", "ul");
   const prompt = element("prompt", "p");
@@ -69,6 +73,19 @@ export function createHud(): Hud {
           bar.meter.setAttribute("aria-valuenow", percent);
         }
       }
+      const plasma = Math.min(
+        100,
+        Math.round((plasmaLeft(state) * 100) / novaCost),
+      );
+      if (shown.get(plasmaFill) !== String(plasma)) {
+        shown.set(plasmaFill, String(plasma));
+        plasmaFill.style.inlineSize = `${String(plasma)}%`;
+        plasmaMeter.setAttribute("aria-valuenow", String(plasma));
+      }
+      plasmaMeter.classList.toggle(
+        "ready",
+        plasma >= 100 && state.nova === 0 && state.novaRest === 0,
+      );
       write(potions, String(state.potions));
       const quest = questOf(state);
       write(questTitle, quest.title);

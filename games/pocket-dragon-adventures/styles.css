@@ -2,6 +2,7 @@
 @import "@frostbite/game-sdk/badges.css";
 @import "@frostbite/game-sdk/phone.css";
 @import "./overlay.css";
+@import "./opening.css";
 
 /* The Depths' colours: deep teal stone, torch gold, the dragon's orange, and the neon of the eggs. */
 :root {
@@ -99,7 +100,7 @@ h2 {
     0 0 2.5rem rgb(255 207 106 / 0.12),
     inset 0 0 0 0.125rem var(--deep);
 }
-.stage canvas {
+.stage > canvas {
   grid-area: 1 / 1;
   inline-size: 100%;
   block-size: 100%;
@@ -108,7 +109,7 @@ h2 {
   background: none;
   touch-action: none;
 }
-.stage canvas[hidden] {
+.stage > canvas[hidden] {
   display: none;
 }
 /* Everything that changes while a run is played has a place of its own that never grows, so nothing under the player's thumb moves. */

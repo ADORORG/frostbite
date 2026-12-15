@@ -16,6 +16,12 @@ export function soundOf(news: News): EffectName | null {
     case "shard":
     case "potion":
       return "shard";
+    case "plasma":
+      return "plasma";
+    case "charged":
+      return "charged";
+    case "nova":
+      return "nova";
     case "hurt":
       return "hurt";
     case "hatched":

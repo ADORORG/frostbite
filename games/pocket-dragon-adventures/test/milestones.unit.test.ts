@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { maxTicks } from "../src/rules/constants.ts";
 import {
+  breathCount,
+  healthyOut,
+  hoardCount,
+  maxTicks,
+} from "../src/rules/constants.ts";
+import {
+  allPotions,
   allRunes,
   allTraps,
   allVines,
   crossingBraziers,
+  crossingRing,
   cryptBraziers,
 } from "../src/rules/level.ts";
 import { earnedBy, milestoneIds } from "../src/rules/milestones.ts";
@@ -26,9 +33,9 @@ const hatched: Partial<PlayState> = {
 };
 
 describe("the milestones", () => {
-  it("are twenty-three, each with a medallion (the platform's own tests hold the manifest to the same list)", () => {
-    expect(milestoneIds).toHaveLength(23);
-    expect(new Set(milestoneIds).size).toBe(23);
+  it("are forty, each with a medallion (the platform's own tests hold the manifest to the same list)", () => {
+    expect(milestoneIds).toHaveLength(40);
+    expect(new Set(milestoneIds).size).toBe(40);
     expect(Object.keys(markNames).sort()).toEqual([...milestoneIds].sort());
   });
 
@@ -36,22 +43,75 @@ describe("the milestones", () => {
     expect(earns({})).toEqual([]);
     expect(earns({ breathed: true })).toEqual(["first-flame"]);
     expect(earns({ shards: 1 })).toEqual(["first-shard"]);
+    expect(earns({ plasma: 1 })).toEqual(["first-plasma"]);
     expect(earns({ read: 0b001 })).toEqual(["first-rune"]);
-    expect(earns({ lit: crossingBraziers })).toEqual(["light-the-way"]);
+    expect(earns({ lit: 0b1 })).toEqual(["first-brazier"]);
+    expect(earns({ lit: crossingBraziers })).toEqual([
+      "first-brazier",
+      "light-the-way",
+    ]);
+    expect(earns({ rolls: 1 })).toEqual(["first-roll"]);
+    expect(earns({ dark: 0b1 })).toEqual(["first-trap"]);
     expect(earns({ dodgedLaser: true })).toEqual(["laser-dodger"]);
-    expect(earns({ dark: allTraps })).toEqual(["runes-dark"]);
+    expect(earns({ dark: allTraps })).toEqual(["first-trap", "runes-dark"]);
     expect(earns({ eggs: 0b001 })).toEqual(["violet-egg"]);
-    expect(earns({ burnt: allVines })).toEqual(["vine-burner"]);
-    expect(earns({ lit: cryptBraziers })).toEqual(["crypt-lit"]);
+    expect(earns({ found: 0b01 })).toEqual(["potion-found"]);
+    expect(earns({ found: allPotions })).toEqual([
+      "potion-found",
+      "both-potions",
+    ]);
+    expect(earns({ burnt: 0b1 })).toEqual(["first-vine"]);
+    expect(earns({ burnt: allVines })).toEqual(["first-vine", "vine-burner"]);
+    expect(earns({ lit: cryptBraziers })).toEqual([
+      "first-brazier",
+      "crypt-lit",
+    ]);
     expect(earns({ eggs: 0b010 })).toEqual(["cyan-egg"]);
     expect(earns({ read: allRunes })).toContain("rune-scholar");
     expect(
       earns({ eggs: 0b011, lit: crossingBraziers, read: allRunes }),
     ).toContain("shrine-open");
     expect(earns({ eggs: 0b100 })).toEqual(["shrine-open", "heart-egg"]);
+    expect(earns({ shards: 2 ** 12 - 1 })).toEqual([
+      "first-shard",
+      "shard-dozen",
+    ]);
+    expect(earns({ shards: 2 ** 11 - 1 })).toEqual(["first-shard"]);
     expect(earns({ shards: 2 ** 24 - 1 })).toContain("all-shards");
+    expect(earns({ hops: 1 })).toEqual(["first-hop"]);
     expect(earns({ hoppedLava: true })).toEqual(["hopper"]);
     expect(earns({ dodgedBlade: true })).toEqual(["blade-roll"]);
+    expect(earns({ breaths: breathCount - 1 })).toEqual([]);
+    expect(earns({ breaths: breathCount })).toEqual(["fire-breather"]);
+  });
+
+  it("count the plasma gathered and the novas let loose", () => {
+    const ring = crossingRing.reduce(
+      (words, index) => {
+        const next = [...words];
+        next[Math.floor(index / 30)] =
+          (next[Math.floor(index / 30)] ?? 0) | (1 << (index % 30));
+        return next;
+      },
+      base.motes.map(() => 0),
+    );
+    expect(earns({ motes: ring, plasma: 8 })).toEqual([
+      "first-plasma",
+      "crossing-ring",
+    ]);
+    expect(earns({ plasma: 39 })).toEqual(["first-plasma"]);
+    expect(earns({ plasma: 40 })).toEqual(["first-plasma", "plasma-trail"]);
+    expect(earns({ plasma: hoardCount })).toEqual([
+      "first-plasma",
+      "plasma-trail",
+      "plasma-hoard",
+    ]);
+    expect(earns({ bestBlast: 2, novas: 1 })).toEqual(["supercharged"]);
+    expect(earns({ bestBlast: 3, novas: 1 })).toEqual([
+      "supercharged",
+      "nova-blast",
+    ]);
+    expect(earns({ novas: 2 })).toEqual(["supercharged", "double-nova"]);
   });
 
   it("judge the way out and the hatching", () => {
@@ -60,11 +120,21 @@ describe("the milestones", () => {
       "outran-it",
       "sure-footed",
       "untouched",
+      "healthy-escape",
     ]);
+    expect(earns({ health: healthyOut - 1, outAt: 50 })).not.toContain(
+      "healthy-escape",
+    );
     expect(
-      earns({ caught: 1, outAt: 50, scorched: true, scratched: true }),
+      earns({
+        caught: 1,
+        health: 300,
+        outAt: 50,
+        scorched: true,
+        scratched: true,
+      }),
     ).toEqual(["escaped"]);
-    expect(earns({ outAt: 50, scratched: true })).toEqual([
+    expect(earns({ health: 500, outAt: 50, scratched: true })).toEqual([
       "escaped",
       "outran-it",
       "sure-footed",

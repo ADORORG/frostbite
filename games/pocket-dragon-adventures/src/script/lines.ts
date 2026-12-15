@@ -36,6 +36,7 @@ export const clues: readonly string[] = [
 
 export const toasts = {
   brazier: "The brazier blazes",
+  charged: "Plasma charged: unleash a nova",
   crossing: "The Crossing is lit",
   drink: "You drink a potion",
   egg: "A rare neon egg",
@@ -43,6 +44,7 @@ export const toasts = {
   gate: "The shrine gate sinks away",
   heart: "The Depths are falling",
   hurt: "Ouch",
+  nova: "Plasma nova",
   out: "Out under the evening sky",
   portcullis: "The portcullis rises",
   potion: "A healing potion",

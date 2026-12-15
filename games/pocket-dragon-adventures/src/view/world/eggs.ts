@@ -6,7 +6,7 @@ import {
   Vector2,
 } from "three";
 
-import { mix, noise, paintByUv, type Rgb, smooth } from "../dragon/paint.ts";
+import { mix, noise, paintByUv, type Rgb, smooth } from "../paint.ts";
 
 // The rare neon eggs: smooth eggs of dark glass with glowing neon swirls and spirals running over them, each its own colour (pink, cyan,
 // green, violet, blue). The swirls are their light, so they glow in the dark and bloom.

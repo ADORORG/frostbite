@@ -4,10 +4,12 @@ import { breathe } from "./fire.ts";
 import { gather } from "./act.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
 import { moveDragon } from "./move.ts";
+import { gatherPlasma, novaTick } from "./plasma.ts";
 import type { PlayState } from "./types.ts";
 
-// One tick of the world, in a fixed order: the dragon moves, its timers run down, it breathes, it picks up what it walks over, the traps
-// do what they do, the collapse comes on, and the run ends if the dragon is spent, out of time, or the eggs have hatched.
+// One tick of the world, in a fixed order: the dragon moves, its timers run down, it breathes, it picks up what it walks over (plasma
+// too), its plasma nova goes on, the traps do what they do, the collapse comes on, and the run ends if the dragon is spent, out of time,
+// or the eggs have hatched.
 function countDown(state: PlayState): PlayState {
   const rolling = Math.max(0, state.rolling - 1);
   return {
@@ -33,6 +35,8 @@ export function stepTick(state: PlayState): PlayState {
   next = moveDragon(next);
   next = breathe(next);
   next = gather(next);
+  next = gatherPlasma(next);
+  next = novaTick(next);
   next = lasers(next);
   next = fireRun(next);
   next = rocksLand(next);

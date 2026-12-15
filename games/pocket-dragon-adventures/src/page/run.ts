@@ -16,6 +16,7 @@ export interface Play {
   readonly end: () => void;
   readonly fire: (on: boolean) => void;
   readonly hop: () => void;
+  readonly nova: () => void;
   readonly roll: () => void;
   // The state before the last ticks, to ease between.
   readonly previous: () => PlayState;
@@ -77,6 +78,7 @@ export function startPlay(options: PlayOptions): Play {
       if (session.state().breathing !== on) input("fire", { on: on ? 1 : 0 });
     },
     hop: () => input("hop"),
+    nova: () => input("super"),
     previous: () => before,
     record: () => session.record(),
     roll: () => input("roll"),

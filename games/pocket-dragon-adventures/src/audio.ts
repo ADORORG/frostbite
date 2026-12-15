@@ -6,8 +6,8 @@ import {
 import type { Track } from "@frostbite/game-sdk/audio/tracks";
 
 // The game's sound, as data: a low, slow loop for the Depths (a droning bass in D minor under a sparse, echoing tune) and the effects of
-// the quest: a whoosh of fire, a brazier catching, the chime of a shard, the hum of a rune stone, the sparkle of an egg, a hit, the
-// rumble of the collapse and the hatching's bright run of notes. Nothing here is a file: the SDK plays it with the browser's audio.
+// the quest: a whoosh of fire, a brazier catching, the chime of a shard, the fizz of plasma (and a rising chime when a nova is ready), the
+// boom of a nova, the hum of a rune stone, the sparkle of an egg, a hit, the rumble of the collapse and the hatching's bright run of notes. Nothing here is a file: the SDK plays it with the browser's audio.
 const rest = (count: number): null[] =>
   Array.from({ length: count }, () => null);
 
@@ -82,6 +82,17 @@ export const effects = {
   hop: [tone("triangle", 330, 660, 0.14, 0.3)],
   hurt: [tone("sawtooth", 220, 90, 0.25, 0.35), tone("noise", 0, 0, 0.12, 0.2)],
   milestone: commonEffects.good,
+  nova: [
+    tone("sine", 180, 40, 1.1, 0.45),
+    tone("noise", 0, 0, 0.9, 0.35, 0.05),
+    tone("sawtooth", 90, 520, 0.5, 0.16, 0.55),
+    tone("sine", 1200, 2400, 0.6, 0.12, 0.6),
+  ],
+  plasma: [tone("sine", 1560, 2340, 0.06, 0.08)],
+  charged: [
+    tone("sine", 660, 990, 0.12, 0.2),
+    tone("sine", 990, 1480, 0.18, 0.18, 0.1),
+  ],
   roll: [
     tone("noise", 0, 0, 0.18, 0.18),
     tone("triangle", 260, 160, 0.18, 0.2),

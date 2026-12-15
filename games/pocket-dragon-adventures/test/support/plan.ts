@@ -21,6 +21,7 @@ export type Step =
     }
   | { readonly kind: "act"; readonly from: Point; readonly toward: Point }
   | { readonly kind: "roll-through"; readonly to: Point }
+  | { readonly kind: "nova"; readonly from: Point }
   | { readonly kind: "escape" }
   | { readonly kind: "hatch" };
 
@@ -148,17 +149,41 @@ export const carefulPlan: readonly Step[] = [
   ...shrine,
 ];
 
-// The whole plan: the careful one, but first rolling through the gallery's first beam and back while it fires, before putting it out.
+// The Crossing's ring of plasma, walked round from its east point.
+const crossingRingWalk: readonly Step[] = [
+  go(2_600, -19_500),
+  go(1_838, -21_338),
+  go(0, -22_100),
+  go(-1_838, -21_338),
+  go(-2_600, -19_500),
+  go(-1_838, -17_662),
+  go(0, -16_900),
+  go(1_838, -17_662),
+  go(2_600, -19_500),
+];
+
+// The whole plan: the careful one, but first walking the Crossing's ring of plasma and rolling through the gallery's first beam and back
+// while it fires, before putting it out; it unleashes a plasma nova in the middle of the crypt (lighting all three braziers at once) and
+// another in the shrine.
 const firstBeam = traps[0] ?? 0;
+const [shrineWalk, ...shrineRest] = shrine;
 export const wholePlan: readonly Step[] = [
   ...beamHall,
   ...crossing,
+  ...crossingRingWalk,
   go(-5_000, -19_500),
   { kind: "roll-through", to: at(firstBeam - 900, -20_000) },
   { kind: "roll-through", to: at(firstBeam + 900, -20_000) },
   ...westCareful,
+  vine(0, 7_600, -20_000, at(9_500, -20_000)),
+  go(12_000, -19_000),
+  go(14_500, -20_000),
+  { from: at(21_750, -19_000), kind: "nova" },
   ...eastCareful,
-  ...shrine,
+  ...(shrineWalk === undefined ? [] : [shrineWalk]),
+  go(0, -30_000),
+  { from: at(0, -36_500), kind: "nova" },
+  ...shrineRest,
 ];
 
 // The quick plan: through the gallery's live beams with a roll at each, and only what the shrine asks for.

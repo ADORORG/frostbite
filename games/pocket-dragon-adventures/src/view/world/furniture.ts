@@ -6,7 +6,7 @@ import {
   PlaneGeometry,
 } from "three";
 
-import { paintByUv, smooth } from "../dragon/paint.ts";
+import { paintByUv, smooth } from "../paint.ts";
 import { type Kit, solid, turned } from "./kit.ts";
 
 // The Depths' great furniture: iron braziers on carved stone, and the rune stones with their glowing glyphs.

@@ -1,6 +1,11 @@
 import { type Object3D, Quaternion, Vector3 } from "three";
 
-import type { Limb } from "./rig.ts";
+// A limb of three joints: its top (shoulder or hip), middle (elbow or knee) and end (wrist or hock).
+export interface Limb {
+  readonly top: Object3D;
+  readonly middle: Object3D;
+  readonly end: Object3D;
+}
 
 // Two-bone reaching, for legs that plant their feet and arms that put their paws where they must go: the limb's top joint is turned so
 // the middle joint lands where both bones can just reach the target, bent toward the `pole` (forward for knees, back for elbows), then the

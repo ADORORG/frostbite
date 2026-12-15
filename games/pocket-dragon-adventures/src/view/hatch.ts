@@ -9,10 +9,10 @@ import {
 } from "three";
 
 import { eggColours } from "./bubble.ts";
-import type { Action } from "./dragon/actions.ts";
-import { hatchlingLook } from "./dragon/look.ts";
-import { type Motion, poseDragon, restMotion } from "./dragon/motion.ts";
-import { buildDragon, type DragonRig } from "./dragon/rig.ts";
+import { acted, sitStance } from "./beast/acts.ts";
+import { loadBeast } from "./beast/load.ts";
+import { applyStance, blinkAt } from "./beast/pose.ts";
+import { type BeastRig, buildBeast } from "./beast/rig.ts";
 import { eggMaterial } from "./world/eggs.ts";
 
 // The hatching, on the incubator's pad: the three eggs settle there, rock harder and harder while the glass dome lifts, their cracks glow,
@@ -56,7 +56,7 @@ interface Egg {
   readonly cap: Mesh;
   readonly material: MeshPhysicalMaterial;
   readonly spot: Vector3;
-  baby: DragonRig | null;
+  baby: BeastRig | null;
 }
 
 // When the hatching's steps happen, in seconds from the eggs going in: the eggs appear, rock, crack, and the hatchlings are out.
@@ -81,6 +81,7 @@ export function createHatch(
 ): Hatch {
   const group = new Group();
   group.name = "hatch";
+  let template: Group | null = null;
   const bottom = shellHalf(false);
   const cap = shellHalf(true);
   const domeRest = dome.position.y;
@@ -102,12 +103,16 @@ export function createHatch(
     return { base, baby: null, cap: top, group: holder, material, spot };
   });
   const looking = new Vector3();
+  void loadBeast().then((loaded) => {
+    template = loaded;
+  });
   return {
     group,
     prepare() {
       const next = eggs.find((egg) => egg.baby === null);
       if (next === undefined) return false;
-      const baby = buildDragon(hatchlingLook, detail);
+      if (template === null) return true;
+      const baby = buildBeast(template, "hatchling", detail);
       baby.root.visible = false;
       group.add(baby.root);
       next.baby = baby;
@@ -143,22 +148,22 @@ export function createHatch(
         const out = own - hatchTimes.crack;
         baby.root.visible = out > 0;
         if (!baby.root.visible) return;
-        const size = 0.52 + index * 0.03;
+        const size = 0.46 + index * 0.03;
         baby.root.scale.setScalar(size * Math.max(0.01, ease(out / 0.5)));
         baby.root.position.copy(egg.spot).setY(egg.spot.y + 0.06);
         looking.copy(hero).sub(egg.spot);
         baby.root.rotation.y =
           Math.atan2(looking.x, looking.z) + Math.sin(own * 0.7 + index) * 0.2;
         const cheering = (own + index * 1.3) % 4.5;
-        const action: Action = out > 1 && cheering < 1.4 ? "cheer" : "none";
-        const motion: Motion = {
-          ...restMotion,
-          action,
-          actionT: cheering / 1.4,
-          lookPitch: 0.3,
-          time: own + index * 2.1,
-        };
-        poseDragon(baby, motion);
+        const time = own + index * 2.1;
+        const stance =
+          out > 1 && cheering < 1.4
+            ? acted("cheer", cheering / 1.4, time).stance
+            : sitStance();
+        stance.head += 0.25;
+        stance.lids = Math.max(-0.6, blinkAt(time));
+        applyStance(baby, stance, time);
+        baby.bones.head.scale.setScalar(1.22);
       });
     },
   };

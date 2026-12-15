@@ -9,7 +9,7 @@ import {
   UnsignedByteType,
 } from "three";
 
-import { hex, mix, noise, type Rgb, shade, smooth } from "../dragon/paint.ts";
+import { hex, mix, noise, type Rgb, shade, smooth } from "../paint.ts";
 
 // The stone of the Forgotten Depths, painted in code: walls of rough, mossy blocks laid in courses, and floors of big cracked flagstones
 // with puddles in their hollows. Each comes as three pictures that tile: its colour, the bumps of its surface (as a normal map worked out

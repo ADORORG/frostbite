@@ -35,6 +35,15 @@
           role="img"
           aria-label="The game screen: a little tiger dragon exploring the Forgotten Depths, a dungeon of torchlit stone, for rare neon eggs"
         ></canvas>
+        <div id="opening" class="opening" aria-hidden="true" hidden>
+          <p class="opening-flash"></p>
+          <h2 class="opening-title">
+            <span class="opening-pocket">Pocket Dragon</span
+            ><span class="opening-adventures">Adventures</span>
+          </h2>
+          <p class="opening-quest">Dungeon Quest</p>
+          <p id="opening-skip" class="opening-skip"></p>
+        </div>
         <div class="overlay">
           <div class="corner">
             <canvas
@@ -56,7 +65,9 @@
           <p id="clue" class="clue" aria-live="polite" hidden></p>
           <p id="prompt" class="prompt" hidden></p>
           <div class="vitals">
-            <span class="portrait" aria-hidden="true"></span>
+            <span class="portrait" aria-hidden="true"
+              ><canvas id="portrait" width="112" height="112" hidden></canvas
+            ></span>
             <div class="bars">
               <div
                 id="health-meter"
@@ -79,6 +90,17 @@
                 aria-valuenow="100"
               >
                 <span id="fire-fill"></span>
+              </div>
+              <div
+                id="plasma-meter"
+                class="meter plasma"
+                role="meter"
+                aria-label="Plasma"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <span id="plasma-fill"></span>
               </div>
               <div
                 id="stamina-meter"
@@ -108,6 +130,7 @@
           <button id="fire" type="button" disabled>Fire</button>
           <button id="hop" type="button" disabled>Hop</button>
           <button id="roll" type="button" disabled>Roll</button>
+          <button id="nova" type="button" disabled>Nova</button>
           <button id="act" type="button" disabled>Reach</button>
           <button id="drink" type="button" disabled>Drink</button>
           <button id="end" type="button" disabled>End run</button>

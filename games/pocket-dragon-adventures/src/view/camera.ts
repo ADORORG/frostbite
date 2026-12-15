@@ -1,14 +1,17 @@
 import { type PerspectiveCamera, Vector3 } from "three";
 
 import { roomIds, rooms } from "../rules/level.ts";
+import { fixedSolids } from "../rules/world.ts";
 import { heights } from "./world/halls.ts";
 
 // A camera that knows the dragon: it circles the dragon on springs (round it, out from it, up above it), never cutting through it, toward
-// the shot the moment asks for. It follows from behind and above, its swing lagging the dragon's turn so a sharp turn shows the dragon's
-// side for a beat; it comes round to the front as the dragon arrives in its beam of light, swings to the side while it reaches into the
-// shrine's nest, drops low behind it as the shrine comes down, and circles slowly round the hatching. It never leaves the halls: a shot
-// that would put it through a wall or the vault is pulled in toward the dragon.
-export type Shot = "arrive" | "follow" | "nest" | "collapse" | "hatch" | "over";
+// the shot the moment asks for. It follows close behind, a little above the dragon's head, pulling back as it speeds up, its swing
+// lagging the dragon's turn so a sharp turn shows the dragon's side for a beat; it stands in front as the dragon beams in; when the
+// dragon is left standing it comes slowly round to the front, low and close, to watch its idles (to whichever side has room); it swings
+// to the side while the dragon reaches into the shrine's nest, drops low behind it as the shrine comes down, and circles slowly round the
+// hatching. It never leaves the halls: a shot that would put it through a wall or the vault is pulled in toward the dragon.
+export type Shot =
+  "arrive" | "follow" | "idle" | "nest" | "collapse" | "hatch" | "over";
 
 export interface CameraRig {
   // Moves the camera on by `dt` seconds toward the shot for a dragon at `at` (metres) facing `yaw` (radians, 0 north, clockwise),
@@ -22,6 +25,7 @@ export interface CameraRig {
     time: number,
     shake: number,
     fence?: number,
+    speed?: number,
   ): void;
   // The way the camera looks across the ground, for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
@@ -37,9 +41,10 @@ export interface Framing {
 }
 
 export const framings: Readonly<Record<Shot, Framing>> = {
-  arrive: { ahead: 0, out: 2.5, round: Math.PI - 0.3, up: 1.0 },
+  arrive: { ahead: 0, out: 2.6, round: Math.PI - 0.25, up: 1.05 },
   collapse: { ahead: 2.5, out: 4.3, round: 0, up: 1.3 },
-  follow: { ahead: 1.4, out: 3, round: 0, up: 1.6 },
+  follow: { ahead: 1.2, out: 2.6, round: 0, up: 1.42 },
+  idle: { ahead: 0, out: 2.05, round: Math.PI - 0.55, up: 1.02 },
   hatch: { ahead: 0, out: 3.4, round: 0, up: 1.5 },
   nest: { ahead: 1, out: 2.6, round: 1.1, up: 1.6 },
   over: { ahead: 0, out: 5, round: 0.6, up: 3.2 },
@@ -86,6 +91,55 @@ export function pulledIn(
 }
 
 const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
+
+// Whether something solid standing in the halls (a pillar, a brazier, a rune stone, a pedestal, the nest, the incubator) is between two
+// points, seen from above.
+export function propBetween(from: Vector3, to: Vector3): boolean {
+  return fixedSolids.some((solid) => {
+    const x0 = solid.x0 / 1000 - 0.08;
+    const x1 = solid.x1 / 1000 + 0.08;
+    const z0 = solid.z0 / 1000 - 0.08;
+    const z1 = solid.z1 / 1000 + 0.08;
+    let enter = 0;
+    let leave = 1;
+    for (const [start, end, low, high] of [
+      [from.x, to.x, x0, x1],
+      [from.z, to.z, z0, z1],
+    ] as const) {
+      const span = end - start;
+      if (Math.abs(span) < 1e-9) {
+        if (start < low || start > high) return false;
+        continue;
+      }
+      const a = (low - start) / span;
+      const b = (high - start) / span;
+      enter = Math.max(enter, Math.min(a, b));
+      leave = Math.min(leave, Math.max(a, b));
+    }
+    return enter <= leave;
+  });
+}
+
+// Which side of the dragon's face has more room for the idle shot (and no prop in the way): 1 for its left, -1 for its right.
+function roomFor(
+  at: Vector3,
+  yaw: number,
+  framing: Framing,
+  fence: number,
+): number {
+  const anchor = new Vector3(at.x, at.y + 0.9, at.z);
+  const room = (sign: number): number => {
+    const around = yaw + Math.PI + Math.PI - sign * (Math.PI - framing.round);
+    const want = new Vector3(
+      at.x + Math.sin(around) * framing.out,
+      at.y + framing.up,
+      at.z - Math.cos(around) * framing.out,
+    );
+    const seen = pulledIn(anchor, want, fence);
+    return seen.distanceTo(anchor) - (propBetween(seen, anchor) ? 3 : 0);
+  };
+  return room(1) >= room(-1) - 0.05 ? 1 : -1;
+}
 const tau = Math.PI * 2;
 const wrap = (angle: number): number =>
   ((((angle + Math.PI) % tau) + tau) % tau) - Math.PI;
@@ -102,6 +156,9 @@ export function createCameraRig(): CameraRig {
   let out = 3.6;
   let up = 1.9;
   let ahead = 1.6;
+  // Which side of the dragon's face the idle shot stands (1 its left, -1 its right), chosen once each time it settles.
+  let side = 1;
+  let settled = false;
   return {
     forward() {
       const x = target.x - position.x;
@@ -118,18 +175,28 @@ export function createCameraRig(): CameraRig {
       time,
       shake,
       fence = Number.POSITIVE_INFINITY,
+      speed = 0,
     ) {
       const framing = framings[shot];
       const step = started ? dt : 10;
       lag = wrap(
-        lag + wrap(yaw - lag) * ease(shot === "follow" ? 2.4 : 4, step),
+        lag + wrap(yaw - lag) * ease(shot === "follow" ? 2.1 : 4, step),
       );
-      const wanted = shot === "hatch" ? time * 0.15 : framing.round;
+      if (shot === "idle" && !settled) side = roomFor(at, lag, framing, fence);
+      settled = shot === "idle";
+      const wanted =
+        shot === "hatch"
+          ? time * 0.15
+          : shot === "idle"
+            ? Math.PI - side * (Math.PI - framing.round)
+            : framing.round;
       round = wrap(
         round +
-          wrap(wanted - round) * ease(shot === "arrive" ? 1.4 : 2.6, step),
+          wrap(wanted - round) *
+            ease(shot === "arrive" ? 1.4 : shot === "idle" ? 0.9 : 2.6, step),
       );
-      out += (framing.out - out) * ease(2.2, step);
+      const far = shot === "follow" ? Math.min(0.7, speed * 0.13) : 0;
+      out += (framing.out + far - out) * ease(2.2, step);
       up += (framing.up - up) * ease(2.2, step);
       ahead += (framing.ahead - ahead) * ease(2.2, step);
       started = true;
@@ -142,7 +209,7 @@ export function createCameraRig(): CameraRig {
       );
       look.set(
         at.x + Math.sin(lag) * ahead,
-        at.y + 0.7,
+        at.y + (shot === "idle" || shot === "arrive" ? 0.62 : 0.72),
         at.z - Math.cos(lag) * ahead,
       );
       // Where a wall would put the camera on top of the dragon, it rises instead and looks down over it.

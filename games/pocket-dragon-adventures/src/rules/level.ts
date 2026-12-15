@@ -148,6 +148,7 @@ export const potions: readonly Point[] = [
   at(-39_500, -16_800),
   at(21_750, -30_000),
 ];
+export const allPotions = 0b11;
 
 // The Fire Run: dragon-head statues breathing fire across the corridor at each of these x, blades swinging across it at these, and
 // cracks of molten floor between these x (from the moment the collapse begins).
@@ -168,3 +169,49 @@ export const runHalf = 1_500;
 // The incubator outside, where the three eggs hatch.
 export const incubator: Point = at(-71_000, -40_000);
 export const incubatorSize = 600;
+
+// Plasma: little motes of light laid in trails along the way (down the Beam Hall, round the Crossing, along the Rune Gallery and the
+// crypt, round the shrine, down the Fire Run and out), so following the way fills the dragon with it. Rings are eight points round a
+// middle, worked in whole numbers (seven hundred and seven thousandths for the diagonals).
+function trail(from: Point, to: Point, count: number): Point[] {
+  return Array.from({ length: count }, (_, i) =>
+    at(
+      from.x + Math.trunc(((to.x - from.x) * i) / (count - 1)),
+      from.z + Math.trunc(((to.z - from.z) * i) / (count - 1)),
+    ),
+  );
+}
+
+function ring(centre: Point, radius: number): Point[] {
+  const d = Math.trunc((radius * 707) / 1000);
+  const steps: readonly (readonly [number, number])[] = [
+    [radius, 0],
+    [d, d],
+    [0, radius],
+    [-d, d],
+    [-radius, 0],
+    [-d, -d],
+    [0, -radius],
+    [d, -d],
+  ];
+  return steps.map(([x, z]) => at(centre.x + x, centre.z + z));
+}
+
+// The Crossing's ring of plasma comes third, after the Beam Hall's trail and the neck's.
+export const crossingRing: readonly number[] = [12, 13, 14, 15, 16, 17, 18, 19];
+
+export const plasmaMotes: readonly Point[] = [
+  ...trail(at(0, 4_200), at(0, -6_000), 8),
+  ...trail(at(0, -8_000), at(0, -12_500), 4),
+  ...ring(at(0, -19_500), 2_600),
+  ...trail(at(-7_500, -20_000), at(-31_500, -20_000), 13),
+  ...ring(at(-37_000, -20_000), 2_000),
+  ...trail(at(6_500, -20_000), at(12_500, -20_000), 4),
+  ...trail(at(15_500, -14_500), at(28_000, -14_500), 6),
+  ...trail(at(28_000, -25_500), at(15_500, -25_500), 6),
+  ...trail(at(30_800, -20_000), at(33_200, -20_000), 4),
+  ...trail(at(0, -27_600), at(0, -33_000), 4),
+  ...ring(at(0, -39_200), 2_200),
+  ...trail(at(-9_000, -40_000), at(-57_000, -40_000), 17),
+  ...trail(at(-63_000, -40_000), at(-69_000, -40_000), 4),
+];

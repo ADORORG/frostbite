@@ -82,6 +82,6 @@ describe("the badges", () => {
     });
     expect(none.size).toBe(0);
     badges.earn("violet-egg", "The violet egg");
-    expect(byId("readouts").textContent).toMatch(/23/u);
+    expect(byId("readouts").textContent).toMatch(/40/u);
   });
 });

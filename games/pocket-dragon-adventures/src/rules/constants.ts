@@ -70,3 +70,19 @@ export const hatchTicks = 150;
 
 export const eggCount = 3;
 export const shardCount = 24;
+
+// Plasma, the little motes of light laid along the Depths: how near one must come to be gathered; and the supercharged move it pays for,
+// the plasma nova: what it costs, how long it lasts (ticks), when in it the slam lands (ticks left), how far its blast reaches
+// (millimetres), how long it shields the dragon after, and the rest before another.
+export const plasmaReach = 800;
+export const novaCost = 20;
+export const novaTicks = 42;
+export const novaSlam = 19;
+export const novaReach = 7_000;
+export const novaGuard = 30;
+export const novaRestTicks = 150;
+// How much plasma the hoard milestone asks for.
+export const hoardCount = 75;
+// How many ticks of fire the fire-breather milestone asks for (ten seconds), and the health a healthy escape keeps.
+export const breathCount = 300;
+export const healthyOut = 800;

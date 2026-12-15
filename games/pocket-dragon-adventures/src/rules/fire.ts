@@ -88,6 +88,7 @@ export function breathe(state: PlayState): PlayState {
     return heatUp({
       ...state,
       breathed: true,
+      breaths: state.breaths + 1,
       breathing: fire > 0,
       fire,
       fireRest,

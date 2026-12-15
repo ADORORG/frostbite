@@ -4,7 +4,7 @@ import type { Hands } from "./controls.ts";
 import { element } from "./elements.ts";
 
 // The buttons under the screen, for a mouse and for a keyboard's Tab: Start (Go again after a run), Pause, Fire (held, it breathes), Hop,
-// Roll, Act, Drink and End run (which sends the run as it stands). None of them ever leaves its place: a button not on offer is greyed out,
+// Roll, Nova, Act, Drink and End run (which sends the run as it stands). None of them ever leaves its place: a button not on offer is greyed out,
 // and Start is only made invisible while a run goes. The page's main is marked `running` during a run, so a touch screen shows its thumb
 // buttons only then (`styles.css`). `ending` is the end of a run playing out (the hatching, or the dragon sitting down) before the card.
 export type Phase = "ending" | "over" | "ready" | "running";
@@ -18,11 +18,13 @@ export function attachButtons(hands: Hands): Buttons {
   const start = element("start", "button");
   const pause = element("pause", "button");
   const fire = element("fire", "button");
-  const plays = (["hop", "roll", "act", "drink"] as const).map((name) => {
-    const button = element(name, "button");
-    button.addEventListener("click", () => hands[name]());
-    return button;
-  });
+  const plays = (["hop", "roll", "nova", "act", "drink"] as const).map(
+    (name) => {
+      const button = element(name, "button");
+      button.addEventListener("click", () => hands[name]());
+      return button;
+    },
+  );
   const end = element("end", "button");
   const main = start.closest("main");
   start.addEventListener("click", hands.start);
@@ -56,8 +58,8 @@ export function noteFor(phase: Phase): string {
   if (phase === "over" || phase === "ending") return "";
   if (phase === "running")
     return byInput(
-      "Arrows walk and Shift runs. F breathes fire, Space hops, C rolls, E reaches and Q drinks a potion.",
-      "Drag to walk and further to run. Tap to reach. The buttons breathe fire, hop, roll and drink.",
+      "Arrows walk and Shift runs. F breathes fire, Space hops, C rolls, X unleashes a plasma nova, E reaches and Q drinks a potion.",
+      "Drag to walk and further to run. Tap to reach, and tap the flask to drink. The buttons breathe fire, hop, roll and unleash a nova.",
     );
   return byInput(
     "Press Enter to start the quest.",

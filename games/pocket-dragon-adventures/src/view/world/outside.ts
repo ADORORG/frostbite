@@ -18,7 +18,7 @@ import {
 } from "three";
 
 import { incubator, rooms, runHalf, runMiddle } from "../../rules/level.ts";
-import { hex, mix, noise, paintByUv, shade, smooth } from "../dragon/paint.ts";
+import { hex, mix, noise, paintByUv, shade, smooth } from "../paint.ts";
 import { incubatorDrum, tree } from "./incubator.ts";
 import { type Kit, solid } from "./kit.ts";
 
