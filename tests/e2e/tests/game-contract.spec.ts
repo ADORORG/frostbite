@@ -3,6 +3,7 @@ import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
 import { playerGames } from "../src/player-games.ts";
 import { expectConnectedToPlatform } from "./support/platform-connection.ts";
+import { expectRunStarted } from "./support/run-started.ts";
 
 // What every game on the platform does the same way, checked on every game there is, on every project (the phone profile included): a game
 // joins by having a folder under `games/` (src/player-games.ts), and needs no spec of its own to get these. Only the page parts the SDK
@@ -90,7 +91,7 @@ for (const id of await playerGames())
       const frame = await open(page, id);
       const hasCard = (await cardOf(frame)) !== null;
       await start(page, hasTouch);
-      await expect(frame.locator("#pause")).toBeEnabled();
+      await expectRunStarted(frame);
       if (hasCard)
         await expect.poll(() => cardOf(frame)).toMatchObject({ shown: false });
     });
@@ -120,7 +121,7 @@ for (const id of await playerGames())
       // The screen is always there; a layout that showed nothing would make this test watch nothing.
       expect(before.length).toBeGreaterThan(0);
       await start(page, hasTouch);
-      await expect(frame.locator("#pause")).toBeEnabled();
+      await expectRunStarted(frame);
       expect(await placesOf(frame)).toEqual(before);
       await page.waitForTimeout(1_500);
       expect(await placesOf(frame)).toEqual(before);

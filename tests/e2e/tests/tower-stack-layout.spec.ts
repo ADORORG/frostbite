@@ -1,5 +1,6 @@
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 import { expect, test, type FrameLocator } from "@playwright/test";
+import { expectRunStarted } from "./support/run-started.ts";
 
 // Tower Stacker is played against the clock, so nothing under the player's thumb may move while it runs: the controls,
 // the screen and the lists keep the same boxes before a run, during it, and after it ends with a note on the screen.
@@ -58,7 +59,7 @@ test("the controls and the screen stay where they are through a whole run", asyn
   // A tap starts a run only once the Start button has been on offer for a moment (the tap that ends a run must not start the next).
   if (!buttons) await page.waitForTimeout(restartDelayMs + 100);
   await press("#start");
-  await expect(game.locator("#pause")).toBeEnabled();
+  await expectRunStarted(game);
   expect(await boxes(game, shown)).toEqual(before);
   // Drop at once, again and again: the tower grows and the run soon ends.
   for (let drops = 0; drops < 400; drops += 1) {
