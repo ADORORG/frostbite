@@ -189,7 +189,7 @@ Every new milestone is celebrated with the SDK's badges (`@frostbite/game-sdk/ba
 screen, spinning, with the badge's name, then flies into the gold counter of badges in the line of counts, which bumps and counts it.
 During a run it is small and high on the screen, under the hearts and the clock, clear of the play; between runs it is big, with glitter, rays and confetti. A badge
 the player already has is not shown again. If the platform says the player has changed, the counter starts over from the new
-player's list (`src/page/marks.ts`). Badges earned together come one after another. Each badge has its own emblem and metal
+player's list (`src/page/marks.ts`), and what the game saved (bests, the Hall of Fame, how far the quest went) is loaded again for the new player, or starts fresh if they have none (`src/page/saved-progress.ts`); that also happens when the player signs out. Badges earned together come one after another. Each badge has its own emblem and metal
 (`src/page/badge-marks.ts`): an egg, a flame, a crown, a rocket and so on, in silver, gold, ice or rainbow iris.
 
 ## Layout

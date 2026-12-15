@@ -190,8 +190,10 @@ The full list, with the status of what is still to come, is `docs/product/game-s
   is given a different one). `kind: "local"` is a random id kept in this browser; once the player signs in it
   becomes `kind: "account"`, the same on every device, and the game is told with the `player.changed` event.
   The id is random and says nothing about the person (no name, no account, no wallet), so it needs no capability.
-  **The id can change once**, from local to account: keep what you key by it in your own save, or re-key when
-  `player.changed` arrives. A signed-in player's game starts with the account's id (the answer waits for the
+  **The id can change while the game runs**: from local to account at sign-in, to another account's if the account
+  signed in changes, and back to the browser's own (`kind: "local"`) when the player signs out. When `player.changed`
+  arrives, drop what you showed of the last player (progress, bests, badges, what you already reported) and load the
+  new player's with `progress.load()` and `milestones.list()`; keep what you key by the id in your own save, or re-key. A signed-in player's game starts with the account's id (the answer waits for the
   account's first reply). `player.changed` may repeat the id you already have; compare before acting.
 - **Progress toward a target.** Declare `target: 10` on a milestone earned once and report the running total with
   `client.milestones.progress("ten-wins", wins)`: send the **total, not the change**. The platform keeps the larger

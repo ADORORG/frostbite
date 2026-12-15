@@ -87,7 +87,7 @@ export interface GameClient {
   };
   readonly player: {
     // An opaque id for this player in this game: made in this browser until the player signs in, then the
-    // account's. Listen for `player.changed` to learn of the change.
+    // account's (or another account's, or the browser's again after a sign-out). Listen for `player.changed` to learn of the change.
     identity(): Promise<Result<"player.identity">>;
     info(): Promise<Result<"player.info">>;
   };

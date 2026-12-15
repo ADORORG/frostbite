@@ -1,6 +1,6 @@
 import { setUpSound } from "@frostbite/game-sdk/audio/setup";
 import { createGameClient, GameHostError } from "@frostbite/game-sdk/client";
-import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
+import { createPause } from "@frostbite/game-sdk/pause";
 import {
   connectToPlatform,
   sendRun,
@@ -22,7 +22,9 @@ import { element } from "./page/elements.ts";
 import { attachHands, playOfKey, type Action } from "./page/hands.ts";
 import { followMarks } from "./page/marks.ts";
 import { createIdleRuns, startPlay } from "./page/plays.ts";
+import { showPause } from "./page/pause-view.ts";
 import { resultOf } from "./page/result.ts";
+import { followSavedProgress } from "./page/saved-progress.ts";
 import type { PlayRun, Shown } from "./page/runs.ts";
 import { settle } from "./page/settle.ts";
 import { attachTestMode, testNote, testOverNote } from "./page/test-panel.ts";
@@ -59,7 +61,6 @@ let run: PlayRun | null = null;
 let shownLevel: Shown | null = null;
 let runId: string | null = null;
 let titles: ReadonlyMap<string, string> = new Map();
-let heldNote = "";
 // For the player's card: the last run, and (also the badge counter's) the milestones the player is known to have (`page/marks.ts`).
 let lastRun: LastRun | null = null;
 // The secret Sky Nursery, open once the quest is won (and in test mode): the visit going on, and the last one, for its cards.
@@ -67,6 +68,11 @@ let visit: NurseryRun | null = null;
 let lastVisit: NurseryRun | null = null;
 const nurseryOpen = (): boolean => progress.won || testMode.on();
 const { learn: learnMarks, marks } = followMarks(client, view.reset);
+// What the game saved is the player's: a new player's replaces the last one's, with their Hall of Fame (`page/saved-progress.ts`).
+followSavedProgress(client, (next) => {
+  progress = next;
+  view.fame(progress.fame);
+});
 const card = createCardPanel(() => shareButton.focus());
 
 const localSeed = (): number => Math.floor(Math.random() * 0x1_0000_0000);
@@ -118,14 +124,7 @@ function choose(id: PlayId): void {
   show();
 }
 
-pause.subscribe((paused) => {
-  pauseButton.textContent = paused ? pauseCopy.resume : pauseCopy.pause;
-  pauseButton.dataset.paused = String(paused);
-  if (paused) {
-    heldNote = note.textContent;
-    note.textContent = pauseCopy.paused;
-  } else note.textContent = heldNote;
-});
+showPause(pause, pauseButton, note);
 
 async function finish(finished: PlayRun): Promise<void> {
   view.running(false);
