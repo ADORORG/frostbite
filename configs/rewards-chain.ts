@@ -120,8 +120,21 @@ function feeSourceSettings(
               `The fee source ${feeSource.adapter} could not be read (${reason}); REWARDS_FEE_RATE_SAT_VB is used.`,
             ),
         }),
-    timeoutMs: environment.rpcTimeoutMs,
+    timeoutMs: feeExplorerTimeoutMs(
+      environment.rpcTimeoutMs,
+      feeSource.fallbackSatPerVb !== null,
+    ),
   };
+}
+
+// The time the fee explorer is given: the deployment's limit, or less when a fallback rate is set and could take over (see the policy).
+export function feeExplorerTimeoutMs(
+  rpcTimeoutMs: number,
+  hasFallback: boolean,
+): number {
+  return hasFallback
+    ? Math.min(rpcTimeoutMs, rewardsPolicy.feeExplorerWithFallbackMs)
+    : rpcTimeoutMs;
 }
 
 function configuredChain(

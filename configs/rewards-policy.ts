@@ -60,6 +60,10 @@ export const rewardsPolicy = {
   // How long the fee rate a claim or staff step is priced by is reused. Starting one prices it twice, and a fee explorer can be
   // slow to answer or to fail; the rate paid is shown before anything is signed.
   feeReuseMs: readingSharedMs,
+  // How long the fee explorer is given when the operator has set a fallback rate (REWARDS_FEE_RATE_SAT_VB), at most: a page gives a claim 8 s
+  // to start (`startClaimTimeoutMs`) and starting one asks the node as well, so an explorer that hangs must be given up on well before
+  // that for the fallback to rescue the claim. Without a fallback there is nothing to rescue and the node's own limit applies.
+  feeExplorerWithFallbackMs: 3_000,
   // What the public status (the header pill, the fee speeds) shows of the chain: one reading is shared by every visitor for `freshMs`; if
   // the node then fails or is slow, the last reading is still shown, with its age, for up to `maxStaleMs`, and then not at all.
   statusReadings: { freshMs: readingSharedMs, maxStaleMs: statusMaxStaleMs },
