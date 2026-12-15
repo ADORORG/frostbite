@@ -8,6 +8,8 @@ const live = idleConnection("signet", async () => undefined);
 describe("the connection store", () => {
   it("starts with nothing loaded and nothing wanted", () => {
     expect(createConnectionStore().get()).toEqual({
+      attempt: 0,
+      failure: null,
       live: null,
       wanted: false,
     });
@@ -125,5 +127,61 @@ describe("the connection store", () => {
     await vi.advanceTimersByTimeAsync(2);
     expect(answered).toEqual([live]);
     vi.useRealTimers();
+  });
+
+  it("turns away whoever waits for the connection when the library fails, and everyone who asks after", async () => {
+    const store = createConnectionStore();
+    const waiting = store.whenLive();
+    const timed = store.whenLive(() => false, 1_000);
+    const failure = new Error("no download");
+    store.fail(failure);
+    await expect(waiting).rejects.toBe(failure);
+    await expect(timed).rejects.toBe(failure);
+    await expect(store.whenLive()).rejects.toBe(failure);
+    expect(store.get().failure).toBe(failure);
+  });
+
+  it("keeps the first failure, and tells listeners of it once", () => {
+    const store = createConnectionStore();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    const first = new Error("first");
+    store.fail(first);
+    store.fail(new Error("second"));
+    expect(store.get().failure).toBe(first);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("is woken again after a failure to start a new try, which clears the failure", async () => {
+    const store = createConnectionStore();
+    store.wake();
+    store.fail(new Error("no download"));
+    expect(store.get()).toMatchObject({ attempt: 0, wanted: true });
+    store.wake();
+    expect(store.get()).toMatchObject({
+      attempt: 1,
+      failure: null,
+      wanted: true,
+    });
+    store.publish(live);
+    expect(await store.whenLive()).toBe(live);
+    store.wake();
+    expect(store.get().attempt).toBe(1);
+  });
+
+  it("does not turn away a wait that began after the new try", async () => {
+    const store = createConnectionStore();
+    store.fail(new Error("no download"));
+    store.wake();
+    let outcome = "waiting";
+    void store.whenLive().then(
+      () => (outcome = "live"),
+      () => (outcome = "rejected"),
+    );
+    await Promise.resolve();
+    expect(outcome).toBe("waiting");
+    store.publish(live);
+    await Promise.resolve();
+    expect(outcome).toBe("live");
   });
 });

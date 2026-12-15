@@ -13,6 +13,10 @@ The single platform boundary around the exact-pinned LaserEyes React/Core pair.
   (nothing connected, nothing installed); a connect made meanwhile waits for the library and for it to find the wallet asked for
   (up to 3 seconds after the library is ready), then connects. The library counts as ready only once it has built its client:
   before that its `connect` answers without doing anything. A test in a real browser fails if the library is fetched on page load.
+  If the library cannot be downloaded (a lost connection, a chunk gone after a release) the app is left as it was: a boundary beside it
+  (`library-boundary.tsx`) records the failure in the connection store instead of the error reaching the app's error page, a connect that
+  was waiting for the library is rejected with `WalletLibraryUnavailableError` (`classifyWalletConnectionError` calls it
+  `library-unavailable`, by its type and not its words), and the next connect, or the next request for the chooser, tries the download again.
 - `useWalletConnection().signMessage` requires a connected account and explicitly requests BIP-322
   for its address. This diagnostic primitive does not establish a session or qualify wallet support.
 - `useStepWallet(allowedProviders)` (client) is the connected wallet as a signer of the platform's own transactions: `sign` is present
