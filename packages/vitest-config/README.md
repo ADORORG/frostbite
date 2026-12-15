@@ -14,17 +14,17 @@ The vitest configuration every workspace shares. Before it existed, 43 workspace
 
 A workspace states only what is its own:
 
-| Option                   | Meaning                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------- |
-| `coverage.include`       | the source globs measured (required)                                                              |
-| `coverage.exclude`       | globs left out of the report, with the reason in a comment beside the call                        |
-| `coverage.threshold`     | a stricter floor for a package that guards a critical invariant (for example `100`)               |
-| `tests`                  | `{ unit, integration }` suffix: `"ts"` (default), `"tsx"` or `"{ts,tsx}"`                         |
-| `environment`            | `"node"` (default) or `"jsdom"` for the unit and integration projects                             |
-| `dom`                    | `{ setupFile }` adds a `unit-dom` project for `*.dom.test.{ts,tsx}` in jsdom                      |
-| `react`, `tsconfigPaths` | add the React plugin, or resolve `paths` from the tsconfig                                        |
-| `fileParallelism`        | `false` when the integration files share one database                                             |
-| `integrationTimeoutMs`   | a longer per-test timeout for the integration project (`databaseTestTimeoutMs` is the usual 15 s) |
+| Option                   | Meaning                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coverage.include`       | the source globs measured (required)                                                                                                                                            |
+| `coverage.exclude`       | globs left out of the report, with the reason in a comment beside the call                                                                                                      |
+| `coverage.threshold`     | a stricter floor for a package that guards a critical invariant (for example `100`)                                                                                             |
+| `tests`                  | `{ unit, integration }` suffix: `"ts"` (default), `"tsx"` or `"{ts,tsx}"`                                                                                                       |
+| `environment`            | `"node"` (default) or `"jsdom"` for the unit and integration projects                                                                                                           |
+| `dom`                    | `{ setupFile }` adds a `unit-dom` project for `*.dom.test.{ts,tsx}` in jsdom                                                                                                    |
+| `react`, `tsconfigPaths` | add the React plugin, or resolve `paths` from the tsconfig                                                                                                                      |
+| `fileParallelism`        | `false` when the integration files share one database                                                                                                                           |
+| `integrationTimeoutMs`   | a longer per-test timeout for the integration project (`databaseTestTimeoutMs` is the usual 15 s for database suites, `buildTestTimeoutMs` for suites that run a bundler build) |
 
 ```ts
 import { packageVitestConfig } from "@repo/vitest-config";

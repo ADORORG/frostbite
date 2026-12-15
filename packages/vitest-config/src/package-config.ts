@@ -16,6 +16,9 @@ export const databaseTestTimeoutMs = 15_000;
 /** Integration suites whose tests start a container of their own (a database to migrate and seed) need longer still, most of all on a cold CI runner. */
 export const containerTestTimeoutMs = 60_000;
 
+/** Integration suites whose tests run a bundler build (every module of a dependency graph is read and minified) take seconds when the machine is busy. */
+export const buildTestTimeoutMs = 15_000;
+
 /** jsdom suites render whole React trees; on a busy machine they exceed the five-second default without being wrong. */
 export const domTestTimeoutMs = 15_000;
 
