@@ -34,6 +34,9 @@ Game rewards page, and the platform records them when each step completes (`fros
      does not follow the network, so a rate that is too low leaves a step unconfirmed and one that is too high wastes fee. Each
      step's total fee is still held to `REWARDS_MAX_FEE_SATS`. Without it a step fails with "The fee source could not be reached."
      (a claim shows "The network could not be reached"); nothing is guessed.
+     With a fallback set, an explorer that hangs rather than refusing is given up on after 3 seconds (policy `feeExplorerWithFallbackMs`, or
+     `REWARDS_CHAIN_RPC_TIMEOUT_MS` if that is shorter), so the fallback can still rescue a claim inside the 8 seconds the page waits; without one
+     it is given `REWARDS_CHAIN_RPC_TIMEOUT_MS` (15 seconds by default).
 
    **A rate is reused briefly.** The rate read to price a claim or step, the fallback's included, is reused for 15 seconds
    (`rewardsPolicy.feeReuseMs`): starting one prices it twice, and an explorer can be slow to answer or to fail.
