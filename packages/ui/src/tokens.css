@@ -25,6 +25,14 @@
   /* The height of the sticky site header, so a bar can stick just below it. */
   --arcade-header-height: 3.75rem;
   --arcade-dock-height: 2.75rem;
+  /* The motion switch floats in the bottom-right corner of every page: its width, its gap from the edges, and the whole corner it takes, so a bar along the
+     foot of a page (the game dock) can end before it instead of running under it. */
+  --arcade-switch-gap: 0.625rem;
+  --arcade-switch-width: 7.5rem;
+  --arcade-switch-reserve: calc(
+    var(--arcade-switch-width) + var(--arcade-switch-gap) +
+      max(var(--arcade-switch-gap), env(safe-area-inset-right, 0px))
+  );
   /* The one slim line above a game. */
   --arcade-stage-bar-height: 2.5rem;
   /* The platform status line above the header. */
