@@ -36,10 +36,11 @@ import {
   createConnectionStore,
   type ConnectionStore,
 } from "./connection-store.ts";
+import { LibraryBoundary } from "./library-boundary.tsx";
 import { hasRememberedWallet } from "./remembered.ts";
 
 // The module that holds the wallet library, fetched on demand. A bundler makes it a chunk of its own.
-const LaserEyesBridge = lazy(() => import("./live-connection.tsx"));
+const loadBridge = () => lazy(() => import("./live-connection.tsx"));
 
 // How long a connect that had to wait for the library waits for it to find the wallet asked for, before trying anyway.
 const extensionWaitMs = 3_000;
@@ -84,15 +85,24 @@ export function WalletProvider({ children, network }: WalletProviderProps) {
     () => store.get().wanted,
     () => false,
   );
+  const attempt = useSyncExternalStore(
+    store.subscribe,
+    () => store.get().attempt,
+    () => 0,
+  );
+  // A lazy component keeps the failure of its download for good, so each new try is a new one.
+  const LaserEyesBridge = useMemo(loadBridge, [attempt]);
   return (
     <Connection.Provider value={context}>
       <WalletChooserProvider onRequest={store.wake}>
         {children}
       </WalletChooserProvider>
       {wanted ? (
-        <Suspense fallback={null}>
-          <LaserEyesBridge network={network} store={store} />
-        </Suspense>
+        <LibraryBoundary key={attempt} onFailure={store.fail}>
+          <Suspense fallback={null}>
+            <LaserEyesBridge network={network} store={store} />
+          </Suspense>
+        </LibraryBoundary>
       ) : null}
     </Connection.Provider>
   );
