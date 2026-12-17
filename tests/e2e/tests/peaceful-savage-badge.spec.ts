@@ -9,7 +9,10 @@ test("a badge earned in a run is small, and the story's words stay clear of it",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/games/peaceful-savage");
   const game = page.frameLocator('[data-testid="game-frame"]');
-  await expect(game.locator("#status")).toHaveText("Connected.");
+  // The page draws the home in three dimensions while it connects, which on a busy machine takes longer than the default wait.
+  await expect(game.locator("#status")).toHaveText("Connected.", {
+    timeout: 15_000,
+  });
   // The first press opens the choosing; two more turn to Mama Heerah.
   for (let at = 0; at < 3; at += 1) await page.keyboard.press("ArrowRight");
   await expect(game.locator("#hero-name")).toContainText("Heerah");
