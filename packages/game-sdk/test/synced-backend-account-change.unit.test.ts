@@ -173,3 +173,41 @@ describe("an account that cannot be asked who the records belong to", () => {
     await vi.waitFor(() => expect(backend.status()).toBe("account"));
   });
 });
+
+describe("asking again at once, when the page says the session changed", () => {
+  it("tells the game of a sign-out without waiting for a save", async () => {
+    const { backend, told } = setup([
+      synced(first, earned("from-account")),
+      { kind: "signed-out" },
+    ]);
+    await backend.milestones();
+    await backend.recheck();
+    expect(told.at(-1)).toEqual({ id: browser, kind: "local" });
+    expect(await backend.milestones()).toEqual({});
+    expect(backend.player().signedIn).toBe(false);
+  });
+
+  it("picks up a sign-in made after the game found nobody signed in", async () => {
+    const { backend, told } = setup([
+      { kind: "signed-out" },
+      synced(first, earned("from-account")),
+    ]);
+    await backend.milestones();
+    expect(backend.player().signedIn).toBe(false);
+    await backend.recheck();
+    expect(told).toEqual([{ id: first, kind: "account" }]);
+    expect(Object.keys(await backend.milestones())).toEqual(["from-account"]);
+    expect(backend.player().signedIn).toBe(true);
+  });
+
+  it("changes nothing, and tells nobody, when nobody was and nobody is signed in", async () => {
+    const { backend, told } = setup([
+      { kind: "signed-out" },
+      { kind: "signed-out" },
+    ]);
+    await backend.milestones();
+    await backend.recheck();
+    expect(told).toEqual([]);
+    expect(backend.status()).toBe("local");
+  });
+});

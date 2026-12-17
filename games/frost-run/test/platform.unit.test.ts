@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const host = vi.hoisted(() => ({
   list: vi.fn(),
   load: vi.fn(),
+  on: vi.fn(),
   ready: vi.fn(),
   save: vi.fn(),
   send: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock("@frostbite/game-sdk/client", async (original) => ({
   ...(await original<typeof import("@frostbite/game-sdk/client")>()),
   createGameClient: () => ({
     milestones: { list: host.list },
+    on: host.on,
     progress: { load: host.load, save: host.save },
     ready: host.ready,
   }),
@@ -42,9 +44,9 @@ beforeEach(() => {
 describe("what the page asks of the platform", () => {
   it("connects, keeps the best and the sound, runs on the platform's seed and sends the run", async () => {
     const platform = createPlatform();
-    const apply = vi.fn();
-    expect(await platform.connect(apply)).toBe(words.connected);
-    expect(apply).toHaveBeenCalledWith(defaultSound);
+    const adopted = vi.fn();
+    expect(await platform.connect(adopted)).toBe(words.connected);
+    expect(adopted).toHaveBeenCalledWith({ best: 12, sound: defaultSound });
     expect(platform.best()).toBe(12);
     expect(platform.titleOf("first-crystal")).toBe("First light");
     expect(platform.titleOf("first-egg")).toBe("Egg in hand");
@@ -85,5 +87,33 @@ describe("what the page asks of the platform", () => {
     const lonely = createPlatform();
     expect(await lonely.connect(vi.fn())).toBe(words.offline);
     expect(lonely.settle(1)).toBe(true);
+  });
+
+  it("takes the new player's best and sound at a change of player, and never keeps the last player's", async () => {
+    const platform = createPlatform();
+    const adopted = vi.fn();
+    await platform.connect(adopted);
+    // The mock records what `on` was given untyped; a `player.changed` handler that reads nothing is called with nothing.
+    const changed = host.on.mock.calls.find(
+      ([name]) => name === "player.changed",
+    )?.[1] as () => void;
+    host.load.mockResolvedValue({
+      best: 3,
+      sound: { ...defaultSound, music: false },
+    });
+    changed();
+    await vi.waitFor(() => expect(platform.best()).toBe(3));
+    expect(adopted).toHaveBeenLastCalledWith({
+      best: 3,
+      sound: { ...defaultSound, music: false },
+    });
+    host.load.mockRejectedValue(new Error("no host"));
+    changed();
+    await vi.waitFor(() => expect(platform.best()).toBe(0));
+    platform.keepSound(defaultSound);
+    expect(host.save).toHaveBeenLastCalledWith({
+      best: 0,
+      sound: defaultSound,
+    });
   });
 });

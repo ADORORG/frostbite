@@ -153,7 +153,12 @@ export function GamePlayer({
     frame,
     src,
     accountFor,
-    { connectWallet: wallet?.connect, title, wallet: wallet?.current },
+    {
+      connectWallet: wallet?.connect,
+      onPlayerLeft: claimUi.forget,
+      title,
+      wallet: wallet?.current,
+    },
     runsFor,
     claimsOf,
   );

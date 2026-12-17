@@ -26,6 +26,9 @@ export interface AccountPort {
 export type SyncStatus = "account" | "local" | "pending";
 
 export interface SyncedBackend extends GameHostBackend {
+  // Asks the account again who is signed in, for the page to call when the session may have changed (the player signed out in the header,
+  // or came back to the tab): a sign-out is told to the game now, a sign-in is picked up, and nothing is told when nothing changed. Resolves when done.
+  readonly recheck: () => Promise<void>;
   readonly status: () => SyncStatus;
 }
 
@@ -48,6 +51,8 @@ export function createSyncedBackend(options: {
   let accountId: string | null = null;
   let sending: Promise<void> | null = null;
   let dirty = false;
+  // Set by `recheck`: the next send forgets that nobody was signed in, so it asks the account again.
+  let recheckWanted = false;
 
   function setStatus(next: SyncStatus) {
     if (next === status) return;
@@ -144,6 +149,8 @@ export function createSyncedBackend(options: {
       await reconciled;
       while (dirty) {
         dirty = false;
+        if (recheckWanted) signedOut = false;
+        recheckWanted = false;
         const apply = verifiedWanted ? "verified" : "none";
         verifiedWanted = false;
         await exchange(apply);
@@ -159,6 +166,13 @@ export function createSyncedBackend(options: {
     refreshVerified: async () => {
       await reconciled;
       verifiedWanted = true;
+      push();
+      while (sending !== null) await sending;
+    },
+    // One more send through the same queue, so it never overlaps another, that asks the account again even when it last said nobody was signed in.
+    recheck: async () => {
+      await reconciled;
+      recheckWanted = true;
       push();
       while (sending !== null) await sending;
     },

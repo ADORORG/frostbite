@@ -116,6 +116,7 @@ export async function play(
         id: "account-player-0002",
         kind: "account",
       }),
+    host: game.host,
     stored,
     window: game.window,
   };

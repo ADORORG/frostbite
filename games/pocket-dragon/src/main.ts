@@ -8,6 +8,7 @@ import {
 } from "@frostbite/game-sdk/play";
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { attachTapToStart } from "@frostbite/game-sdk/touch-start";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 
 import { effects, trackOf, tracks } from "./audio.ts";
 import {
@@ -15,18 +16,17 @@ import {
   nurseryRun,
   type NurseryRun,
 } from "./bonus/nursery-run.ts";
-import { factsOf, type LastRun } from "./card/content.ts";
+import { factsOf } from "./card/content.ts";
 import { instructions } from "./guide.ts";
-import { createCardPanel } from "./page/card-panel.ts";
 import { element } from "./page/elements.ts";
 import { attachHands, playOfKey, type Action } from "./page/hands.ts";
 import { followMarks } from "./page/marks.ts";
 import { createIdleRuns, startPlay } from "./page/plays.ts";
 import { showPause } from "./page/pause-view.ts";
 import { resultOf } from "./page/result.ts";
-import { followSavedProgress } from "./page/saved-progress.ts";
 import type { PlayRun, Shown } from "./page/runs.ts";
 import { settle } from "./page/settle.ts";
+import { createShareDesk } from "./page/share-desk.ts";
 import { attachTestMode, testNote, testOverNote } from "./page/test-panel.ts";
 import { attachThumbs } from "./page/thumbs.ts";
 import { createView, pickedFrom } from "./page/view.ts";
@@ -61,19 +61,17 @@ let run: PlayRun | null = null;
 let shownLevel: Shown | null = null;
 let runId: string | null = null;
 let titles: ReadonlyMap<string, string> = new Map();
-// For the player's card: the last run, and (also the badge counter's) the milestones the player is known to have (`page/marks.ts`).
-let lastRun: LastRun | null = null;
-// The secret Sky Nursery, open once the quest is won (and in test mode): the visit going on, and the last one, for its cards.
+// The secret Sky Nursery, open once the quest is won (and in test mode): the visit going on.
 let visit: NurseryRun | null = null;
-let lastVisit: NurseryRun | null = null;
 const nurseryOpen = (): boolean => progress.won || testMode.on();
 const { learn: learnMarks, marks } = followMarks(client, view.reset);
-// What the game saved is the player's: a new player's replaces the last one's, with their Hall of Fame (`page/saved-progress.ts`).
-followSavedProgress(client, (next) => {
-  progress = next;
-  view.fame(progress.fame);
+// The player's cards; also the badge counter's, the milestones the player is known to have are on them (`page/marks.ts`).
+const desk = createShareDesk({
+  busy: () => loop.running(),
+  button: shareButton,
+  facts: (last) => factsOf(progress, last, marks, titles, document.referrer),
+  learn: async () => void (await learnMarks()),
 });
-const card = createCardPanel(() => shareButton.focus());
 
 const localSeed = (): number => Math.floor(Math.random() * 0x1_0000_0000);
 
@@ -129,7 +127,7 @@ showPause(pause, pauseButton, note);
 async function finish(finished: PlayRun): Promise<void> {
   view.running(false);
   sound.sound.stopMusic();
-  lastVisit = finished === visit ? visit : null;
+  desk.visited(finished === visit ? visit : null);
   if (finished.test) {
     note.textContent = finished.overNote ?? testOverNote;
     view.over(resultOf({ best: 0, finished, newBest: false, next: chosen }));
@@ -141,8 +139,7 @@ async function finish(finished: PlayRun): Promise<void> {
   const after = settle(progress, finished);
   const news = after.news;
   progress = after.progress;
-  lastRun = after.lastRun;
-  shareButton.classList.add("fresh");
+  desk.played(after.lastRun);
   if (finished.id !== "quest" && after.opened !== null) chosen = after.opened;
   const best = progress.best[finished.id];
   view.over(resultOf({ best, finished, newBest: after.newBest, next: chosen }));
@@ -209,21 +206,25 @@ const begin = (nursery = false): Promise<void> =>
     sound.sound.playMusic(trackOf(shownLevel));
   });
 
-function openCard(): void {
-  if (loop.running()) return;
-  shareButton.classList.remove("fresh");
-  const facts = () =>
-    factsOf(progress, lastRun, marks, titles, document.referrer);
-  card.open(facts());
-  void learnMarks().then(() => card.update(facts()));
+// The progress of the player the game has now: at the first load, and again when the player changes. What they may play, their Hall of
+// Fame and what there is to share all go with it.
+function adopt(next: Progress): void {
+  progress = next;
+  desk.forget();
+  if (!loop.running() && !isOpen(reach(), chosen)) {
+    chosen = "quest";
+    run = null;
+  }
+  sound.apply(next.sound);
+  view.fame(next.fame);
+  showChapters();
+  show();
 }
 
 async function connect(): Promise<void> {
   try {
     await client.ready();
-    progress = restore(await client.progress.load());
-    sound.apply(progress.sound);
-    view.fame(progress.fame);
+    await trackProgress(client, restore, adopt);
     play = await connectToPlatform(client);
     titles = new Map((await learnMarks()).map(({ id, title }) => [id, title]));
     view.collect(marks);
@@ -241,7 +242,7 @@ async function connect(): Promise<void> {
 
 const togglePause = (): void => void (loop.running() && pause.toggle());
 // No dialog is open over the page.
-const free = (): boolean => !card.isOpen() && !testMode.isOpen();
+const free = (): boolean => !desk.isOpen() && !testMode.isOpen();
 // The controls are let go of and held even while paused, so a key let go of during a pause is not held on resume. During a run every key
 // and thumb goes to it; between runs, 0 chooses the whole quest and 1, 2 and 3 a level to practise, and 4 opens the Sky Nursery once won.
 function hold(action: Action, on: boolean): void {
@@ -282,12 +283,9 @@ function setTesting(on: boolean): void {
   show();
 }
 const testMode = attachTestMode({
-  canOpen: () => !loop.running() && !card.isOpen(),
+  canOpen: () => !loop.running() && !desk.isOpen(),
   changed: setTesting,
 });
-shareButton.addEventListener("click", () =>
-  lastVisit === null ? openCard() : card.openNursery(lastVisit.nursery()),
-);
 nurseryButton.addEventListener(
   "click",
   () => void (nurseryOpen() && free() && begin(true)),

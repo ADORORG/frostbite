@@ -250,8 +250,10 @@ function animate(real: number): void {
 }
 
 async function connect(): Promise<void> {
-  page.status.textContent = await platform.connect(sound.apply);
-  page.best.textContent = String(platform.best());
+  page.status.textContent = await platform.connect((next) => {
+    sound.apply(next.sound);
+    page.best.textContent = String(next.best);
+  });
   page.start.disabled = false;
 }
 

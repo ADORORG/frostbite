@@ -195,6 +195,12 @@ export const creatorE2EFixtures = {
     sessionToken: "e2e-other-game-player-session-token",
     userId: "01994b10-0000-7000-8000-00000000006e",
   },
+  // Signs out in the browser, which ends the session for good: no other spec may sign in as this person.
+  leavingPlayer: {
+    sessionId: "01994b10-0000-7000-8000-0000000000d1",
+    sessionToken: "e2e-leaving-player-session-token",
+    userId: "01994b10-0000-7000-8000-0000000000d0",
+  },
   // Counted against a rate limit on purpose, so no other spec may sign in as this person: a request of theirs in
   // the same minute would push the count over (found when two specs shared one user).
   rateLimitProbe: {

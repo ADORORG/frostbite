@@ -7,7 +7,7 @@ import {
   type Progress,
 } from "@frostbite/game-sdk/best-progress";
 import { createGameClient, GameHostError } from "@frostbite/game-sdk/client";
-import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
+import { createPause } from "@frostbite/game-sdk/pause";
 import {
   connectToPlatform,
   type PlatformPlay,
@@ -16,6 +16,7 @@ import {
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { byInput } from "@frostbite/game-sdk/touch";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 
 import { effects, track } from "./audio.ts";
 import { soundOf } from "./feedback.ts";
@@ -31,6 +32,7 @@ import { attachBadges } from "./page/badges.ts";
 import { createHud, showEarned } from "./page/hud.ts";
 import { createMomentPanel } from "./page/moment.ts";
 import { createOverlay } from "./page/overlay.ts";
+import { followPause } from "./page/pause-note.ts";
 import { type Play, startPlay } from "./page/run.ts";
 import { createScreen } from "./page/screen.ts";
 import { createSelect } from "./page/select.ts";
@@ -134,12 +136,7 @@ const animate = (): void => {
   if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
 };
 
-pause.subscribe((paused) => {
-  element("pause", "button").textContent = paused
-    ? pauseCopy.resume
-    : pauseCopy.pause;
-  note.textContent = paused ? pauseCopy.paused : noteFor(phase);
-});
+followPause(pause, element("pause", "button"), note, () => noteFor(phase));
 
 const loop = createRunLoop({
   frame(ticks) {
@@ -275,8 +272,10 @@ async function connect(): Promise<void> {
   let connected: string;
   try {
     await client.ready();
-    progress = restore(await client.progress.load());
-    sound.apply(progress.sound);
+    await trackProgress(client, restore, (next) => {
+      progress = next;
+      sound.apply(next.sound);
+    });
     play = await connectToPlatform(client);
     titles = await badges.learn();
     connected = "Connected.";
