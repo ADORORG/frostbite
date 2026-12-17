@@ -90,5 +90,5 @@ export async function play(
     script,
     services,
   });
-  return { stored, window: running.window };
+  return { host: running.host, stored, window: running.window };
 }

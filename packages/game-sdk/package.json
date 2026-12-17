@@ -44,6 +44,7 @@
     "./run-record": "./src/run-record.ts",
     "./seeded": "./src/seeded.ts",
     "./synced-backend": "./src/synced-backend.ts",
+    "./track-progress": "./src/track-progress.ts",
     "./touch": "./src/touch.ts",
     "./touch-start": "./src/touch-start.ts",
     "./touch-buttons": "./src/touch-buttons.ts",
@@ -248,6 +249,10 @@
       "./touch-zones": {
         "types": "./dist/touch-zones.d.ts",
         "default": "./dist/touch-zones.js"
+      },
+      "./track-progress": {
+        "types": "./dist/track-progress.d.ts",
+        "default": "./dist/track-progress.js"
       },
       "./touch-start": {
         "types": "./dist/touch-start.d.ts",

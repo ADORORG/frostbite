@@ -21,6 +21,7 @@ import {
   withSound,
   type Progress,
 } from "@frostbite/game-sdk/best-progress";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 import { cameraTarget, easeCamera } from "./screen/camera.ts";
 import { attachControls } from "./screen/controls.ts";
 import { draw } from "./screen/draw.ts";
@@ -214,11 +215,17 @@ function enter(): void {
   else if (!startButton.disabled) void begin();
 }
 
+// The progress of the player the game has now: at the first load, and again when the player changes.
+function adopt(next: Progress): void {
+  progress = next;
+  sound.apply(next.sound);
+  show();
+}
+
 async function connect(): Promise<void> {
   try {
     await client.ready();
-    progress = restore(await client.progress.load());
-    sound.apply(progress.sound);
+    await trackProgress(client, restore, adopt);
     play = await connectToPlatform(client);
     titles = new Map(
       (await client.milestones.list().catch(() => [])).map(({ id, title }) => [

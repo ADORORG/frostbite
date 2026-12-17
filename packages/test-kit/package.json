@@ -13,6 +13,7 @@
     "./durable-container": "./src/durable-container.ts",
     "./dom": "./src/dom.tsx",
     "./game-conformance": "./src/game-conformance.ts",
+    "./game-player-change": "./src/game-player-change.ts",
     "./images": "./src/images.ts",
     "./inngest-runtime": "./src/inngest-runtime.ts",
     "./inngest-runtime-api": "./src/inngest-runtime-api.ts",

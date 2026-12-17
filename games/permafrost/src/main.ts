@@ -18,6 +18,7 @@ import {
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { byInput } from "@frostbite/game-sdk/touch";
 import { attachTapToStart } from "@frostbite/game-sdk/touch-start";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 
 import { effects, track } from "./audio.ts";
 import { soundsFor, tempoScale } from "./feedback.ts";
@@ -242,12 +243,18 @@ const hard = (): void => {
   if (loop.running()) press("hard")();
 };
 
+// The progress of the player the game has now: at the first load, and again when the player changes.
+function adopt(next: Progress): void {
+  progress = next;
+  sound.apply(next.sound);
+  view = { ...view, best: next.best };
+  show();
+}
+
 async function connect(): Promise<void> {
   try {
     await client.ready();
-    progress = restore(await client.progress.load());
-    view = { ...view, best: progress.best };
-    sound.apply(progress.sound);
+    await trackProgress(client, restore, adopt);
     play = await connectToPlatform(client);
     titles = new Map(
       (await client.milestones.list().catch(() => [])).map(({ id, title }) => [

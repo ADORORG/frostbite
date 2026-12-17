@@ -38,7 +38,7 @@ and capability-gated admin navigation items.
   shows it at once, tabs take up a reading another tab shared instead of each asking, and a player's own refresh always asks the platform.
   A wallet that is disconnected or replaced leaves nothing behind. A stored value is checked against the balance schema and its age before use.
 - After a successful sign-out the widget calls `onSignedOut` (the app refreshes the server-rendered page, which sends a private
-  page's visitor to sign in); a failed sign-out does not and says why. `unknown` (the server could not read the session) is shown as
+  page's visitor to sign in) and announces it with `announceSessionChange()` (`@frostbite/client-react`), so a game on the page is told at once; a failed sign-out does not and says why. `unknown` (the server could not read the session) is shown as
   neither signed in nor out. While a remembered wallet is reconnecting the button says so, for at most
   `reconnectWaitMs`.
 - The wallet chooser closes when the choice is made (a wallet connected that was not, or a different one), never merely

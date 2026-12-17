@@ -11,6 +11,7 @@ import type { WalletNetwork } from "@frostbite/wallet/contracts";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { createRequester, sameOriginFetch } from "@frostbite/client-http";
+import { announceSessionChange } from "@frostbite/client-react";
 import type { AccountOutcome } from "@frostbite/shared/account-outcomes";
 
 import { signOut } from "../client/sign-out.ts";
@@ -73,7 +74,11 @@ export function WalletWidget({
     const outcome = await signOut(createRequester(sameOriginFetch));
     setFailure(outcome);
     setSigningOut(false);
-    if (outcome === null) onSignedOut();
+    if (outcome === null) {
+      // The page renders again for what a signed-out visitor may see, and whatever on it holds the player's records (a game) is told.
+      onSignedOut();
+      announceSessionChange();
+    }
   }
   const balance = useBalance({ intervalMs: balanceRefreshMs, wallet });
   const mismatch = wallet.connected && wallet.network !== network;

@@ -13,6 +13,7 @@ import {
   type PlatformPlay,
 } from "@frostbite/game-sdk/play";
 import type { RunRecord } from "@frostbite/game-sdk/run-record";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 
 import { milestones } from "./rules/milestones.ts";
 import { words } from "./words.ts";
@@ -21,7 +22,8 @@ import { words } from "./words.ts";
 // to play (with its seed), the milestones as they are earned, and the finished run. Nothing is kept anywhere else: the frame has no storage.
 export interface Platform {
   readonly best: () => number;
-  readonly connect: (apply: (sound: SoundSettings) => void) => Promise<string>;
+  // Connects, and gives the page the progress of the player it has now, and again of each new player.
+  readonly connect: (adopted: (progress: Progress) => void) => Promise<string>;
   readonly keepSound: (settings: SoundSettings) => void;
   readonly report: (id: string) => void;
   readonly send: (record: RunRecord) => Promise<void>;
@@ -45,11 +47,13 @@ export function createPlatform(): Platform {
       .catch(() => undefined);
   return {
     best: () => progress.best,
-    async connect(apply) {
+    async connect(adopted) {
       try {
         await client.ready();
-        progress = restore(await client.progress.load());
-        apply(progress.sound);
+        await trackProgress(client, restore, (next) => {
+          progress = next;
+          adopted(next);
+        });
         play = await connectToPlatform(client);
         const listed = await client.milestones.list().catch(() => []);
         titles = new Map(listed.map(({ id, title }) => [id, title]));

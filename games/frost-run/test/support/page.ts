@@ -101,7 +101,12 @@ export async function play(
     script: await bundled,
     services,
   });
-  return { events: running.events, stored, window: running.window };
+  return {
+    events: running.events,
+    host: running.host,
+    stored,
+    window: running.window,
+  };
 }
 
 export type GameWindow = Awaited<ReturnType<typeof play>>["window"];

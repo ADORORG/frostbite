@@ -50,6 +50,12 @@ metadata. A preview picture is cached for up to an hour at the edge, so an ended
 
 In a game, the platform reads the best score from the progress the game saves (`{ best }`, the SDK's `Progress`), so no game has to say it:
 the best the game loaded is the bar, and a save that beats it is a new best (`domain/best-score.ts`, watched in `use-game-session.ts`).
+When the header announces a sign-out, or the player returns to the tab (another tab may have signed in or out), the account is asked again at
+once (`ui/recheck-on-session-change.ts`, over the synced backend's `recheck()`). However a change of player is found, the game is sent
+`player.changed`, the milestones the new player already holds are not announced as reached, and what belonged to an account that was left is
+dropped from the page: the offer to share a new best, and the claims (an answer still on its way for them is ignored).
+A sign-out renders the page again from the server; the running game is not reloaded by that (`ui/use-unchanged.ts`), only when what the game
+declares (its capabilities or milestones) really changes. `tests/e2e/tests/game-sign-out.spec.ts` checks it in a browser.
 A claim that cannot start (the platform said no, or could not be reached) is said in the dialog that was opened for it
 (`data-testid="claim-refused"`), with the reason in the platform's words; closing it clears it, and the next claim starts clean.
 

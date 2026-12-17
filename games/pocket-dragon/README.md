@@ -189,7 +189,7 @@ Every new milestone is celebrated with the SDK's badges (`@frostbite/game-sdk/ba
 screen, spinning, with the badge's name, then flies into the gold counter of badges in the line of counts, which bumps and counts it.
 During a run it is small and high on the screen, under the hearts and the clock, clear of the play; between runs it is big, with glitter, rays and confetti. A badge
 the player already has is not shown again. If the platform says the player has changed, the counter starts over from the new
-player's list (`src/page/marks.ts`), and what the game saved (bests, the Hall of Fame, how far the quest went) is loaded again for the new player, or starts fresh if they have none (`src/page/saved-progress.ts`); that also happens when the player signs out. Badges earned together come one after another. Each badge has its own emblem and metal
+player's list (`src/page/marks.ts`), and what the game saved (bests, the Hall of Fame, how far the quest went) is loaded again for the new player, or starts fresh if they have none (`trackProgress` of `@frostbite/game-sdk/track-progress`); that also happens when the player signs out. The level chosen goes back to the whole quest if the new player has not reached it, and the last player's share card is no longer offered (`src/page/share-desk.ts`). Badges earned together come one after another. Each badge has its own emblem and metal
 (`src/page/badge-marks.ts`): an egg, a flame, a crown, a rocket and so on, in silver, gold, ice or rainbow iris.
 
 ## Layout
@@ -242,7 +242,7 @@ src/page/           the page: keys (hands), thumbs (on the SDK's zones), the tab
                     a level's run and the quest's (runs, quest-run), settle (what a finished run changes), result (the card after a
                     run), view (around the screen, with the Hall of Fame and the badges), marks (which milestones the player has),
                     badge-marks (each badge's emblem and metal)
-                    and card-panel; styles in `card.css`, `touch.css`, `thumbs.css`
+                    card-panel and share-desk (what there is to share); styles in `card.css`, `touch.css`, `thumbs.css`
 src/bonus/          the secret Sky Nursery: nursery (its own small seeded state machine), nursery-draw, nursery-run (a visit as
                     the page plays it, counting for nothing) and cards (its three cards to share)
 src/main.ts         joins the page to the platform (progress, milestones, runs) and runs it on the SDK's run loop
