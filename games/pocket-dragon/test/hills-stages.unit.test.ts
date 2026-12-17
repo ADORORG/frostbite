@@ -16,6 +16,7 @@ import {
 import { startHills } from "../src/rules/hills/state.ts";
 import { pocketDragonRules } from "../src/rules/index.ts";
 import { sampleRun } from "../src/sample-run.ts";
+import { wholeRunLimitMs } from "./support/limits.ts";
 import { playHills } from "./support/hills-bot.ts";
 
 const seeds = Array.from({ length: 60 }, (_, at) => at * 7_919 + 13);
@@ -124,15 +125,19 @@ describe("Egg Hills' milestones", () => {
 
   // A good player is a player who sees what is coming (`support/hills-bot.ts`). On these seeds it clears all three stages without a bump,
   // so every mark of the chapter can be earned on them.
-  it("can all be earned in one run, played well", () => {
-    for (const seed of [20_261_031, 7]) {
-      const played = playHills(seed);
-      expect(played.state.finishTick).not.toBeNull();
-      expect(hillsEarned(played.state)).toEqual(hillsMilestones);
-      expect(played.inputs.length).toBeLessThan(500);
-    }
-    // About 30 s plain, but 3 minutes or more with coverage on a busy machine (the bot looks ahead on every tick), so it has room.
-  }, 420_000);
+  // About 30 s plain, but 3 minutes or more with coverage on a busy machine (the bot looks ahead on every tick).
+  it(
+    "can all be earned in one run, played well",
+    () => {
+      for (const seed of [20_261_031, 7]) {
+        const played = playHills(seed);
+        expect(played.state.finishTick).not.toBeNull();
+        expect(hillsEarned(played.state)).toEqual(hillsMilestones);
+        expect(played.inputs.length).toBeLessThan(500);
+      }
+    },
+    wholeRunLimitMs,
+  );
 
   it("are what the sample run claims, and what replaying it through the published rules gives", () => {
     const sample = sampleRun();
