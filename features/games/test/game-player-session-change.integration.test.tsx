@@ -44,7 +44,7 @@ const sessionChanged = async () => {
 };
 
 describe("the game player when the session changes under it", () => {
-  it("tells the game at once that the player signed out, without waiting for a save", async () => {
+  it("restarts the game at once when the player signs out, so nothing the game holds is saved for the next one", async () => {
     let signedIn = true;
     const sync = vi.fn<AccountPort["sync"]>(async () =>
       signedIn
@@ -54,12 +54,38 @@ describe("the game player when the session changes under it", () => {
     const { reply, target } = await mount(() => ({ sync }));
     send(target, "ready", { sdkVersion: 1 }, "a");
     await flush();
-    expect(events(reply)).toEqual([]);
+    expect(harness.started).toHaveLength(1);
+    expect(harness.container.textContent).toContain("saved to your account");
     signedIn = false;
     await sessionChanged();
-    expect(events(reply)).toEqual([
-      { id: expect.stringMatching(/^[A-Za-z0-9-]{8,64}$/), kind: "local" },
-    ]);
+    expect(harness.started).toHaveLength(2);
+    expect(harness.started[1]).toBe(harness.started[0]);
+    // The game that was running is told nothing: it is gone.
+    expect(events(reply)).toEqual([]);
+    expect(harness.container.textContent).not.toContain(
+      "saved to your account",
+    );
+    expect(harness.container.textContent).toContain("0 of 2 reached");
+    // What the old page still says is refused; the game started in its place is this browser's player.
+    reply.mockClear();
+    send(target, "progress.save", { state: { best: 900 } }, "old");
+    send(target, "ready", { sdkVersion: 1 }, "b");
+    send(target, "player.identity", {}, "c");
+    send(target, "progress.load", {}, "d");
+    await flush();
+    const answers = reply.mock.calls.map(([message]) => message);
+    expect(answers).toContainEqual(
+      expect.objectContaining({ id: "old", ok: false }),
+    );
+    expect(answers).toContainEqual(
+      expect.objectContaining({
+        id: "c",
+        result: expect.objectContaining({ kind: "local" }),
+      }),
+    );
+    expect(answers).toContainEqual(
+      expect.objectContaining({ id: "d", result: { state: null } }),
+    );
   });
 
   it("picks up a sign-in made after the page opened signed out", async () => {
@@ -75,6 +101,8 @@ describe("the game player when the session changes under it", () => {
     signedIn = true;
     await sessionChanged();
     expect(events(reply)).toEqual([{ id: playerId, kind: "account" }]);
+    // Signing in leaves no account, so the game that is running carries on.
+    expect(harness.started).toHaveLength(1);
   });
 
   it("picks up a sign-in made in another tab when the player returns to this one", async () => {

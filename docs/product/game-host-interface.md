@@ -153,6 +153,10 @@ when it changes). It is this browser's until the player signs in, then the accou
 for that game (migration `game_player_id`). It is not derived from the account or from another game's id, so games
 cannot link a player. Name and avatar are not exposed (no profile exists yet).
 
+When a player leaves an account (signs out, or another account signs in) the platform loads the game afresh rather than telling the
+running one, so that nothing it holds in memory, a run under way above all, is saved for the next player. The running game is told
+(`player.changed`) only of a sign-in.
+
 ## 10. Amendment 4 (owner, 2026-10-13): progress and counted milestones
 
 A manifest milestone may declare a `target` (earned once, reported as a running total) or, if repeatable, a required

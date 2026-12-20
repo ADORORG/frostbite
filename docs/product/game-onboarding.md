@@ -190,13 +190,14 @@ The full list, with the status of what is still to come, is `docs/product/game-s
   is given a different one). `kind: "local"` is a random id kept in this browser; once the player signs in it
   becomes `kind: "account"`, the same on every device, and the game is told with the `player.changed` event.
   The id is random and says nothing about the person (no name, no account, no wallet), so it needs no capability.
-  **The id can change while the game runs**: from local to account at sign-in, to another account's if the account
-  signed in changes, and back to the browser's own (`kind: "local"`) when the player signs out. When `player.changed`
+  **The id can change while the game runs**: from local to account at sign-in. When the player leaves an account (signs
+  out, or another account signs in) the platform **restarts your game**, so that a run under way is never saved for someone
+  else; there is nothing to handle, and a run that was going is gone. When `player.changed`
   arrives, drop what you showed of the last player (progress, bests, badges, what you already reported) and load the
   new player's with `progress.load()` and `milestones.list()`; keep what you key by the id in your own save, or re-key.
   For the best and the sound settings, `trackProgress(client, restore, adopt)` from `@frostbite/game-sdk/track-progress` does the first load and
   loads again at each change (a failed load is a fresh start, never the last player's); `adopt` puts the result on the screen (redraw there: nothing else will until the next run). The platform
-  tells the game at once when the player signs out in the header, not at the next save. A signed-in player's game starts with the account's id (the answer waits for the
+  restarts the game at once when the player signs out in the header, not at the next save. A signed-in player's game starts with the account's id (the answer waits for the
   account's first reply). `player.changed` may repeat the id you already have; compare before acting.
 - **Progress toward a target.** Declare `target: 10` on a milestone earned once and report the running total with
   `client.milestones.progress("ten-wins", wins)`: send the **total, not the change**. The platform keeps the larger

@@ -75,18 +75,35 @@ async function started(
   account: AccountPort,
   extra: Parameters<typeof mount>[1] = {},
 ) {
-  const { target } = await mount(() => account, extra);
+  const { reply, target } = await mount(() => account, extra);
   send(target, "ready", { sdkVersion: 1 }, "a");
   send(target, "progress.load", {}, "load");
   await flush();
-  return target;
+  return { reply, target };
 }
+// The answers given to the request a game made with this id.
+const answersTo = (reply: { mock: { calls: unknown[][] } }, id: string) =>
+  reply.mock.calls.filter(
+    ([message]) => (message as { id?: string }).id === id,
+  );
 
 describe("the game player when the account changes in another tab", () => {
+  it("restarts the game, which carries nothing of the last player into the new one's", async () => {
+    const { account, switchAccount } = switchingAccount();
+    const { target } = await started(account);
+    expect(h.started).toHaveLength(1);
+    switchAccount();
+    await save(target, 900, "b");
+    expect(h.started).toHaveLength(2);
+    send(target, "ready", { sdkVersion: 1 }, "c");
+    await flush();
+    expect(h.started).toHaveLength(2);
+  });
+
   it("does not announce what the new player already had as newly reached", async () => {
     const id = game.milestones[0]?.id ?? "";
     const { account, switchAccount } = switchingAccount([id]);
-    const target = await started(account);
+    const { target } = await started(account);
     switchAccount();
     await save(target, 1, "b");
     expect(h.container.textContent).toContain("1 of 2 reached");
@@ -95,7 +112,7 @@ describe("the game player when the account changes in another tab", () => {
 
   it("takes back the offer to share the last player's new best", async () => {
     const { account, switchAccount } = switchingAccount();
-    const target = await started(account, {
+    const { target } = await started(account, {
       share: config,
       sharesApi: { create: vi.fn() },
     });
@@ -116,7 +133,7 @@ describe("the game player when the account changes in another tab", () => {
         .mockResolvedValueOnce({ claims: [claimAt("complete")] })
         .mockResolvedValue({ claims: [] }),
     });
-    const target = await started(account, {
+    const { target } = await started(account, {
       claims: { api, wallet },
       game: claimGame,
     });
@@ -143,11 +160,32 @@ function held<Answer>() {
 const review = () => h.container.querySelector('[data-testid="claim-review"]');
 const nothingClaimed = "You have not claimed anything from this game.";
 
+describe("a game the page has left", () => {
+  it("is sent no answer that comes after the page is gone", async () => {
+    const start = held<Awaited<ReturnType<ClaimsApi["start"]>>>();
+    const { account } = switchingAccount();
+    const { reply, target } = await started(account, {
+      claims: { api: fakeApi({ start: start.ask }), wallet },
+      game: claimGame,
+    });
+    send(target, "milestones.claim", { id: milestoneId }, "b");
+    await flush();
+    await act(async () => h.root.render(null));
+    await start.answer({
+      claim: claimAt("awaiting-signature"),
+      resumed: false,
+      status: "started",
+    });
+    await flush();
+    expect(answersTo(reply, "b")).toEqual([]);
+  });
+});
+
 describe("an answer for the last player's claim that comes after the account changed", () => {
   it("does not show a claim that was being started", async () => {
     const start = held<Awaited<ReturnType<ClaimsApi["start"]>>>();
     const { account, switchAccount } = switchingAccount();
-    const target = await started(account, {
+    const { reply, target } = await started(account, {
       claims: { api: fakeApi({ start: start.ask }), wallet },
       game: claimGame,
     });
@@ -163,6 +201,7 @@ describe("an answer for the last player's claim that comes after the account cha
     await flush();
     expect(review()).toBeNull();
     expect(h.container.textContent).toContain(nothingClaimed);
+    expect(answersTo(reply, "b")).toEqual([]);
   });
 
   it("does not show a claim that was being looked at", async () => {
@@ -175,7 +214,7 @@ describe("an answer for the last player's claim that comes after the account cha
       refresh: refresh.ask,
     });
     const { account, switchAccount } = switchingAccount();
-    const target = await started(account, {
+    const { target } = await started(account, {
       claims: { api, pollMs: 10, wallet },
       game: claimGame,
     });
@@ -191,7 +230,7 @@ describe("an answer for the last player's claim that comes after the account cha
     const submit = held<Awaited<ReturnType<ClaimsApi["submit"]>>>();
     const api = fakeApi({ submit: submit.ask });
     const { account, switchAccount } = switchingAccount();
-    const target = await started(account, {
+    const { target } = await started(account, {
       claims: { api, sign: async (transaction) => transaction, wallet },
       game: claimGame,
     });

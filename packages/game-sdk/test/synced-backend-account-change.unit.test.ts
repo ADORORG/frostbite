@@ -30,7 +30,11 @@ const earned = (id: string): LocalSnapshot => ({
 });
 
 // A browser whose account answers from a queue of replies, and the identities the game would be told of.
-function setup(replies: (AccountSyncResult | Error)[]) {
+function setup(
+  replies: (AccountSyncResult | Error)[],
+  // The account the browser's records already belong to when the page opens.
+  owner?: string,
+) {
   const map = new Map<string, string>();
   const local = createLocalBackend({
     gameId: "g",
@@ -41,18 +45,22 @@ function setup(replies: (AccountSyncResult | Error)[]) {
       setItem: (k, v) => void map.set(k, v),
     },
   });
+  if (owner !== undefined) local.setOwner(owner);
   const sync = vi.fn<AccountPort["sync"]>(async () => {
     const next = replies.shift() ?? { kind: "failed" as const };
     if (next instanceof Error) throw next;
     return next;
   });
   const told: PlayerIdentity[] = [];
+  // The records the browser held each time the page was told an account was left.
+  const left: LocalSnapshot[] = [];
   const backend = createSyncedBackend({
     local,
     onIdentity: (identity) => told.push(identity),
+    onLeft: () => left.push(local.snapshot()),
     remote: { sync },
   });
-  return { backend, local, sync, told };
+  return { backend, local, sync, told, left };
 }
 
 const synced = (playerId: string, state: LocalSnapshot): AccountSyncResult => ({
@@ -209,5 +217,53 @@ describe("asking again at once, when the page says the session changed", () => {
     await backend.recheck();
     expect(told).toEqual([]);
     expect(backend.status()).toBe("local");
+  });
+});
+
+describe("leaving an account the game may hold records of", () => {
+  it.each([
+    ["signs out", [{ kind: "signed-out" as const }]],
+    [
+      "gives way to another",
+      [synced(second, empty), synced(second, earned("second-only"))],
+    ],
+  ])(
+    "is told once, with nothing of anyone's in the browser yet, when the account %s",
+    async (_name, then) => {
+      const { backend, left } = setup([
+        synced(first, earned("first-only")),
+        ...then,
+      ]);
+      await backend.milestones();
+      expect(left).toEqual([]);
+      await backend.recheck();
+      expect(left).toEqual([empty]);
+    },
+  );
+
+  it.each([
+    ["signed out", [{ kind: "signed-out" as const }]],
+    ["another account", [synced(second, empty), synced(second, empty)]],
+  ])(
+    "is not told at the first reconcile, before the game has read anything, when it finds %s",
+    async (_name, replies) => {
+      const { backend, left, local } = setup(replies, first);
+      await backend.milestones();
+      expect(local.owner()).not.toBe(first);
+      expect(left).toEqual([]);
+    },
+  );
+
+  it("is not told of a sign-in, nor of staying signed out", async () => {
+    const { backend, left } = setup([
+      { kind: "signed-out" },
+      { kind: "signed-out" },
+      synced(first, earned("from-account")),
+    ]);
+    await backend.milestones();
+    await backend.recheck();
+    await backend.recheck();
+    expect(backend.player().signedIn).toBe(true);
+    expect(left).toEqual([]);
   });
 });

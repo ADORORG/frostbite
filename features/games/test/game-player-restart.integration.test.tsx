@@ -24,7 +24,7 @@ const again = () => ({
 });
 
 describe("the game player when the page is rendered again", () => {
-  it("leaves the running game alone, and tells it the player signed out", async () => {
+  it("leaves the running game alone, and restarts it once only when the account is left", async () => {
     let signedIn = true;
     const sync = vi.fn<AccountPort["sync"]>(async () =>
       signedIn
@@ -36,18 +36,17 @@ describe("the game player when the page is rendered again", () => {
         : { kind: "signed-out" },
     );
     const accountFor = () => ({ sync });
-    const { reply, target } = await mount(accountFor);
+    const { target } = await mount(accountFor);
     send(target, "ready", { sdkVersion: 1 }, "a");
     await flush();
     signedIn = false;
     await rerender({ game: again() }, accountFor);
+    expect(harness.started).toHaveLength(1);
     await act(async () => announceSessionChange());
     await flush();
-    expect(harness.started).toHaveLength(1);
-    expect(reply).toHaveBeenCalledWith(
-      expect.objectContaining({ event: "player.changed" }),
-      "*",
-    );
+    expect(harness.started).toHaveLength(2);
+    await rerender({ game: again() }, accountFor);
+    expect(harness.started).toHaveLength(2);
     expect(harness.container.textContent).not.toContain(
       "saved to your account",
     );
