@@ -24,6 +24,8 @@ export interface FollowedRecord {
   readonly chain: ChainRef;
   readonly expiresAt: Date;
   readonly id: string;
+  // When a look first found that the network did not hold it; none before.
+  readonly missingSince: Date | null;
   readonly signedPayload: string | null;
   readonly state: TrackedState;
   readonly transactionId: string | null;
@@ -33,6 +35,7 @@ export interface FollowedRecord {
 // What a move writes to a record: the state it goes to and what goes with it.
 export interface FollowChange {
   readonly failureReason?: string;
+  readonly missingSince?: Date;
   readonly signedPayload?: string;
   readonly state: TrackedState;
   readonly submittedBy?: string;
@@ -116,13 +119,29 @@ export function createFollower<
   ): Promise<Record | null> {
     const signed = signedOf(record);
     if (signed === null) return record;
-    const change = afterBroadcast(await chain.broadcaster.broadcast(signed));
+    const outcome = await chain.broadcaster.broadcast(signed);
+    // Sent before, and refused now only because what it spends is spent: perhaps by this very transaction, so it is not called refused.
+    if (
+      from === "broadcast_unknown" &&
+      outcome.kind === "rejected" &&
+      outcome.mayBeSent === true
+    )
+      return record;
+    const change = afterBroadcast(outcome);
     return change === null ? record : update(record.id, moveTo(from, change));
   }
 
-  // A record the network has not been seen to hold, after the time any wait is called delayed, is over.
+  // Notes the first look that did not find the transaction.
+  const missed = (id: string) =>
+    update(id, (held) =>
+      held.state === "broadcast_unknown" && held.missingSince === null
+        ? { missingSince: clock(), state: "broadcast_unknown" }
+        : null,
+    );
+
+  // A record the network still has not been seen to hold, the time any wait is called delayed after a look first missed it, is over.
   async function givenUp(record: Record): Promise<Record | null> {
-    const since = record.broadcastAt;
+    const since = record.missingSince;
     if (
       since === null ||
       clock().getTime() - since.getTime() <= delay.maxUnsettledMs
@@ -241,7 +260,8 @@ export function createFollower<
           from === "broadcast_unknown" &&
           observation.status === "not-found"
         ) {
-          const sent = (await broadcast(record, chain, from)) ?? record;
+          const noted = (await missed(record.id)) ?? record;
+          const sent = (await broadcast(noted, chain, from)) ?? noted;
           return view(sent.state === from ? await givenUp(sent) : sent);
         }
         const next = afterObservation(from, observation);

@@ -77,6 +77,7 @@ describe("a step sent without the network being seen to hold it", () => {
   it("gives up on a step the network never has after the hour any wait is called delayed, as a failure that says so", async () => {
     lostSend.always = true;
     const { step } = await sendLost();
+    await service.refresh(step.id);
     clock.now = new Date(clock.now.getTime() + 30 * 60_000);
     expect(await service.refresh(step.id)).toMatchObject({
       ok: true,

@@ -28,6 +28,7 @@ function toStep(row: Row): StoredStep {
   return {
     ...readTracked(row),
     broadcastAt: row.broadcastAt,
+    missingSince: row.missingSince,
     createdAt: row.createdAt,
     // The column's check constraint admits only the operations of `AdminAction`.
     createdBy: row.createdBy,
@@ -129,6 +130,7 @@ export function createDrizzleGameAdminRepository(
         const stored: StoredStep = {
           ...step,
           broadcastAt: null,
+          missingSince: null,
           createdContracts: null,
           failureReason: null,
           recordedBy: null,
@@ -192,10 +194,12 @@ export function createDrizzleGameAdminRepository(
           change,
           updatedAt,
         );
+        const missingSince = change.missingSince ?? step.missingSince;
         await transaction
           .update(gameAdminSteps)
           .set({
             broadcastAt,
+            missingSince,
             createdContracts: change.createdContracts
               ? [...change.createdContracts]
               : row.createdContracts,
@@ -216,6 +220,7 @@ export function createDrizzleGameAdminRepository(
         return {
           ...step,
           broadcastAt,
+          missingSince,
           createdContracts: change.createdContracts ?? step.createdContracts,
           failureReason:
             change.failureReason === undefined

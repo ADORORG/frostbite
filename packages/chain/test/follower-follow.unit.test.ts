@@ -131,6 +131,7 @@ describe("following a record to the chain", () => {
     const t = setup(
       {
         broadcastAt: new Date(now.getTime() - 3_600_001),
+        missingSince: new Date(now.getTime() - 3_600_001),
         signedPayload: "p.sig",
         state: "broadcast_unknown",
         transactionId: "tx1",
@@ -147,6 +148,69 @@ describe("following a record to the chain", () => {
     });
     expect(await t.follower.refresh("r1", nothingYet)).toMatchObject({
       record: { failureReason: "Gone. Try again." },
+    });
+  });
+
+  const unseen: Observation = {
+    confirmations: 0,
+    observedAt: now.toISOString(),
+    provider: "t",
+    ref: { chain, id: "tx1" },
+    status: "not-found",
+  };
+  const sentLongAgo = {
+    broadcastAt: new Date(now.getTime() - 7_200_000),
+    signedPayload: "p.sig",
+    state: "broadcast_unknown",
+    transactionId: "tx1",
+  } as const;
+
+  it("counts the wait from the first look that missed it, not from when it was sent", async () => {
+    const t = setup(sentLongAgo);
+    t.ports.broadcaster.broadcast.mockResolvedValue({ kind: "unavailable" });
+    t.ports.observer.observe.mockResolvedValue(unseen);
+    expect(await t.follower.refresh("r1", nothingYet)).toMatchObject({
+      record: { missingSince: now, state: "broadcast_unknown" },
+    });
+    t.clock.now = new Date(now.getTime() + 3_600_000);
+    expect(await t.follower.refresh("r1", nothingYet)).toMatchObject({
+      record: { missingSince: now, state: "broadcast_unknown" },
+    });
+    t.clock.now = new Date(now.getTime() + 3_600_001);
+    expect(await t.follower.refresh("r1", nothingYet)).toMatchObject({
+      record: { state: "broadcast_rejected" },
+    });
+  });
+
+  it("does not call a resend refused when only what it spends is spent, until the wait is over", async () => {
+    const t = setup(sentLongAgo);
+    t.ports.broadcaster.broadcast.mockResolvedValue({
+      kind: "rejected",
+      mayBeSent: true,
+      reason: "bad-txns-inputs-missingorspent",
+    });
+    t.ports.observer.observe.mockResolvedValue(unseen);
+    expect(await t.follower.refresh("r1", nothingYet)).toMatchObject({
+      record: { state: "broadcast_unknown", transactionId: "tx1" },
+    });
+    t.clock.now = new Date(now.getTime() + 3_600_001);
+    expect(await t.follower.refresh("r1", nothingYet)).toMatchObject({
+      record: {
+        failureReason: neverReceivedReason,
+        state: "broadcast_rejected",
+      },
+    });
+  });
+
+  it("calls the same refusal a refusal the first time a record is sent", async () => {
+    const t = setup({ signedPayload: "p.sig", state: "signed" });
+    t.ports.broadcaster.broadcast.mockResolvedValue({
+      kind: "rejected",
+      mayBeSent: true,
+      reason: "bad-txns-inputs-missingorspent",
+    });
+    expect(await t.follower.refresh("r1", nothingYet)).toMatchObject({
+      record: { state: "broadcast_rejected" },
     });
   });
 });

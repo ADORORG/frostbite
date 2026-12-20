@@ -57,9 +57,9 @@ maximumFeeSats, ... })` adds what staff do: `view`, and `change(staffUserId, cha
 
 The neutral transaction states (ADR-017): `awaiting_signature`, `signed`, `broadcast_accepted` or `broadcast_unknown` (the network
 may have it; it is looked up by its id, and the same signed bytes are sent again only when the network does not have it; the page is told
-as `unconfirmedSend`), `pending`, `confirmed`, `complete`; `broadcast_rejected` and
+as `unconfirmedSend`, as it is for a `signed` claim), `pending`, `confirmed`, `complete`; `broadcast_rejected` and
 `indexed_failure` (the network included it and it reverted) are failures with a reason; `expired` is a claim never signed in
-time. A claim the network still does not have after the delay policy's `maxUnsettledMs` is given up as `broadcast_rejected`, so the player
+time. A claim the network still does not have `maxUnsettledMs` (the delay policy's) after a look first missed it is given up as `broadcast_rejected`, so the player
 can claim again. A refused claim keeps no transaction id (`sendAfter`, `@frostbite/shared/chain`). **`complete` is reached only when the chain's indexed state shows the claim** (`RewardsReader.claimed` at least the
 claim's `expectedClaims`), never on confirmation alone. A claim that failed stops at the state that saw the failure: there is
 nothing to reconcile.

@@ -28,6 +28,7 @@ function toClaim(row: Row): StoredClaim {
   return {
     ...tracked,
     broadcastAt: row.broadcastAt,
+    missingSince: row.missingSince,
     collectibleId: row.collectibleId,
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
@@ -100,6 +101,7 @@ export function createDrizzleGameClaimRepository(
         const stored: StoredClaim = {
           ...claim,
           broadcastAt: null,
+          missingSince: null,
           collectibleId: null,
           expectedClaims,
           failureReason: null,
@@ -202,10 +204,12 @@ export function createDrizzleGameClaimRepository(
           change,
           updatedAt,
         );
+        const missingSince = change.missingSince ?? claim.missingSince;
         await transaction
           .update(gameMilestoneClaims)
           .set({
             broadcastAt,
+            missingSince,
             collectibleId: change.collectibleId ?? row.collectibleId,
             failureReason: change.failureReason ?? row.failureReason,
             signedPayload: change.signedPayload ?? row.signedPayload,
@@ -217,6 +221,7 @@ export function createDrizzleGameClaimRepository(
         return {
           ...claim,
           broadcastAt,
+          missingSince,
           failureReason: change.failureReason ?? claim.failureReason,
           signedPayload: change.signedPayload ?? claim.signedPayload,
           state: change.state,

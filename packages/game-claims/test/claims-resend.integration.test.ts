@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { neverReceivedClaimReason } from "../src/service.ts";
 import {
   chain,
+  chainFailure,
   clock,
   lostSend,
   network,
@@ -73,6 +74,7 @@ describe("a claim sent without the network being seen to hold it", () => {
   it("is given up after the hour any wait is called delayed, and the milestone can then be claimed again", async () => {
     lostSend.always = true;
     const { claim, userId } = await sendLost();
+    await service.refresh(userId, claim.id);
     later(30);
     expect(await service.refresh(userId, claim.id)).toMatchObject({
       claim: { state: "broadcast_unknown" },
@@ -89,6 +91,28 @@ describe("a claim sent without the network being seen to hold it", () => {
     lostSend.always = false;
     const again = await startAndSign(userId);
     expect(again.claim.id).not.toBe(claim.id);
+  });
+
+  it("is not given up on the first look, however long the player was away", async () => {
+    lostSend.always = true;
+    const { claim, userId } = await sendLost();
+    later(120);
+    expect(await service.refresh(userId, claim.id)).toMatchObject({
+      claim: {
+        state: "broadcast_unknown",
+        transactionId: claim.transactionId,
+      },
+    });
+  });
+
+  it("says a signed claim the network could not be reached for has not been seen to be sent", async () => {
+    const userId = await player();
+    const { claim, signed } = await startAndSign(userId);
+    chainFailure.broadcast = true;
+    await service.submitSigned({ claimId: claim.id, signed, userId });
+    expect(await service.list(userId, claim.gameId)).toMatchObject([
+      { state: "signed", transactionId: null, unconfirmedSend: true },
+    ]);
   });
 
   it("is not moved for a player it does not belong to", async () => {

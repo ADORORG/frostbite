@@ -1,6 +1,9 @@
 "use client";
 
-import { unconfirmedSendCopy } from "../domain/transaction-words.ts";
+import {
+  lookUpCopy,
+  unconfirmedSendCopy,
+} from "../domain/transaction-words.ts";
 import { TransactionList } from "./transaction-link.tsx";
 
 // What a transaction has put on the network, to follow on the explorer, and that it may not have arrived while the network has not
@@ -16,7 +19,9 @@ export function TransactionTrail({
     <>
       {unconfirmedSend ? (
         <p data-testid="unconfirmed-send" role="status">
-          {unconfirmedSendCopy}
+          {transactions.length === 0
+            ? unconfirmedSendCopy
+            : `${unconfirmedSendCopy} ${lookUpCopy}`}
         </p>
       ) : null}
       <TransactionList transactions={transactions} />

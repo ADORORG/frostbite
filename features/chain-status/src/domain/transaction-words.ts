@@ -19,9 +19,12 @@ const notConfirmedSent: StageWords = {
   label: "Not confirmed sent",
 };
 
-// Said beside the ids while a sent transaction has not been seen on the network.
+// Said while a signed transaction has not been seen on the network.
 export const unconfirmedSendCopy =
-  "Sent, but the network has not been seen to hold it yet, so it may not have arrived. The platform looks again and sends the same signed transaction again, which is safe. You can check it on the block explorer.";
+  "The network has not been seen to hold it yet, so it may not have arrived. The platform looks again and sends the same signed transaction again, which is safe.";
+
+// Added where there is an id to look for.
+export const lookUpCopy = "You can check it on the block explorer.";
 
 // Whether to say a wait has run long: only at a stage the wording has words for, whatever else the flag says.
 export const showsDelayed = (

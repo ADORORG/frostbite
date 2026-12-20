@@ -6,6 +6,7 @@ import { transactionStages } from "../src/domain/transaction-stages.ts";
 import {
   showsDelayed,
   transactionWords,
+  lookUpCopy,
   unconfirmedSendCopy,
   type TransactionWording,
 } from "../src/domain/transaction-words.ts";
@@ -156,7 +157,12 @@ describe("where a transaction stands, as shown", () => {
   it("lists what is on the network, with the notice only while it has not been seen to hold it, and nothing before there is anything", async () => {
     const transactions = [{ id: "abc", label: "Transaction" }];
     const unseen = await trail(transactions, true);
-    expect(status(unseen)?.textContent).toBe(unconfirmedSendCopy);
+    expect(status(unseen)?.textContent).toBe(
+      `${unconfirmedSendCopy} ${lookUpCopy}`,
+    );
+    expect(status(await trail([], true))?.textContent).toBe(
+      unconfirmedSendCopy,
+    );
     expect(textOf(unseen)).toContain("abc");
     expect(status(await trail(transactions, false))).toBeNull();
     expect((await trail([], false)).innerHTML).toBe("");

@@ -55,6 +55,7 @@ export function setup(
     chain,
     expiresAt: new Date(now.getTime() + 3_600_000),
     id: "r1",
+    missingSince: null,
     signedPayload: null,
     state: "awaiting_signature",
     transactionId: null,
@@ -99,6 +100,7 @@ export function setup(
             ? { failureReason: change.failureReason }
             : {}),
           ...("seen" in change ? { seen: change.seen } : {}),
+          missingSince: change.missingSince ?? record.missingSince,
           signedPayload: change.signedPayload ?? record.signedPayload,
           state: change.state,
           transactionId: change.transactionId ?? record.transactionId,

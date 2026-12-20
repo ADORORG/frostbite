@@ -32,6 +32,7 @@ function toBatch(row: Row, payoutIds: readonly string[]): StoredBatch {
   return {
     assetKey: row.assetKey,
     broadcastAt: row.broadcastAt,
+    missingSince: row.missingSince,
     chain: tracked.chain,
     createdAt: row.createdAt,
     createdBy: row.createdBy,
@@ -191,10 +192,12 @@ export function createBatchRepository(
                 : change.failureReason;
             const signedPayload = change.signedPayload ?? row.signedPayload;
             const submittedBy = change.submittedBy ?? row.submittedBy;
+            const missingSince = change.missingSince ?? batch.missingSince;
             await transaction
               .update(referralPayoutBatches)
               .set({
                 broadcastAt,
+                missingSince,
                 failureReason,
                 signedPayload,
                 state: change.state,
@@ -212,6 +215,7 @@ export function createBatchRepository(
             return {
               ...batch,
               broadcastAt,
+              missingSince,
               failureReason,
               signedPayload,
               state: change.state,
