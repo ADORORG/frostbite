@@ -3,11 +3,7 @@ import {
   referralPayoutBatchItems,
   referralPayoutBatches,
 } from "@frostbite/database/schema/referral-batches";
-import {
-  readTracked,
-  sentAtAfter,
-  trackedValues,
-} from "@frostbite/shared/chain";
+import { readTracked, sendAfter, trackedValues } from "@frostbite/shared/chain";
 import { and, desc, eq, inArray, lte, notInArray, sql } from "drizzle-orm";
 
 import { uuidPattern } from "../referrers.ts";
@@ -184,15 +180,11 @@ export function createBatchRepository(
             const change = decide(batch);
             if (change === null) return batch;
             const updatedAt = options.clock();
-            // A refused batch holds no transaction (the table says so): one refused after it had been sent without the network being seen to hold
-            // it lets go of the id it was following, since there is nothing on the network to follow.
-            const refused = change.state === "broadcast_rejected";
-            const broadcastAt = refused
-              ? null
-              : sentAtAfter(batch.broadcastAt, change, updatedAt);
-            const transactionId = refused
-              ? null
-              : (change.transactionId ?? row.transactionId);
+            const { broadcastAt, transactionId } = sendAfter(
+              batch,
+              change,
+              updatedAt,
+            );
             const failureReason =
               change.failureReason === undefined
                 ? row.failureReason

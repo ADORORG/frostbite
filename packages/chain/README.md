@@ -12,6 +12,9 @@ Neutral surface, safe for features, workers, and apps:
   `TransactionBuilder`, `Broadcaster`, `ChainObserver`) and `InvalidAddressError`. Data types and
   schemas live in `@frostbite/shared/chain`.
 - `@frostbite/chain/adapter` — `ChainAdapter`, `portCapabilities`, and `portNames`.
+- `@frostbite/chain/follower` — `createFollower`: takes a built transaction from signature to the chain (check what was signed, send it
+  once, resend the same bytes while the network does not have it, give up after `maxUnsettledMs`). Staff steps, player claims and referral
+  batches all follow their records with it; each supplies its storage and what a confirmed record becomes.
 - `@frostbite/chain/registry` — `createChainRegistry`, which checks the configured chains against the
   registered adapters once at boot and then resolves a chain's config, adapter, ports, and
   capabilities.

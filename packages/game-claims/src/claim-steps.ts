@@ -18,6 +18,7 @@ const toView = (claim: StoredClaim, delayed: boolean): ClaimView => ({
   summary: claim.unsigned.summary,
   toSign: claim.state === "awaiting_signature" ? claim.unsigned : null,
   transactionId: claim.transactionId,
+  unconfirmedSend: claim.state === "broadcast_unknown",
   wallet: claim.wallet,
 });
 

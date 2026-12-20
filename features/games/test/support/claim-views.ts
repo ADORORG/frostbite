@@ -51,6 +51,7 @@ export const view = (over: Partial<ClaimView> = {}): ClaimView => ({
   summary,
   toSign,
   transactionId: null,
+  unconfirmedSend: false,
   wallet,
   ...over,
 });

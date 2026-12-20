@@ -14,6 +14,9 @@ to a real chain yet**: it works through the chain-neutral ports (`@frostbite/cha
   `awaiting_signature` with the summary to show and the transaction to sign. Asking again returns the claim in progress
   (`resumed: true`). Refuses with `not-claimable`, `unavailable`, `wrong-chain`, `not-earned`, `limit-reached`, `would-fail`
   (the contract would refuse it) or `chain-unavailable`.
+  Signing, sending and following are the shared `createFollower` of `@frostbite/chain/follower` (staff steps and referral batches use it
+  too). This package adds who the claim belongs to, when a confirmed claim is complete, and what is told when it is.
+
 - `submitSigned({ userId, claimId, signed })`: checks what the wallet signed against what was built (`verifySigned`), keeps it,
   and broadcasts it once. The same signed claim twice changes nothing; a different one is `not-awaiting-signature`.
 - `refresh(userId, claimId)`: looks at the chain once and moves the claim as far as the evidence allows. Safe to call as often
@@ -53,9 +56,11 @@ maximumFeeSats, ... })` adds what staff do: `view`, and `change(staffUserId, cha
 ## States
 
 The neutral transaction states (ADR-017): `awaiting_signature`, `signed`, `broadcast_accepted` or `broadcast_unknown` (the network
-may have it; it is looked up by its id, never sent again blindly), `pending`, `confirmed`, `complete`; `broadcast_rejected` and
+may have it; it is looked up by its id, and the same signed bytes are sent again only when the network does not have it; the page is told
+as `unconfirmedSend`), `pending`, `confirmed`, `complete`; `broadcast_rejected` and
 `indexed_failure` (the network included it and it reverted) are failures with a reason; `expired` is a claim never signed in
-time. **`complete` is reached only when the chain's indexed state shows the claim** (`RewardsReader.claimed` at least the
+time. A claim the network still does not have after the delay policy's `maxUnsettledMs` is given up as `broadcast_rejected`, so the player
+can claim again. A refused claim keeps no transaction id (`sendAfter`, `@frostbite/shared/chain`). **`complete` is reached only when the chain's indexed state shows the claim** (`RewardsReader.claimed` at least the
 claim's `expectedClaims`), never on confirmation alone. A claim that failed stops at the state that saw the failure: there is
 nothing to reconcile.
 

@@ -6,7 +6,7 @@ import {
 import {
   addressSchema,
   readTracked,
-  sentAtAfter,
+  sendAfter,
   trackedValues,
 } from "@frostbite/shared/chain";
 import { and, desc, eq, inArray, lte, notInArray, sql } from "drizzle-orm";
@@ -197,7 +197,11 @@ export function createDrizzleGameClaimRepository(
         const change = decide(claim);
         if (change === null) return claim;
         const updatedAt = options.clock();
-        const broadcastAt = sentAtAfter(claim.broadcastAt, change, updatedAt);
+        const { broadcastAt, transactionId } = sendAfter(
+          claim,
+          change,
+          updatedAt,
+        );
         await transaction
           .update(gameMilestoneClaims)
           .set({
@@ -206,7 +210,7 @@ export function createDrizzleGameClaimRepository(
             failureReason: change.failureReason ?? row.failureReason,
             signedPayload: change.signedPayload ?? row.signedPayload,
             state: change.state,
-            transactionId: change.transactionId ?? row.transactionId,
+            transactionId,
             updatedAt,
           })
           .where(eq(gameMilestoneClaims.id, claimId));
@@ -216,7 +220,7 @@ export function createDrizzleGameClaimRepository(
           failureReason: change.failureReason ?? claim.failureReason,
           signedPayload: change.signedPayload ?? claim.signedPayload,
           state: change.state,
-          transactionId: change.transactionId ?? claim.transactionId,
+          transactionId,
           updatedAt,
         };
       }),

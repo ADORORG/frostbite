@@ -92,7 +92,9 @@ export function createSubmitBatchOperation(resolve: Resolve) {
       return result.ok
         ? respond({ batch: toWireBatch(result.record), status: "submitted" })
         : respond({
-            ...(result.reason === undefined ? {} : { detail: result.reason }),
+            ...(result.code === "invalid-signature"
+              ? { detail: result.reason }
+              : {}),
             reason: result.code,
             status: "refused",
           });

@@ -28,6 +28,7 @@ import {
   indexer,
   indexerLag,
   reported,
+  lostSend,
 } from "./controls.ts";
 import { createGameClaimsService } from "../../src/service.ts";
 import type {
@@ -102,6 +103,11 @@ function ports(): ClaimChainPorts {
           await new Promise<void>((release) =>
             broadcastGate.held.push(release),
           );
+        if (lostSend.next || lostSend.always) {
+          lostSend.next = false;
+          const id = builder.transactionIds(signed)[0]?.id ?? "";
+          return { kind: "ambiguous", ref: { chain: signed.chain, id } };
+        }
         return broadcaster.broadcast(signed);
       },
     },
@@ -245,6 +251,7 @@ export function registerDatabase(): void {
     broadcastGate.enabled = false;
     broadcastGate.held = [];
     chainFailure.broadcast = false;
+    Object.assign(lostSend, { always: false, next: false });
     chainFailure.build = false;
     builtIntents.length = 0;
     reported.length = 0;
