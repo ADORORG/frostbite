@@ -1,7 +1,14 @@
 import { createFollower } from "../src/follower.ts";
 import { describe, expect, it } from "vitest";
 
-import { now, setup, signed, unsigned, type Held } from "./support/follower.ts";
+import {
+  now,
+  setup,
+  signed,
+  unsigned,
+  type Held,
+  nothingYet,
+} from "./support/follower.ts";
 
 describe("taking a built transaction from a signature to the chain", () => {
   it("checks what was signed against what was built, keeps it, sends it, and holds the id the network gave", async () => {
@@ -84,7 +91,7 @@ describe("taking a built transaction from a signature to the chain", () => {
       code: "not-found",
       ok: false,
     });
-    expect(await gone.refresh("x", () => null)).toEqual({
+    expect(await gone.refresh("x", nothingYet)).toEqual({
       code: "not-found",
       ok: false,
     });

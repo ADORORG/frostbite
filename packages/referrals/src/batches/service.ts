@@ -274,8 +274,8 @@ export function createBatches(dependencies: BatchDependencies) {
 
     // Looks at the chain once and moves the batch as far as the evidence allows, and the ledger with it. Safe to call as often as wanted.
     async refresh(batchId: string) {
-      const result = await follower.refresh(batchId, (held) =>
-        moveTo("confirmed", { state: indexed })(held),
+      const result = await follower.refresh(batchId, async () =>
+        moveTo("confirmed", { state: indexed }),
       );
       if (result.ok) {
         const settled = result.record;
