@@ -33,7 +33,8 @@ the account and (later) minting; the game owns only its rules and its drawing.
   made while nobody was signed in have no owner and merge into the first account that signs in, as before.
   When the account cannot be reached nothing is sent, and a sign-out empties records that belong to an account.
   `recheck()` asks the account again through the same queue, even after it said nobody was signed in: the platform page calls it when the
-  header announces a sign-out (`announceSessionChange` in `@frostbite/client-react`), so the game is told at once.
+  header announces a sign-out (`announceSessionChange` in `@frostbite/client-react`), so it takes effect at once. `onLeft` is called when
+  the records of an account that was left are dropped, before the next player's are written; the platform page restarts the game there.
 - `./cabinets`: `combineCabinets` / `cabinet(rules)` build one verifier from the rules of several cabinets; a record names its
   cabinet in `config.cabinet`, and an unknown or missing name is an `invalid-config` outcome.
 - `./frame-headers`: the response headers (CSP `sandbox allow-scripts`, `connect-src 'none'`, …) the platform
@@ -80,7 +81,7 @@ the account and (later) minting; the game owns only its rules and its drawing.
 `frostbite-game-dev <game-folder> [--game game.json] [--port 5173]` (and `pnpm game:dev <id>` inside this repository) opens a page
 that frames the game in the same sandbox, serves its files with the headers the platform gives them, and builds it again on
 every reload. Beside the game is a panel for the platform's side: sign the player in and out (the id changes from this browser's
-to the account's and the game gets `player.changed`), connect a fake wallet and move it between networks (`wallet.changed`),
+to the account's and the game gets `player.changed`; signing out restarts the game, as on the platform), connect a fake wallet and move it between networks (`wallet.changed`),
 send `lifecycle.changed` (tab hidden) and `fullscreen.changed`, take a claim through its states one press at a time
 (`claim.changed`), clear what the game saved, and read a log of every call, answer, refusal and event. As on the platform's page, a key pressed before
 clicking into the game reaches it (`key.forwarded`, see `host-keys.ts`, shared with the platform), so a keyboard game works with no click first. `game.json` holds what the

@@ -189,7 +189,13 @@ export function mountDevPage(options: DevPageOptions) {
         button(
           "dev-signin",
           signedIn ? "Sign out" : "Sign in",
-          () => void platform.setSignedIn(!signedIn),
+          () =>
+            void platform.setSignedIn(!signedIn).then(() => {
+              // As on the platform: leaving an account loads the game afresh, so nothing it holds goes to the next player.
+              if (!signedIn) return;
+              say("✎", "signed out: the game is restarted");
+              frame.setAttribute("src", src);
+            }),
         ),
       ),
       box(

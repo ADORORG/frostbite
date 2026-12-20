@@ -42,6 +42,10 @@ export function createSyncedBackend(options: {
   // account's when the account changes, and back to this browser's when the account says nobody is signed in any more. Not called for a
   // player who stays signed out.
   readonly onIdentity?: (identity: PlayerIdentity) => void;
+  // Called when records the game may have read are dropped because their account was left (signed out, or another signed in), before anything
+  // of the next player's is written. A page that can restart the game does so here, so that nothing the game holds in memory (a run under way)
+  // is saved for someone else. Not called at the first reconcile, when the game has read nothing yet.
+  readonly onLeft?: () => void;
   readonly onStatus?: (status: SyncStatus) => void;
   readonly remote: AccountPort;
 }): SyncedBackend {
@@ -53,6 +57,14 @@ export function createSyncedBackend(options: {
   let dirty = false;
   // Set by `recheck`: the next send forgets that nobody was signed in, so it asks the account again.
   let recheckWanted = false;
+  // True once the first reconcile is over: from then on the game may hold what the browser's records say.
+  let readable = false;
+
+  // Drops the records of an account that was left.
+  function leave(): void {
+    local.forget();
+    if (readable) options.onLeft?.();
+  }
 
   function setStatus(next: SyncStatus) {
     if (next === status) return;
@@ -101,7 +113,7 @@ export function createSyncedBackend(options: {
           return;
         }
         if (whose === "another") {
-          local.forget();
+          leave();
           apply = "all";
         }
         probedSignedOut = whose === "signed-out";
@@ -126,7 +138,7 @@ export function createSyncedBackend(options: {
     if (result.kind === "signed-out") {
       signedOut = true;
       // Records that belong to an account are not left for whoever uses the browser next: the account has them.
-      if (local.owner() !== null) local.forget();
+      if (local.owner() !== null) leave();
       // A player who was signed in is the browser's again, and the game is told so it drops what it showed of the account's.
       // Storage that cannot make the browser's id leaves the game untold, not the sync broken.
       if (accountId !== null) {
@@ -138,7 +150,9 @@ export function createSyncedBackend(options: {
   }
 
   // The first read waits for one reconcile, so the game starts from the merged state.
-  const reconciled = exchange("all");
+  const reconciled = exchange("all").finally(() => {
+    readable = true;
+  });
 
   // Sends the latest state; changes made while a send is under way are covered by one more send afterwards,
   // so the account is never sent more than one request at a time and ends with the latest state.
