@@ -140,4 +140,26 @@ describe("the claim review", () => {
     expect(listed?.textContent).toContain("Transaction");
     expect(listed?.textContent).toContain("abc");
   });
+
+  it("follows a send the network has not been seen to hold as staff steps are followed: not called sent, with the id to check", async () => {
+    const unseen = claimAt("pending", { unconfirmedSend: true });
+    const api = fakeApi({
+      refresh: vi.fn(async () => ({ claim: unseen, status: "ok" as const })),
+      submit: vi.fn(async () => ({
+        claim: unseen,
+        status: "submitted" as const,
+      })),
+    });
+    await start({ api, pollMs: 10_000, sign: async (t) => t, wallet });
+    await click("Sign with your wallet");
+    const review = dialog();
+    expect(review?.textContent).toContain("Not confirmed sent");
+    expect(
+      review?.querySelector('[data-testid="unconfirmed-send"]')?.textContent,
+    ).toContain("may not have arrived");
+    const stages = [...(review?.querySelectorAll("li[data-state]") ?? [])].map(
+      (stage) => stage.getAttribute("data-state"),
+    );
+    expect(stages).toEqual(["done", "done", "active", "pending", "pending"]);
+  });
 });

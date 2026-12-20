@@ -79,6 +79,8 @@ export interface ClaimView {
   readonly summary: TransactionSummary;
   readonly toSign: UnsignedTransaction | null;
   readonly transactionId: string | null;
+  // Sent, but the network has not been seen to hold it. The platform looks again and sends the same signed bytes again.
+  readonly unconfirmedSend: boolean;
   readonly wallet: Address;
 }
 

@@ -47,6 +47,7 @@ const claim: GameClaim = gameClaimSchema.parse({
     payload: "{}",
   },
   transactionId: null,
+  unconfirmedSend: false,
 });
 const wallet = { address: "sim1one1a1b2c3fe1111", network: "signet" };
 

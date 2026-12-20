@@ -47,6 +47,7 @@ export function toWireClaim(view: ClaimView): GameClaim {
     milestoneId: view.milestoneId,
     sentAt: view.sentAt,
     state: playerClaimState(view.state),
+    unconfirmedSend: view.unconfirmedSend,
     summary: {
       chain: view.summary.chain,
       contractId: milestone.contract.id,

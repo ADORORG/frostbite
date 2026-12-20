@@ -34,6 +34,8 @@ export interface StoredClaim {
   readonly gameId: string;
   readonly id: string;
   readonly milestoneId: string;
+  // When a look first found that the network did not hold the claim's transaction; none before.
+  readonly missingSince: Date | null;
   // What the platform charges on top of the network fee, in the chain's smallest unit (0: nothing), as it was when the transaction was
   // built: what the wallet was shown is what is kept, whatever the fee is later set to.
   readonly platformFeeSats: bigint;
@@ -66,6 +68,7 @@ export type NewClaim = Pick<
 export interface ClaimChange {
   readonly collectibleId?: string;
   readonly failureReason?: string;
+  readonly missingSince?: Date;
   readonly signedPayload?: string;
   readonly state: ClaimState;
   readonly transactionId?: string;

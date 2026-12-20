@@ -12,7 +12,9 @@ import type { TransactionBuilder } from "../../src/ports.ts";
 import {
   createFollower,
   type FollowChange,
+  type FollowedPorts,
   type FollowedRecord,
+  type FollowerDependencies,
 } from "../../src/follower.ts";
 
 export const chain = chainRefSchema.parse("simnet:one");
@@ -36,15 +38,24 @@ export const signed: SignedTransaction = {
   payload: "p.sig",
 };
 
-export type Held = FollowedRecord & { failureReason?: string | null };
+export type Held = FollowedRecord & { failureReason?: string; seen?: unknown };
 
-export function setup(start: Partial<Held> = {}) {
+type SeenChange = FollowChange & { readonly seen?: string };
+
+export function setup(
+  start: Partial<Held> = {},
+  options: Pick<
+    FollowerDependencies<Held, SeenChange, FollowedPorts>,
+    "neverReceived" | "observed"
+  > = {},
+) {
   const clock = { now };
   let record: Held = {
     broadcastAt: null,
     chain,
     expiresAt: new Date(now.getTime() + 3_600_000),
     id: "r1",
+    missingSince: null,
     signedPayload: null,
     state: "awaiting_signature",
     transactionId: null,
@@ -74,19 +85,22 @@ export function setup(start: Partial<Held> = {}) {
     },
   };
   let served: typeof ports | null = ports;
-  const follower = createFollower<Held>({
+  const follower = createFollower<Held, SeenChange>({
+    ...options,
     clock: () => clock.now,
     delay: { maxUnsettledMs: 3_600_000 },
     get: async () => record,
     ports: () => served,
     update: async (_id, decide) => {
-      const change: FollowChange | null = decide(record);
+      const change: SeenChange | null = decide(record);
       if (change !== null)
         record = {
           ...record,
-          ...("failureReason" in change
+          ...(change.failureReason !== undefined
             ? { failureReason: change.failureReason }
             : {}),
+          ...("seen" in change ? { seen: change.seen } : {}),
+          missingSince: change.missingSince ?? record.missingSince,
           signedPayload: change.signedPayload ?? record.signedPayload,
           state: change.state,
           transactionId: change.transactionId ?? record.transactionId,
@@ -108,3 +122,6 @@ export function setup(start: Partial<Held> = {}) {
     },
   };
 }
+
+// A follower that has nothing to say yet about a confirmed record.
+export const nothingYet = async () => () => null;

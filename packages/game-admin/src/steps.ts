@@ -4,6 +4,7 @@ import {
 } from "@frostbite/chain/indexing";
 import type { TransactionPart } from "@frostbite/chain/ports";
 import {
+  isSendUnconfirmed,
   signedOf,
   type ChainRef,
   type DelayPolicy,
@@ -38,8 +39,8 @@ const toView = (
   toSign: step.state === "awaiting_signature" ? step.unsigned : null,
   transactionId: step.transactionId,
   transactions,
-  // Sent, but the network has not been seen to hold it: the platform looks again and sends the same signed bytes again.
-  unconfirmedSend: step.state === "broadcast_unknown",
+  // Signed or sent, but the network has not been seen to hold it: the platform looks again and sends the same signed bytes again.
+  unconfirmedSend: isSendUnconfirmed(step.state),
 });
 
 // The viewer of a service whose dependencies are whole: the ids of a signed step come from its chain's own adapter.

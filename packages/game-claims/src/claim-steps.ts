@@ -2,6 +2,7 @@ import {
   createDelayJudge,
   type IndexingPorts,
 } from "@frostbite/chain/indexing";
+import { isSendUnconfirmed } from "@frostbite/shared/chain";
 
 import type { StoredClaim } from "./repository.ts";
 import type { ClaimView, GameClaimsDependencies } from "./types.ts";
@@ -18,6 +19,7 @@ const toView = (claim: StoredClaim, delayed: boolean): ClaimView => ({
   summary: claim.unsigned.summary,
   toSign: claim.state === "awaiting_signature" ? claim.unsigned : null,
   transactionId: claim.transactionId,
+  unconfirmedSend: isSendUnconfirmed(claim.state),
   wallet: claim.wallet,
 });
 

@@ -11,6 +11,7 @@ import {
   stageOf,
   trackedStates,
   signedOf,
+  isSendUnconfirmed,
 } from "../src/chain/progress.ts";
 import { transactionStates } from "../src/chain/transaction-state.ts";
 
@@ -180,5 +181,14 @@ describe("where a tracked transaction stands for the person waiting", () => {
       trackedStates.filter((state) => stageOf(state) === "complete"),
     ).toEqual(["complete"]);
     expect(stageOf("confirmed")).toBe("confirmed");
+  });
+});
+
+describe("a send the network has not been seen to hold", () => {
+  it("is one that is signed or lost, and no other", () => {
+    expect([...trackedStates, "expired"].filter(isSendUnconfirmed)).toEqual([
+      "signed",
+      "broadcast_unknown",
+    ]);
   });
 });
