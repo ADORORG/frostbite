@@ -13,6 +13,7 @@ import {
 import { burnables } from "./fire.ts";
 import { within } from "./geometry.ts";
 import { plasmaMotes } from "./level.ts";
+import { breakWalls } from "./secrets.ts";
 import type { PlayState } from "./types.ts";
 
 // Plasma and the plasma nova. The dragon gathers every mote of plasma it comes near; with enough gathered, it can spend some on its
@@ -76,7 +77,11 @@ function blast(state: PlayState): PlayState {
     next = thing.finish(next);
     caught += 1;
   });
-  return { ...next, bestBlast: Math.max(state.bestBlast, caught), heat };
+  return breakWalls(
+    { ...next, bestBlast: Math.max(state.bestBlast, caught), heat },
+    state,
+    novaReach,
+  );
 }
 
 export function novaTick(state: PlayState): PlayState {

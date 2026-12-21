@@ -1,3 +1,4 @@
+import { type Ground, groundAt, stepped } from "../ground.ts";
 import { novaCost } from "../rules/constants.ts";
 import { crossingBraziers } from "../rules/level.ts";
 import { plasmaLeft } from "../rules/plasma.ts";
@@ -7,10 +8,13 @@ import { shrineOpen, sanctumOpen } from "../rules/world.ts";
 import type { ToastKey } from "../script/lines.ts";
 
 // What just happened in the run, worked out by comparing the state before and after some ticks: the page turns each piece of news into a
-// toast, a sound, or (for a rune stone) its clue. The rules keep no news of their own; this is only for the page.
+// toast, a sound (a footstep's by the ground underfoot), or (for a rune stone or a clue scroll) its clue. The rules keep no news of
+// their own; this is only for the page.
 export type News =
   | { readonly kind: ToastKey }
   | { readonly kind: "rune"; readonly index: number }
+  | { readonly kind: "scroll"; readonly index: number }
+  | { readonly kind: "step"; readonly ground: Ground }
   | { readonly kind: "plasma" }
   | { readonly kind: "hatched" };
 
@@ -19,6 +23,12 @@ const gained = (before: number, after: number): boolean =>
 
 export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   const news: News[] = [];
+  if (stepped(before, after))
+    news.push({ ground: groundAt(after.x, after.z), kind: "step" });
+  for (let index = 0; index < 6; index += 1)
+    if (has(after.scrolls, index) && !has(before.scrolls, index))
+      news.push({ index, kind: "scroll" });
+  if (gained(before.broken, after.broken)) news.push({ kind: "wall" });
   if (gained(before.lit, after.lit)) {
     const crossing =
       (after.lit & crossingBraziers) === crossingBraziers &&

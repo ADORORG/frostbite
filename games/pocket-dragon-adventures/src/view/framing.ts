@@ -44,16 +44,15 @@ export function breathe(
   smoke?: Particles,
 ): Vector3 | null {
   hero.mouth(mouth, way);
-  // A white-hot core, the orange body of the flame round it, and cinders thrown off its edges.
-  for (let k = 0; k < 2; k += 1) {
-    push.copy(way).multiplyScalar(7.5 + k);
-    fire.emit(mouth, push, sprays.core, 0.02);
-  }
-  for (let k = 0; k < 5; k += 1) {
+  // A small yellow core at the jaws, the body of the flame widening and reddening as it goes, cinders thrown off its edges, and dark
+  // smoke rolling off its far end.
+  push.copy(way).multiplyScalar(7.5);
+  fire.emit(mouth, push, sprays.core, 0.02);
+  for (let k = 0; k < 7; k += 1) {
     swirl.set(
-      Math.sin(time * 41 + k) * 0.5,
-      0.4,
-      Math.cos(time * 37 + k) * 0.5,
+      Math.sin(time * 41 + k * 1.7) * 0.9,
+      0.5,
+      Math.cos(time * 37 + k * 2.3) * 0.9,
     );
     push
       .copy(way)
@@ -67,6 +66,13 @@ export function breathe(
     push.copy(way).multiplyScalar(4).add(swirl),
     sprays.cinder,
     0.1,
+  );
+  // Smoke rolling off the flame's far end.
+  smoke?.emit(
+    into.copy(mouth).addScaledVector(way, 2.1),
+    swirl.set(way.x * 1.5, 0.9, way.z * 1.5),
+    sprays.smoke,
+    0.25,
   );
   // Where it lands, things roast: they smoke and spit cinders.
   into.copy(mouth).addScaledVector(way, 1.4);

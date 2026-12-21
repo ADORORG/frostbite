@@ -54,6 +54,7 @@ export function recorder(): {
     fill: () => fills.push({ colour: style.fillStyle, kind: "shape" }),
     fillRect: () => fills.push({ colour: style.fillStyle, kind: "box" }),
     fillText: () => fills.push({ colour: style.fillStyle, kind: "text" }),
+    createRadialGradient: () => ({ addColorStop: () => undefined }),
     measureText: (text: string) => ({ width: text.length * 6 }),
     stroke: () => fills.push({ colour: style.strokeStyle, kind: "line" }),
   };

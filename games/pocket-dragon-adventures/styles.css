@@ -5,6 +5,7 @@
 @import "./opening.css";
 @import "./opening-motion.css";
 @import "./lobby.css";
+@import "./hud-extra.css";
 
 /* The Depths' colours: deep teal stone, torch gold, the dragon's orange, and the neon of the eggs. */
 :root {

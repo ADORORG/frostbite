@@ -17,9 +17,11 @@ import { ceilingBox, flat, ribsOf } from "./vaults.ts";
 // arching across every hall and corridor every few metres on pilasters, so the halls read as vaulted. Everything of one stone is merged.
 export const heights: Readonly<Record<RoomId, number>> = {
   beamHall: 6.5,
+  beamNook: 3,
   crossing: 6,
   crypt: 5.5,
   cryptHall: 4,
+  cryptNook: 3,
   cryptNorth: 3.5,
   cryptSouth: 3.5,
   fireRun: 4.4,
@@ -29,6 +31,7 @@ export const heights: Readonly<Record<RoomId, number>> = {
   sanctum: 4.5,
   shrine: 7.5,
   shrineNeck: 4.2,
+  shrineNook: 3.2,
   westChamber: 5,
 };
 

@@ -2,10 +2,12 @@ import { maxTicks, rollRest } from "./constants.ts";
 import { collapse, getOut, hatching, rocksFall } from "./escape.ts";
 import { breathe } from "./fire.ts";
 import { gather } from "./act.ts";
+import { guidedSlow, inScene } from "./guide.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
 import { moveDragon, unstick } from "./move.ts";
 import { powersTick } from "./powers.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
+import { gatherScrolls } from "./secrets.ts";
 import type { PlayState } from "./types.ts";
 
 // One tick of the world, in a fixed order: the dragon is freed if anything has closed on it, it moves, its timers run down, it breathes
@@ -36,20 +38,24 @@ function finishIfDone(state: PlayState): PlayState {
 
 export function stepTick(state: PlayState): PlayState {
   if (state.ended) return state;
-  // The world's clock runs every tick, and every other tick in dragon vision.
+  // The world's clock runs every tick, and every other tick in dragon vision or while the escape's guide slows it.
   const tick = state.tick + 1;
-  const slowed = state.vision > 0 && tick % 2 === 1;
+  // In the escape's opening scene the world holds still, and so does the dragon.
+  const scene = inScene(state);
+  const slowed =
+    scene || ((state.vision > 0 || guidedSlow(state)) && tick % 2 === 1);
   let next: PlayState = {
     ...state,
     tick,
     world: slowed ? state.world : state.world + 1,
   };
   next = unstick(next);
-  next = moveDragon(next);
+  if (!scene) next = moveDragon(next);
   next = breathe(next);
   next = powersTick(next);
   next = gather(next);
   next = gatherPlasma(next);
+  next = gatherScrolls(next);
   next = novaTick(next);
   next = lasers(next);
   next = fireRun(next);

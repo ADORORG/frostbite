@@ -9,12 +9,14 @@ the tundra, the volcano and the other species locations (sixteen in all) are mad
 
 ## How a run goes
 
-The first time the game opens, a short opening plays in four cuts: close on four dragons asleep in a burning forest, thrown awake as a
-burning tree crashes beside them; four more leaping and flying out of the fire and chaos; four more blasting through a curtain of burning
-vines and a wall of rubble; then all seventeen racing in a line and leaping through the portal. The title slams in, thunder strikes and
-the subtitle burns in and glows (any key or a tap skips it; it never plays where motion is kept down). Then the **carousel**: the
-dragons sit round a dais with the portal in its middle, each sitting in the official idle loop with the other eight idles played over
-it in turn; left and right (arrows, keys or a swipe) turn the ring, up and down change the outfit, and a card shows each dragon's name,
+The first time the game opens, a short opening plays in four cuts: close on the tiger's sleeping eyes, pulling out to four dragons
+asleep in a burning forest, thrown awake as a burning tree crashes beside them; four more charging out of the fire straight at the
+camera; four more blasting through a curtain of burning vines and a wall of rubble; then all seventeen racing down the path, the camera
+tracking beside them and swinging round behind as they leap one by one into the portal ahead. The title slams in, forked lightning
+strikes at it, and the subtitle scorches in with flame and rising embers (any key or a tap skips it; it never plays where motion is kept down). Then the **carousel**: the
+dragons sit round a dais with the portal in its middle, each sitting in the official idle loop with the bigger official idles (surprised,
+a yawn, a scratch, a sneeze) taking turns with its own antics (a play bow, a growl, breathing fire, chasing a butterfly, its cutest face,
+chasing its tail); left and right (arrows, keys or a swipe) turn the ring, up and down change the outfit, and a card shows each dragon's name,
 what it is about and its four stats. The wardrobe: street, explorer (glasses), royal (crown), night (ninja hood), banana, farmer,
 cowboy, suit, astronaut, apocalypse (gas mask), pajamas and bare, and a bow for Pinky alone. Choose, and that dragon gets up, turns round, runs and leaps into the portal; the light floods the screen
 and it beams into the Forgotten Depths, a dungeon of torchlit stone, in the chosen outfit, hunting three rare neon eggs. After a run,
@@ -51,6 +53,16 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   the air (two at most), so the more it flies and rolls, the better it gets.
 - **Hurt slows it down**: the lower its health, the slower it walks and runs (to six tenths of its pace). When its health runs out the
   camera comes in close as it lies down and its eyes close.
+- **Secrets**: three cracked walls, their cracks glowing, close three nooks; a charged blast or a nova beside one breaks it open. Six clue
+  scrolls lie about (three in the open, one in each nook), picked up by walking over them.
+- **The guided escape**: taking the Heart Egg plays a five-second scene (the rules hold the world still): close on the dragon as the
+  shrine shakes, the shrine coming down, the wall onto the Fire Run bursting, a flight down the Fire Run to the way out, then the camera
+  pulls back to the dragon. The world stays slowed a few seconds more, and again whenever a danger is upon it; glowing chevrons on the
+  floor point the way out, and a flashing card names the next danger and its key (HOP THE CRACK, ROLL THROUGH, GET CLEAR OF THE ROCK).
+- **The ground**: footsteps sound different on stone, gravel, moss and grass, and splash in the puddles (after sound is turned on);
+  puddles ripple and throw droplets, and pebbles are kicked ahead on stone and gravel.
+- **The backpack** folds to one button (I, or a tap) and opens to show what the dragon carries, the secret walls it has broken and every
+  clue it has found. Every bit of honor and $DUN that comes in pops up, rises and fades away.
 - **Never shut in**: if anything comes to stand where the dragon is (a gate, rubble), it is put at the nearest place it can stand, and
   the camera always stays on the dragon's side of every wall and shut gate. The score counts the eggs,
   shards, braziers, stones, runes put out and vines burnt, getting out, and a hatching with the health and the time to spare.
@@ -74,6 +86,7 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 | Dragon vision                            | V                                               | Tap the eye        |
 | Plasma nova                              | X or L                                          | Tap the plasma bar |
 | Reach (egg, rune stone, nest, incubator) | E                                               | Tap the screen     |
+| Open or fold the backpack                | I                                               | Tap Backpack       |
 | Drink a potion                           | Q                                               | Tap the flask      |
 | Start, pause                             | Enter, P                                        | Tap to start       |
 
@@ -158,7 +171,7 @@ says why. It only works in the page; the verifier judges every run sent on its o
 ## Tests
 
 `pnpm test:coverage`: the rules (inputs and refusals, the floor plan, fire, the traps, the escape, the charged blast, dragon vision, the
-skills, the slowing, the milestones and score), that the dragon is never shut in (a flood fill of every gate state and long runs of wild
+skills, the slowing, the secrets, the escape's guide and opening scene, the milestones and score), that the dragon is never shut in (a flood fill of every gate state and long runs of wild
 inputs through every phase) and that the camera never ends up behind a wall or a gate, the
 session and sample run, the bots, the page's parts in jsdom (controls, buttons, readouts, quest tracker, news, maps, badges, the screen
 without WebGL, the opening's timing and skipping, the carousel's card, the choosing, the backpack, the guard), the 3D view with a

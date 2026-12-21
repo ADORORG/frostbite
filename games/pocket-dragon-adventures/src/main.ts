@@ -12,7 +12,7 @@ import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
 import { effects, track } from "./audio.ts";
-import { soundOf } from "./feedback.ts";
+import { soundOf, wordsOf } from "./feedback.ts";
 import { guide } from "./guide.ts";
 import { attachBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
@@ -33,7 +33,6 @@ import { scoreOf } from "./rules/score.ts";
 import { startRun } from "./rules/state.ts";
 import type { PlayState } from "./rules/types.ts";
 import { resultOf } from "./screen/result.ts";
-import { clues, toasts } from "./script/lines.ts";
 
 // The page of the game: the Forgotten Depths in three dimensions (or, where there is no WebGL 2, a flat map), the quest's tracker and bars
 // over them, the player's hands, and the platform asked to remember. It saves nothing itself and asks nothing of the network. The rules,
@@ -103,9 +102,9 @@ const openingWaitMs = 9_000;
 function hear(news: News): void {
   const effect = soundOf(news);
   if (effect !== null) sound.sfx(effect);
-  if (news.kind === "rune") hud.clue(clues[news.index] ?? "", now());
-  else if (news.kind !== "hatched" && news.kind !== "plasma")
-    hud.toast(toasts[news.kind], now());
+  const words = wordsOf(news);
+  if (words.clue !== undefined) hud.clue(words.clue, now());
+  if (words.toast !== undefined) hud.toast(words.toast, now());
 }
 
 function setPhase(next: Phase): void {

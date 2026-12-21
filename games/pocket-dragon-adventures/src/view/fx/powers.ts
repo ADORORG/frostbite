@@ -32,7 +32,7 @@ export interface Powers {
 }
 
 const lockColour = new Color("#ffd27a");
-const hotColour = new Color("#fff3c8");
+const hotColour = new Color("#ffa23a");
 const flameColour = new Color("#ff8a2a");
 const leapColour = new Color("#9fd8ff");
 const mouth = new Vector3();
@@ -40,9 +40,11 @@ const way = new Vector3();
 const spot = new Vector3();
 const push = new Vector3();
 
-// How high over the floor each kind of thing is locked on to: a brazier's bowl, the middle of a vine curtain, a rune on the wall.
-function heightOf(kind: "burnable" | "rock", index: number): number {
+// How high over the floor each kind of thing is locked on to: a brazier's bowl, the middle of a vine curtain, a rune on the wall, the
+// cracks of a cracked wall.
+function heightOf(kind: "burnable" | "rock" | "wall", index: number): number {
   if (kind === "rock") return 0.08;
+  if (kind === "wall") return 1.2;
   return index < firstVine ? 1.05 : index < firstTrap ? 1.5 : 1.75;
 }
 
@@ -97,7 +99,7 @@ export function createPowers(): Powers {
       }
       // The charge at its mouth.
       if (charge > 0) {
-        put(mouth, 0.12 + 0.4 * charge, hotColour, 1 + charge, 1);
+        put(mouth, 0.1 + 0.22 * charge, hotColour, 0.45 + 0.5 * charge, 1);
         push
           .set(
             Math.sin(seconds * 19),
@@ -152,12 +154,14 @@ export function createPowers(): Powers {
         const k = Math.min(1, (state.tick + alpha - launched) / span);
         spot.lerpVectors(start, target, k);
         spot.y += Math.sin(k * Math.PI) * 0.6;
-        put(spot, 0.55, hotColour, 1.4, 1);
-        put(spot, 1.1, flameColour, 0.5, 0);
+        put(spot, 0.32, hotColour, 0.7, 1);
+        put(spot, 0.7, flameColour, 0.3, 0);
         fire.emit(spot, push.set(0, 0.6, 0), sprays.breath, 0.15);
+        fire.emit(spot, push.set(0, 1.2, 0), sprays.cinder, 0.1);
+        dust.emit(spot, push.set(0, 0.5, 0), sprays.smoke, 0.1);
         lamp.at.copy(spot);
       } else lamp.at.copy(target);
-      lamp.power = 14 * Math.max(flash, bolt === null ? 0 : 0.6);
+      lamp.power = 9 * Math.max(flash, bolt === null ? 0 : 0.5);
       flash *= Math.exp(-4 * dt);
       shake *= Math.exp(-7 * dt);
       // In dragon vision, where a hop would land it.

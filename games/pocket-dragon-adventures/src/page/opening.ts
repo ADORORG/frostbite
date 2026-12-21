@@ -2,9 +2,11 @@ import { byInput } from "@frostbite/game-sdk/touch";
 
 import { openingSeconds, titleAt } from "../view/opening/opening.ts";
 import { element } from "./elements.ts";
+import { createStorm } from "./storm.ts";
 
 // The opening as the page plays it: once, when the game is first opened, the three-dimensional opening runs (the dragon fleeing the fire
-// and leaping into the portal), then the title slams in, bold and shining, over a flash of white, and then the first-screen card. Any key,
+// and leaping into the portal), then the title slams in, bold and shining, over a flash of white, lightning strikes and the subtitle
+// burns in with flame and embers (`storm.ts`), and then the first-screen card. Any key,
 // click or tap skips straight to the title, and again past it; it never plays where motion is to be kept down, or where there is no
 // three-dimensional view.
 export interface OpeningShow {
@@ -24,6 +26,11 @@ const settleMs = 450;
 export function createOpeningShow(reduced: boolean): OpeningShow {
   const shown = element("opening", "div");
   const hint = element("opening-skip", "p");
+  const storm = createStorm(
+    element("opening-storm", "canvas"),
+    element("opening-title", "h2"),
+    element("opening-quest", "p"),
+  );
   const main = shown.closest("main");
   let startedAt = Number.NaN;
   let endedAt = Number.NEGATIVE_INFINITY;
@@ -40,6 +47,7 @@ export function createOpeningShow(reduced: boolean): OpeningShow {
     startedAt = Number.NaN;
     endedAt = time;
     setStage("out");
+    storm.clear();
     setTimeout(() => setStage(""), 600);
   };
   return {
@@ -51,6 +59,7 @@ export function createOpeningShow(reduced: boolean): OpeningShow {
         return null;
       }
       setStage(t >= titleAt ? "title" : "run");
+      if (t >= titleAt) storm.draw(t - titleAt);
       return t;
     },
     begin(time) {

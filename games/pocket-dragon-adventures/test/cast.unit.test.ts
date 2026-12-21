@@ -114,7 +114,8 @@ describe("the cast on the stage", () => {
       lamps.length = 0;
       const shown = opening.frame(t, 0.4, camera, glows, fire, dust, lamps);
       expect(shown.glows).toBeGreaterThan(50);
-      expect([44, 48, 52, 50]).toContain(shown.lens);
+      expect(shown.lens).toBeGreaterThanOrEqual(26);
+      expect(shown.lens).toBeLessThanOrEqual(54);
       expect(lamps.length).toBeGreaterThan(2);
     }
     expect(opening.focus.x).toBeGreaterThan(300);

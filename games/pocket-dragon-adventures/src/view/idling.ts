@@ -1,10 +1,12 @@
+import { type Antic, anticSeconds } from "./beast/antics.ts";
 import { clipSeconds } from "./beast/clips.ts";
 import { type ClipName, idleClipNames } from "./dragons/load.ts";
 
-// Keeps time for the dragon's idles, the official nine, as Pocket Dragons play them: once it has stood still for a moment it sits down
-// into Sit_Idle, which loops for as long as it stays; and every little while one of the other eight (looking about, surprised, grooming,
-// a sneeze, a yawn, a scratch, a deep breath) plays once over it, eased in from the loop and back out to it in a quarter of a second, in
-// order and round again. Anything it does (a step, an action) brings it up off its haunches at once, and the next time it sits it carries
+// Keeps time for the dragon's idles: once it has stood still for a moment it sits down into the official Sit_Idle, which loops for as long
+// as it stays; and every little while something else plays once over it, eased in from the loop and back out to it, in order and round
+// again: the bigger official idles (surprised, a yawn, a scratch, a sneeze) taking turns with the dragon's own antics (a play bow, a
+// growl, breathing fire, chasing a butterfly, its cutest face, chasing its tail), for which it gets up off its haunches and sits back
+// after. Anything it does (a step, an action) brings it up off its haunches at once, and the next time it sits it carries
 // on with the one after.
 export interface IdleNow {
   // How far it has sat down (0 standing, 1 sitting), and seconds into the looping Sit_Idle.
@@ -14,6 +16,12 @@ export interface IdleNow {
   readonly over: {
     readonly name: ClipName;
     readonly time: number;
+    readonly weight: number;
+  } | null;
+  // The antic it is playing, if any: how far through it (0 to 1) and how much of it shows (0 to 1).
+  readonly antic: {
+    readonly name: Antic;
+    readonly t: number;
     readonly weight: number;
   } | null;
 }
@@ -30,10 +38,29 @@ export const idleAfter = 1.6;
 export const sitSeconds = 0.5;
 export const idleGap = 2;
 export const idleEase = 0.25;
-// The eight that play over the loop.
-export const overNames: readonly ClipName[] = idleClipNames.filter(
-  (name) => name !== "Sit_Idle",
+// What plays over the loop, in turn: an official clip or one of the dragon's antics. The quieter official idles (looking about,
+// grooming, a deep breath) are left out.
+export type Turn = { readonly clip: ClipName } | { readonly antic: Antic };
+export const idleTurns: readonly Turn[] = [
+  { antic: "play" },
+  { clip: "Sit_Surprised" },
+  { antic: "butterfly" },
+  { clip: "Yawn" },
+  { antic: "growl" },
+  { clip: "Scratch" },
+  { antic: "cute" },
+  { clip: "Sit_Sneeze" },
+  { antic: "breathe" },
+  { antic: "chase" },
+];
+// The official clips among them.
+export const overNames: readonly ClipName[] = idleClipNames.filter((name) =>
+  idleTurns.some((turn) => "clip" in turn && turn.clip === name),
 );
+const lengthOf = (turn: Turn): number =>
+  "clip" in turn ? clipSeconds(turn.clip) : anticSeconds[turn.antic];
+// How long an antic takes to get up into, and to sit back from.
+const anticEase = 0.35;
 
 const smooth = (t: number): number => {
   const x = Math.max(0, Math.min(1, t));
@@ -46,7 +73,7 @@ export function createIdling(): Idling {
   // Seconds since it sat, and since the one playing over the loop began (or the gap before it).
   let sat = 0;
   let since = 0;
-  let playing: ClipName | null = null;
+  let playing: Turn | null = null;
   let current: IdleNow | null = null;
   const loop = Math.max(0.5, clipSeconds("Sit_Idle"));
   return {
@@ -54,7 +81,7 @@ export function createIdling(): Idling {
     still: () => still,
     update(dt, free) {
       if (!free) {
-        if (playing !== null) next = (next + 1) % overNames.length;
+        if (playing !== null) next = (next + 1) % idleTurns.length;
         still = 0;
         sat = 0;
         since = 0;
@@ -67,27 +94,39 @@ export function createIdling(): Idling {
       sat += dt;
       since += dt;
       let over: IdleNow["over"] = null;
+      let antic: IdleNow["antic"] = null;
       if (playing === null && since >= idleGap) {
-        playing = overNames[next % overNames.length] ?? null;
+        playing = idleTurns[next % idleTurns.length] ?? null;
         since = 0;
       }
       if (playing !== null) {
-        const length = clipSeconds(playing);
+        const length = lengthOf(playing);
         if (since >= length) {
           playing = null;
           since = 0;
-          next = (next + 1) % overNames.length;
-        } else
+          next = (next + 1) % idleTurns.length;
+        } else if ("clip" in playing)
           over = {
-            name: playing,
+            name: playing.clip,
             time: since,
             weight: Math.min(
               smooth(since / idleEase),
               smooth((length - since) / idleEase),
             ),
           };
+        else
+          antic = {
+            name: playing.antic,
+            t: since / length,
+            weight: Math.min(
+              smooth(since / anticEase),
+              smooth((length - since) / anticEase),
+            ),
+          };
       }
-      current = { base: sat % loop, over, weight: smooth(sat / sitSeconds) };
+      // Getting up for an antic, it rises off its haunches as the antic comes in, and sits back as it goes.
+      const sitting = smooth(sat / sitSeconds) * (1 - (antic?.weight ?? 0));
+      current = { antic, base: sat % loop, over, weight: sitting };
       return current;
     },
   };

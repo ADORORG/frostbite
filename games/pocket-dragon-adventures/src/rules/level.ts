@@ -20,6 +20,9 @@ export const roomIds = [
   "shrine",
   "fireRun",
   "outside",
+  "beamNook",
+  "cryptNook",
+  "shrineNook",
 ] as const;
 export type RoomId = (typeof roomIds)[number];
 
@@ -38,6 +41,10 @@ export const rooms: Readonly<Record<RoomId, Box>> = {
   shrine: box(-7_000, -46_500, 7_000, -33_500),
   fireRun: box(-62_000, -41_500, -6_000, -38_500),
   outside: box(-82_000, -50_000, -61_000, -30_000),
+  // Three nooks behind cracked walls: off the Beam Hall's west side, off the crypt's south side, and off the shrine's east side.
+  beamNook: box(-7_000, 2_600, -3_000, 5_400),
+  cryptNook: box(14_000, -12_500, 17_500, -9_000),
+  shrineNook: box(6_000, -40_000, 10_000, -36_500),
 };
 
 // Where the dragon arrives, in the beam of light at the south end of the Beam Hall, facing north.

@@ -2,6 +2,7 @@ import { Group, Matrix4, Quaternion, Vector3 } from "three";
 
 import type { PlayState } from "../rules/types.ts";
 import { acted } from "./beast/acts.ts";
+import { antic, anticTurn } from "./beast/antics.ts";
 import { gaitStance, strideRate } from "./beast/gait.ts";
 import { layClip } from "./beast/clips.ts";
 import type { OutfitId } from "./beast/outfit.ts";
@@ -216,6 +217,12 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       const action = acted(doing.action, doing.t, time);
       blendInto(stance, action.stance, action.weight);
       if (idle !== null) stance.headYaw += view.toward * 0.4 * idle.weight;
+      if (idle?.antic)
+        blendInto(
+          stance,
+          antic(idle.antic.name, idle.antic.t, time),
+          idle.antic.weight,
+        );
       if (doing.action === "hop")
         stance.lift += Math.sin(Math.PI * Math.min(1, doing.t)) * 0.3;
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
@@ -227,7 +234,8 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
         group.position.y +=
           heroScale *
           (sitFloor * idle.weight + 0.05 * Math.sin(Math.PI * idle.weight));
-      group.rotation.set(0, Math.PI - yaw, 0);
+      const spun = idle?.antic ? anticTurn(idle.antic.name, idle.antic.t) : 0;
+      group.rotation.set(0, Math.PI - yaw + spun, 0);
       if (rig !== null) {
         applyStance(rig, stance, time);
         if (idle !== null) {

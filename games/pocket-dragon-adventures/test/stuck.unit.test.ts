@@ -65,6 +65,7 @@ function cutOff(floor: ReadonlySet<string>, reached: ReadonlySet<string>) {
 
 const opened = (state: PlayState): PlayState => ({
   ...state,
+  broken: 0b111,
   burnt: 0b111,
   eggs: 0b011,
   lit: 0b1111111,
@@ -85,10 +86,14 @@ describe("the dragon is never shut in", () => {
     const start = startRun(1);
     const floor = floorOf(start);
     expect(floor.has("0,6000")).toBe(true);
-    // At the start only what is behind a gate or a vine curtain is out of reach: the sanctum, the shrine, the crypt's alcoves, the
-    // crypt itself and the far half of its corridor (behind the corridor's vines), and the Fire Run and the evening beyond.
+    // At the start only what is behind a gate, a cracked wall or a vine curtain is out of reach: the three nooks, the sanctum, the
+    // shrine, the crypt's alcoves, the crypt itself and the far half of its corridor (behind the corridor's vines), and the Fire Run and
+    // the evening beyond.
     expect(cutOff(floor, reach(floor, spawn))).toEqual(
       [
+        "beamNook",
+        "cryptNook",
+        "shrineNook",
         "crypt",
         "cryptHall",
         "cryptNorth",
@@ -102,7 +107,7 @@ describe("the dragon is never shut in", () => {
     );
   });
 
-  it("can reach every room once every gate, vine and brazier is done, except the sealed Fire Run", () => {
+  it("can reach every room once every gate, vine, wall and brazier is done, except the sealed Fire Run", () => {
     const open = opened(startRun(1));
     const floor = floorOf(open);
     expect(cutOff(floor, reach(floor, spawn))).toEqual(["fireRun", "outside"]);

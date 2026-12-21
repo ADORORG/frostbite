@@ -167,7 +167,7 @@ export function createSources(depths: Depths): Sources {
       lavaLamps.forEach((lamp) => {
         lamp.power = escaping || state.phase === "out" ? 4.5 : 0;
       });
-      breathLamp.power = breath === null ? 0 : 9;
+      breathLamp.power = breath === null ? 0 : 4.5 + Math.sin(time * 31) * 1.2;
       if (breath !== null) breathLamp.at.copy(breath);
       tubeLamp.power = hero.x < -55 ? 2.5 : 0;
       if (hero.x < -55) put(outside.tubeGlow, 0.6, green, 0.8, 0);

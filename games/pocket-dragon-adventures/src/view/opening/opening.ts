@@ -1,5 +1,6 @@
 import { Color, type Group, type PerspectiveCamera, Vector3 } from "three";
 
+import { ease } from "../beast/stance.ts";
 import { createRunner, type Runner } from "../cast/runner.ts";
 import {
   type Dragon,
@@ -78,25 +79,43 @@ export const castFor = (detail: number): readonly Dragon[] =>
   detail > 0 ? dragons : lightCast.map((id) => dragonOf(id));
 
 // Each cut's camera, from `k` (0 to 1 through the cut) and where the action is (`front`, the mean z of those in the picture).
+// Where the camera is in each cut (k runs 0 to 1 through it), and its lens. 1: on the tiger's sleeping eyes, pulling out to the four in
+// the burning clearing before the tree comes down. 2 and 3: ahead of the dragons looking back down the path (the portal behind the
+// camera, out of the picture), as they charge out of the fire and then burst through the vines and rubble. 4: beside the line of
+// dragons, tracking with them, then swinging round behind as they leap one by one into the portal dead ahead.
+const closeEye = new Vector3(-0.72, 0.47, -8.3);
+const closeLook = new Vector3(-0.75, 0.44, -8.85);
+const wideEye = new Vector3();
+const wideLook = new Vector3();
 function aim(shot: 1 | 2 | 3 | 4, k: number, front: number): number {
   if (shot === 1) {
-    eye.set(1.7 - k * 0.3, 0.75 - k * 0.1, -6.9 - k * 0.4);
-    look.set(0, 0.3, -9.25);
-    return 44;
+    const out = ease((k - 0.16) / 0.4);
+    wideEye.set(1.7 - k * 0.3, 0.75 - k * 0.1, -6.9 - k * 0.4);
+    wideLook.set(0, 0.3, -9.25);
+    eye.lerpVectors(closeEye, wideEye, out);
+    look.lerpVectors(closeLook, wideLook, out);
+    return 26 + 18 * out;
   }
   if (shot === 2) {
-    eye.set(2.5 - k * 0.3, 0.95, front - 0.5);
-    look.set(0, 0.6, front + 0.9);
-    return 48;
+    eye.set(0.9 - k * 0.3, 0.7, front + 2.7 - k * 0.3);
+    look.set(0, 0.55, front - 1.4);
+    return 50;
   }
   if (shot === 3) {
-    eye.set(0.25, 0.6 + k * 0.2, front - 1.7);
-    look.set(0, 1, front + 3);
-    return 52;
+    eye.set(1.4 - k * 0.2, 0.42 + k * 0.1, 6.2);
+    look.set(0, 0.95, 2.6 + k * 1.5);
+    return 54;
   }
-  eye.set(-3.4 + k * 0.4, 1.45, 7.6 - k * 0.3);
-  look.set(0, 0.95, 4.2 + k * 1.5);
-  return 50;
+  const swing = ease((k - 0.42) / 0.38);
+  const round = (swing * Math.PI) / 2;
+  const reach = 1.9 + 1.4 * swing;
+  eye.set(
+    reach * Math.cos(round),
+    0.85 + 0.45 * swing,
+    front - reach * Math.sin(round),
+  );
+  look.set(0, 0.7 + 0.5 * swing, front + (portalZ - front) * swing);
+  return 48 + 4 * swing;
 }
 
 export function createOpening(

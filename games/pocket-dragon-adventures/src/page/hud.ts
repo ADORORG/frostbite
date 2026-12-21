@@ -5,6 +5,8 @@ import { plasmaLeft } from "../rules/plasma.ts";
 import { countOf } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { scoreOf } from "../rules/score.ts";
+import { inScene } from "../rules/guide.ts";
+import { createCue } from "./cue.ts";
 import { element } from "./elements.ts";
 import { drawMinimap } from "./minimap.ts";
 import { promptOf, questOf } from "./quest.ts";
@@ -13,7 +15,7 @@ import { promptOf, questOf } from "./quest.ts";
 // best), the quest tracker, the round map, the dragon's four bars (health red, fire blue, plasma cyan, filling toward a nova and glowing
 // once one is ready, and stamina gold) and its potions, the prompt for
 // what it can reach, a toast for what just happened, a rune stone's clue while it is being read, and a warning when the shrine is coming
-// down close behind. It writes to an element only when what it shows changes.
+// down close behind, with the escape's cue for what to do next. It writes to an element only when what it shows changes.
 export interface Hud {
   show(state: PlayState, best: number, time: number): void;
   toast(text: string, time: number): void;
@@ -46,6 +48,7 @@ export function createHud(): Hud {
   const clue = element("clue", "p");
   const danger = element("danger", "p");
   const map = element("minimap", "canvas");
+  const cue = createCue();
   const mapContext = map.getContext("2d");
   const shown = new Map<HTMLElement, string>();
   const write = (into: HTMLElement, text: string): void => {
@@ -126,6 +129,9 @@ export function createHud(): Hud {
       prompt.hidden = reach === null;
       toast.hidden = time > toastUntil;
       clue.hidden = time > clueUntil;
+      cue.show(state);
+      // Bars across the picture while the escape's opening scene plays.
+      danger.parentElement?.classList.toggle("cinema", inScene(state));
       const near = state.phase === "escape" && state.front - state.x < 4_000;
       danger.hidden = !near;
       if (mapContext !== null) drawMinimap(mapContext, state, map.width);

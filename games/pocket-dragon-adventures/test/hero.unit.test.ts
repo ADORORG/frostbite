@@ -3,10 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { eggs, incubator } from "../src/rules/level.ts";
 import { startRun } from "../src/rules/state.ts";
-import {
-  idleClipNames as idleNames,
-  loadDragon,
-} from "../src/view/dragons/load.ts";
+import { loadDragon } from "../src/view/dragons/load.ts";
 import { neutral } from "../src/view/beast/stance.ts";
 import { createWeight, follow } from "../src/view/beast/weight.ts";
 import { actionOf, lookTarget } from "../src/view/doing.ts";
@@ -17,7 +14,13 @@ import {
   wrap,
   yawOf,
 } from "../src/view/hero.ts";
-import { createIdling, idleAfter, overNames } from "../src/view/idling.ts";
+import { antic, anticTurn, butterflyAt } from "../src/view/beast/antics.ts";
+import {
+  createIdling,
+  idleAfter,
+  idleTurns,
+  overNames,
+} from "../src/view/idling.ts";
 import { hex, mix, smooth } from "../src/view/paint.ts";
 
 // The hero: the run's state turned into how the chosen dragon moves. Where it is and faces, what it is doing (from the run's timers and the
@@ -122,6 +125,7 @@ describe("the hero", () => {
     await Promise.resolve();
     const state = startRun(2);
     const seen = new Set<string>();
+    let spun = false;
     for (let frame = 0; frame < 3_600; frame += 1) {
       hero.update(state, state, 1, 1 / 30, frame / 30, {
         ...live,
@@ -130,8 +134,13 @@ describe("the hero", () => {
       const idle = hero.idle();
       if (idle !== null && idle.weight > 0.99) seen.add("Sit_Idle");
       if (idle?.over) seen.add(idle.over.name);
+      if (idle?.antic) seen.add(idle.antic.name);
+      if (idle?.antic?.name === "chase" && idle.antic.t > 0.4)
+        spun ||= Math.abs(hero.group.rotation.y - (Math.PI - hero.yaw())) > 0.5;
     }
-    expect(seen.size).toBe(idleNames.length);
+    // The loop, the four bigger official idles and the six antics.
+    expect(seen.size).toBe(11);
+    expect(spun).toBe(true);
     expect(hero.group.position.y).toBeGreaterThan(0.05);
     expect(hero.still()).toBeGreaterThan(60);
     const moved = { ...state, tick: 1, way: 4, x: state.x + 200 };
@@ -216,25 +225,63 @@ describe("the dragon's weight", () => {
 });
 
 describe("the idling clock", () => {
-  it("waits, sits into the loop, plays the other eight over it in turn, and gets up the moment it moves", () => {
+  it("waits, sits into the loop, plays the bigger official idles and the dragon's antics over it in turn, and gets up the moment it moves", () => {
     const idling = createIdling();
     expect(idling.update(1, true)).toBeNull();
     const sitting = idling.update(1, true);
     expect(sitting?.over).toBeNull();
+    expect(sitting?.antic).toBeNull();
     expect(sitting?.weight).toBeGreaterThan(0);
     expect(idling.now()).toEqual(sitting);
     const seen: string[] = [];
-    for (let i = 0; i < 2_400; i += 1) {
+    let stoodUp = false;
+    for (let i = 0; i < 4_000; i += 1) {
       const now = idling.update(0.05, true);
-      const name = now?.over?.name;
+      const name = now?.over?.name ?? now?.antic?.name;
       if (name !== undefined && seen.at(-1) !== name) seen.push(name);
       if (now?.over) expect(now.over.weight).toBeLessThanOrEqual(1);
+      if (now?.antic && now.antic.weight > 0.99 && now.weight < 0.01)
+        stoodUp = true;
     }
-    expect(seen.slice(0, overNames.length)).toEqual(overNames);
-    expect(overNames).toHaveLength(8);
+    const turns = idleTurns.map((turn) =>
+      "clip" in turn ? turn.clip : turn.antic,
+    );
+    expect(seen.slice(0, turns.length)).toEqual(turns);
+    expect(turns).toHaveLength(10);
+    expect(overNames).toEqual([
+      "Sit_Surprised",
+      "Sit_Sneeze",
+      "Yawn",
+      "Scratch",
+    ]);
+    expect(stoodUp).toBe(true);
     expect(idling.update(0.05, false)).toBeNull();
     expect(idling.still()).toBe(0);
     expect(idling.update(idleAfter - 0.1, true)).toBeNull();
     expect(idling.update(0.1, true)?.weight).toBeLessThan(0.2);
+  });
+
+  it("gives every antic a pose of its own, and turns the dragon round only to chase its tail", () => {
+    const names = [
+      "play",
+      "growl",
+      "breathe",
+      "butterfly",
+      "cute",
+      "chase",
+    ] as const;
+    for (const name of names) {
+      const mid = antic(name, 0.55, 1.3);
+      const rest = neutral();
+      const moved = Object.keys(rest).filter(
+        (key) =>
+          key !== "paws" &&
+          mid[key as keyof typeof rest] !== rest[key as keyof typeof rest],
+      );
+      expect(moved.length).toBeGreaterThan(3);
+      expect(anticTurn(name, 1)).toBe(name === "chase" ? Math.PI * 4 : 0);
+    }
+    expect(antic("breathe", 0.5, 0).jaw).toBeGreaterThan(0.9);
+    expect(butterflyAt(0.25, new Vector3()).y).toBeGreaterThan(0.3);
   });
 });

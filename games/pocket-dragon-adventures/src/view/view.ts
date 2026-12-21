@@ -3,6 +3,8 @@ import { Mesh, Vector3 } from "three";
 import { exitRubble, spawn } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createBubble } from "./bubble.ts";
+import { aimCutscene } from "./cutscene.ts";
+import { createExtras } from "./extras.ts";
 import { createCameraRig, gates } from "./camera.ts";
 import { createBeam, landSeconds } from "./fx/beam.ts";
 import { createGlows } from "./fx/glow.ts";
@@ -97,7 +99,9 @@ export function createDepthView(
   const lighting = createLighting(stage.quality.lights, stage.quality.shadows);
   const plasma = createPlasma(Math.round(120 + 120 * stage.quality.amount));
   const powers = createPowers();
+  const extras = createExtras(depths.kit.darkStone);
   const world = [
+    extras.group,
     depths.group,
     hero.group,
     beam.group,
@@ -114,8 +118,6 @@ export function createDepthView(
   const centre = new Vector3();
   let last = Number.NaN;
   let hatchSeen = Number.NaN;
-  let hurtShake = 0;
-  let lastHurt = -1;
   void stage.prepare();
   let face: ImageData | null = null;
   const parts: OpeningParts = {
@@ -252,12 +254,11 @@ export function createDepthView(
       if (powers.lamp.power > 0.01) lamps.unshift(powers.lamp);
       lighting.update(lamps, hero.at, seconds, outside);
       setAir(stage, state, outside);
-      // The camera, shaken by the collapse and by a hit.
-      if (state.lastHurt !== lastHurt && state.lastHurt >= 0) hurtShake = 0.05;
-      lastHurt = state.lastHurt;
-      hurtShake *= Math.exp(-8 * dt);
       depths.codex.update(state, seconds);
-      const tremble = depths.tremor.update(state, dt, hero.at, dust);
+      // The camera, shaken by the collapse, the eggs' tremors, a hit, a wall breaking.
+      const tremble =
+        depths.tremor.update(state, dt, hero.at, dust) +
+        extras.update(state, frame.previous, seconds, dt, hero, fire, dust);
       const quake = depths.collapse.update(
         state,
         frame.alpha,
@@ -284,11 +285,12 @@ export function createDepthView(
         hero.yaw(),
         dt,
         seconds,
-        quake + tremble + hurtShake + plasma.shake() + powered.shake,
+        quake + tremble + plasma.shake() + powered.shake,
         fence,
         hero.speed(),
         gates(state),
       );
+      aimCutscene(camera, state, frame.alpha, hero.at);
       stage.lens(state.phase === "escape" && state.running ? 60 : 55);
       if (frame.draw !== false) stage.render();
     },

@@ -6,10 +6,12 @@ import type { DragonId } from "../dragons/catalog.ts";
 import { portalZ } from "./set.ts";
 
 // Where each dragon is through the opening, shot by shot. Four cuts, each a few seconds:
-// 1. Close on four dragons asleep in a clearing; a burning tree crashes down behind them and they are thrown awake, leaping away.
+// 1. Close on the tiger's sleeping eyes, pulling out to four dragons asleep in a burning clearing; a burning tree crashes down behind
+//    them and they are thrown awake, leaping away.
 // 2. Four more burst out of the blaze, two taking to the air and two bounding in great leaps, flames and falling branches all round.
 // 3. Four fly low at a curtain of burning vines and a heap of rubble across the way, and blast through both with their fire.
-// 4. Every dragon streams down the path and leaps into the portal, one after another, and the title comes in.
+// 4. Every dragon streams down the path, the camera tracking beside them, then swinging round behind as they leap into the portal one
+//    after another; and the title comes in.
 // Everything is fixed (no randomness), so the opening is the same every time.
 export const shotStarts = [0, 3, 6, 8.8] as const;
 export const lastShotEnds = 11.6;
@@ -54,7 +56,7 @@ const beds = [
   [-0.75, -9.2],
   [0, -9.65],
   [0.72, -9.15],
-  [0.25, -8.6],
+  [1.15, -8.75],
 ] as const;
 
 function shot1(slot: number, t: number): Placed {

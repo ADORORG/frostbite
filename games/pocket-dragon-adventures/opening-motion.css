@@ -51,23 +51,6 @@
       0 0;
   }
 }
-@keyframes opening-strike {
-  0% {
-    opacity: 1;
-  }
-  18% {
-    opacity: 0.2;
-  }
-  30% {
-    opacity: 1;
-  }
-  60% {
-    opacity: 0.6;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 @keyframes opening-thunder {
   0% {
     opacity: 0.95;

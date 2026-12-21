@@ -111,15 +111,15 @@ export function createParticles(
 // The sprays the game uses.
 export const sprays = {
   breath: {
-    drag: 0.35,
-    from: new Color("#ffd27a"),
-    grow: 2.2,
+    drag: 0.4,
+    from: new Color("#ffb347"),
+    grow: 2.8,
     kind: 1,
-    life: 0.5,
-    rise: 1.2,
-    size: 0.42,
-    strength: 1.25,
-    to: new Color("#ff3a0c"),
+    life: 0.55,
+    rise: 1.4,
+    size: 0.24,
+    strength: 0.5,
+    to: new Color("#c42a08"),
   },
   // Real fire, in layers: a white-hot core at the mouth, the orange body of the flame, cinders that fall glowing, and smoke that rolls up
   // from where it lands.
@@ -136,14 +136,14 @@ export const sprays = {
   },
   core: {
     drag: 0.25,
-    from: new Color("#fffbe8"),
-    grow: 1.4,
+    from: new Color("#ffe3a0"),
+    grow: 1.6,
     kind: 1,
-    life: 0.22,
+    life: 0.16,
     rise: 0.6,
-    size: 0.2,
-    strength: 1.6,
-    to: new Color("#ffc040"),
+    size: 0.12,
+    strength: 0.55,
+    to: new Color("#ff8a1a"),
   },
   dust: {
     drag: 0.5,
@@ -199,6 +199,18 @@ export const sprays = {
     size: 0.5,
     strength: 0.55,
     to: new Color("#1a1816"),
+  },
+  // Droplets thrown up from a puddle.
+  splash: {
+    drag: 0.2,
+    from: new Color("#e6f4ff"),
+    grow: -0.4,
+    kind: 0,
+    life: 0.55,
+    rise: -9,
+    size: 0.05,
+    strength: 0.9,
+    to: new Color("#7fa6c4"),
   },
   spark: {
     drag: 0.25,

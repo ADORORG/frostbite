@@ -1,85 +1,72 @@
 import {
   hopCost,
   rollCost,
-  rollSafeTicks,
-  rollStep,
   runStep,
   walkStep,
 } from "../../src/rules/constants.ts";
 import { headingTo } from "../../src/rules/geometry.ts";
-import {
-  bladeReachX,
-  bladeReachZ,
-  bladeZ,
-  jetPhase,
-  jetReach,
-} from "../../src/rules/hazards.ts";
-import {
-  blades,
-  cracks,
-  exitLine,
-  jets,
-  runMiddle,
-} from "../../src/rules/level.ts";
+import { dragonRules } from "../../src/rules/index.ts";
+import { cracks, exitLine, runMiddle } from "../../src/rules/level.ts";
+import { stepTick } from "../../src/rules/tick.ts";
 import type { PlayState } from "../../src/rules/types.ts";
 import type { BotHands } from "./bot.ts";
 
 // The escape bot's judgement in the Fire Run: run west down the middle while stamina lasts (walking to get it back), hop each molten crack
-// just before its edge, and at each jet, blade and falling rock look a few ticks ahead: if it would be caught, roll through (or, too
-// tired to roll, wait for it to pass).
-const rollReach = rollStep * rollSafeTicks;
+// just before its edge, and look a few ticks ahead by playing the rules on: if going on would get it hurt (a jet, a blade, a falling
+// rock), roll through if a roll would carry it clear, or else wait if waiting would; the world's clock (slowed by dragon vision and the
+// escape's guide) is the rules' own, so the look ahead is always right.
+const horizon = 26;
 
-function wouldBurn(
-  state: PlayState,
-  x: number,
-  index: number,
-  speed: number,
-): boolean {
-  const ahead = state.x - (x + jetReach);
-  const inside = Math.ceil((ahead + jetReach * 2 + 300) / speed) + 1;
-  for (let t = 1; t <= inside; t += 1)
-    if (jetPhase(index, state.tick + t) === "burning") return true;
-  return false;
+// How much health the dragon loses over the next `ticks` if it goes on as it is (molten floor counted only when `lava`).
+function lossWithin(state: PlayState, ticks: number, lava = false): number {
+  let next = state;
+  let lost = 0;
+  for (let t = 0; t < ticks && !next.ended; t += 1) {
+    const before = next.health;
+    next = stepTick(next);
+    // Molten floor is the hop's business, not the roll's.
+    if (next.health < before && (lava || next.scorching === 0))
+      lost += before - next.health;
+  }
+  return lost;
 }
+const hurtWithin = (state: PlayState, ticks: number, lava = false): boolean =>
+  lossWithin(state, ticks, lava) > 0;
 
-function wouldCut(
+// What to do about what lies just ahead: go on (the way it leans, or slanting either side round a falling rock), roll through, or wait,
+// whichever costs it least over the next moments; going on wins a tie, then rolling. A roll never ends in molten floor.
+function choose(
   state: PlayState,
-  x: number,
-  index: number,
-  speed: number,
-): boolean {
-  const ahead = state.x - (x + bladeReachX);
-  const inside = Math.ceil((ahead + bladeReachX * 2 + 300) / speed) + 1;
-  for (let t = 1; t <= inside; t += 1)
-    if (Math.abs(bladeZ(index, state.tick + t) - state.z) < bladeReachZ + 100)
-      return true;
-  return false;
-}
-
-// What lies just ahead that a roll should carry the dragon through: true to roll now, false if the way is clear; null to wait.
-function danger(state: PlayState, speed: number): boolean | null {
-  const canRoll =
-    state.stamina >= rollCost && state.rollRest === 0 && state.airborne === 0;
-  for (const [index, x] of jets.entries()) {
-    const ahead = state.x - (x + jetReach);
-    if (ahead <= 0 || ahead > speed + 20) continue;
-    if (!wouldBurn(state, x, index, speed)) continue;
-    return canRoll && ahead + jetReach * 2 < rollReach ? true : null;
+  lean: number,
+  runs: boolean,
+): number | "roll" | "wait" {
+  const options: { plan: number | "roll" | "wait"; loss: number }[] = [];
+  for (const way of [lean, 10, 14]) {
+    const loss = lossWithin({ ...state, running: runs, way }, horizon);
+    if (loss === 0) return way;
+    options.push({ loss, plan: way });
   }
-  for (const [index, x] of blades.entries()) {
-    const ahead = state.x - (x + bladeReachX);
-    if (ahead <= 0 || ahead > speed + 20) continue;
-    if (!wouldCut(state, x, index, speed)) continue;
-    return canRoll ? true : null;
+  if (
+    state.stamina >= rollCost &&
+    state.rollRest === 0 &&
+    state.airborne === 0
+  ) {
+    const rolled = dragonRules.step(
+      { ...state, running: runs, way: lean },
+      { data: { tick: state.tick }, type: "roll" },
+    );
+    if (rolled.ok)
+      options.push({
+        loss: lossWithin(rolled.state, horizon, true),
+        plan: "roll",
+      });
   }
-  for (const rock of state.rocks) {
-    const ticks = rock.lands - state.tick;
-    if (ticks > 3 || ticks < 0) continue;
-    const there = state.x - speed * ticks;
-    if (Math.abs(there - rock.x) < 1_100 && Math.abs(state.z - rock.z) < 1_100)
-      return canRoll ? true : null;
-  }
-  return false;
+  options.push({
+    loss: lossWithin({ ...state, running: false, way: -1 }, horizon),
+    plan: "wait",
+  });
+  const best = options.reduce((a, b) => (b.loss < a.loss ? b : a));
+  return best.plan;
 }
 
 export function escapeMove(hands: BotHands): boolean {
@@ -106,18 +93,38 @@ export function escapeMove(hands: BotHands): boolean {
         hands.way(-1);
         return false;
       }
+      // Hop now, unless the hop would land it in a jet or under a blade or rock that waiting a moment would miss.
+      const hopped = dragonRules.step(
+        { ...state, running: true, way: lean },
+        { data: { tick: state.tick }, type: "hop" },
+      );
+      const wait = { ...state, running: false, way: -1 };
+      if (
+        hopped.ok &&
+        hurtWithin(hopped.state, horizon) &&
+        !hurtWithin(wait, horizon)
+      ) {
+        hands.way(-1);
+        return false;
+      }
+      // A hop carries furthest at a run.
+      hands.run(true);
       hands.way(lean);
       hands.send("hop");
       return false;
     }
     if (state.x >= from && state.x <= to) break;
   }
-  const verdict = danger(state, speed);
-  if (verdict === null) {
+  const plan = choose(state, lean, runs);
+  if (plan === "wait") {
     hands.way(-1);
     return false;
   }
-  hands.way(lean);
-  if (verdict) hands.send("roll");
+  if (plan === "roll") {
+    hands.way(lean);
+    hands.send("roll");
+    return false;
+  }
+  hands.way(plan);
   return false;
 }

@@ -223,12 +223,3 @@
 .purse strong {
   color: var(--gold);
 }
-.purse-log {
-  display: grid;
-  gap: 0.1em;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: #9dffb6;
-  font-size: 0.85em;
-}

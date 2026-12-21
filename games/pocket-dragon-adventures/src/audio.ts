@@ -7,7 +7,7 @@ import type { Track } from "@frostbite/game-sdk/audio/tracks";
 
 // The game's sound, as data: a low, slow loop for the Depths (a droning bass in D minor under a sparse, echoing tune) and the effects of
 // the quest: a whoosh of fire, a brazier catching, the chime of a shard, the fizz of plasma (and a rising chime when a nova is ready), the
-// boom of a nova, the hum of a rune stone, the sparkle of an egg, a hit, the rumble of the collapse and the hatching's bright run of notes. Nothing here is a file: the SDK plays it with the browser's audio.
+// boom of a nova, the hum of a rune stone, the sparkle of an egg, a hit, the rumble of the collapse, a wall crumbling, a scroll's chime, footsteps and splashes, and the hatching's bright run of notes. Nothing here is a file: the SDK plays it with the browser's audio.
 const rest = (count: number): null[] =>
   Array.from({ length: count }, () => null);
 
@@ -103,6 +103,34 @@ export const effects = {
     tone("sine", 587, 587, 0.5, 0.2, 0.15),
   ],
   shard: [tone("square", 1320, 1760, 0.07, 0.18)],
+  // Footsteps, by the ground: a dull knock on stone, a crunch on gravel, a soft pad on moss and grass, and a splash in a puddle.
+  stepStone: [
+    tone("noise", 0, 0, 0.04, 0.05),
+    tone("sine", 150, 70, 0.06, 0.09),
+  ],
+  stepGravel: [
+    tone("noise", 0, 0, 0.03, 0.06),
+    tone("noise", 0, 0, 0.03, 0.05, 0.025),
+    tone("noise", 0, 0, 0.03, 0.04, 0.05),
+  ],
+  stepSoft: [
+    tone("noise", 0, 0, 0.07, 0.025),
+    tone("sine", 110, 60, 0.07, 0.05),
+  ],
+  splash: [
+    tone("noise", 0, 0, 0.14, 0.07),
+    tone("sine", 700, 260, 0.1, 0.05),
+    tone("sine", 1200, 500, 0.06, 0.03, 0.05),
+  ],
+  crumble: [
+    tone("noise", 0, 0, 0.8, 0.4),
+    tone("sine", 70, 35, 0.8, 0.45),
+    tone("noise", 0, 0, 0.3, 0.25, 0.25),
+  ],
+  scroll: [
+    tone("triangle", 523, 784, 0.18, 0.2),
+    tone("sine", 1046, 1568, 0.25, 0.14, 0.1),
+  ],
   start: commonEffects.start,
 } as const satisfies Record<string, Effect>;
 

@@ -18,6 +18,7 @@ import {
   takings,
 } from "../src/page/pack.ts";
 import { startRun } from "../src/rules/state.ts";
+import { packWords, scrollClues } from "../src/script/lines.ts";
 import { dragonOf, dragons } from "../src/view/dragons/catalog.ts";
 import { throughAt } from "../src/view/lobby/lobby.ts";
 import { byId, loadPage, pointer } from "./support/dom.ts";
@@ -108,7 +109,7 @@ describe("the carousel's card", () => {
 });
 
 describe("the backpack", () => {
-  it("counts what the dragon carries, its honor and its purse, and lists what came in", () => {
+  it("counts what the dragon carries, its honor and its purse, and pops up every bit that comes in", () => {
     const start = startRun(1);
     const later = {
       ...start,
@@ -125,18 +126,45 @@ describe("the backpack", () => {
       2 * dunFor.egg + 5 * dunFor.shard + dunFor.glyph + dunFor.potion,
     );
     expect(honorOf(counts)).toBe(200 + 25 + 30);
-    expect(takings(countsOf(start), counts)).toHaveLength(9);
+    const txs = takings(countsOf(start), counts);
+    expect(txs).toHaveLength(15);
+    expect(txs.filter((tx) => tx.kind === "honor")).toHaveLength(6);
+    expect(txs[0]).toEqual({
+      kind: "dun",
+      text: `+${String(dunFor.shard)} $DUN`,
+    });
     const pack = createPack();
     pack.show(start, 0);
     pack.show(later, 100);
     expect(byId("pack-eggs").textContent).toBe("2/3");
     expect(byId("purse").textContent).toBe(String(purseOf(counts)));
     expect(byId("honor").textContent).toBe("255");
-    expect(byId("purse-log").children).toHaveLength(3);
+    expect(byId("txs").children).toHaveLength(15);
+    expect(byId("txs").children[1]?.getAttribute("style")).toContain("260ms");
     pack.show(later, 20_000);
-    expect(byId("purse-log").children).toHaveLength(0);
+    expect(byId("txs").children).toHaveLength(0);
     pack.show(start, 20_100);
     expect(byId("pack-eggs").textContent).toBe("0/3");
+  });
+
+  it("folds away to one button and opens, by a tap or I, to show its clues and secrets", () => {
+    const pack = createPack();
+    const start = startRun(1);
+    pack.show(start, 0);
+    expect(byId("pack-panel").hidden).toBe(true);
+    expect(byId("pack-clues").textContent).toBe(packWords.none);
+    byId("pack-toggle").click();
+    expect(byId("pack-panel").hidden).toBe(false);
+    expect(byId("pack-toggle").getAttribute("aria-expanded")).toBe("true");
+    document.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyI" }));
+    expect(byId("pack-panel").hidden).toBe(true);
+    pack.toggle();
+    expect(byId("pack-panel").hidden).toBe(false);
+    pack.show({ ...start, broken: 0b101, scrolls: 0b100001, tick: 5 }, 10);
+    expect(byId("pack-walls").textContent).toBe("2/3");
+    expect(
+      [...byId("pack-clues").children].map((li) => li.textContent),
+    ).toEqual([scrollClues[0], scrollClues[5]]);
   });
 });
 

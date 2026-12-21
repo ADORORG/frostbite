@@ -1,6 +1,7 @@
 // Every word the game says, once: the quest tracker's lines, the prompts, the toasts and the rune stones' clues. A draft for the owner,
 // like the milestones; another quest (the jungle, the tundra, the volcano) swaps this file for its own.
 import type { Reachable } from "../rules/act.ts";
+import type { Cue } from "../rules/guide.ts";
 
 export const questTitle = {
   escape: "ESCAPE THE COLLAPSE",
@@ -52,6 +53,38 @@ export const toasts = {
   time: "The torches gutter out",
   trap: "A laser rune goes dark",
   vine: "The vines burn away",
+  wall: "A cracked wall gives way",
+} as const;
+
+// What the clue scrolls say: three lie in the open, one in each nook behind a cracked wall.
+export const scrollClues: readonly string[] = [
+  "Cracked stone glows where it is weak. Hold your fire to charge a blast, then let it fly.",
+  "The Crossing's four braziers and the three rune stones open the shrine. So do the violet and the cyan eggs.",
+  "Laser runes blink in turn. Burn one and it sleeps for good.",
+  "Behind the Beam Hall's west wall: a quiet place to remember the way. Vision slows the world; leap clear when rocks fall.",
+  "The crypt's three flames lift the portcullis. A nova lights them all at once.",
+  "When the Heart Egg leaves its nest the Depths will fall. Follow the glowing arrows west and never stop.",
+];
+
+// The escape's cues: what to do about the next danger, and the key or button that does it.
+export const cueWords: Readonly<Record<Cue, string>> = {
+  dodge: "GET CLEAR OF THE ROCK",
+  hop: "HOP THE CRACK",
+  roll: "ROLL THROUGH",
+  run: "RUN WEST",
+};
+export const cueKeys: Readonly<Record<Cue, readonly [string, string]>> = {
+  dodge: ["MOVE · B", "MOVE · BLAST"],
+  hop: ["SPACE", "HOP"],
+  roll: ["C", "ROLL"],
+  run: ["SHIFT", "DRAG FAR"],
+};
+
+// The backpack's own words.
+export const packWords = {
+  clues: "Clues found",
+  none: "No clues yet: look for glowing scrolls.",
+  secrets: "Secret walls broken",
 } as const;
 
 export type ToastKey = keyof typeof toasts;

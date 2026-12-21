@@ -22,6 +22,7 @@ import {
   vines,
 } from "./level.ts";
 import { box, type Box, inside, type Point, touches } from "./geometry.ts";
+import { wallsStanding } from "./secrets.ts";
 import { has } from "./state.ts";
 import type { PlayState } from "./types.ts";
 
@@ -60,6 +61,7 @@ export function solids(state: PlayState): readonly Box[] {
   vines.forEach((vine, index) => {
     if (!has(state.burnt, index)) now.push(vine);
   });
+  now.push(...wallsStanding(state));
   if (!sanctumOpen(state)) now.push(portcullis);
   if (!shrineOpen(state)) now.push(shrineGate);
   if (state.phase === "explore") now.push(fireRunWall);

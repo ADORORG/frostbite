@@ -57,7 +57,7 @@ const fragment = /* glsl */ `
       float body = smoothstep(width, width * 0.2, abs(p.x + (n - 0.5) * 0.5 * (p.y + 1.0)));
       float height = smoothstep(1.0, -0.2, p.y + n * 0.7) * smoothstep(-1.0, -0.75, p.y);
       a = body * height;
-      vec3 hot = mix(vTint.rgb, vec3(1.0, 0.95, 0.7), smoothstep(0.35, 1.0, a) * (1.0 - (p.y + 1.0) * 0.4));
+      vec3 hot = mix(vTint.rgb, vec3(1.0, 0.8, 0.42), smoothstep(0.6, 1.0, a) * 0.5 * (1.0 - (p.y + 1.0) * 0.4));
       gl_FragColor = vec4(hot * a * vTint.a, 1.0);
       return;
     }

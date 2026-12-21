@@ -38,12 +38,12 @@
         <div id="opening" class="opening" aria-hidden="true" hidden>
           <p class="opening-flash"></p>
           <p class="opening-thunder"></p>
-          <p class="opening-bolt"></p>
-          <h2 class="opening-title">
+          <canvas id="opening-storm" class="opening-storm"></canvas>
+          <h2 id="opening-title" class="opening-title">
             <span class="opening-pocket">Pocket Dragon</span
             ><span class="opening-adventures">Adventures</span>
           </h2>
-          <p class="opening-quest">Dungeon Quest</p>
+          <p id="opening-quest" class="opening-quest">Dungeon Quest</p>
           <p id="opening-skip" class="opening-skip"></p>
         </div>
         <div id="lobby" class="lobby" hidden>
@@ -101,6 +101,11 @@
           <p id="toast" class="toast" aria-live="polite" hidden></p>
           <p id="clue" class="clue" aria-live="polite" hidden></p>
           <p id="prompt" class="prompt" hidden></p>
+          <div id="cue" class="cue" data-cue="run" hidden>
+            <span id="cue-key" class="cue-key"></span>
+            <span id="cue-word" class="cue-word"></span>
+          </div>
+          <ol id="txs" class="txs" aria-label="Honor and $DUN coming in"></ol>
           <div class="vitals">
             <span class="portrait" aria-hidden="true"
               ><canvas id="portrait" width="112" height="112" hidden></canvas
@@ -175,24 +180,41 @@
                 ></span>
               </div>
             </div>
-            <div class="pack" aria-label="Backpack">
-              <p class="pack-row">
-                <span class="slot egg" aria-label="Eggs"
-                  ><strong id="pack-eggs">0/3</strong></span
-                >
-                <span class="slot shard" aria-label="Shards"
-                  ><strong id="pack-shards">0/24</strong></span
-                >
-                <span class="slot vial" aria-label="Potions in the pack"
-                  ><strong id="pack-potions">1</strong></span
-                >
-                <span class="slot glyph" aria-label="Glyphs read"
-                  ><strong id="pack-glyphs">0/3</strong></span
-                >
-                <span class="slot torch" aria-label="Braziers lit"
-                  ><strong id="pack-lit">0</strong></span
-                >
-              </p>
+            <div id="pack" class="pack" data-open="false">
+              <button
+                id="pack-toggle"
+                class="pack-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="pack-panel"
+                title="Backpack (I)"
+              >
+                <span class="pack-icon" aria-hidden="true"></span>Backpack
+              </button>
+              <div id="pack-panel" class="pack-panel" hidden>
+                <p class="pack-row">
+                  <span class="slot egg" aria-label="Eggs"
+                    ><strong id="pack-eggs">0/3</strong></span
+                  >
+                  <span class="slot shard" aria-label="Shards"
+                    ><strong id="pack-shards">0/24</strong></span
+                  >
+                  <span class="slot vial" aria-label="Potions in the pack"
+                    ><strong id="pack-potions">1</strong></span
+                  >
+                  <span class="slot glyph" aria-label="Glyphs read"
+                    ><strong id="pack-glyphs">0/3</strong></span
+                  >
+                  <span class="slot torch" aria-label="Braziers lit"
+                    ><strong id="pack-lit">0</strong></span
+                  >
+                  <span class="slot crack" aria-label="Secret walls broken"
+                    ><strong id="pack-walls">0/3</strong></span
+                  >
+                </p>
+                <p id="pack-clues-head" class="pack-head"></p>
+                <ol id="pack-clues" class="pack-clues"></ol>
+              </div>
               <p class="pack-row">
                 <span class="honor">Honor <strong id="honor">0</strong></span>
                 <span
@@ -201,11 +223,6 @@
                   >$DUN <strong id="purse">0</strong></span
                 >
               </p>
-              <ul
-                id="purse-log"
-                class="purse-log"
-                aria-label="What came into the purse"
-              ></ul>
             </div>
           </div>
           <p class="potion" aria-label="Potions">

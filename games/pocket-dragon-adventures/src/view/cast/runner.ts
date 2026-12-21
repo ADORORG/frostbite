@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
 
+import { antic, anticTurn } from "../beast/antics.ts";
 import { acted } from "../beast/acts.ts";
 import { layClip } from "../beast/clips.ts";
 import { gaitStance, strideRate } from "../beast/gait.ts";
@@ -100,10 +101,19 @@ export function createRunner(
         stance.wings = fly;
         stance.flap = 0.6 * Math.sin(time * 24 + offset) * fly;
       }
-      stance.lids = blinkAt(time + offset);
+      if (over.idle?.antic)
+        blendInto(
+          stance,
+          antic(over.idle.antic.name, over.idle.antic.t, time),
+          over.idle.antic.weight,
+        );
+      stance.lids = Math.max(stance.lids, blinkAt(time + offset));
       weight.apply(stance, over.hop !== undefined || fly > 0 ? 0 : speed, dt);
       rig.root.position.copy(at);
-      rig.root.rotation.set(0, heading, 0);
+      const spun = over.idle?.antic
+        ? anticTurn(over.idle.antic.name, over.idle.antic.t)
+        : 0;
+      rig.root.rotation.set(0, heading + spun, 0);
       applyStance(rig, stance, time);
       if (over.clip !== undefined)
         layClip(rig, over.clip, over.clipTime ?? 0, over.clipWeight ?? 1);

@@ -39,6 +39,8 @@ export function startRun(seed: number): PlayState {
     leaping: false,
     airborne: 0,
     airHops: 0,
+    broken: 0,
+    scrolls: 0,
     bestBlast: 0,
     blasts: 0,
     bolt: null,

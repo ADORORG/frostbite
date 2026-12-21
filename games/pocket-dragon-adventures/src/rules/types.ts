@@ -108,4 +108,7 @@ export interface PlayState {
   readonly visions: number;
   readonly leaping: boolean;
   readonly airHops: number;
+  // The cracked walls broken, and the clue scrolls picked up (bits).
+  readonly broken: number;
+  readonly scrolls: number;
 }

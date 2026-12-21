@@ -120,3 +120,7 @@ export const flightGain = 4;
 export const flightLevels = 5;
 export const rollsPerAirHop = 8;
 export const airHopsMost = 2;
+
+// The escape's opening scene: for its first five seconds the Depths hold still while the camera shows them coming down, and the dragon
+// with them.
+export const escapeScene = 150;
