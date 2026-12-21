@@ -1,0 +1,226 @@
+/* The carousel's card over the ring of dragons (to the right on a wide screen, along the bottom on a narrow one), the arrows that turn the
+   ring, the flash of the portal's light, and the backpack, honor and purse beside the dragon's face. */
+.lobby {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 2%;
+  font-size: clamp(0.66rem, 1.6vw, 0.95rem);
+  pointer-events: none;
+}
+.lobby[hidden] {
+  display: none;
+}
+.stage:has(.lobby:not([hidden])) .overlay {
+  visibility: hidden;
+}
+.lobby-arrow {
+  pointer-events: auto;
+  inline-size: 2.4em;
+  block-size: 2.4em;
+  border: 0.125rem solid var(--gold);
+  border-radius: 50%;
+  background: rgb(6 18 20 / 0.7);
+  color: var(--gold);
+  font-size: 1.4em;
+  line-height: 1;
+  cursor: pointer;
+}
+.lobby-card {
+  pointer-events: auto;
+  justify-self: end;
+  align-self: center;
+  display: grid;
+  gap: 0.45em;
+  inline-size: min(17em, 42%);
+  margin-inline-end: 0.6em;
+  padding: 0.9em 1em;
+  border: 0.125rem solid var(--edge);
+  border-radius: 0.8em;
+  background: rgb(6 18 20 / 0.82);
+  color: var(--cream);
+  text-shadow: 0 0.0625rem 0.2rem rgb(0 0 0 / 0.8);
+}
+.lobby-count {
+  margin: 0;
+  color: var(--mist);
+  font-size: 0.85em;
+}
+.lobby-name {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.6em;
+  letter-spacing: 0.02em;
+}
+.lobby-blurb {
+  margin: 0;
+  color: var(--mist);
+}
+.lobby-stats {
+  display: grid;
+  grid-template-columns: 4.2em 1fr;
+  align-items: center;
+  gap: 0.3em 0.5em;
+  margin: 0.2em 0;
+}
+.lobby-stats dt {
+  text-transform: capitalize;
+  font-size: 0.85em;
+}
+.lobby-stats dd {
+  position: relative;
+  block-size: 0.5em;
+  margin: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+.lobby-stats dd::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  inline-size: var(--fill, 50%);
+  background: linear-gradient(90deg, var(--orange), var(--gold));
+}
+.lobby-outfits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+.lobby-outfits button {
+  padding: 0.25em 0.6em;
+  border: 0.0625rem solid var(--edge);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+.lobby-outfits button[aria-checked="true"] {
+  border-color: var(--gold);
+  background: rgb(255 207 106 / 0.18);
+  color: var(--gold);
+}
+.lobby-choose {
+  padding: 0.5em;
+  border: 0;
+  border-radius: 0.5em;
+  background: linear-gradient(90deg, var(--orange), var(--gold));
+  color: #1a0e06;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.lobby-hint {
+  margin: 0;
+  color: var(--mist);
+  font-size: 0.78em;
+}
+@media (max-aspect-ratio: 4 / 3) {
+  .lobby-card {
+    align-self: end;
+    justify-self: center;
+    inline-size: min(22em, 100%);
+    margin: 0;
+  }
+  .lobby {
+    grid-template-columns: auto 1fr auto;
+    align-items: end;
+  }
+}
+/* The portal's light: it floods the screen white as the chosen dragon goes through, and fades as the run begins. */
+.flash {
+  grid-area: 1 / 1;
+  z-index: 3;
+  margin: 0;
+  background: radial-gradient(
+    circle at 50% 45%,
+    #ffffff 35%,
+    #c9fbff 75%,
+    #7ff4ff
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms ease-out;
+}
+.flash.on {
+  opacity: 1;
+  transition: opacity 380ms ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash,
+  .flash.on {
+    transition: none;
+  }
+}
+/* The backpack: what the dragon carries, its honor and its purse. */
+.pack {
+  display: grid;
+  gap: 0.2em;
+}
+.pack-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.6em;
+  margin: 0;
+}
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.slot::before {
+  content: "";
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  border-radius: 50%;
+}
+.egg::before {
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    #ffd6f2,
+    var(--neon) 60%,
+    #7a1050
+  );
+}
+.shard::before {
+  border-radius: 0.1em;
+  transform: rotate(45deg) scale(0.8);
+  background: linear-gradient(135deg, #c9fbff, #46c8ff);
+}
+.vial::before {
+  border-radius: 40% 40% 45% 45% / 30% 30% 60% 60%;
+  background: radial-gradient(circle at 40% 60%, #ff8a9a, #ff1030 60%, #7a0010);
+}
+.glyph::before {
+  border-radius: 0.15em;
+  background: linear-gradient(#7ff4ff, #1a6a7a);
+}
+.torch::before {
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: radial-gradient(
+    circle at 50% 70%,
+    #fff3b0,
+    var(--orange) 55%,
+    #8a2a06
+  );
+}
+.honor strong,
+.purse strong {
+  color: var(--gold);
+}
+.purse-log {
+  display: grid;
+  gap: 0.1em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #9dffb6;
+  font-size: 0.85em;
+}

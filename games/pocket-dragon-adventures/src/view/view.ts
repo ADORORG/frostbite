@@ -10,17 +10,14 @@ import { createParticles } from "./fx/particles.ts";
 import { createPlasma, novaSince } from "./fx/plasma.ts";
 import { breathe, showHolo, towardCamera } from "./framing.ts";
 import { createHatch } from "./hatch.ts";
-import { loadBeast } from "./beast/load.ts";
-import { createHero } from "./hero.ts";
+import { loadDragon } from "./dragons/load.ts";
+import { type Choice, createHero, firstChoice } from "./hero.ts";
 import { outsideShare, shotFor } from "./shots.ts";
 import { createLighting, type Lamp } from "./lights.ts";
-import {
-  createOpening,
-  type Opening,
-  openingSeconds,
-} from "./opening/opening.ts";
-import { endOpening, type OpeningParts, playOpening } from "./opening/play.ts";
+import type { LobbyChoice } from "./lobby/lobby.ts";
+import type { OpeningParts } from "./opening/play.ts";
 import { paintPortrait } from "./portrait.ts";
+import { createScenes } from "./scenes.ts";
 import { createStage, qualities, softwareQuality } from "./stage.ts";
 import { createAnimator } from "./world/animate.ts";
 import { buildDepths } from "./world/depths.ts";
@@ -40,16 +37,25 @@ export interface DepthFrame {
   readonly draw?: boolean;
   // Seconds into the opening, while it plays.
   readonly opening?: number;
+  // The carousel, while the player chooses: the choice at its front, and seconds since they chose (null before).
+  readonly lobby?: {
+    readonly choice: LobbyChoice;
+    readonly chosen: number | null;
+  };
 }
 
 export interface DepthView {
   show(frame: DepthFrame): void;
   // The way the camera looks across the ground, for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
-  // The dragon's face for the corner of the screen, once the model is read and painted (null until then, or where it cannot be).
+  // The chosen dragon's face for the corner of the screen, once its model is read and painted (null until then, or where it cannot be).
   portrait(): ImageData | null;
-  // Whether the opening is ready to play (the model is read); false once it has been played.
+  // Leads with a dragon in an outfit (the hero changes, and its face is painted again).
+  choose(choice: Choice): void;
+  // Whether the opening is ready to play (every model is read); false once it has been played.
   openingReady(): boolean;
+  // Whether the carousel is ready.
+  lobbyReady(): boolean;
   dispose(): void;
 }
 
@@ -74,7 +80,7 @@ export function createDepthView(
   depths.group.traverse((part) => {
     if (part instanceof Mesh) part.receiveShadow = true;
   });
-  const hero = createHero(stage.quality.detail);
+  const hero = createHero(stage.quality.detail, firstChoice);
   const beam = createBeam(stage.quality.detail);
   const spawnAt = new Vector3(spawn.x / 1000, 0, spawn.z / 1000);
   const bubble = createBubble(depths.eggSize);
@@ -92,17 +98,15 @@ export function createDepthView(
   const dust = createParticles(150);
   const lighting = createLighting(stage.quality.lights, stage.quality.shadows);
   const plasma = createPlasma(Math.round(120 + 120 * stage.quality.amount));
-  scene.add(
-    plasma.group,
+  const world = [
     depths.group,
     hero.group,
     beam.group,
     bubble.group,
     hatch.group,
-    glows.mesh,
-    smoke.mesh,
-    lighting.group,
-  );
+    plasma.group,
+  ];
+  scene.add(...world, glows.mesh, smoke.mesh, lighting.group);
   const rig = createCameraRig();
   const animator = createAnimator(depths);
   const sources = createSources(depths);
@@ -116,8 +120,6 @@ export function createDepthView(
   let lastHurt = -1;
   void stage.prepare();
   let face: ImageData | null = null;
-  let opening: Opening | null = null;
-  let played = false;
   const parts: OpeningParts = {
     dust,
     fire,
@@ -126,32 +128,39 @@ export function createDepthView(
     lighting,
     smoke,
     stage,
-    world: [
-      depths.group,
-      hero.group,
-      beam.group,
-      bubble.group,
-      hatch.group,
-      plasma.group,
-    ],
+    world,
   };
-  void loadBeast().then((template) => {
-    opening = createOpening(template, stage.quality.detail);
-    opening.group.visible = false;
-    scene.add(opening.group);
-    try {
-      face = paintPortrait(stage.renderer, template);
-    } catch {
-      face = null;
-    }
-  });
+  const scenes = createScenes(parts, stage.quality.detail);
+  const paint = (choice: Choice): void =>
+    void loadDragon(choice.dragon).then((model) => {
+      if (hero.choice() !== choice) return;
+      try {
+        face = paintPortrait(
+          stage.renderer,
+          model,
+          choice.dragon,
+          choice.outfit,
+        );
+      } catch {
+        face = null;
+      }
+    });
+  paint(hero.choice());
   return {
+    choose(choice) {
+      const was = hero.choice();
+      if (was.dragon === choice.dragon && was.outfit === choice.outfit) return;
+      hero.choose(choice);
+      paint(hero.choice());
+    },
     dispose() {
       hero.dispose();
+      scenes.dispose();
       stage.renderer.dispose();
     },
     forward: () => rig.forward(),
-    openingReady: () => opening !== null,
+    lobbyReady: () => scenes.lobbyReady(),
+    openingReady: () => scenes.openingReady(),
     portrait: () => face,
     show(frame) {
       const { state } = frame;
@@ -162,26 +171,18 @@ export function createDepthView(
       last = seconds;
       stage.fit();
       if (
-        opening !== null &&
-        frame.opening !== undefined &&
-        frame.opening < openingSeconds
-      ) {
-        played = true;
-        playOpening(
-          parts,
-          opening,
-          frame.opening,
+        scenes.show(
+          {
+            draw: frame.draw !== false,
+            running: frame.running,
+            ...(frame.opening === undefined ? {} : { opening: frame.opening }),
+            ...(frame.lobby === undefined ? {} : { lobby: frame.lobby }),
+          },
           dt,
           seconds,
-          frame.draw !== false,
-        );
+        )
+      )
         return;
-      }
-      // Once played (to its end or skipped), or once a run begins, the opening gives way to the Depths.
-      if (opening !== null && (played || frame.running)) {
-        endOpening(parts, opening);
-        opening = null;
-      }
       // The beam-in: the dragon arrives as a hologram in a shower of light and turns into itself, head to paws, as it lands.
       const since = frame.running ? (state.tick + frame.alpha) / 30 : null;
       hero.update(state, frame.previous, frame.alpha, dt, seconds, {
@@ -209,7 +210,7 @@ export function createDepthView(
       animator.update(state, frame.alpha, dt, seconds, fire, dust);
       // The dragon's breath.
       const breath = state.breathing
-        ? breathe(hero, fire, seconds, look)
+        ? breathe(hero, fire, seconds, look, dust)
         : null;
       // Light: the glows and the nearest lamps; then the flying bits.
       lamps.length = 0;
@@ -254,6 +255,8 @@ export function createDepthView(
       if (state.lastHurt !== lastHurt && state.lastHurt >= 0) hurtShake = 0.05;
       lastHurt = state.lastHurt;
       hurtShake *= Math.exp(-8 * dt);
+      depths.codex.update(state, seconds);
+      const tremble = depths.tremor.update(state, dt, hero.at, dust);
       const quake = depths.collapse.update(
         state,
         frame.alpha,
@@ -280,7 +283,7 @@ export function createDepthView(
         hero.yaw(),
         dt,
         seconds,
-        quake + hurtShake + plasma.shake(),
+        quake + tremble + hurtShake + plasma.shake(),
         fence,
         hero.speed(),
       );

@@ -1,71 +1,39 @@
 import {
+  AnimationMixer,
   Bone,
+  DoubleSide,
+  FrontSide,
   type Group,
   Group as Holder,
+  type Material,
+  Mesh,
+  MeshStandardMaterial,
+  type Object3D,
   Quaternion,
   SkinnedMesh,
   Vector3,
 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
-import { growFur, shellsFor } from "./fur.ts";
-import { createHolo, type HoloUniforms } from "./holo.ts";
-import {
-  type BeastMaterials,
-  createMaterials,
-  type MeshName,
-} from "./materials.ts";
+import type { DragonId } from "../dragons/catalog.ts";
+import type { DragonModel, Look } from "../dragons/load.ts";
+import { type BoneName, boneNames, official } from "../dragons/rig-map.ts";
+import { blinkLids, type Lid } from "./clips.ts";
+import { createHolo, type HoloUniforms, withHolo } from "./holo.ts";
+import { dressDragon, type Outfit, type OutfitId } from "./outfit.ts";
 
-// One tiger dragon, made from the Blender model: its own copy of the skeleton (so the hero and each hatchling move on their own), its own
-// materials (so each beams in on its own), and the rest pose of every bone, kept to pose from. Bones are turned about axes given in the
-// model's own frame (x to its left, y up, z the way it faces), whatever way Blender pointed them: `turn` works the axis into the bone's
-// own frame at rest, so "nod the head" is the same call for every bone.
-export const boneNames = [
-  "body",
-  "hips",
-  "spine",
-  "chest",
-  "neck",
-  "head",
-  "jaw",
-  "eyeL",
-  "lidUpL",
-  "lidLowL",
-  "earL",
-  "wingL",
-  "wingTipL",
-  "eyeR",
-  "lidUpR",
-  "lidLowR",
-  "earR",
-  "wingR",
-  "wingTipR",
-  "frontTopL",
-  "frontMiddleL",
-  "frontLowL",
-  "frontTopR",
-  "frontMiddleR",
-  "frontLowR",
-  "hindTopL",
-  "hindMiddleL",
-  "hindLowL",
-  "hindTopR",
-  "hindMiddleR",
-  "hindLowR",
-  "tail0",
-  "tail1",
-  "tail2",
-  "tail3",
-  "tail4",
-  "tail5",
-] as const;
-export type BoneName = (typeof boneNames)[number];
+export { type BoneName, boneNames } from "../dragons/rig-map.ts";
 
-export type Kind = "hero" | "hatchling";
+// One Pocket Dragon, from its official model: its own copy of the skeleton (so the hero, the hatchlings and the carousel's dragons each
+// move on their own), its own materials (so each beams in on its own), the rest pose of every bone to pose from, and a mixer for the
+// official clips. Bones are turned about axes given in the model's own frame (x to its left, y up, z the way it faces), whatever way the
+// rig points them: `turn` works the axis into the bone's own frame at rest, so "nod the head" is the same call for every bone.
+export type Kind = "hero" | "hatchling" | "cast";
 
 interface Rest {
   readonly position: Vector3;
   readonly quaternion: Quaternion;
+  readonly scale: Vector3;
   // Its turn in the model's frame at rest, and the inverse (to bring model axes into its own frame).
   readonly world: Quaternion;
   readonly inverse: Quaternion;
@@ -73,62 +41,72 @@ interface Rest {
 
 export interface BeastRig {
   readonly kind: Kind;
+  readonly id: DragonId;
   // Stands on the ground and faces +z; the view places, turns and sizes it.
   readonly root: Group;
   readonly bones: Readonly<Record<BoneName, Bone>>;
+  // The upper lids' bones, with the official blink's open and shut turns.
+  readonly blink: readonly Lid[];
   readonly holo: HoloUniforms;
   readonly meshes: readonly SkinnedMesh[];
-  // The fur's shells (none for a hatchling or on the plainest quality): hidden while the dragon is a hologram.
-  readonly shells: readonly SkinnedMesh[];
+  readonly outfit: Outfit | null;
+  readonly mixer: AnimationMixer;
+  // What it rolls over about (the middle of its body at rest, in the model's frame), and its size against the stances' measure.
+  readonly centre: Vector3;
+  readonly size: number;
   readonly rest: (bone: Bone) => Rest;
   readonly dispose: () => void;
 }
 
-const meshNames: readonly MeshName[] = [
-  "Bandana",
-  "Dark",
-  "Eyes",
-  "Fur",
-  "Gold",
-  "Horn",
-  "Liner",
-  "Mouth",
-  "Nose",
-  "Shirt",
-  "Wing",
-];
-const isMeshName = (name: string): name is MeshName =>
-  meshNames.some((known) => known === name);
-// What a hatchling does not wear.
-const outfit: readonly MeshName[] = ["Bandana", "Gold", "Shirt"];
+// The official dragons stand about half a metre tall; the stances were measured for one about three quarters of a metre tall.
+const stanceSize = 0.66;
+
+function materialOf(
+  mesh: Mesh,
+  look: Look | undefined,
+  holo: HoloUniforms,
+): Material {
+  const name = Array.isArray(mesh.material) ? "" : mesh.material.name;
+  const eye = /iris/iu.test(name);
+  const material = new MeshStandardMaterial({
+    depthWrite: look?.blend !== true,
+    map: look?.map ?? null,
+    metalness: 0,
+    name,
+    normalMap: look?.normalMap ?? null,
+    roughness: eye ? 0.22 : look?.blend === true ? 0.05 : 0.82,
+    side: look?.double === true ? DoubleSide : FrontSide,
+    transparent: look?.blend === true,
+  });
+  return withHolo(material, holo);
+}
 
 export function buildBeast(
-  template: Group,
+  model: DragonModel,
+  id: DragonId,
   kind: Kind,
   detail: number,
+  dress: OutfitId = kind === "hero" ? "street" : "bare",
 ): BeastRig {
   const root = new Holder();
-  const model = clone(template);
-  root.add(model);
+  const copy: Object3D = clone(model.scene);
+  root.add(copy);
   const holo = createHolo();
-  const materials: BeastMaterials = createMaterials(holo, detail);
   const meshes: SkinnedMesh[] = [];
+  const materials: Material[] = [];
   const found = new Map<string, Bone>();
-  model.traverse((object) => {
+  copy.traverse((object) => {
     if (object instanceof Bone) found.set(object.name, object);
-    if (object instanceof SkinnedMesh && isMeshName(object.name)) {
-      object.material = materials[object.name];
+    if (object instanceof SkinnedMesh) {
+      const name = Array.isArray(object.material) ? "" : object.material.name;
+      const material = materialOf(object, model.looks.get(name), holo);
+      object.material = material;
+      materials.push(material);
       object.frustumCulled = false;
-      object.castShadow = detail > 0;
-      object.visible = kind === "hero" || !outfit.includes(object.name);
+      object.castShadow = detail > 0 && kind !== "cast";
       meshes.push(object);
     }
   });
-  const fur = meshes.find((mesh) => mesh.name === "Fur");
-  const shells =
-    fur === undefined || kind === "hatchling"
-      ? { dispose: () => undefined, meshes: [] }
-      : growFur(fur, shellsFor(detail));
   const bones = bonesOf(found);
   root.updateMatrixWorld(true);
   const rests = new Map<Bone, Rest>();
@@ -138,39 +116,55 @@ export function buildBeast(
       inverse: world.clone().invert(),
       position: bone.position.clone(),
       quaternion: bone.quaternion.clone(),
+      scale: bone.scale.clone(),
       world,
     });
   }
-  const none: Rest = {
-    inverse: new Quaternion(),
-    position: new Vector3(),
-    quaternion: new Quaternion(),
-    world: new Quaternion(),
-  };
+  const body = bones.body.getWorldPosition(new Vector3());
+  const outfit =
+    dress === "bare" ? null : dressDragon(meshes, bones, dress, holo);
   return {
+    blink: blinkLids(found),
     bones,
+    centre: body.add(new Vector3(0, 0.03, 0.04)),
     dispose: () => {
-      materials.dispose();
-      shells.dispose();
+      for (const material of materials) material.dispose();
+      outfit?.dispose();
     },
     holo,
+    id,
     kind,
     meshes,
+    mixer: new AnimationMixer(copy),
+    outfit,
     rest: (bone) => rests.get(bone) ?? none,
     root,
-    shells: shells.meshes,
+    size: stanceSize,
   };
 }
 
+const none: Rest = {
+  inverse: new Quaternion(),
+  position: new Vector3(),
+  quaternion: new Quaternion(),
+  scale: new Vector3(1, 1, 1),
+  world: new Quaternion(),
+};
+
 // Every named bone, found in the model (a stand-in where the model has none, so a pose never fails).
 function bonesOf(found: ReadonlyMap<string, Bone>): Record<BoneName, Bone> {
+  const pick = (name: BoneName): Bone =>
+    found.get(official[name]) ?? new Bone();
   const bones: Partial<Record<BoneName, Bone>> = {};
-  for (const name of boneNames) bones[name] = found.get(name) ?? new Bone();
-  return {
-    ...Object.fromEntries(boneNames.map((name) => [name, new Bone()])),
-    ...bones,
-  } satisfies Record<string, Bone> as Record<BoneName, Bone>;
+  for (const name of boneNames) bones[name] = pick(name);
+  if (!hasEvery(bones)) throw new Error("a bone is missing");
+  return bones;
 }
+
+const hasEvery = (
+  bones: Partial<Record<BoneName, Bone>>,
+): bones is Record<BoneName, Bone> =>
+  boneNames.every((name) => bones[name] !== undefined);
 
 const local = new Vector3();
 const spin = new Quaternion();
@@ -189,11 +183,11 @@ export function turn(
 
 // Puts every bone back where it rests.
 export function resetBeast(rig: BeastRig): void {
-  for (const name of boneNames) {
-    const bone = rig.bones[name];
-    const rest = rig.rest(bone);
-    bone.position.copy(rest.position);
-    bone.quaternion.copy(rest.quaternion);
-    bone.scale.set(1, 1, 1);
-  }
+  rig.root.traverse((object) => {
+    if (!(object instanceof Bone)) return;
+    const rest = rig.rest(object);
+    object.position.copy(rest.position);
+    object.quaternion.copy(rest.quaternion);
+    object.scale.copy(rest.scale);
+  });
 }

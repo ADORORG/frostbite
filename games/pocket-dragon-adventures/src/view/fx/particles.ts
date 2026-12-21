@@ -121,6 +121,30 @@ export const sprays = {
     strength: 1.25,
     to: new Color("#ff3a0c"),
   },
+  // Real fire, in layers: a white-hot core at the mouth, the orange body of the flame, cinders that fall glowing, and smoke that rolls up
+  // from where it lands.
+  cinder: {
+    drag: 0.4,
+    from: new Color("#fff0a0"),
+    grow: -0.7,
+    kind: 0,
+    life: 1.1,
+    rise: -3.2,
+    size: 0.045,
+    strength: 2.2,
+    to: new Color("#ff4a0a"),
+  },
+  core: {
+    drag: 0.25,
+    from: new Color("#fffbe8"),
+    grow: 1.4,
+    kind: 1,
+    life: 0.22,
+    rise: 0.6,
+    size: 0.2,
+    strength: 1.6,
+    to: new Color("#ffc040"),
+  },
   dust: {
     drag: 0.5,
     from: new Color("#6f6a63"),
@@ -164,6 +188,17 @@ export const sprays = {
     size: 0.07,
     strength: 2.2,
     to: new Color("#1fd8ff"),
+  },
+  smoke: {
+    drag: 0.55,
+    from: new Color("#3a3430"),
+    grow: 3.2,
+    kind: 0,
+    life: 2.2,
+    rise: 0.9,
+    size: 0.5,
+    strength: 0.55,
+    to: new Color("#1a1816"),
   },
   spark: {
     drag: 0.25,

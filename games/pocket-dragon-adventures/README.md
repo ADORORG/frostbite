@@ -1,17 +1,22 @@
 # Pocket Dragon Adventures: Dungeon Quest
 
-A story-led dungeon escape in a real-time 3D world, starring **Pocket Dragons' tiger dragon**, used with Pocket Dragons' permission.
-The character and its look belong to Pocket Dragons; this game's model of it was sculpted, rigged and painted in Blender to match their
-designs (see "The tiger dragon's model" below) and travels inside the game's own script.
+A story-led dungeon escape in a real-time 3D world, starring **the Pocket Dragons**, used with Pocket Dragons' permission. A Pocket
+Dragons community project; not an official Pocket Dragons product. The characters, their models and their look belong to Pocket Dragons
+(see "The dragons' models" and "Credits" below); every dragon rides inside the game's own script.
 
 It is the first quest of **Pocket Dragon Adventures**, and the template for the rest: see [QUESTS.md](QUESTS.md) for how the jungle,
 the tundra, the volcano and the other species locations (sixteen in all) are made from it.
 
 ## How a run goes
 
-The first time the game opens, a short opening plays: night, a forest on fire, the tiger dragon running flat out ahead of a wall of
-flame, then leaping into a portal of light as the title slams in (any key or a tap skips it; it never plays where motion is kept down).
-Then the tiger dragon arrives in a beam of light in the Forgotten Depths, a dungeon of torchlit stone, hunting three rare neon eggs.
+The first time the game opens, a short opening plays: night, a forest on fire, and the Pocket Dragons asleep in a clearing. They wake
+one by one and bolt for a portal of light ahead of a wall of flame (the fastest out in front, the flyers in the air, the rest hopping and
+weaving), each leaping in and gone in a flash, and the title slams in (any key or a tap skips it; it never plays where motion is kept
+down). Then the **carousel**: the dragons sit round a dais with the portal in its middle, each playing the official idles in its own
+order; left and right (arrows, keys or a swipe) turn the ring, up and down change the outfit, and a card shows each dragon's name, what it
+is about and its four stats. Choose, and that dragon gets up, turns round, runs and leaps into the portal; the light floods the screen
+and it beams into the Forgotten Depths, a dungeon of torchlit stone, in the chosen outfit, hunting three rare neon eggs. After a run,
+the Dragons button goes back to the carousel. Which dragon leads is only how it looks: every dragon plays by the same rules.
 
 - **The Crossing**: four cold braziers and a rune stone. Breathe fire on the braziers to light them; read the stone for its clue.
 - **The Rune Gallery**, west: six laser runes on the north wall charge, fire across the gallery and rest, each a beat behind the last.
@@ -23,6 +28,8 @@ Then the tiger dragon arrives in a beam of light in the Forgotten Depths, a dung
   Heart Egg from the nest and the Depths start to fall.
 - **The escape**: the wall onto the Fire Run bursts. Run west ahead of the collapse (it hurts and throws a dragon it catches), roll under
   the swinging blades and through the dragon-head jets, hop the molten cracks, and dodge the rocks falling ahead by their shadows.
+- **Every egg makes it harder**: lifting an egg shakes the Depths (stones come down about the dragon and the walls spill dust), and from
+  then on every hit and burn takes an eighth more for each egg it carries.
 - **Outside**: under the evening sky, set the eggs in the old incubator and three hatchlings break out of their shells. The run is won.
 
 Crystal shards (twenty-four) and healing potions lie about the Depths, picked up by walking over them, and motes of plasma (ninety-four)
@@ -31,6 +38,12 @@ slams down in a ring of light that lights every brazier, burns every vine and pu
 shielded while it does; then the plasma has to settle for five seconds. Health, fire and stamina are the
 three bars: running, rolling and hopping spend stamina, breathing spends fire, and each comes back at rest. The score counts the eggs,
 shards, braziers, stones, runes put out and vines burnt, getting out, and a hatching with the health and the time to spare.
+
+A holographic codex hovers over each glyph statue, turning gold and leafing through its pages once its glyph is read. The dragon's
+fire is layered (a white-hot core, the flame, cinders) and whatever it lands on smokes and spits cinders. Beside the dragon's face in
+the corner, its **backpack** shows what it carries (eggs, shards, potions, glyphs read, braziers lit), its **honor** counts its good
+deeds, and its **$DUN purse** is a tally kept only in the game (no wallet, no chain, nothing to spend or send), with what came in
+most recently. The amounts are drafts for the owner, and the $DUN name needs Pocket Dragons' written permission before release.
 
 ## Controls
 
@@ -51,24 +64,38 @@ The buttons under the screen do the same for a mouse or a keyboard's Tab.
 ## Layout of the source
 
 - `src/rules/`: the rules, pure, seeded and whole-number only (positions in millimetres, sixteen headings, boxes for walls). `level.ts`
-  is the quest's floor plan and furniture; `hazards.ts` the traps' rhythms, shared with the picture; `fire.ts`, `harm.ts`, `act.ts`,
-  `escape.ts`, `move.ts` and `tick.ts` play it forward; `milestones.ts` and `score.ts` judge it; `index.ts` is the verifier.
+  is the quest's floor plan and furniture; `hazards.ts` the traps' rhythms, shared with the picture; `fire.ts`, `harm.ts` (with the
+  eggs' extra harm), `act.ts`, `escape.ts`, `move.ts` and `tick.ts` play it forward; `milestones.ts` and `score.ts` judge it; `index.ts`
+  is the verifier.
 - `src/session.ts`: one run, its inputs recorded as the rules accept them. `src/sample-run.ts`: a legal run the verifier is shown with.
-- `src/page/`: the page's parts: controls, buttons, the run as the page plays it, the news of what happened, the quest tracker, the
-  readouts over the picture, the round map, the badges. `src/script/lines.ts` holds every word the game says, once.
-- `src/view/`: the 3D view (three.js). `beast/` is the tiger dragon (and the hatchlings): the model read from `model.json`
-  (`load.ts`), a skeleton of its own for each dragon (`rig.ts`), its shaders (`skins.ts` paints fur and cloth, `fur.ts` grows the fur's
-  shells, `materials.ts` the eyes, mouth and the rest, `holo.ts` the beam-in's hologram), and how it moves: a pose as plain numbers
-  (`stance.ts`) from the gaits on all fours (`gait.ts`), the actions (`acts.ts`) and nine idles (`idles.ts`), laid on the bones with
-  two-bone reaching for the paws (`pose.ts`, `ik.ts`), and its weight and breath (`weight.ts`). `world/` builds the Depths (halls and
-  vaults, furniture, shrine, gates, the Fire Run, torches, greenery, the collapse, the savanna and the incubator) and animates them;
-  `fx/` holds the glows, flying sparks, light shafts, the beam-in and the plasma and its nova; `opening/` the opening's burning forest,
-  portal and shots; `hero.ts`, `bubble.ts`, `hatch.ts`, `camera.ts`, `shots.ts`, `lights.ts`, `framing.ts` and `view.ts` join them.
-  `src/screen/` has the flat map (where there is no WebGL 2) and the card after a run.
+- `src/page/`: the page's parts: controls, buttons, the player's hands (`hands.ts`), the run as the page plays it, the news of what
+  happened, the quest tracker, the readouts, the backpack and purse (`pack.ts`), the round map, the badges, the carousel's card
+  (`lobby.ts`) and the choosing (`chooser.ts`), joining the platform (`connect.ts`) and the guard (`guard.ts`, below).
+  `src/script/lines.ts` holds every word the game says, once.
+- `src/view/`: the 3D view (three.js). `dragons/` holds the official models (`data/`, one file each, and the official clips),
+  the catalogue of names, blurbs and stats, the rig's map and loading. `beast/` makes a dragon from a model (`rig.ts`), its outfits
+  (`outfit.ts`, `wardrobe.ts`, `jewellery.ts`, with cloth cut from its own skin in `cloth.ts`), the hologram (`holo.ts`), and how it
+  moves: a pose as plain numbers (`stance.ts`) from the gaits on all fours (`gait.ts`) and the actions (`acts.ts`), laid on the bones
+  with two-bone reaching for the paws (`pose.ts`, `ik.ts`), the official clips and blink over it (`clips.ts`), and its weight and
+  breath (`weight.ts`). `cast/` moves the dragons of the opening and the carousel; `opening/` is the burning forest, the plan of the
+  race and the portal; `lobby/` the carousel; `scenes.ts` plays them. `world/` builds the Depths (halls and vaults, furniture, shrine,
+  gates, the Fire Run, torches, greenery, the codex, the collapse, the tremor, the savanna and the incubator) and animates them; `fx/`
+  holds the glows, flying sparks, light shafts, the beam-in and the plasma; `hero.ts`, `bubble.ts`, `hatch.ts`, `camera.ts`,
+  `shots.ts`, `lights.ts`, `framing.ts`, `portrait.ts` and `view.ts` join them. `src/screen/` has the flat map (where there is no WebGL 2) and the card after a run.
 - `milestone-arts/`: one drawing for each milestone, named for its id. `assets/`: the cover and the third-party notices.
 
-The frame forbids loading files, so nothing is fetched: the model rides inside the script, and textures, sounds and the opening's title
-(page text, styled in `opening.css`) are made in code or by the page.
+The frame forbids loading files, so nothing is fetched: the models ride inside the script, their textures are decoded from data
+addresses, and sounds and the opening's title (page text, styled in `opening.css`) are made in code or by the page.
+
+## The dragons' models
+
+Pocket Dragons' official 3D models (one glTF file for each dragon, all on one shared rig with thirteen official clips), packed for the
+browser with glTF-Transform and meshoptimizer: animations and shape keys set aside, the mesh simplified (the hero's to forty per cent,
+the rest further), quantized, and textures re-encoded small; then written as base64 with their materials into
+`src/view/dragons/data/`. The rig's controllers hang loose in the file, so the limbs and head are hung from the body when read, and the
+official clips are rebaked once, offline, for that hanging (`clips.json`). The lids close by the official blink's own turn and slide.
+To remake them: pack each file again with the same steps and replace its data file. The source files stay with Pocket Dragons' kit;
+they are not in this repository.
 
 ## The tiger dragon's model
 
@@ -105,13 +132,19 @@ everything, a quick plan that rolls through the live beams, and a whole plan. Be
 replays to exactly what it earned, in a few hundred inputs (the platform allows 5,000); all of them hatch the eggs. The whole plan walks
 the Crossing's ring of plasma and lets loose a nova in the crypt (lighting its three braziers at once) and another in the shrine.
 
+**The guard.** The page carries a few "code only" quests that no player can see (hidden from the screen, from screen readers and from
+the Tab key). Something that reads the page's code instead of playing may take one: typing one of their codes (in their box or
+anywhere) or pressing their Claim shuts that session out: the run stops, nothing more is earned, no run is sent, and the status line
+says why. It only works in the page; the verifier judges every run sent on its own.
+
 ## Tests
 
 `pnpm test:coverage`: the rules (inputs and refusals, the floor plan, fire, the traps, the escape, the milestones and score), the
 session and sample run, the bots, the page's parts in jsdom (controls, buttons, readouts, quest tracker, news, maps, badges, the screen
-without WebGL, the opening's timing and skipping), the 3D view with a stand-in renderer (the opening, a whole run frame by frame, plasma
-and a nova), the dragon's model, rig, shaders, fur and every pose, its weight and breath, the milestone drawings through the platform's
-own checker, and the bundled page against a simulated platform.
+without WebGL, the opening's timing and skipping, the carousel's card, the choosing, the backpack, the guard), the 3D view with a
+stand-in renderer (the opening, the carousel, a whole run frame by frame, plasma and a nova), every official model, the rig, the clips
+and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the milestone drawings
+through the platform's own checker, and the bundled page against a simulated platform.
 
 ## Dependency
 
@@ -119,9 +152,11 @@ three.js 0.187.0 (MIT), bundled for the 3D view; its licence is in `assets/third
 
 ## Credits
 
-The tiger dragon and the hatchlings are Pocket Dragons' characters, used with their permission; the 3D model is this game's own
-sculpt of them, made to match Pocket Dragons' designs. The level, the opening, its words, the milestones and their drawings are a
-draft for the owner.
+The Pocket Dragons (every dragon in the opening, the carousel and the Depths, and the hatchlings) are Pocket Dragons' characters and
+Pocket Dragons artwork, used with their permission: <https://pocketdragons.io/creator-kit>. Their models and artwork are all rights
+reserved by Pocket Dragons and are not covered by this repository's software licence. A Pocket Dragons community project; not an
+official Pocket Dragons product. The level, the outfits, the opening and carousel, their words, the stats, the milestones and their
+drawings are a draft for the owner.
 
 ## Ownership
 

@@ -28,7 +28,6 @@ export function showHolo(hero: Hero, since: number | null, time: number): void {
   rig.holo.holoTime.value = time;
   for (const mesh of rig.meshes)
     mesh.castShadow = holo.on < 0.5 && rig.meshes.length > 0 && mesh.visible;
-  for (const shell of rig.shells) shell.visible = holo.on < 0.5;
 }
 
 const mouth = new Vector3();
@@ -42,8 +41,14 @@ export function breathe(
   fire: Particles,
   time: number,
   into: Vector3,
+  smoke?: Particles,
 ): Vector3 | null {
   hero.mouth(mouth, way);
+  // A white-hot core, the orange body of the flame round it, and cinders thrown off its edges.
+  for (let k = 0; k < 2; k += 1) {
+    push.copy(way).multiplyScalar(7.5 + k);
+    fire.emit(mouth, push, sprays.core, 0.02);
+  }
   for (let k = 0; k < 5; k += 1) {
     swirl.set(
       Math.sin(time * 41 + k) * 0.5,
@@ -56,5 +61,28 @@ export function breathe(
       .add(swirl);
     fire.emit(mouth, push, sprays.breath, 0.06);
   }
-  return into.copy(mouth).addScaledVector(way, 1.4);
+  swirl.set(Math.sin(time * 13) * 1.4, 1.6, Math.cos(time * 11) * 1.4);
+  fire.emit(
+    mouth,
+    push.copy(way).multiplyScalar(4).add(swirl),
+    sprays.cinder,
+    0.1,
+  );
+  // Where it lands, things roast: they smoke and spit cinders.
+  into.copy(mouth).addScaledVector(way, 1.4);
+  if (Math.floor(time * 20) % 2 === 0) {
+    smoke?.emit(
+      into,
+      swirl.set(Math.sin(time * 7) * 0.3, 0.8, 0),
+      sprays.smoke,
+      0.3,
+    );
+    fire.emit(
+      into,
+      swirl.set(Math.sin(time * 29) * 1.2, 2.4, Math.cos(time * 23) * 1.2),
+      sprays.cinder,
+      0.2,
+    );
+  }
+  return into;
 }

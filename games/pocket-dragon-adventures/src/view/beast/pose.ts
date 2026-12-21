@@ -1,4 +1,4 @@
-import { type Bone, Quaternion, Vector3 } from "three";
+import { type Bone, type Object3D, Quaternion, Vector3 } from "three";
 
 import { holdWorld, reach } from "./ik.ts";
 import { type BeastRig, type BoneName, resetBeast, turn } from "./rig.ts";
@@ -11,8 +11,8 @@ import type { Stance } from "./stance.ts";
 const axisX = new Vector3(1, 0, 0);
 const axisY = new Vector3(0, 1, 0);
 const axisZ = new Vector3(0, 0, 1);
-// What the dragon turns over about when it rolls (the middle of its body, at rest).
-const centre = new Vector3(0, 0.25, -0.02);
+// How far the head may turn from straight ahead (a real neck stops well short of looking behind), shared between neck and head.
+const headReach = 1.05;
 
 interface LegNames {
   readonly top: BoneName;
@@ -65,6 +65,8 @@ const tail: readonly BoneName[] = [
   "tail3",
   "tail4",
   "tail5",
+  "tail6",
+  "tail7",
 ];
 
 const turnBody = new Quaternion();
@@ -110,11 +112,13 @@ function trunk(rig: BeastRig, s: Stance, time: number): void {
   turnBody
     .setFromAxisAngle(axisY, s.spin)
     .multiply(spinQ.setFromAxisAngle(axisX, s.flip));
-  const swung = centre.clone().applyQuaternion(turnBody);
+  // The body bone's position is in its parent's frame; the roll's pivot and the lift are in the model's (the same, up to the rig's own
+  // turn at its root, which the official models leave square).
+  const swung = rig.centre.clone().applyQuaternion(turnBody);
   b.body.position
-    .add(centre)
+    .add(rig.centre)
     .sub(swung)
-    .add(offset.set(s.shift, s.lift - s.sink, 0));
+    .add(offset.set(s.shift, s.lift - s.sink, 0).multiplyScalar(rig.size));
   turn(rig, b.hips, axisX, -s.rear);
   turn(rig, b.hips, axisZ, s.lean);
   turn(rig, b.spine, axisX, -s.arch * 0.5);
@@ -123,15 +127,20 @@ function trunk(rig: BeastRig, s: Stance, time: number): void {
   turn(rig, b.spine, axisY, s.twist * 0.5);
   turn(rig, b.chest, axisY, s.twist * 0.5);
   turn(rig, b.neck, axisX, -s.neck);
-  turn(rig, b.head, axisY, s.headYaw);
+  const yaw = Math.max(-headReach, Math.min(headReach, s.headYaw));
+  turn(rig, b.neck, axisY, yaw * 0.4);
+  turn(rig, b.head, axisY, yaw * 0.6);
   turn(rig, b.head, axisX, -s.head);
   turn(rig, b.head, axisZ, s.headRoll);
   turn(rig, b.jaw, axisX, 0.62 * Math.max(0, s.jaw));
-  const lid = s.lids >= 0 ? s.lids * 1.28 : s.lids * 0.3;
+  // The lids close as the official blink closes them, brows and all (and open a little wider than at rest when startled).
+  const shut = Math.max(-0.2, Math.min(1, s.lids));
+  for (const lid of rig.blink) {
+    lid.bone.quaternion.slerpQuaternions(lid.open, lid.shut, shut);
+    lid.bone.position.lerpVectors(lid.openAt, lid.shutAt, shut);
+  }
   for (const side of ["L", "R"] as const) {
     const sign = side === "L" ? 1 : -1;
-    turn(rig, b[`lidUp${side}`], axisX, lid);
-    turn(rig, b[`lidLow${side}`], axisX, -0.22 * Math.max(0, s.lids - 0.4));
     turn(rig, b[`ear${side}`], axisY, sign * s.ears * 0.45);
     turn(
       rig,
@@ -163,9 +172,19 @@ function breathe(rig: BeastRig, breath: number): void {
   const belly = 1 + 0.016 * breath;
   const ribs = 1 + 0.03 * breath;
   b.spine.scale.setScalar(belly);
-  b.chest.scale.setScalar(ribs / belly);
-  for (const hung of [b.neck, b.frontTopL, b.frontTopR, b.wingL, b.wingR])
-    hung.scale.setScalar(1 / ribs);
+  // The chest swells to `ribs` in all (taking out the belly's swell where the chest hangs from it).
+  b.chest.scale.setScalar(holds(b.spine, b.chest) ? ribs / belly : ribs);
+  for (const hung of b.chest.children) hung.scale.setScalar(1 / ribs);
+  // The rest of what hangs from the belly is kept its own size; whatever the chest itself hangs from is left to swell with it.
+  for (const hung of b.spine.children)
+    if (!holds(hung, b.chest)) hung.scale.setScalar(1 / belly);
+}
+
+// Whether `part` is `inner` or one of its parents.
+function holds(part: Object3D, inner: Object3D): boolean {
+  for (let at: Object3D | null = inner; at !== null; at = at.parent)
+    if (at === part) return true;
+  return false;
 }
 
 function leg(rig: BeastRig, names: LegNames, s: Stance, index: number): void {
@@ -178,10 +197,11 @@ function leg(rig: BeastRig, names: LegNames, s: Stance, index: number): void {
   root.getWorldQuaternion(rootQ);
   restAt(rig, top, restTop);
   restAt(rig, low, restLow);
+  const size = rig.size;
   ground.set(
-    restLow.x + names.side * paw.x,
-    restLow.y + paw.y,
-    restLow.z + paw.z,
+    restLow.x + names.side * paw.x * size,
+    restLow.y + paw.y * size,
+    restLow.z + paw.z * size,
   );
   // Hanging from the shoulder or hip: the rest reach from it, turned as its parent has turned.
   b[names.parent].getWorldQuaternion(parentQ);
@@ -195,7 +215,7 @@ function leg(rig: BeastRig, names: LegNames, s: Stance, index: number): void {
   offset
     .copy(restLow)
     .sub(restTop)
-    .add(rested.set(names.side * paw.x, paw.y, paw.z))
+    .add(rested.set(names.side * paw.x, paw.y, paw.z).multiplyScalar(size))
     .applyQuaternion(delta);
   free.add(offset);
   ground.lerp(free, Math.max(0, Math.min(1, paw.free)));

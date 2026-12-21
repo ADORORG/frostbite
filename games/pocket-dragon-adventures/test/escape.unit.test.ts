@@ -16,6 +16,7 @@ import {
   hatching,
   rocksFall,
 } from "../src/rules/escape.ts";
+import { harder } from "../src/rules/harm.ts";
 import {
   crossingBraziers,
   eggs,
@@ -106,7 +107,11 @@ describe("the escape", () => {
     expect(collapse(state).front).toBe(collapseStart - collapseStep);
     const caught = collapse({ ...state, front: state.x + collapseStep / 2 });
     expect(caught.caught).toBe(1);
-    expect(caught.health).toBe(1000 - collapseHurt);
+    // Carrying all three eggs, every hit takes three eighths more.
+    expect(caught.health).toBe(1000 - harder(collapseHurt, state));
+    expect(harder(collapseHurt, state)).toBe(
+      collapseHurt + Math.trunc((collapseHurt * 3) / 8),
+    );
     expect(caught.x).toBeLessThan(state.x);
     expect(collapse(startRun(1))).toEqual(startRun(1));
     expect(collapse({ ...state, front: exitLine }).front).toBe(exitLine);

@@ -5,10 +5,12 @@ import { targetChains } from "../chains.ts";
 const [betaTarget] = targetChains;
 if (betaTarget === undefined) throw new Error("No target chain is configured.");
 
-// POCKET DRAGON ADVENTURES: DUNGEON QUEST: a story-led dungeon escape in a real-time 3D world, starring Pocket Dragons' tiger dragon
-// (used with Pocket Dragons' permission; credited in the game's README). The dragon explores the Forgotten Depths for three rare neon
+// POCKET DRAGON ADVENTURES: DUNGEON QUEST: a story-led dungeon escape in a real-time 3D world, starring the Pocket Dragons from their
+// official models (used with Pocket Dragons' permission; credited in the game's README). The player chooses a dragon and an outfit on a
+// carousel (only its look; every dragon plays by the same rules), and it explores the Forgotten Depths for three rare neon
 // eggs: it lights braziers with its fire, burns away vines, reads rune stones for clues, rolls through laser runes, takes the Heart Egg
-// from the shrine's nest, then escapes the collapsing Depths through the Fire Run and hatches the eggs in an incubator outside. It is the
+// from the shrine's nest, then escapes the collapsing Depths through the Fire Run and hatches the eggs in an incubator outside; every egg
+// carried makes each hit and burn take an eighth more. It is the
 // first quest of a series: the dragon, its moves, the camera and the page carry over, and each later quest (the jungle, the tundra, the
 // volcano and the rest of sixteen species locations) swaps the level, its puzzles and clues, its hazards and its look (QUESTS.md). Every
 // milestone is decided by the rules alone (`src/rules/milestones.ts`) and replay-checked by the verifier; the digest pins the built
@@ -37,7 +39,7 @@ export const pocketDragonAdventuresGame = defineGame({
     video: null,
   },
   description:
-    "Pocket Dragons' tiger dragon arrives in a beam of light in the Forgotten Depths, a dungeon of torchlit stone, cracked vaults and creeping vines, hunting three rare neon eggs. Breathe fire to light the Crossing's braziers and the crypt's, burn the vines from the doorways and put the Rune Gallery's laser runes to sleep (or roll through between their blinks). Read the three rune stones for their clues, lift the violet egg from the west chamber and the cyan egg from the sanctum behind the portcullis, and the shrine gate sinks away. Take the Heart Egg from the shrine's nest and the Depths start to fall: run west down the Fire Run ahead of the collapse, rolling under swinging blades and through jets of fire, hopping the molten cracks and dodging falling rocks by their shadows. Out under the evening sky, set the eggs in the old incubator and watch three hatchlings break out of their shells. Gather crystal shards and healing potions on the way. Arrows walk, Shift runs, F breathes fire, Space hops, C rolls, X unleashes a plasma nova, E reaches and Q drinks; on a phone, drag to walk, tap to reach, and use the buttons. Gather the motes of plasma laid along the way and spend them on a plasma nova (X): the dragon rears up and slams down, lighting every brazier, burning every vine and putting out every laser rune around it at once. The first quest of Pocket Dragon Adventures. Forty milestones, each checked by replaying your run.",
+    "The Pocket Dragons wake in a burning forest and race for a portal of light. Choose your dragon and outfit on the carousel, and it leaps through and beams into the Forgotten Depths, a dungeon of torchlit stone, cracked vaults and creeping vines, hunting three rare neon eggs. Breathe fire to light the braziers, burn the vines from the doorways and put the laser runes to sleep (or roll through between their blinks). Read the three glyph statues, each crowned by a holographic codex, lift the violet and cyan eggs, and the shrine gate sinks away. Every egg shakes the Depths and makes each hit harder. Take the Heart Egg and the Depths start to fall: run down the Fire Run ahead of the collapse, rolling under blades and through jets of fire, hopping molten cracks and dodging falling rocks. Out under the evening sky, set the eggs in the old incubator and watch three hatchlings break out. Gather shards, potions and motes of plasma, and spend plasma on a nova that lights, burns and puts out everything around you. Arrows walk, Shift runs, F breathes fire, Space hops, C rolls, X unleashes the nova, E reaches and Q drinks; on a phone, drag to walk, tap to reach, and use the buttons. A Pocket Dragons community project, used with their permission. Forty milestones, each checked by replaying your run.",
   id: "pocket-dragon-adventures",
   launch: { mode: "embedded" },
   milestones: [
@@ -288,7 +290,7 @@ export const pocketDragonAdventuresGame = defineGame({
     replay: {
       id: "pocket-dragon-adventures",
       sha256:
-        "795347a9254d2343a68fdec14dfbd33ace9b474b0eeca1a596403dbd82a13a85",
+        "7356a9c63d076f9325e49db9fdf58e0747df90e476ec6b2016f96d7b9838d34f",
       version: 1,
     },
   },

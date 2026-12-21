@@ -22,12 +22,15 @@ import {
   laserReach,
 } from "./hazards.ts";
 import { blades, jets, rooms, traps } from "./level.ts";
-import { has } from "./state.ts";
+import { countOf, has } from "./state.ts";
 import type { PlayState } from "./types.ts";
 
 // What hurts the dragon, tick by tick. Nobody is ever hurt but the dragon, and only its health: a hit takes some away and leaves it safe
 // for a moment. A roll carries it through beams, jets, blades and falling rocks unhurt (all but its last two ticks); a hop carries it over
-// molten floor.
+// molten floor. Every egg it carries makes the Depths harder on it: each hit and each burn takes an eighth more for every egg in hand.
+export const harder = (amount: number, state: PlayState): number =>
+  amount + Math.trunc((amount * countOf(state.eggs)) / 8);
+
 export const rollSafe = (state: PlayState): boolean =>
   state.rolling > rollTicks - rollSafeTicks;
 
@@ -35,7 +38,7 @@ export function hit(state: PlayState, amount: number): PlayState {
   if (state.hurt > 0) return state;
   return {
     ...state,
-    health: state.health - amount,
+    health: state.health - harder(amount, state),
     hurt: hurtTicks,
     lastHurt: state.tick,
     scratched: state.scratched || state.phase === "escape",
@@ -98,7 +101,7 @@ export function fireRun(state: PlayState): PlayState {
   const burns = scorching % lavaEvery === 1;
   return {
     ...next,
-    health: burns ? next.health - lavaHurt : next.health,
+    health: burns ? next.health - harder(lavaHurt, next) : next.health,
     lastHurt: burns ? next.tick : next.lastHurt,
     scorched: true,
     scorching,

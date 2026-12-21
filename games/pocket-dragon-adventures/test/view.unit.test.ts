@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { novaSlam, novaTicks } from "../src/rules/constants.ts";
-import { eggs, plasmaMotes, rooms } from "../src/rules/level.ts";
+import { plasmaMotes } from "../src/rules/level.ts";
 import { startRun } from "../src/rules/state.ts";
 import type { PlayState } from "../src/rules/types.ts";
 import { wholePlan } from "./support/plan.ts";
@@ -37,9 +37,15 @@ vi.mock("three", async (importOriginal) => {
   return { ...three, WebGLRenderer: FakeRenderer };
 });
 
-const { createDepthView, outsideShare, shotFor } =
-  await import("../src/view/view.ts");
-const { loadBeast } = await import("../src/view/beast/load.ts");
+const { createDepthView } = await import("../src/view/view.ts");
+const { loadDragon } = await import("../src/view/dragons/load.ts");
+const { dragons } = await import("../src/view/dragons/catalog.ts");
+const { throughAt } = await import("../src/view/lobby/lobby.ts");
+// Every dragon's model read (the opening and the carousel are made once they all are).
+const loadBeast = async (): Promise<void> => {
+  await Promise.all(dragons.map((dragon) => loadDragon(dragon.id)));
+  for (let k = 0; k < 4; k += 1) await Promise.resolve();
+};
 const { openingSeconds } = await import("../src/view/opening/opening.ts");
 const { propBetween } = await import("../src/view/camera.ts");
 
@@ -137,16 +143,17 @@ describe("the three-dimensional view", () => {
     await Promise.resolve();
     expect(view.openingReady()).toBe(true);
     const state = startRun(4);
-    for (let t = 0; t < openingSeconds; t += 0.2)
+    const frames = Math.round(openingSeconds / 0.2);
+    for (let f = 0; f < frames; f += 1)
       view.show({
         alpha: 1,
-        opening: t,
+        opening: f * 0.2,
         previous: state,
         running: false,
         state,
-        time: t * 1000,
+        time: f * 200,
       });
-    expect(made.renders).toBe(Math.ceil(openingSeconds / 0.2));
+    expect(made.renders).toBe(frames);
     // The page stops passing the opening (it ended, or was skipped): the Depths come back.
     view.show({
       alpha: 1,
@@ -163,7 +170,37 @@ describe("the three-dimensional view", () => {
       state,
       time: 9_100,
     });
-    expect(made.renders).toBe(Math.ceil(openingSeconds / 0.2) + 2);
+    expect(made.renders).toBe(frames + 2);
+    // The carousel: the ring turns to the choice; once chosen, the dragon leaps through and the run begins.
+    expect(view.lobbyReady()).toBe(true);
+    const choice = { dragon: "lightning", outfit: "royal" } as const;
+    for (const [t, chosen] of [
+      [10, null],
+      [10.5, null],
+      [11, 0],
+      [11.6, 0.6],
+      [12.2, 1.2],
+      [12.6, throughAt],
+    ] as const)
+      view.show({
+        alpha: 1,
+        lobby: { choice, chosen },
+        previous: state,
+        running: false,
+        state,
+        time: t * 1000,
+      });
+    view.choose(choice);
+    view.choose(choice);
+    view.show({
+      alpha: 1,
+      previous: state,
+      running: true,
+      state,
+      time: 13_000,
+    });
+    expect(made.renders).toBe(frames + 9);
+    expect(view.portrait()).toBeNull();
     view.dispose();
   }, 60_000);
 
@@ -233,54 +270,4 @@ describe("the three-dimensional view", () => {
     expect(made.sizes.at(-1)).toEqual([640, 360]);
     expect(made.renders).toBe(1);
   }, 60_000);
-});
-
-describe("the shots", () => {
-  it("follow the moment: the arrival, the nest, the collapse, the hatching and the end", () => {
-    const base = startRun(1);
-    const nest = eggs[2] ?? { x: 0, z: 0 };
-    expect(shotFor(base, false)).toBe("arrive");
-    expect(shotFor({ ...base, tick: 10 }, true)).toBe("arrive");
-    expect(shotFor({ ...base, tick: 100, way: 2 }, true)).toBe("follow");
-    expect(shotFor({ ...base, tick: 100 }, true, true)).toBe("idle");
-    expect(
-      shotFor(
-        { ...base, cause: "hatched", ended: true, tick: 400 },
-        true,
-        true,
-      ),
-    ).toBe("follow");
-    expect(
-      shotFor(
-        {
-          ...base,
-          eggs: 0b011,
-          lit: 0b1111,
-          read: 0b111,
-          tick: 400,
-          x: nest.x,
-          z: nest.z + 1_500,
-        },
-        true,
-      ),
-    ).toBe("nest");
-    expect(
-      shotFor({ ...base, phase: "escape", tick: 400, x: 2_000 }, true),
-    ).toBe("collapse");
-    expect(
-      shotFor(
-        { ...base, phase: "escape", tick: 400, x: rooms.fireRun.x1 - 1_000 },
-        true,
-      ),
-    ).toBe("follow");
-    expect(shotFor({ ...base, phase: "hatching", tick: 400 }, true)).toBe(
-      "hatch",
-    );
-    expect(
-      shotFor({ ...base, cause: "fainted", ended: true, tick: 400 }, true),
-    ).toBe("over");
-    expect(outsideShare(0)).toBe(0);
-    expect(outsideShare(-70)).toBe(1);
-    expect(outsideShare(-61)).toBeCloseTo(0.5, 5);
-  });
 });

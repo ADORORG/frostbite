@@ -1,27 +1,34 @@
 import {
+  Box3,
   DirectionalLight,
-  type Group,
   HemisphereLight,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
   type WebGLRenderer,
+  Vector3,
   WebGLRenderTarget,
 } from "three";
 
+import type { OutfitId } from "./beast/outfit.ts";
 import { applyStance } from "./beast/pose.ts";
 import { buildBeast } from "./beast/rig.ts";
 import { neutral } from "./beast/stance.ts";
+import type { DragonId } from "./dragons/catalog.ts";
+import type { DragonModel } from "./dragons/load.ts";
 
-// The dragon's face for the corner of the screen, painted once from the model itself: its head a little turned, lit warm from the front
-// with a cool rim behind, drawn into a small picture off screen and handed to the page as pixels.
+// The dragon's face for the corner of the screen, painted from the model itself in its outfit: its whole head (horns, ears and all) and
+// the top of its chest, a little turned, lit warm from the front with a cool rim behind, drawn into a small picture off screen and
+// handed to the page as pixels.
 export const portraitSize = 112;
 
 export function paintPortrait(
   renderer: WebGLRenderer,
-  template: Group,
+  model: DragonModel,
+  id: DragonId,
+  outfit: OutfitId,
 ): ImageData | null {
-  const rig = buildBeast(template, "hero", 1);
+  const rig = buildBeast(model, id, "hero", 1, outfit);
   const scene = new Scene();
   scene.add(rig.root);
   scene.add(new HemisphereLight("#ffe6c8", "#3a2a20", 1.6));
@@ -36,9 +43,20 @@ export function paintPortrait(
   stance.lids = -0.15;
   stance.ears = 0.3;
   applyStance(rig, stance, 0);
-  const camera = new PerspectiveCamera(24, 1, 0.01, 10);
-  camera.position.set(0.32, 0.86, 1.18);
-  camera.lookAt(0.06, 0.66, 0.3);
+  // Frame everything above the neck's base, with a little room round it.
+  rig.root.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(rig.root);
+  const neck = rig.bones.neck.getWorldPosition(new Vector3());
+  const top = box.max.y;
+  const bottom = neck.y - 0.05;
+  const middle = new Vector3(0, (top + bottom) / 2, neck.z + 0.08);
+  const span = (top - bottom) * 1.18;
+  const camera = new PerspectiveCamera(22, 1, 0.01, 10);
+  const away = span / 2 / Math.tan((22 * Math.PI) / 360);
+  camera.position
+    .copy(middle)
+    .add(new Vector3(0.28, 0.06, 1).normalize().multiplyScalar(away));
+  camera.lookAt(middle);
   const target = new WebGLRenderTarget(portraitSize, portraitSize, {
     samples: 4,
   });

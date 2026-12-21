@@ -3,6 +3,7 @@
 @import "@frostbite/game-sdk/phone.css";
 @import "./overlay.css";
 @import "./opening.css";
+@import "./lobby.css";
 
 /* The Depths' colours: deep teal stone, torch gold, the dragon's orange, and the neon of the eggs. */
 :root {
@@ -193,4 +194,13 @@ button[hidden] {
   button {
     transition: none;
   }
+}
+/* The code-only quests are for automated players alone: kept off the screen, out of screen readers and off the Tab key. */
+.agent-quests {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

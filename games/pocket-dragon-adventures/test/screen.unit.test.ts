@@ -5,6 +5,7 @@ import { guide } from "../src/guide.ts";
 import { attachBadges, learnBadges, unlockedOf } from "../src/page/badges.ts";
 import { element } from "../src/page/elements.ts";
 import { createHud } from "../src/page/hud.ts";
+import { createPack } from "../src/page/pack.ts";
 import { createScreen } from "../src/page/screen.ts";
 import { north } from "../src/page/steer.ts";
 import { startRun } from "../src/rules/state.ts";
@@ -23,7 +24,7 @@ beforeEach(() => {
 
 describe("the screen without WebGL 2", () => {
   it("plays on the flat map, with the readouts and the card over it", () => {
-    const screen = createScreen(createHud());
+    const screen = createScreen(createHud(), createPack());
     expect(screen.build()).toBe(false);
     expect(byId("world").hidden).toBe(true);
     const state = startRun(3);
@@ -42,7 +43,7 @@ describe("the screen without WebGL 2", () => {
   });
 
   it("draws nothing before it is built", () => {
-    const screen = createScreen(createHud());
+    const screen = createScreen(createHud(), createPack());
     const state = startRun(3);
     screen.draw({
       alpha: 1,

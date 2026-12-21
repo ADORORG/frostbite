@@ -3,6 +3,7 @@ import { Group, Vector3 } from "three";
 import { spawn } from "../../rules/level.ts";
 import { type Shaft, buildShafts, lightShaft } from "../fx/shafts.ts";
 import type { Quality } from "../stage.ts";
+import { type Codex, createCodex } from "./codex.ts";
 import { type Collapse, createCollapse } from "./collapse.ts";
 import { buildFireRun, type FireRun } from "./fire-run.ts";
 import { buildGates, type Gates } from "./gates.ts";
@@ -14,10 +15,12 @@ import { buildProps, type Props } from "./props.ts";
 import { buildShrine, type Shrine } from "./shrine.ts";
 import { floorSurfacing, wallSurfacing } from "./stone.ts";
 import { buildTorches, type Torches } from "./torches.ts";
+import { createTremor, type Tremor } from "./tremor.ts";
 
 // The whole of the Forgotten Depths, made once: the halls and corridors of carved stone, their furniture (braziers, rune stones, egg
 // pedestals, pillars, shards and potions), the shrine and its nest, the gates and laser runes, the Fire Run, the torches, the green that
-// has crept in, the shafts of daylight, the collapse, the way out onto the savanna and the beam of light the dragon arrives in.
+// has crept in, the shafts of daylight, the collapse, the way out onto the savanna and the beam of light the dragon arrives in; the
+// holographic codex books over the glyph statues, and the stones that come down as each egg is lifted.
 export interface Depths {
   readonly group: Group;
   readonly kit: Kit;
@@ -30,6 +33,8 @@ export interface Depths {
   readonly outside: Outside;
   readonly shafts: readonly Shaft[];
   readonly collapse: Collapse;
+  readonly codex: Codex;
+  readonly tremor: Tremor;
   readonly beam: Shaft;
   // The size of the eggs' painted shells, in pixels.
   readonly eggSize: number;
@@ -52,6 +57,8 @@ export function buildDepths(quality: Quality): Depths {
   const outside = buildOutside(kit, quality.amount);
   const shafts = buildShafts();
   const collapse = createCollapse(kit);
+  const codex = createCodex();
+  const tremor = createTremor(kit.darkStone);
   const beam = lightShaft(
     new Vector3(spawn.x / 1000, 6.4, spawn.z / 1000),
     6.4,
@@ -70,10 +77,13 @@ export function buildDepths(quality: Quality): Depths {
     outside.group,
     shafts.group,
     collapse.group,
+    codex.group,
+    tremor.mesh,
     beam.mesh,
   );
   return {
     beam,
+    codex,
     collapse,
     eggSize,
     fireRun,
@@ -86,5 +96,6 @@ export function buildDepths(quality: Quality): Depths {
     shafts: shafts.shafts,
     shrine,
     torches,
+    tremor,
   };
 }

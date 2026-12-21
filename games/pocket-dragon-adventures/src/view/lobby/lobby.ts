@@ -1,0 +1,219 @@
+import { Color, type Group, type PerspectiveCamera, Vector3 } from "three";
+
+import { clipSeconds } from "../beast/clips.ts";
+import type { OutfitId } from "../beast/outfit.ts";
+import { ease } from "../beast/stance.ts";
+import { createRunner, type Runner } from "../cast/runner.ts";
+import type { DragonId } from "../dragons/catalog.ts";
+import { idleClipNames } from "../dragons/load.ts";
+import type { Glows } from "../fx/glow.ts";
+import type { Lamp } from "../lights.ts";
+import type { CastModel } from "../opening/opening.ts";
+import { buildLobbySet, ringRadius } from "./set.ts";
+
+// The carousel: the dragons sit round the dais facing out, each playing the official idles in its own order, and the ring turns to bring
+// the chosen one to the front, dressed in the chosen outfit. Once chosen it gets up, turns round, runs for the portal in the middle and
+// leaps in, and the portal floods the screen with light.
+export interface LobbyChoice {
+  readonly dragon: DragonId;
+  readonly outfit: OutfitId;
+}
+
+export interface Lobby {
+  readonly group: Group;
+  readonly focus: Vector3;
+  // Shows the carousel at `t` seconds with `choice` at the front; `chosen` is seconds since the player chose (null before). Returns the
+  // glows written (from glow 0), the lens, and how bright the light from the portal is (0 to 1).
+  frame(
+    t: number,
+    dt: number,
+    camera: PerspectiveCamera,
+    choice: LobbyChoice,
+    chosen: number | null,
+    glows: Glows,
+    lamps: Lamp[],
+  ): { readonly glows: number; readonly lens: number; readonly light: number };
+  dispose(): void;
+}
+
+// How long from choosing until the chosen dragon is through the portal and the light fills the screen.
+export const throughAt = 1.6;
+
+// Far from the Depths and the opening, so none of them meet in a picture.
+const base = new Vector3(800, 0, 0);
+const castScale = 1.5;
+const tau = Math.PI * 2;
+const wrap = (angle: number): number =>
+  ((((angle + Math.PI) % tau) + tau) % tau) - Math.PI;
+const moteColour = new Color("#7ff4ff");
+const runeColour = new Color("#58eaff");
+const spot = new Vector3();
+const out = new Vector3();
+
+interface Seat {
+  runner: Runner;
+  dress: OutfitId;
+  clip: number;
+  since: number;
+}
+
+export function createLobby(
+  models: readonly CastModel[],
+  detail: number,
+): Lobby {
+  const set = buildLobbySet();
+  set.group.position.copy(base);
+  const seats: Seat[] = models.map((entry, i) => {
+    const runner = createRunner(
+      entry.model,
+      entry.dragon.id,
+      detail,
+      castScale,
+    );
+    set.group.add(runner.rig.root);
+    return {
+      clip: (i * 4) % idleClipNames.length,
+      dress: "bare",
+      runner,
+      since: -i * 0.7,
+    };
+  });
+  const count = Math.max(1, seats.length);
+  const portalLamp = {
+    at: set.portalAt.clone().add(base),
+    colour: new Color("#7ff4ff"),
+    flicker: 0.4,
+    power: 10,
+    reach: 9,
+  };
+  const keyLamp = {
+    at: new Vector3(0, 3.2, ringRadius + 2).add(base),
+    colour: new Color("#ffe2c0"),
+    flicker: 0,
+    power: 14,
+    reach: 9,
+  };
+  const focus = new Vector3();
+  let turned = Number.NaN;
+  // Dresses the dragon at the front in the chosen outfit, and the one that was there before back in nothing.
+  const dress = (seat: Seat, outfit: OutfitId): void => {
+    if (seat.dress === outfit) return;
+    const model = models.find((entry) => entry.dragon.id === seat.runner.id);
+    if (model === undefined) return;
+    set.group.remove(seat.runner.rig.root);
+    seat.runner.dispose();
+    seat.runner = createRunner(
+      model.model,
+      model.dragon.id,
+      detail,
+      castScale,
+      outfit,
+    );
+    seat.dress = outfit;
+    set.group.add(seat.runner.rig.root);
+  };
+  return {
+    dispose() {
+      for (const seat of seats) seat.runner.dispose();
+      set.dispose();
+    },
+    focus,
+    frame(t, dt, camera, choice, chosen, glows, lamps) {
+      const front = Math.max(
+        0,
+        seats.findIndex((seat) => seat.runner.id === choice.dragon),
+      );
+      // The ring turns the short way round to bring the chosen dragon to the front.
+      const want = (-front * tau) / count;
+      turned = Number.isNaN(turned)
+        ? want
+        : turned + wrap(want - turned) * Math.min(1, dt * 6);
+      seats.forEach((seat, i) => {
+        dress(seat, i === front ? choice.outfit : "bare");
+        const a = (i * tau) / count + turned;
+        out.set(Math.sin(a), 0, Math.cos(a));
+        const at = spot.copy(out).multiplyScalar(ringRadius);
+        const clip = idleClipNames[seat.clip] ?? "Sit_Idle";
+        const length = clipSeconds(clip);
+        if (t - seat.since >= length) {
+          seat.clip = (seat.clip + 1 + (i % 3)) % idleClipNames.length;
+          seat.since = t;
+        }
+        const idle = { clip, clipTime: Math.max(0, t - seat.since) };
+        if (i !== front || chosen === null) {
+          seat.runner.rig.root.visible = true;
+          seat.runner.rig.root.scale.setScalar(castScale);
+          seat.runner.step(at, a, dt, t, idle);
+          return;
+        }
+        // Chosen: up on its feet, round to face the portal, a run at it, and a leap into the light.
+        const turn = ease(chosen / 0.45);
+        const run = ease((chosen - 0.45) / 0.6);
+        const leap = Math.max(0, Math.min(1, (chosen - 1.05) / 0.5));
+        const r = ringRadius - (ringRadius - 1.2) * run - 1.2 * leap;
+        at.copy(out).multiplyScalar(r);
+        at.y = 1.05 * Math.sin(leap * Math.PI * 0.6);
+        seat.runner.rig.root.visible = leap < 1;
+        seat.runner.step(at, a + Math.PI * turn, dt, t, {
+          ...idle,
+          clipWeight: 1 - ease(chosen / 0.3),
+          fly: leap > 0 ? 1 : 0,
+          ...(leap > 0 ? { hop: 0.35 + leap * 0.4 } : {}),
+        });
+        seat.runner.rig.root.scale.setScalar(
+          castScale * (1 - ease((leap - 0.6) / 0.4)),
+        );
+      });
+      // The camera, outside the ring, looking past the front dragon to the portal; it leans in a little as the chosen one runs.
+      const k = chosen === null ? 0 : ease(chosen / throughAt);
+      // Off to the side, so the chosen dragon stands clear of the card on the right of the screen.
+      const side = 0.95 * (1 - k);
+      camera.position
+        .set(
+          side + 0.3 * Math.sin(t * 0.3),
+          1.25 - k * 0.15,
+          ringRadius + 3 - k * 0.8,
+        )
+        .add(base);
+      camera.lookAt(
+        spot
+          .set(side * 0.8, 0.7 + k * 0.4, ringRadius - 0.9 - k * 1.8)
+          .add(base),
+      );
+      focus.set(0, 0, ringRadius).add(base);
+      // Motes rising round the portal; the runes pulsing.
+      let written = 0;
+      for (let m = 0; m < 26; m += 1) {
+        const a = (m / 26) * tau + t * 0.25;
+        const rise = (t * 0.35 + m * 0.137) % 1;
+        spot.set(
+          Math.cos(a) * (1 + rise * 0.6),
+          0.2 + rise * 2.4,
+          Math.sin(a) * (1 + rise * 0.6),
+        );
+        glows.set(written, spot.add(base), 0.08, moteColour, 1 - rise, 0);
+        written += 1;
+      }
+      for (const rune of set.runes) {
+        glows.set(
+          written,
+          spot.copy(rune).add(base),
+          0.5,
+          runeColour,
+          0.35 + 0.15 * Math.sin(t * 2 + rune.x),
+          0,
+        );
+        written += 1;
+      }
+      const light =
+        chosen === null ? 0 : ease((chosen - 1.15) / (throughAt - 1.15));
+      set.portal.time.value = t;
+      set.portal.flare.value = light;
+      set.glow.emissiveIntensity = 1.4 + 0.3 * Math.sin(t * 2);
+      portalLamp.power = 10 + light * 30;
+      lamps.push(portalLamp, keyLamp);
+      return { glows: written, lens: 42, light };
+    },
+    group: set.group,
+  };
+}

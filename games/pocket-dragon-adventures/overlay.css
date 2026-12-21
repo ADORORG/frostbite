@@ -114,8 +114,9 @@
 .portrait {
   position: relative;
   overflow: hidden;
-  inline-size: 3.2em;
-  block-size: 3.2em;
+  flex: none;
+  inline-size: 4.4em;
+  block-size: 4.4em;
   border: 0.15em solid var(--gold);
   border-radius: 50%;
   background:

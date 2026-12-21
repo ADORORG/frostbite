@@ -5,13 +5,15 @@ import { eggs, incubator, runeStones } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
 import { type Action, acted } from "./beast/acts.ts";
 import { gaitStance, strideRate } from "./beast/gait.ts";
-import { type Idle, idled } from "./beast/idles.ts";
-import { loadBeast } from "./beast/load.ts";
+import { layClip } from "./beast/clips.ts";
+import type { OutfitId } from "./beast/outfit.ts";
 import { applyStance, blinkAt } from "./beast/pose.ts";
 import { type BeastRig, buildBeast } from "./beast/rig.ts";
 import { blendInto } from "./beast/stance.ts";
 import { createWeight } from "./beast/weight.ts";
-import { createIdling } from "./idling.ts";
+import type { DragonId } from "./dragons/catalog.ts";
+import { loadDragon } from "./dragons/load.ts";
+import { createIdling, type IdleNow } from "./idling.ts";
 
 // The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves on four legs. Where it is and which way it
 // faces come from the rules; how fast it goes is measured from where it has been, so a blocked walk is a standstill; its stride runs on
@@ -22,8 +24,11 @@ export interface Hero {
   // Where it stands, in metres, and the way it faces (radians clockwise from north).
   readonly at: Vector3;
   yaw(): number;
-  // The idle it is playing, if any, and how far through it (0 to 1).
-  idle(): { readonly name: Idle; readonly t: number } | null;
+  // The idle it is playing, if any.
+  idle(): IdleNow | null;
+  // The dragon and outfit it is (or is changing to), and changing them.
+  choice(): Choice;
+  choose(next: Choice): void;
   // The rig, once the model is read (for the beam-in and the portrait).
   rig(): BeastRig | null;
   // How fast it goes (metres a second) and how long it has stood idle (seconds).
@@ -53,8 +58,8 @@ export interface HeroView {
   readonly live: boolean;
 }
 
-// The dragon is drawn half as big again as its model: about a metre from its paws to the tips of its horns.
-export const heroScale = 1.5;
+// The dragon is drawn about twice as big as its model: about a metre from its paws to the tips of its horns.
+export const heroScale = 2.1;
 
 const tau = Math.PI * 2;
 export const wrap = (angle: number): number =>
@@ -117,25 +122,45 @@ export function actionOf(
   return { action: "none", t: 0 };
 }
 
-// Where the mouth is on the grown dragon at rest, and the way it breathes.
-const mouthAt = new Vector3(0, 0.43, 0.44);
+// Where the mouth is on a dragon at rest (in its own frame, before the hero's size), and the way it breathes.
+const mouthAt = new Vector3(0, 0.245, 0.3);
 const breathWay = new Vector3(0, -0.12, 1).normalize();
 
-export function createHero(detail: number): Hero {
+// Which dragon the player leads, and in what.
+export interface Choice {
+  readonly dragon: DragonId;
+  readonly outfit: OutfitId;
+}
+
+export const firstChoice: Choice = { dragon: "tiger", outfit: "street" };
+
+export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   const group = new Group();
   let rig: BeastRig | null = null;
   let mouthLocal = new Vector3();
-  void loadBeast().then((template) => {
-    const built = buildBeast(template, "hero", detail);
-    built.root.scale.setScalar(heroScale);
-    group.add(built.root);
-    built.root.updateMatrixWorld(true);
-    const head = built.bones.head;
-    mouthLocal = mouthAt
-      .clone()
-      .applyMatrix4(new Matrix4().copy(head.matrixWorld).invert());
-    rig = built;
-  });
+  let wanted = choice;
+  const dress = (next: Choice): void => {
+    wanted = next;
+    void loadDragon(next.dragon).then((model) => {
+      if (wanted !== next) return;
+      const built = buildBeast(model, next.dragon, "hero", detail, next.outfit);
+      built.root.scale.setScalar(heroScale);
+      if (rig !== null) {
+        group.remove(rig.root);
+        rig.dispose();
+      }
+      group.add(built.root);
+      built.root.updateMatrixWorld(true);
+      const head = built.bones.head;
+      mouthLocal = mouthAt
+        .clone()
+        .multiplyScalar(heroScale)
+        .applyMatrix4(built.root.matrixWorld)
+        .applyMatrix4(new Matrix4().copy(head.matrixWorld).invert());
+      rig = built;
+    });
+  };
+  dress(choice);
   const at = new Vector3();
   const last = new Vector3();
   const headQ = new Quaternion();
@@ -153,6 +178,11 @@ export function createHero(detail: number): Hero {
   const weight = createWeight();
   return {
     at,
+    choice: () => wanted,
+    choose(next) {
+      if (next.dragon !== wanted.dragon || next.outfit !== wanted.outfit)
+        dress(next);
+    },
     dispose: () => rig?.dispose(),
     group,
     idle: () => idling.now(),
@@ -234,17 +264,18 @@ export function createHero(detail: number): Hero {
       stance.headYaw += lookYaw * (1 - Math.min(1, gait));
       const action = acted(doing.action, doing.t, time);
       blendInto(stance, action.stance, action.weight);
-      if (idle !== null) {
-        const played = idled(idle.name, idle.t, time, view.toward);
-        blendInto(stance, played.stance, played.weight);
-      }
+      if (idle !== null) stance.headYaw += view.toward * 0.4 * idle.weight;
       if (doing.action === "hop")
         stance.lift += Math.sin(Math.PI * Math.min(1, doing.t)) * 0.3;
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
       weight.apply(stance, gait, dt);
       group.position.copy(at);
       group.rotation.set(0, Math.PI - yaw, 0);
-      if (rig !== null) applyStance(rig, stance, time);
+      if (rig !== null) {
+        applyStance(rig, stance, time);
+        if (idle !== null) layClip(rig, idle.name, idle.time, idle.weight);
+        rig.outfit?.update(time, Math.min(1, speed / 3));
+      }
     },
     yaw: () => yaw,
   };

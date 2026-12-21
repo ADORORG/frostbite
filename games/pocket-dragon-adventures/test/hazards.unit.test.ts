@@ -11,6 +11,7 @@ import {
 } from "../src/rules/constants.ts";
 import {
   fireRun,
+  harder,
   hit,
   lasers,
   rocksLand,
@@ -173,5 +174,17 @@ describe("the Fire Run", () => {
     );
     expect(rolled.health).toBe(1000);
     expect(rocksLand(escaping(0, 0)).rocks).toEqual([]);
+  });
+});
+
+describe("eggs make the Depths harder", () => {
+  it("adds an eighth to every hit for each egg carried", () => {
+    const empty = startRun(1);
+    expect(harder(200, empty)).toBe(200);
+    expect(harder(200, { ...empty, eggs: 0b001 })).toBe(225);
+    expect(harder(200, { ...empty, eggs: 0b011 })).toBe(250);
+    expect(harder(200, { ...empty, eggs: 0b111 })).toBe(275);
+    const struck = hit({ ...empty, eggs: 0b011 }, 160);
+    expect(struck.health).toBe(empty.health - 200);
   });
 });

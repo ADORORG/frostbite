@@ -1,10 +1,12 @@
 import {
+  Bone,
   Box3,
-  Group,
+  type Group,
+  Group as Holder,
   type Material,
+  MeshStandardMaterial,
   Quaternion,
   ShaderLib,
-  type SkinnedMesh,
   Vector3,
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
@@ -12,7 +14,7 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { acted, type Action } from "../src/view/beast/acts.ts";
-import { shellsFor } from "../src/view/beast/fur.ts";
+import { blinkLids, clipSeconds, layClip } from "../src/view/beast/clips.ts";
 import {
   gaitAt,
   gaitStance,
@@ -20,10 +22,7 @@ import {
   strideRate,
 } from "../src/view/beast/gait.ts";
 import { addHolo, createHolo, withHolo } from "../src/view/beast/holo.ts";
-import { butterflyAt, idled, idleNames } from "../src/view/beast/idles.ts";
 import { holdWorld, reach } from "../src/view/beast/ik.ts";
-import { loadBeast } from "../src/view/beast/load.ts";
-import { createMaterials } from "../src/view/beast/materials.ts";
 import { applyStance, blinkAt } from "../src/view/beast/pose.ts";
 import {
   boneNames,
@@ -37,10 +36,18 @@ import {
   envelope,
   neutral,
 } from "../src/view/beast/stance.ts";
+import { dragonOf, dragons } from "../src/view/dragons/catalog.ts";
+import {
+  bytesOf,
+  type DragonModel,
+  idleClipNames,
+  loadDragon,
+  officialClips,
+} from "../src/view/dragons/load.ts";
 
-// The tiger dragon from its Blender model: read from inside the game's own script, given a skeleton of its own for each dragon, painted
-// in its shaders (fur with depth, cloth, eyes, the mouth, and the hologram it beams in as), and posed from plain numbers: every action and
-// idle over every gait, its breath swelling its ribs without growing its head, its legs reaching for the ground.
+// The Pocket Dragons from their official models: every one read from inside the game's own script, given a skeleton of its own for each
+// dragon that is drawn, painted (and able to beam in as a hologram), and posed from plain numbers: every action over every gait, the
+// official clips laid over a pose, the official blink shutting the real lids, its breath swelling its ribs, its legs reaching the ground.
 const actions: readonly Action[] = [
   "none",
   "fire",
@@ -64,65 +71,64 @@ const finite = (root: Group): boolean => {
     box.max.z,
   ].every(Number.isFinite);
 };
-// A program's shaders as three hands them to a material just before building it (the test has no WebGL to build them with).
-const programOf = (
-  kind: "physical" | "standard",
-): WebGLProgramParametersWithUniforms =>
+const programOf = (): WebGLProgramParametersWithUniforms =>
   ({
-    fragmentShader: ShaderLib[kind].fragmentShader,
+    fragmentShader: ShaderLib.standard.fragmentShader,
     uniforms: {},
-    vertexShader: ShaderLib[kind].vertexShader,
+    vertexShader: ShaderLib.standard.vertexShader,
   }) as unknown as WebGLProgramParametersWithUniforms;
-const noRenderer = {} as WebGLRenderer;
-const built = (material: Material, kind: "physical" | "standard") => {
-  const program = programOf(kind);
-  material.onBeforeCompile(program, noRenderer);
-  return { key: material.customProgramCacheKey(), program };
+const built = (material: Material) => {
+  const program = programOf();
+  material.onBeforeCompile(program, {} as WebGLRenderer);
+  return program;
 };
 
-let template = new Group();
+let tiger: DragonModel;
 beforeAll(async () => {
-  template = await loadBeast();
+  tiger = await loadDragon("tiger");
 }, 60_000);
 
-describe("the model", () => {
-  it("is read once, with every part the dragon is made of and its paint", async () => {
-    expect(await loadBeast()).toBe(template);
-    const names: string[] = [];
-    template.traverse((part) => names.push(part.name));
-    for (const part of ["Fur", "Shirt", "Bandana", "Gold", "Eyes", "Wing"])
-      expect(names).toContain(part);
-    for (const bone of boneNames) expect(names).toContain(bone);
-    const fur = template.getObjectByName("Fur");
-    const geometry = (fur as SkinnedMesh | undefined)?.geometry;
-    expect(geometry?.getAttribute("paintA")).toBeDefined();
-    expect(geometry?.getAttribute("uv")).toBeUndefined();
+describe("the official models", () => {
+  it("are every one read once, each with its skeleton, its paint and the official clips", async () => {
+    expect(loadDragon("tiger")).toBe(loadDragon("tiger"));
+    const models = await Promise.all(dragons.map((d) => loadDragon(d.id)));
+    for (const model of models) {
+      expect(model.looks.size).toBeGreaterThan(0);
+      let bones = 0;
+      model.scene.traverse((part) => {
+        if (part.type === "Bone") bones += 1;
+      });
+      expect(bones).toBeGreaterThan(150);
+    }
+    expect(new Uint8Array(bytesOf("AQID"))).toEqual(new Uint8Array([1, 2, 3]));
+    expect(dragonOf("lava").name).toBe("Lava");
+    const clips = officialClips();
+    expect(officialClips()).toBe(clips);
+    for (const name of idleClipNames)
+      expect(clipSeconds(name)).toBeGreaterThan(1);
+    expect(clips.get("Jump")?.tracks.length).toBeGreaterThan(50);
   });
 });
 
 describe("a dragon", () => {
-  it("is built with its own skeleton, the hero dressed and furred, a hatchling bare", () => {
-    const hero = buildBeast(template, "hero", 2);
-    const baby = buildBeast(template, "hatchling", 2);
-    const plain = buildBeast(template, "hero", 0);
+  it("is built with its own skeleton, the hero in its outfit, a hatchling bare", () => {
+    const hero = buildBeast(tiger, "tiger", "hero", 2);
+    const baby = buildBeast(tiger, "tiger", "hatchling", 2);
+    const cast = buildBeast(tiger, "tiger", "cast", 0, "royal");
     expect(hero.bones.head).not.toBe(baby.bones.head);
-    expect(hero.shells).toHaveLength(shellsFor(2));
-    expect(baby.shells).toHaveLength(0);
-    expect(plain.shells).toHaveLength(0);
-    expect(shellsFor(1)).toBeGreaterThan(0);
-    const shown = (rig: typeof hero, name: string) =>
-      rig.meshes.find((mesh) => mesh.name === name)?.visible;
-    expect(shown(hero, "Shirt")).toBe(true);
-    expect(shown(baby, "Shirt")).toBe(false);
-    const fur = hero.meshes.find((mesh) => mesh.name === "Fur");
-    expect(hero.shells.every((shell) => shell.skeleton === fur?.skeleton)).toBe(
-      true,
-    );
-    for (const rig of [hero, baby, plain]) rig.dispose();
+    expect(hero.outfit?.id).toBe("street");
+    expect(baby.outfit).toBeNull();
+    expect(cast.outfit?.id).toBe("royal");
+    expect(hero.meshes.some((mesh) => mesh.castShadow)).toBe(true);
+    expect(cast.meshes.some((mesh) => mesh.castShadow)).toBe(false);
+    for (const name of boneNames) expect(hero.bones[name]).toBeDefined();
+    expect(hero.size).toBeGreaterThan(0.5);
+    expect(hero.rest(new Bone()).scale.x).toBe(1);
+    for (const rig of [hero, baby, cast]) rig.dispose();
   });
 
   it("turns a bone about the model's own axes, and puts every bone back", () => {
-    const rig = buildBeast(template, "hero", 0);
+    const rig = buildBeast(tiger, "tiger", "hero", 0);
     const head = rig.bones.head;
     const rest = head.quaternion.clone();
     turn(rig, head, new Vector3(1, 0, 0), 0);
@@ -136,8 +142,8 @@ describe("a dragon", () => {
     rig.dispose();
   });
 
-  it("takes every action and idle at every point of them, walking, trotting and galloping, without breaking", () => {
-    const rig = buildBeast(template, "hero", 0);
+  it("takes every action at every point of it, walking, trotting and galloping, without breaking", () => {
+    const rig = buildBeast(tiger, "tiger", "hero", 0);
     for (const speed of [0, 0.3, 1.2, 2.6, 3.2])
       for (const action of actions)
         for (const t of [0, 0.15, 0.55, 0.95]) {
@@ -147,48 +153,91 @@ describe("a dragon", () => {
           applyStance(rig, stance, 2.2 + t);
           expect(finite(rig.root)).toBe(true);
         }
-    for (const idle of idleNames)
-      for (const t of [0, 0.3, 0.7, 1])
-        for (const toward of [-2, 0, 2]) {
-          const played = idled(idle, t, 4 + t, toward);
-          const stance = neutral();
-          blendInto(stance, played.stance, played.weight);
-          applyStance(rig, stance, 4 + t);
-          expect(finite(rig.root)).toBe(true);
-        }
+    rig.dispose();
+  });
+
+  it("will not turn its head round to look behind it", () => {
+    const rig = buildBeast(tiger, "tiger", "hero", 0);
+    const stance = neutral();
+    stance.headYaw = 3;
+    applyStance(rig, stance, 0);
+    const far = rig.bones.head.quaternion.clone();
+    stance.headYaw = 1.05;
+    applyStance(rig, stance, 0);
+    expect(rig.bones.head.quaternion.angleTo(far)).toBeLessThan(1e-6);
+    rig.dispose();
+  });
+
+  it("plays the official clips over its pose, and blinks with its own lids", () => {
+    const rig = buildBeast(tiger, "tiger", "hero", 0);
+    // The pose of every bone, to see what a clip moves.
+    const bones: Bone[] = [];
+    rig.root.traverse((part) => {
+      if (part instanceof Bone) bones.push(part);
+    });
+    const snap = (): Quaternion[] =>
+      bones.map((bone) => bone.quaternion.clone());
+    const moved = (from: Quaternion[]): number =>
+      bones.filter((bone, i) => from[i]?.equals(bone.quaternion) === false)
+        .length;
+    applyStance(rig, neutral(), 0);
+    const posed = snap();
+    layClip(rig, "Sit_Look_Around_A", 1.2, 0);
+    expect(moved(posed)).toBe(0);
+    layClip(rig, "Sit_Look_Around_A", 1.2, 1);
+    const sat = snap();
+    expect(moved(posed)).toBeGreaterThan(20);
+    applyStance(rig, neutral(), 0);
+    layClip(rig, "Sit_Look_Around_A", 1.2, 0.5);
+    expect(moved(posed)).toBeGreaterThan(10);
+    expect(moved(sat)).toBeGreaterThan(10);
+    // The upper lids shut by the official blink's turn and slide, and the brows come down with them.
+    expect(rig.blink.length).toBeGreaterThanOrEqual(10);
+    const top = rig.blink.find((lid) =>
+      lid.bone.name.startsWith("c_eyelid_top"),
+    );
+    expect(top?.shut.angleTo(top.open)).toBeGreaterThan(0.6);
+    expect(top?.shutAt.distanceTo(top.openAt)).toBeGreaterThan(0.005);
+    const stance = neutral();
+    stance.lids = 1;
+    applyStance(rig, stance, 0);
+    expect(top?.bone.quaternion.angleTo(top.shut)).toBeLessThan(1e-4);
+    stance.lids = -1;
+    applyStance(rig, stance, 0);
+    expect(top?.bone.quaternion.angleTo(top.open)).toBeGreaterThan(0.05);
+    expect(blinkLids(new Map())).toEqual([]);
     rig.dispose();
   });
 
   it("swells its ribs as it breathes in, keeping its head and legs their own size", () => {
-    const rig = buildBeast(template, "hero", 0);
+    const rig = buildBeast(tiger, "tiger", "hero", 0);
+    const scale = new Vector3();
+    const sizeOf = (name: "chest" | "head" | "frontLowL"): Vector3 => {
+      rig.root.updateMatrixWorld(true);
+      rig.bones[name].matrixWorld.decompose(
+        new Vector3(),
+        new Quaternion(),
+        scale,
+      );
+      return scale.clone();
+    };
+    applyStance(rig, neutral(), 1);
+    const calm = {
+      chest: sizeOf("chest"),
+      head: sizeOf("head"),
+      leg: sizeOf("frontLowL"),
+    };
     const stance = neutral();
     stance.breath = 1;
     applyStance(rig, stance, 1);
-    rig.root.updateMatrixWorld(true);
-    const scale = new Vector3();
-    rig.bones.chest.matrixWorld.decompose(
-      new Vector3(),
-      new Quaternion(),
-      scale,
-    );
-    expect(scale.x).toBeGreaterThan(1.02);
-    rig.bones.head.matrixWorld.decompose(
-      new Vector3(),
-      new Quaternion(),
-      scale,
-    );
-    expect(scale.x).toBeCloseTo(1, 5);
-    rig.bones.frontLowL.matrixWorld.decompose(
-      new Vector3(),
-      new Quaternion(),
-      scale,
-    );
-    expect(scale.y).toBeCloseTo(1, 5);
+    expect(sizeOf("chest").x / calm.chest.x).toBeGreaterThan(1.01);
+    expect(sizeOf("head").x / calm.head.x).toBeCloseTo(1, 4);
+    expect(sizeOf("frontLowL").y / calm.leg.y).toBeCloseTo(1, 4);
     rig.dispose();
   });
 
   it("reaches a paw to a point, and holds a joint's turn in the world whatever its parents do", () => {
-    const rig = buildBeast(template, "hero", 0);
+    const rig = buildBeast(tiger, "tiger", "hero", 0);
     applyStance(rig, neutral(), 0);
     rig.root.updateMatrixWorld(true);
     const limb = {
@@ -198,20 +247,20 @@ describe("a dragon", () => {
     };
     const target = limb.end
       .getWorldPosition(new Vector3())
-      .add(new Vector3(0, 0.02, 0.02));
+      .add(new Vector3(0, 0.01, 0.01));
     reach(limb, target, new Vector3(0, 0, -1));
     expect(
       limb.end.getWorldPosition(new Vector3()).distanceTo(target),
     ).toBeLessThan(0.01);
     reach(limb, limb.top.getWorldPosition(new Vector3()), new Vector3());
-    const loose = new Group();
+    const loose = new Holder();
     holdWorld(loose, new Quaternion(0, 1, 0, 0));
     expect(loose.quaternion.y).toBe(1);
     rig.dispose();
   });
 });
 
-describe("the gaits and the clocks of a pose", () => {
+describe("the gaits, the clocks and the hologram", () => {
   it("walk slowly, trot at a walking pace and gallop running, the paws keeping pace with the ground", () => {
     expect(gaitAt(0.2).duty).toBeGreaterThan(gaitAt(1.2).duty);
     expect(gaitAt(3.5).duty).toBeLessThan(gaitAt(1.2).duty);
@@ -223,66 +272,21 @@ describe("the gaits and the clocks of a pose", () => {
     expect(envelope(0)).toBe(0);
     expect(blinkAt(0.05)).toBeGreaterThan(0);
     expect(blinkAt(1.5)).toBe(0);
-    const flight = butterflyAt(0.5);
-    expect(Number.isFinite(flight.x + flight.y + flight.z)).toBe(true);
   });
-});
 
-describe("the dragon's paint", () => {
-  it("builds each material's own shaders, every one able to be the hologram", () => {
+  it("lets every material beam in as the hologram", () => {
     const holo = createHolo();
-    for (const detail of [0, 2]) {
-      const set = createMaterials(holo, detail);
-      const fur = built(set.Fur, "physical");
-      expect(fur.program.fragmentShader).toContain("furStripe");
-      expect(fur.program.fragmentShader).toContain("holoReveal");
-      expect(fur.program.vertexShader).toContain("paintB");
-      expect(fur.key).toBe(`beast-fur-${String(detail > 0 ? 0.0011 : 0)}`);
-      expect(built(set.Shirt, "physical").program.fragmentShader).toContain(
-        "clothFleck",
-      );
-      expect(built(set.Eyes, "physical").program.fragmentShader).toContain(
-        "eyeC",
-      );
-      expect(built(set.Mouth, "standard").program.fragmentShader).toContain(
-        "mouthFang",
-      );
-      for (const name of [
-        "Bandana",
-        "Dark",
-        "Gold",
-        "Horn",
-        "Liner",
-        "Nose",
-        "Wing",
-      ] as const)
-        expect(
-          built(
-            set[name],
-            name === "Dark" || name === "Liner" ? "standard" : "physical",
-          ).program.fragmentShader,
-        ).toContain("holoFade");
-      set.dispose();
+    const rig = buildBeast(tiger, "tiger", "hero", 0);
+    for (const mesh of rig.meshes) {
+      const material = mesh.material;
+      if (Array.isArray(material)) continue;
+      expect(built(material).fragmentShader).toContain("holo");
     }
-    const plain = programOf("standard");
+    const plain = programOf();
     addHolo(plain, holo);
     expect(plain.uniforms.holoOn).toBe(holo.holoOn);
-    const marked = withHolo(createMaterials(holo, 0).Dark, holo);
-    expect(built(marked, "standard").program.fragmentShader).toContain(
-      "holoTime",
-    );
-  });
-
-  it("grows fur shells that thin to strands, kept short round the mouth", () => {
-    const rig = buildBeast(template, "hero", 1);
-    const material = rig.shells[0]?.material;
-    if (material === undefined || Array.isArray(material))
-      throw new Error("no fur shells");
-    const shader = built(material, "standard");
-    expect(shader.program.vertexShader).toContain("shellMouth");
-    expect(shader.program.fragmentShader).toContain("strandLength");
-    expect(shader.program.uniforms.shellLevel?.value).toBeGreaterThan(0);
-    expect(shader.key).toMatch(/^beast-shell-/u);
+    const marked = withHolo(new MeshStandardMaterial(), holo);
+    expect(built(marked).fragmentShader).toContain("holoTime");
     rig.dispose();
   });
 });

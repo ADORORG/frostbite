@@ -1,22 +1,17 @@
 import {
-  AdditiveBlending,
   type BufferGeometry,
-  CircleGeometry,
   Color,
   CylinderGeometry,
   DodecahedronGeometry,
-  DoubleSide,
   Group,
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
-  ShaderMaterial,
-  TorusGeometry,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { portalFragment, portalVertex } from "./portal-shader.ts";
+import { buildPortal } from "./portal.ts";
 
 // The opening's set: a forest at night going up in flames, a path of scorched earth running through it, and at its end a portal of
 // swirling light. Trunks and bare branches are charred black, embers glowing in them; where they burn (their tops, their branches' tips,
@@ -127,34 +122,8 @@ export function buildOpeningSet(): OpeningSet {
     group.add(part);
   }
   // The portal: a disc of swirling light in a ring, standing across the path.
-  const portalTime = { value: 0 };
-  const portalFlare = { value: 0 };
   const portal = new Vector3(0, 1.35, portalZ);
-  const disc = new Mesh(
-    new CircleGeometry(1.45, 72),
-    new ShaderMaterial({
-      blending: AdditiveBlending,
-      depthWrite: false,
-      fragmentShader: portalFragment,
-      side: DoubleSide,
-      transparent: true,
-      uniforms: { flare: portalFlare, time: portalTime },
-      vertexShader: portalVertex,
-    }),
-  );
-  disc.position.copy(portal);
-  disc.rotation.y = Math.PI;
-  const ring = new Mesh(
-    new TorusGeometry(1.5, 0.07, 10, 72),
-    new MeshStandardMaterial({
-      color: "#0d2a30",
-      emissive: new Color("#58eaff"),
-      emissiveIntensity: 2.6,
-      roughness: 0.3,
-    }),
-  );
-  ring.position.copy(portal);
-  group.add(disc, ring);
+  const { flare: portalFlare, time: portalTime } = buildPortal(group, portal);
   return {
     crowns: charred,
     dispose: () => {

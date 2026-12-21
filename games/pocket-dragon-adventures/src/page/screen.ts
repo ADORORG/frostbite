@@ -5,9 +5,11 @@ import { isTouchScreen } from "@frostbite/game-sdk/touch";
 import type { PlayState } from "../rules/types.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
+import type { Choice } from "../view/hero.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { element } from "./elements.ts";
 import type { Hud } from "./hud.ts";
+import type { Pack } from "./pack.ts";
 import { type Ground, north } from "./steer.ts";
 
 // The screen and everything over it: the Forgotten Depths in three dimensions (made once the platform has answered, since making them
@@ -24,6 +26,8 @@ export interface ScreenFrame {
   readonly time: number;
   // Seconds into the opening, while it plays.
   readonly opening?: number;
+  // The carousel, while the player chooses.
+  readonly lobby?: { readonly choice: Choice; readonly chosen: number | null };
 }
 
 export interface Screen {
@@ -32,11 +36,14 @@ export interface Screen {
   readonly draw: (frame: ScreenFrame) => void;
   // The way the camera looks, for steering by the screen.
   readonly forward: () => Ground;
-  // Whether the opening can be played.
+  // Whether the opening can be played, and whether the carousel can.
   readonly openingReady: () => boolean;
+  readonly lobbyReady: () => boolean;
+  // Leads with a dragon in an outfit.
+  readonly choose: (choice: Choice) => void;
 }
 
-export function createScreen(hud: Hud): Screen {
+export function createScreen(hud: Hud, pack: Pack): Screen {
   const screen = element("screen", "canvas");
   const world = element("world", "canvas");
   const layer = createGuideLayer(screen);
@@ -44,7 +51,7 @@ export function createScreen(hud: Hud): Screen {
   screen.height = mapHeight;
   let depth: DepthView | null = null;
   let flat: CanvasRenderingContext2D | null = null;
-  let faced = false;
+  let face: ImageData | null = null;
   return {
     build() {
       depth = createDepthView(
@@ -64,13 +71,19 @@ export function createScreen(hud: Hud): Screen {
           state: frame.state,
           time: frame.time,
           ...(frame.opening === undefined ? {} : { opening: frame.opening }),
+          ...(frame.lobby === undefined ? {} : { lobby: frame.lobby }),
         });
       else if (flat !== null) drawMap(flat, frame.state, frame.time / 1000);
-      if (!faced && depth !== null) faced = showPortrait(depth.portrait());
+      // The face in the corner is painted again whenever the chosen dragon changes.
+      const next = depth?.portrait() ?? null;
+      if (next !== face && showPortrait(next)) face = next;
       hud.show(frame.state, frame.best, frame.time);
+      pack.show(frame.state, frame.time);
       layer.show(frame.card);
     },
     forward: () => depth?.forward() ?? north,
+    choose: (choice) => depth?.choose(choice),
+    lobbyReady: () => depth?.lobbyReady() ?? false,
     openingReady: () => depth?.openingReady() ?? false,
   };
 }

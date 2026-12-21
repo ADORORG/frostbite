@@ -1,23 +1,22 @@
 import { Color, type Group, type PerspectiveCamera, Vector3 } from "three";
 
-import { acted } from "../beast/acts.ts";
-import { gaitStance, strideRate } from "../beast/gait.ts";
-import { applyStance, blinkAt } from "../beast/pose.ts";
-import { type BeastRig, buildBeast } from "../beast/rig.ts";
-import { blendInto, ease, envelope } from "../beast/stance.ts";
-import { createWeight } from "../beast/weight.ts";
+import { createRunner, type Runner } from "../cast/runner.ts";
+import { type Dragon, dragons } from "../dragons/catalog.ts";
+import type { DragonModel } from "../dragons/load.ts";
 import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import type { Lamp } from "../lights.ts";
+import { placeAt, planCast } from "./plan.ts";
 import { buildOpeningSet, portalZ } from "./set.ts";
 
-// The opening, before the title: night, a forest on fire, and the tiger dragon running flat out down a path of scorched earth toward the
-// camera, a wall of flame sweeping after it, embers streaming past. It glances back; the camera swings to its side and a portal of light
-// shows ahead; it gallops on, leaps, wings wide, and the portal swallows it in a flash of white, as the title comes in. Three shots, each
-// one moving: the dragon coming at a low camera that backs away, a tracking shot alongside it, and a low shot from behind as it leaps.
+// The opening, before the title: night, a forest on fire, and the Pocket Dragons asleep in a clearing as the flames close in. They wake
+// one by one and bolt down a path of scorched earth for a portal of light, a wall of fire sweeping after them, embers streaming past: the
+// fastest out in front, the flyers in the air, the rest hopping and weaving. Each leaps into the portal and is gone in a flash, and the
+// title comes in. Three shots, each one moving: a low wide shot of the clearing as they wake, a tracking shot alongside the pack, and a low
+// shot from behind as they leap.
 export interface Opening {
   readonly group: Group;
-  // Where the camera looks now (the dragon, or the portal), for the light that follows the action.
+  // Where the camera looks now (the pack, or the portal), for the light that follows the action.
   readonly focus: Vector3;
   // Plays the opening at `t` seconds: points the camera (and says its lens), writes the flames from glow 0 (returning how many), and
   // adds its lamps.
@@ -34,16 +33,12 @@ export interface Opening {
 }
 
 // When the title comes in, and when the opening is over.
-export const titleAt = 5.1;
-export const openingSeconds = 8;
+export const titleAt = 7.2;
+export const openingSeconds = 9.6;
 
 // Far from the Depths, so the two never meet in a picture.
 const base = new Vector3(400, 0, 0);
-const heroScale = 1.5;
-const runSpeed = 3.6;
-const leapAt = 4.25;
-const leapSeconds = 0.75;
-const startZ = -10.5;
+const castScale = 1.45;
 
 const flameColour = new Color("#ff8a2a");
 const haloColour = new Color("#ff5a14");
@@ -62,78 +57,90 @@ const lamp = (at: Vector3, colour: string, power: number, reach: number) => ({
   reach,
 });
 
-export function createOpening(template: Group, detail: number): Opening {
+export interface CastModel {
+  readonly dragon: Dragon;
+  readonly model: DragonModel;
+}
+
+// The cast, in the catalogue's order; on the lightest setting only the first eight run.
+export const castFor = (detail: number): readonly Dragon[] =>
+  detail > 0 ? dragons : dragons.slice(0, 8);
+
+export function createOpening(
+  models: readonly CastModel[],
+  detail: number,
+): Opening {
   const set = buildOpeningSet();
   set.group.position.copy(base);
-  const rig: BeastRig = buildBeast(template, "hero", detail);
-  rig.root.scale.setScalar(heroScale);
-  set.group.add(rig.root);
-  const weight = createWeight();
+  const plans = planCast(models.map((entry) => entry.dragon));
+  const runners: Runner[] = models.map((entry) => {
+    const runner = createRunner(
+      entry.model,
+      entry.dragon.id,
+      detail,
+      castScale,
+    );
+    set.group.add(runner.rig.root);
+    return runner;
+  });
   const treeLamps = set.flames
     .filter((flame) => flame.at.y < 1)
     .map((flame) => lamp(flame.at, "#ff8a3a", 6, 4.5));
   const wallLamp = lamp(new Vector3(), "#ffa044", 18, 12);
   const portalLamp = lamp(set.portal, "#7ff4ff", 9, 9);
   const focus = new Vector3();
-  let stride = 0;
-  let lastZ = startZ;
   return {
     dispose() {
-      rig.dispose();
+      for (const runner of runners) runner.dispose();
       set.dispose();
     },
     focus,
     frame(t, dt, camera, glows, fire, dust, lamps) {
-      // Where the dragon is: running, then leaping into the portal.
-      const leap = Math.max(0, Math.min(1, (t - leapAt) / leapSeconds));
-      const z =
-        t < leapAt
-          ? startZ + runSpeed * t
-          : startZ + runSpeed * leapAt + (portalZ + 0.4 - 4.7) * leap;
-      const y = 1.05 * Math.sin(leap * Math.PI * 0.7);
-      rig.root.position.set(0.15 * Math.sin(t * 1.7), y, z);
-      rig.root.scale.setScalar(heroScale * (1 - ease((leap - 0.75) / 0.25)));
-      rig.root.visible = leap < 1;
-      const moved = Math.max(0, z - lastZ);
-      lastZ = z;
-      const speed = runSpeed / heroScale;
-      stride = (stride + (moved / heroScale) * strideRate(speed)) % 6283;
-      const stance = gaitStance(speed, stride, 0, t);
-      stance.ears = -0.55;
-      stance.jaw = 0.3;
-      stance.headYaw = 0.85 * envelope((t - 1.15) / 0.8, 0.3, 0.35);
-      if (leap > 0) {
-        blendInto(stance, acted("hop", 0.3 + leap * 0.45, t).stance, 1);
-        stance.wings = 1;
-        stance.flap = 0.55 * Math.sin(t * 26);
-      }
-      stance.lids = blinkAt(t);
-      weight.apply(stance, leap > 0 ? 0 : speed, dt);
-      applyStance(rig, stance, t);
-      // The camera: coming at it, alongside it, then behind it as it leaps.
-      const dragon = spot.set(rig.root.position.x, 0, z);
+      // The cast: each where its plan puts it.
+      let pack = 0;
+      let packCount = 0;
+      let tail = Number.POSITIVE_INFINITY;
+      let flare = 0;
+      runners.forEach((runner, i) => {
+        const plan = plans[i];
+        if (plan === undefined) return;
+        const where = placeAt(plan, t);
+        runner.rig.root.visible = where.shown;
+        if (!where.shown) {
+          flare = Math.max(flare, where.flare);
+          return;
+        }
+        runner.step(where.at, where.heading, dt, t, where.over);
+        runner.rig.root.scale.setScalar(castScale * where.scale);
+        flare = Math.max(flare, where.flare);
+        pack += where.at.z;
+        packCount += 1;
+        tail = Math.min(tail, where.at.z);
+      });
+      const packZ = packCount > 0 ? pack / packCount : portalZ;
+      // The camera: the clearing as they wake, alongside the pack, then behind them as they leap.
       let lens = 50;
-      if (t < 2.4) {
-        eye.set(dragon.x + 0.75, 0.5, z + 3.3 - t * 0.3);
-        look.set(dragon.x, 0.78, z - 0.6);
-      } else if (t < leapAt) {
-        const k = (t - 2.4) / (leapAt - 2.4);
-        eye.set(dragon.x + 1.95, 0.8 + k * 0.15, z - 1.9 - k * 0.2);
-        look.set(dragon.x, 0.75, z + 0.9 + k * 0.6);
+      if (t < 2.3) {
+        eye.set(2.3 - t * 0.12, 0.95 - t * 0.05, -3.4 - t * 0.2);
+        look.set(0, 0.35, -7.6);
+      } else if (t < 5.1) {
+        const k = (t - 2.3) / 2.8;
+        eye.set(3.1 - k * 0.4, 1.1 + k * 0.1, packZ - 1.2 + k * 0.4);
+        look.set(0, 0.5, packZ + 1.2);
         lens = 46;
       } else {
-        const k = Math.min(1, (t - leapAt) / 2.4);
-        eye.set(-0.85 + k * 0.35, 0.5 + k * 0.35, 2.9 + k * 1.4);
-        look.set(0, 1.15, portalZ);
+        const k = Math.min(1, (t - 5.1) / 3);
+        eye.set(-1.05 + k * 0.35, 0.55 + k * 0.35, 2.4 + k * 1.2);
+        look.set(0, 1.05, portalZ);
         lens = 56;
       }
-      const shake = t < leapAt + leapSeconds ? 0.018 : 0.004;
+      const shake = t > 2 && t < 7 ? 0.016 : 0.004;
       eye.x += Math.sin(t * 23) * shake;
       eye.y += Math.sin(t * 31 + 1) * shake;
       camera.position.copy(eye).add(base);
       camera.lookAt(look.add(base));
-      focus.copy(t < leapAt ? dragon : set.portal).add(base);
-      // The flames on the trees, flickering; a wall of fire chasing along the path; the portal's pull.
+      focus.copy(t < 5.1 ? spot.set(0, 0, packZ) : set.portal).add(base);
+      // The flames on the trees, flickering; a wall of fire chasing the pack; the portal's pull.
       let count = 0;
       const put = (
         at: Vector3,
@@ -150,7 +157,8 @@ export function createOpening(template: Group, detail: number): Opening {
         put(flame.at, flame.size * 1.5 * flicker, flameColour, 0.8, 1);
         if (i % 3 === 0) put(flame.at, flame.size * 2.4, haloColour, 0.16, 0);
       });
-      const wallZ = Math.min(z - 4.6, -1.8);
+      const chase = Number.isFinite(tail) ? tail : portalZ;
+      const wallZ = Math.min(-12 + Math.max(0, t - 1) * 2.6, chase - 3.4);
       for (let k = 0; k < 19; k += 1) {
         const x = -7.2 + k * 0.8 + Math.sin(k * 7.1) * 0.3;
         const tall = 1.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 4.3 + k * 1.7));
@@ -196,14 +204,12 @@ export function createOpening(template: Group, detail: number): Opening {
             0.5,
           );
       }
-      // The portal flares as the dragon goes through, then settles.
+      // The portal flares as each goes through.
       set.portalTime.value = t;
-      set.portalFlare.value =
-        ease((leap - 0.7) / 0.3) *
-        Math.exp(-Math.max(0, t - leapAt - leapSeconds) * 2.5);
+      set.portalFlare.value = flare;
       set.crowns.emissiveIntensity = 0.05 + 0.03 * Math.sin(t * 6);
       wallLamp.at.set(0, 1.4, wallZ).add(base);
-      portalLamp.power = 9 + set.portalFlare.value * 18;
+      portalLamp.power = 9 + flare * 18;
       lamps.push(wallLamp, portalLamp, ...treeLamps);
       return { glows: count, lens };
     },

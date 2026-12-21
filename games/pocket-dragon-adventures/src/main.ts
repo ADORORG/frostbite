@@ -2,31 +2,31 @@ import { setUpSound } from "@frostbite/game-sdk/audio/setup";
 import {
   finishRun,
   freshProgress,
-  restore,
   withSound,
   type Progress,
 } from "@frostbite/game-sdk/best-progress";
-import { createGameClient, GameHostError } from "@frostbite/game-sdk/client";
+import { createGameClient } from "@frostbite/game-sdk/client";
 import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
-import {
-  connectToPlatform,
-  type PlatformPlay,
-  sendRun,
-} from "@frostbite/game-sdk/play";
+import { type PlatformPlay, sendRun } from "@frostbite/game-sdk/play";
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
 import { effects, track } from "./audio.ts";
 import { soundOf } from "./feedback.ts";
 import { guide } from "./guide.ts";
-import { attachBadges, learnBadges } from "./page/badges.ts";
+import { attachBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
+import { attachChooser } from "./page/chooser.ts";
+import { joinPlatform } from "./page/connect.ts";
+import { attachGuard, lockedNote } from "./page/guard.ts";
+import { joinHands } from "./page/hands.ts";
 import { createHud } from "./page/hud.ts";
 import { createOpeningShow } from "./page/opening.ts";
 import type { News } from "./page/news.ts";
 import { type Play, startPlay } from "./page/run.ts";
+import { createPack } from "./page/pack.ts";
 import { createScreen } from "./page/screen.ts";
 import { ticksPerSecond } from "./rules/constants.ts";
 import { scoreOf } from "./rules/score.ts";
@@ -76,7 +76,23 @@ const sound = setUpSound({
 const running = (): boolean => phase === "running" && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 const hud = createHud();
-const screen = createScreen(hud);
+const screen = createScreen(hud, createPack());
+// Anything that takes one of the hidden code-only quests is shut out: the run stops, nothing more is earned or sent.
+const guard = attachGuard(() => {
+  current = null;
+  loop.stop();
+  setPhase("ready");
+  buttons.start.disabled = true;
+  status.textContent = lockedNote;
+});
+// The carousel before a run; after one, the Dragons button goes back to it.
+const chooser = attachChooser(
+  () => start(),
+  (choice) => screen.choose(choice),
+  () => {
+    if (phase === "over") setPhase("ready");
+  },
+);
 const opening = createOpeningShow(
   globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
 );
@@ -96,18 +112,9 @@ function setPhase(next: Phase): void {
   phase = next;
   main.dataset.phase = next;
   buttons.show(next);
+  chooser.phase(next);
   if (next !== "running") offeredSince = now();
   note.textContent = noteFor(next);
-}
-
-function showEarned(earned: readonly string[]): void {
-  earnedList.replaceChildren(
-    ...earned.map((id) => {
-      const item = document.createElement("li");
-      item.textContent = titles.get(id) ?? id;
-      return item;
-    }),
-  );
 }
 
 const animate = (): void => {
@@ -123,6 +130,8 @@ const animate = (): void => {
   const intro = opening.at(time);
   const waiting =
     intro !== null || (opening.pending() && time - builtAt < openingWaitMs);
+  const choosing = chooser.frame(time, phase, !waiting && screen.lobbyReady());
+  if (choosing.begin) void begin();
   screen.draw({
     alpha: running()
       ? Math.min(1, ((time - tickedAt) * ticksPerSecond) / 1000)
@@ -130,7 +139,7 @@ const animate = (): void => {
     best: progress.best,
     card:
       phase === "ready"
-        ? waiting
+        ? waiting || choosing.lobby !== null
           ? null
           : guide
         : phase === "over"
@@ -141,6 +150,7 @@ const animate = (): void => {
     state,
     time,
     ...(intro === null ? {} : { opening: intro }),
+    ...(choosing.lobby === null ? {} : { lobby: choosing.lobby }),
   });
   if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
 };
@@ -181,7 +191,7 @@ async function finish(run: Play): Promise<void> {
   setPhase("ending");
   saveProgress();
   element("start", "button").textContent = "Go again";
-  await sendRun(play, runId, run.record());
+  if (!guard.locked()) await sendRun(play, runId, run.record());
 }
 
 const begin = (): Promise<void> =>
@@ -192,10 +202,11 @@ const begin = (): Promise<void> =>
     const earned: string[] = [];
     current = startPlay({
       onEarned: (id) => {
+        if (guard.locked()) return;
         sound.sfx("milestone");
         play?.report(id);
         earned.push(id);
-        showEarned(earned);
+        listEarned(earnedList, earned, titles);
         badges.earn(id, titles.get(id) ?? id);
       },
       onNews: hear,
@@ -203,8 +214,9 @@ const begin = (): Promise<void> =>
     });
     newBest = false;
     tickedAt = now();
-    showEarned([]);
+    listEarned(earnedList, [], titles);
     setPhase("running");
+    chooser.started();
     sound.sfx("start");
     sound.music(true);
   });
@@ -215,14 +227,15 @@ function start(): void {
     endingUntil = 0;
     return;
   }
-  if (phase === "running" || element("start", "button").disabled) return;
+  if (phase === "running" || buttons.start.disabled || guard.locked()) return;
+  // In the carousel, choosing sends the dragon into the portal first; the run begins once it is through.
+  if (chooser.press(now(), phase)) return;
   void begin();
 }
 
 const playing = (): boolean => running() && loop.active() && !pause.paused();
-const hands: Hands = {
-  act: () => void (playing() && current?.act()),
-  drink: () => void (playing() && current?.drink()),
+const hands: Hands = joinHands({
+  current: () => current,
   end: () => {
     const run = current;
     if (!running() || run === null) return;
@@ -230,28 +243,13 @@ const hands: Hands = {
     loop.stop();
     void finish(run);
   },
-  fire: (on) => {
-    if (playing() || !on) current?.fire(on);
-    if (on && playing()) sound.sfx("fire");
-  },
-  hop: () => {
-    if (!playing()) return;
-    current?.hop();
-    sound.sfx("hop");
-  },
-  nova: () => void (playing() && current?.nova()),
+  forward: () => screen.forward(),
   pause: () => void (loop.running() && pause.toggle()),
-  roll: () => {
-    if (!playing()) return;
-    current?.roll();
-    sound.sfx("roll");
-  },
+  playing,
   running,
+  sfx: (effect) => sound.sfx(effect),
   start,
-  steer: (push, fast) => {
-    if (running()) current?.steer(push, screen.forward(), fast);
-  },
-};
+});
 
 attachKeyboard(hands);
 // Any key, click or tap skips the opening (without also starting a run).
@@ -271,27 +269,16 @@ const touched: Hands = {
 attachTouch(element("screen", "canvas"), main, touched);
 
 async function connect(): Promise<void> {
-  let connected: string;
-  try {
-    await client.ready();
-    progress = restore(await client.progress.load());
-    sound.apply(progress.sound);
-    play = await connectToPlatform(client);
-    titles = await learnBadges(badges, client);
-    connected = "Connected.";
-  } catch (error) {
-    connected =
-      error instanceof GameHostError
-        ? `The platform said: ${error.code}`
-        : "Could not connect to the platform. You can still play.";
-  }
-  status.textContent = connected;
-  buttons.start.disabled = false;
+  const joined = await joinPlatform(client, badges);
+  ({ play, progress, titles } = joined);
+  sound.apply(progress.sound);
+  status.textContent = joined.message;
+  buttons.start.disabled = guard.locked();
   setPhase(phase);
   await new Promise((settle) => setTimeout(settle, 0));
   if (screen.build()) builtAt = now();
   else
-    status.textContent = `${connected} This device has no WebGL 2, so you play on a map.`;
+    status.textContent = `${joined.message} This device has no WebGL 2, so you play on a map.`;
 }
 
 setPhase("ready");

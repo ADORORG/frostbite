@@ -89,3 +89,18 @@ export async function learnBadges(
   badges.collect(unlockedOf(listed));
   return new Map(listed.map(({ id, title }) => [id, title]));
 }
+
+// The list under the screen of the milestones earned in this run, by their titles.
+export function listEarned(
+  into: HTMLUListElement,
+  earned: readonly string[],
+  titles: ReadonlyMap<string, string>,
+): void {
+  into.replaceChildren(
+    ...earned.map((id) => {
+      const item = document.createElement("li");
+      item.textContent = titles.get(id) ?? id;
+      return item;
+    }),
+  );
+}

@@ -10,9 +10,10 @@ import {
 
 import { eggColours } from "./bubble.ts";
 import { acted, sitStance } from "./beast/acts.ts";
-import { loadBeast } from "./beast/load.ts";
 import { applyStance, blinkAt } from "./beast/pose.ts";
 import { type BeastRig, buildBeast } from "./beast/rig.ts";
+import type { DragonId } from "./dragons/catalog.ts";
+import { type DragonModel, loadDragon } from "./dragons/load.ts";
 import { eggMaterial } from "./world/eggs.ts";
 
 // The hatching, on the incubator's pad: the three eggs settle there, rock harder and harder while the glass dome lifts, their cracks glow,
@@ -81,7 +82,9 @@ export function createHatch(
 ): Hatch {
   const group = new Group();
   group.name = "hatch";
-  let template: Group | null = null;
+  // What hatches from each egg: the violet egg a Space dragon, the cyan egg a Water dragon, the Heart Egg Pinky.
+  const babies: readonly DragonId[] = ["space", "water", "pinky"];
+  const models = new Map<DragonId, DragonModel>();
   const bottom = shellHalf(false);
   const cap = shellHalf(true);
   const domeRest = dome.position.y;
@@ -103,16 +106,17 @@ export function createHatch(
     return { base, baby: null, cap: top, group: holder, material, spot };
   });
   const looking = new Vector3();
-  void loadBeast().then((loaded) => {
-    template = loaded;
-  });
+  for (const id of babies)
+    void loadDragon(id).then((model) => models.set(id, model));
   return {
     group,
     prepare() {
       const next = eggs.find((egg) => egg.baby === null);
       if (next === undefined) return false;
-      if (template === null) return true;
-      const baby = buildBeast(template, "hatchling", detail);
+      const id = babies[eggs.indexOf(next)] ?? "pinky";
+      const model = models.get(id);
+      if (model === undefined) return true;
+      const baby = buildBeast(model, id, "hatchling", detail);
       baby.root.visible = false;
       group.add(baby.root);
       next.baby = baby;
@@ -148,7 +152,7 @@ export function createHatch(
         const out = own - hatchTimes.crack;
         baby.root.visible = out > 0;
         if (!baby.root.visible) return;
-        const size = 0.46 + index * 0.03;
+        const size = 0.7 + index * 0.05;
         baby.root.scale.setScalar(size * Math.max(0.01, ease(out / 0.5)));
         baby.root.position.copy(egg.spot).setY(egg.spot.y + 0.06);
         looking.copy(hero).sub(egg.spot);

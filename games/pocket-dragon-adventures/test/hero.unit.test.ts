@@ -3,8 +3,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { eggs, incubator } from "../src/rules/level.ts";
 import { startRun } from "../src/rules/state.ts";
-import { idleNames } from "../src/view/beast/idles.ts";
-import { loadBeast } from "../src/view/beast/load.ts";
+import {
+  idleClipNames as idleNames,
+  loadDragon,
+} from "../src/view/dragons/load.ts";
 import { neutral } from "../src/view/beast/stance.ts";
 import { createWeight, follow } from "../src/view/beast/weight.ts";
 import {
@@ -19,14 +21,14 @@ import {
 import { createIdling } from "../src/view/idling.ts";
 import { hex, mix, smooth } from "../src/view/paint.ts";
 
-// The hero: the run's state turned into how the tiger dragon moves. Where it is and faces, what it is doing (from the run's timers and the
+// The hero: the run's state turned into how the chosen dragon moves. Where it is and faces, what it is doing (from the run's timers and the
 // view's own clocks), what it looks at, the idles it plays when left standing, and the weight it moves with: springs on what hangs and
 // swings, a thump for each paw that lands, and its breath, deep at rest and quick after a run.
 const quiet = { arrive: 9, charged: 99, fire: 1, hurt: 9, reach: 9 };
 const live: HeroView = { arrive: 1, charged: 99, live: true, toward: 0 };
 
 beforeAll(async () => {
-  await loadBeast();
+  await loadDragon("tiger");
 }, 60_000);
 
 describe("the hero's helpers", () => {
@@ -88,7 +90,7 @@ describe("the hero", () => {
     const way = new Vector3();
     hero.mouth(mouth, way);
     expect(mouth.y).toBeCloseTo(0.6, 6);
-    await loadBeast();
+    await loadDragon("tiger");
     await Promise.resolve();
     expect(hero.rig()).not.toBeNull();
     const after = {
@@ -110,11 +112,11 @@ describe("the hero", () => {
 
   it("left standing, plays its idles one after another, and stops one the moment it moves", async () => {
     const hero = createHero(0);
-    await loadBeast();
+    await loadDragon("tiger");
     await Promise.resolve();
     const state = startRun(2);
     const seen = new Set<string>();
-    for (let frame = 0; frame < 2_400; frame += 1) {
+    for (let frame = 0; frame < 3_600; frame += 1) {
       hero.update(state, state, 1, 1 / 30, frame / 30, {
         ...live,
         toward: Math.sin(frame / 50) * 2,
@@ -125,12 +127,30 @@ describe("the hero", () => {
     expect(seen.size).toBe(idleNames.length);
     expect(hero.still()).toBeGreaterThan(60);
     const moved = { ...state, tick: 1, way: 4, x: state.x + 200 };
-    hero.update(moved, state, 1, 1 / 30, 81, live);
+    hero.update(moved, state, 1, 1 / 30, 121, live);
     expect(hero.idle()).toBeNull();
     expect(hero.speed()).toBeGreaterThan(0);
-    hero.update(moved, moved, 1, 1 / 30, 82, { ...live, charged: 0.5 });
-    hero.update(moved, moved, 1, 1 / 30, 83, { ...live, arrive: 0.3 });
+    hero.update(moved, moved, 1, 1 / 30, 122, { ...live, charged: 0.5 });
+    hero.update(moved, moved, 1, 1 / 30, 123, { ...live, arrive: 0.3 });
     expect(hero.idle()).toBeNull();
+    hero.dispose();
+  });
+
+  it("changes into the dragon and outfit the player chooses", async () => {
+    const hero = createHero(0);
+    await loadDragon("tiger");
+    await Promise.resolve();
+    const tiger = hero.rig();
+    expect(tiger?.id).toBe("tiger");
+    expect(tiger?.outfit?.id).toBe("street");
+    hero.choose({ dragon: "tiger", outfit: "street" });
+    expect(hero.rig()).toBe(tiger);
+    hero.choose({ dragon: "lightning", outfit: "night" });
+    expect(hero.choice()).toEqual({ dragon: "lightning", outfit: "night" });
+    await loadDragon("lightning");
+    await Promise.resolve();
+    expect(hero.rig()?.id).toBe("lightning");
+    expect(hero.rig()?.outfit?.id).toBe("night");
     hero.dispose();
   });
 });
