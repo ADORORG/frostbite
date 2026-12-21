@@ -39,7 +39,7 @@ export const pocketDragonAdventuresGame = defineGame({
     video: null,
   },
   description:
-    "The Pocket Dragons wake in a burning forest and race for a portal of light. Choose your dragon and outfit on the carousel, and it leaps through and beams into the Forgotten Depths, a dungeon of torchlit stone, cracked vaults and creeping vines, hunting three rare neon eggs. Breathe fire to light the braziers, burn the vines from the doorways and put the laser runes to sleep (or roll through between their blinks). Read the three glyph statues, each crowned by a holographic codex, lift the violet and cyan eggs, and the shrine gate sinks away. Every egg shakes the Depths and makes each hit harder. Take the Heart Egg and the Depths start to fall: run down the Fire Run ahead of the collapse, rolling under blades and through jets of fire, hopping molten cracks and dodging falling rocks. Out under the evening sky, set the eggs in the old incubator and watch three hatchlings break out. Gather shards, potions and motes of plasma, and spend plasma on a nova that lights, burns and puts out everything around you. Arrows walk, Shift runs, F breathes fire, Space hops, C rolls, X unleashes the nova, E reaches and Q drinks; on a phone, drag to walk, tap to reach, and use the buttons. A Pocket Dragons community project, used with their permission. Forty milestones, each checked by replaying your run.",
+    "The Pocket Dragons wake in a burning forest and race for a portal of light. Choose your dragon and outfit on the carousel, and it leaps through and beams into the Forgotten Depths, a dungeon of torchlit stone, cracked vaults and creeping vines, hunting three rare neon eggs. Breathe fire to light the braziers, burn the vines from the doorways and put the laser runes to sleep (or roll through between their blinks). Read the three glyph statues, each crowned by a holographic codex, lift the violet and cyan eggs, and the shrine gate sinks away. Every egg shakes the Depths and makes each hit harder. Take the Heart Egg and the Depths start to fall: run down the Fire Run ahead of the collapse, rolling under blades and through jets of fire, hopping molten cracks and dodging falling rocks. Out under the evening sky, set the eggs in the old incubator and watch three hatchlings break out. Gather shards, potions and motes of plasma, and spend plasma on a nova that lights, burns and puts out everything around you. Hold to charge a blast that locks on and bursts, and use dragon vision to slow time and leap out of harm's way; the more you hop and roll, the better you fly. Arrows walk, Shift runs, F breathes fire, Space hops, C rolls, B charges a blast, V turns on dragon vision, X unleashes the nova, E reaches and Q drinks; on a phone, drag to walk, tap to reach, and use the buttons and bars. A Pocket Dragons community project, used with their permission. Forty milestones, each checked by replaying your run.",
   id: "pocket-dragon-adventures",
   launch: { mode: "embedded" },
   milestones: [
@@ -283,14 +283,14 @@ export const pocketDragonAdventuresGame = defineGame({
   rewards: { templateId: "game-rewards", templateVersion: "1.0.0" },
   schemaVersion: 1,
   summary:
-    "Explore the Forgotten Depths as Pocket Dragons' tiger dragon, find three rare neon eggs, and escape the collapse to hatch them.",
+    "Explore the Forgotten Depths as one of the Pocket Dragons, find three rare neon eggs, and escape the collapse to hatch them.",
   tags: ["action", "puzzle"],
   title: "Pocket Dragon Adventures: Dungeon Quest",
   verification: {
     replay: {
       id: "pocket-dragon-adventures",
       sha256:
-        "7356a9c63d076f9325e49db9fdf58e0747df90e476ec6b2016f96d7b9838d34f",
+        "fa0b0b5c9d80d2585083320fd8beaeebee75abc62cc9540fb8e10e0157b96613",
       version: 1,
     },
   },

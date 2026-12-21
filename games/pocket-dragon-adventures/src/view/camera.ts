@@ -1,7 +1,9 @@
 import { type PerspectiveCamera, Vector3 } from "three";
 
+import type { Box } from "../rules/geometry.ts";
 import { roomIds, rooms } from "../rules/level.ts";
-import { fixedSolids } from "../rules/world.ts";
+import type { PlayState } from "../rules/types.ts";
+import { fixedSolids, solids } from "../rules/world.ts";
 import { heights } from "./world/halls.ts";
 
 // A camera that knows the dragon: it circles the dragon on springs (round it, out from it, up above it), never cutting through it, toward
@@ -9,9 +11,17 @@ import { heights } from "./world/halls.ts";
 // lagging the dragon's turn so a sharp turn shows the dragon's side for a beat; it stands in front as the dragon beams in; when the
 // dragon is left standing it comes slowly round to the front, low and close, to watch its idles (to whichever side has room); it swings
 // to the side while the dragon reaches into the shrine's nest, drops low behind it as the shrine comes down, and circles slowly round the
-// hatching. It never leaves the halls: a shot that would put it through a wall or the vault is pulled in toward the dragon.
+// hatching. It never leaves the halls: a shot that would put it through a wall, a shut gate or the vault is pulled in toward the dragon's
+// head, walking out from it so it can never end up in the room beyond a wall.
 export type Shot =
-  "arrive" | "follow" | "idle" | "nest" | "collapse" | "hatch" | "over";
+  | "arrive"
+  | "follow"
+  | "idle"
+  | "nest"
+  | "collapse"
+  | "hatch"
+  | "over"
+  | "faint";
 
 export interface CameraRig {
   // Moves the camera on by `dt` seconds toward the shot for a dragon at `at` (metres) facing `yaw` (radians, 0 north, clockwise),
@@ -26,6 +36,7 @@ export interface CameraRig {
     shake: number,
     fence?: number,
     speed?: number,
+    shut?: readonly Box[],
   ): void;
   // The way the camera looks across the ground, for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
@@ -48,16 +59,34 @@ export const framings: Readonly<Record<Shot, Framing>> = {
   hatch: { ahead: 0, out: 3.4, round: 0, up: 1.5 },
   nest: { ahead: 1, out: 2.6, round: 1.1, up: 1.6 },
   over: { ahead: 0, out: 5, round: 0.6, up: 3.2 },
+  // Close and low by its head, as it lies down and its eyes close.
+  faint: { ahead: 0, out: 1.45, round: Math.PI - 0.75, up: 0.42 },
 };
 
-const margin = 0.35;
+// What stands across the way as the story goes (gates, vines not yet burnt, rubble), which the camera keeps to its own side of.
+export const gates = (state: PlayState): readonly Box[] =>
+  solids(state).filter((solid) => !fixedSolids.includes(solid));
 
-// Whether a point (metres) is inside the halls, clear of the walls and under the vault.
+// Closer to a wall than the dragon's own body can come, so the dragon's head is always inside.
+const margin = 0.25;
+const gatePad = 0.2;
+
+// Whether a point (metres) is inside the halls, clear of the walls and of anything `shut` (gates, vines and rubble standing; boxes in
+// millimetres), and under the vault.
 export function inside(
   point: Vector3,
   fence = Number.POSITIVE_INFINITY,
+  shut: readonly Box[] = [],
 ): boolean {
   if (point.x >= fence) return false;
+  const gated = shut.some(
+    (gate) =>
+      point.x > gate.x0 / 1000 - gatePad &&
+      point.x < gate.x1 / 1000 + gatePad &&
+      point.z > gate.z0 / 1000 - gatePad &&
+      point.z < gate.z1 / 1000 + gatePad,
+  );
+  if (gated) return false;
   return roomIds.some((id) => {
     const room = rooms[id];
     const top = id === "outside" ? 40 : heights[id] - 0.35;
@@ -71,23 +100,23 @@ export function inside(
   });
 }
 
-// The furthest point from `look` toward `want` that stays inside the halls.
+// The furthest point from `from` toward `want` that stays inside the halls, found by walking out in five-centimetre steps and stopping at
+// the first that is not, so it never passes through a wall into the room beyond.
 export function pulledIn(
-  look: Vector3,
+  from: Vector3,
   want: Vector3,
   fence = Number.POSITIVE_INFINITY,
+  shut: readonly Box[] = [],
 ): Vector3 {
-  if (inside(want, fence)) return want;
-  let low = 0;
-  let high = 1;
+  const steps = Math.max(1, Math.ceil(from.distanceTo(want) / 0.05));
   const probe = new Vector3();
-  for (let i = 0; i < 10; i += 1) {
-    const mid = (low + high) / 2;
-    probe.copy(look).lerp(want, mid);
-    if (inside(probe, fence)) low = mid;
-    else high = mid;
+  let kept = 0;
+  for (let i = 1; i <= steps; i += 1) {
+    probe.copy(from).lerp(want, i / steps);
+    if (!inside(probe, fence, shut)) break;
+    kept = i / steps;
   }
-  return look.clone().lerp(want, low * 0.92);
+  return kept === 1 ? want.clone() : from.clone().lerp(want, kept * 0.92);
 }
 
 const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
@@ -126,6 +155,7 @@ function roomFor(
   yaw: number,
   framing: Framing,
   fence: number,
+  shut: readonly Box[],
 ): number {
   const anchor = new Vector3(at.x, at.y + 0.9, at.z);
   const room = (sign: number): number => {
@@ -135,7 +165,7 @@ function roomFor(
       at.y + framing.up,
       at.z - Math.cos(around) * framing.out,
     );
-    const seen = pulledIn(anchor, want, fence);
+    const seen = pulledIn(anchor, want, fence, shut);
     return seen.distanceTo(anchor) - (propBetween(seen, anchor) ? 3 : 0);
   };
   return room(1) >= room(-1) - 0.05 ? 1 : -1;
@@ -176,24 +206,26 @@ export function createCameraRig(): CameraRig {
       shake,
       fence = Number.POSITIVE_INFINITY,
       speed = 0,
+      shut = [],
     ) {
       const framing = framings[shot];
       const step = started ? dt : 10;
       lag = wrap(
         lag + wrap(yaw - lag) * ease(shot === "follow" ? 2.1 : 4, step),
       );
-      if (shot === "idle" && !settled) side = roomFor(at, lag, framing, fence);
-      settled = shot === "idle";
+      const close = shot === "idle" || shot === "faint";
+      if (close && !settled) side = roomFor(at, lag, framing, fence, shut);
+      settled = close;
       const wanted =
         shot === "hatch"
           ? time * 0.15
-          : shot === "idle"
+          : close
             ? Math.PI - side * (Math.PI - framing.round)
             : framing.round;
       round = wrap(
         round +
           wrap(wanted - round) *
-            ease(shot === "arrive" ? 1.4 : shot === "idle" ? 0.9 : 2.6, step),
+            ease(shot === "arrive" ? 1.4 : close ? 0.9 : 2.6, step),
       );
       const far = shot === "follow" ? Math.min(0.7, speed * 0.13) : 0;
       out += (framing.out + far - out) * ease(2.2, step);
@@ -209,17 +241,23 @@ export function createCameraRig(): CameraRig {
       );
       look.set(
         at.x + Math.sin(lag) * ahead,
-        at.y + (shot === "idle" || shot === "arrive" ? 0.62 : 0.72),
+        at.y +
+          (shot === "faint"
+            ? 0.3
+            : shot === "idle" || shot === "arrive"
+              ? 0.62
+              : 0.72),
         at.z - Math.cos(lag) * ahead,
       );
-      // Where a wall would put the camera on top of the dragon, it rises instead and looks down over it.
-      const anchor = look.clone().setY(at.y + 0.9);
-      const first = pulledIn(anchor, want, fence);
+      // Everything is measured out from the dragon's head, which is always inside the halls. Where a wall would put the camera on top of
+      // the dragon, it rises instead and looks down over it; and it never looks at a point beyond a wall.
+      const anchor = new Vector3(at.x, at.y + 0.9, at.z);
+      const first = pulledIn(anchor, want, fence, shut);
       const kept =
         first.distanceTo(anchor) / Math.max(0.001, want.distanceTo(anchor));
       if (kept < 0.85) want.y += (0.85 - kept) * 3.4;
-      position.copy(pulledIn(anchor, want, fence));
-      target.copy(look);
+      position.copy(pulledIn(anchor, want, fence, shut));
+      target.copy(pulledIn(anchor, look, fence, shut));
       camera.position.copy(position);
       if (shake > 0)
         camera.position.add(

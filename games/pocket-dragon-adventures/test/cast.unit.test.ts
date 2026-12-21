@@ -15,10 +15,13 @@ import {
   titleAt,
 } from "../src/view/opening/opening.ts";
 import {
-  lastThrough,
+  castOf,
+  crashAt,
+  lastShotEnds,
   leapSeconds,
   placeAt,
-  planCast,
+  shotAt,
+  shotStarts,
 } from "../src/view/opening/plan.ts";
 import { portalZ } from "../src/view/opening/set.ts";
 
@@ -35,34 +38,45 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("the opening's plan", () => {
-  it("wakes every dragon, races it to the portal at its own speed and has them all through before the title", () => {
-    const plans = planCast(dragons);
-    expect(planCast(dragons)).toEqual(plans);
-    expect(lastThrough(plans)).toBeLessThan(titleAt);
-    const lightning = plans.find((plan) => plan.dragon.id === "lightning");
-    const panda = plans.find((plan) => plan.dragon.id === "panda");
-    expect(lightning?.pace).toBeGreaterThan(panda?.pace ?? 99);
-    expect(castFor(0)).toHaveLength(8);
-    expect(castFor(2)).toHaveLength(dragons.length);
-    for (const plan of plans) {
-      const asleep = placeAt(plan, 0);
-      expect(asleep.over.asleep).toBe(1);
-      const waking = placeAt(plan, plan.wake + 0.1);
-      expect(waking.over.clip).toBe(plan.wakeClip);
-      const running = placeAt(plan, plan.runAt + 1.6);
-      expect(running.at.z).toBeGreaterThan(plan.start.z);
-      expect(running.shown).toBe(true);
-      if (plan.flyer) expect(running.at.y).toBeGreaterThan(0.3);
-      const leaping = placeAt(plan, plan.leapAt + leapSeconds * 0.9);
-      expect(leaping.scale).toBeLessThan(1);
-      expect(leaping.flare).toBeGreaterThan(0);
-      const gone = placeAt(plan, plan.leapAt + leapSeconds + 0.2);
+  it("plays four cuts: sleepers thrown awake, a race through the blaze, a blast through vines and rubble, and all through the portal", () => {
+    expect(shotAt(0)).toBe(1);
+    expect(shotAt(shotStarts[1])).toBe(2);
+    expect(shotAt(shotStarts[2] + 0.1)).toBe(3);
+    expect(shotAt(shotStarts[3])).toBe(4);
+    expect(lastShotEnds).toBeLessThan(titleAt + 0.5);
+    // The sleepers: asleep, then surprised, then leaping away.
+    const asleep = placeAt("tiger", 0, false, 0.5);
+    expect(asleep.over.asleep).toBe(1);
+    expect(placeAt("tiger", 0, false, crashAt + 0.2).over.clip).toBe(
+      "Sit_Surprised",
+    );
+    expect(placeAt("tiger", 0, false, crashAt + 0.7).over.hop).toBeGreaterThan(
+      0,
+    );
+    // Only each cut's four are in it.
+    expect(placeAt("lightning", 3, true, 1).shown).toBe(false);
+    for (const id of castOf[2])
+      expect(placeAt(id, 0, true, 4).shown).toBe(true);
+    expect(placeAt("lightning", 3, true, 4.5).at.y).toBeGreaterThan(0.3);
+    const blasting = castOf[3].map((id) => placeAt(id, 0, true, 6.8));
+    expect(blasting.every((where) => where.breathing)).toBe(true);
+    expect(placeAt("lava", 0, true, 6.2).breathing).toBe(false);
+    // The last cut: every dragon goes through, the last before the title.
+    for (let slot = 0; slot < dragons.length; slot += 1) {
+      const gone = placeAt("tiger", slot, slot % 2 === 0, lastShotEnds);
       expect(gone.shown).toBe(false);
       expect(gone.at.z).toBeCloseTo(portalZ + 0.3, 5);
     }
-    const hopper = plans.find((plan) => !plan.flyer);
-    if (hopper !== undefined)
-      expect(placeAt(hopper, hopper.hopAt + 0.25).over.hop).toBeCloseTo(0.5, 5);
+    const leaping = placeAt(
+      "tiger",
+      0,
+      false,
+      shotStarts[3] + 0.21 + leapSeconds * 0.9,
+    );
+    expect(leaping.scale).toBeLessThan(1);
+    expect(leaping.flare).toBeGreaterThan(0);
+    expect(castFor(0)).toHaveLength(8);
+    expect(castFor(2)).toHaveLength(dragons.length);
   });
 });
 
@@ -90,17 +104,17 @@ describe("the cast on the stage", () => {
   });
 
   it("plays the opening from the clearing to the portal, flames and all", () => {
-    const opening = createOpening(models.slice(0, 6), 0);
+    const opening = createOpening(models, 0);
     const camera = new PerspectiveCamera();
     const glows = createGlows(900);
     const fire = createParticles(200);
     const dust = createParticles(100);
     const lamps: Lamp[] = [];
-    for (let t = 0; t <= 9.6; t += 0.4) {
+    for (let t = 0; t <= 14; t += 0.35) {
       lamps.length = 0;
       const shown = opening.frame(t, 0.4, camera, glows, fire, dust, lamps);
       expect(shown.glows).toBeGreaterThan(50);
-      expect([46, 50, 56]).toContain(shown.lens);
+      expect([44, 48, 52, 50]).toContain(shown.lens);
       expect(lamps.length).toBeGreaterThan(2);
     }
     expect(opening.focus.x).toBeGreaterThan(300);

@@ -86,3 +86,37 @@ export const hoardCount = 75;
 // How many ticks of fire the fire-breather milestone asks for (ten seconds), and the health a healthy escape keeps.
 export const breathCount = 300;
 export const healthyOut = 800;
+
+// The dragon slows as it tires of hurt: at no health it goes at `slowFloor` thousandths of its pace (walking and running, not rolling).
+export const slowFloor = 600;
+
+// The charged blast: the fire needed to start charging, the fire each tick of charge spends, the ticks to a full charge and the least
+// charge that throws a bolt; how far the dragon locks on (and the cone it locks on in, as a cosine out of a thousand), how fast the bolt
+// flies (millimetres a tick), and how far its burst reaches, from the least charge to a full one.
+export const blastFire = 150;
+export const blastCost = 8;
+export const blastFull = 45;
+export const blastLeast = 6;
+export const blastReach = 9_000;
+export const blastCone = 500;
+export const boltStep = 450;
+export const blastNear = 700;
+export const blastFar = 2_600;
+// Where a bolt with nothing locked flies: this far ahead.
+export const blastAhead = 4_000;
+
+// Dragon vision: the world (the traps, the rocks, the collapse) runs at half speed for a while, and a hop becomes a long leap. It lasts
+// `visionTicks`, longer by `visionGain` for each time it has been used (up to `visionLevels` times), and rests for `visionRest` after.
+export const visionTicks = 75;
+export const visionGain = 15;
+export const visionLevels = 5;
+export const visionRest = 240;
+export const leapStep = 150;
+
+// Skills that grow with use: every `hopsPerLevel` hops the dragon flies `flightGain` ticks longer on each hop (up to `flightLevels`);
+// every `rollsPerAirHop` rolls it learns one more hop in the air before it lands (up to `airHopsMost`).
+export const hopsPerLevel = 10;
+export const flightGain = 4;
+export const flightLevels = 5;
+export const rollsPerAirHop = 8;
+export const airHopsMost = 2;

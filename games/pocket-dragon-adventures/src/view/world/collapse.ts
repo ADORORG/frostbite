@@ -125,7 +125,8 @@ export function createCollapse(kit: Kit): Collapse {
     group,
     update(state, alpha, dt, hero, particles) {
       clock += dt;
-      const now = state.tick + alpha;
+      // Rocks keep the world's clock (half speed in dragon vision).
+      const now = state.world + alpha * (state.vision > 0 ? 0.5 : 1);
       const escaping = state.phase === "escape";
       // Warnings and falling rocks.
       const live = new Set<string>();

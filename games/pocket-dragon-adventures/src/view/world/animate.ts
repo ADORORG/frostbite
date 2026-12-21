@@ -181,7 +181,7 @@ export function createAnimator(depths: Depths): Animator {
         const dark = has(state.dark, index);
         const exploring = state.phase === "explore";
         const firing =
-          !dark && exploring && laserPhase(index, state.tick) === "firing";
+          !dark && exploring && laserPhase(index, state.world) === "firing";
         if (beam !== undefined) {
           beam.visible = firing;
           beam.scale.set(
@@ -196,7 +196,7 @@ export function createAnimator(depths: Depths): Animator {
             ? 0
             : firing
               ? 5
-              : 0.4 + (laserCharge(index, state.tick) / 1000) * 3.5 + heat * 2;
+              : 0.4 + (laserCharge(index, state.world) / 1000) * 3.5 + heat * 2;
         if (dark && !has(before.dark, index))
           burst(dust, plate.getWorldPosition(spot), 8, 0.6, "dust");
       });
@@ -236,14 +236,14 @@ export function createAnimator(depths: Depths): Animator {
       // The Fire Run: blades swinging (eased between ticks), jets sparking and roaring, the molten floor glowing.
       fireRun.blades.forEach((swing, index) => {
         const z =
-          bladeZ(index, state.tick) +
-          (bladeZ(index, state.tick + 1) - bladeZ(index, state.tick)) * alpha;
+          bladeZ(index, state.world) +
+          (bladeZ(index, state.world + 1) - bladeZ(index, state.world)) * alpha;
         swing.rotation.x = swingFor(z, fireRun.arm);
       });
       const escaping = state.phase === "escape";
       fireRun.mouths.forEach((mouth, index) => {
         if (!escaping) return;
-        const phase = jetPhase(index, state.tick);
+        const phase = jetPhase(index, state.world);
         const across = fireRun.breathe[index] ?? 1;
         if (phase === "sparking" && Math.sin(time * 50 + index * 3) > 0.6)
           fire.emit(mouth, push.set(0, 0.5, across * 1.5), sprays.spark, 0.2);

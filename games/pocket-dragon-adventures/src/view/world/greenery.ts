@@ -129,7 +129,7 @@ export function buildGreenery(amount: number): Greenery {
   const group = new Group();
   group.name = "greenery";
   const material = new MeshStandardMaterial({
-    roughness: 0.7,
+    roughness: 0.92,
     side: DoubleSide,
   });
   const curtains: InstancedMesh[] = [];

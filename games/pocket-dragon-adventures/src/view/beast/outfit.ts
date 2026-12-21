@@ -16,18 +16,26 @@ import {
 } from "three";
 
 import type { BoneName } from "../dragons/rig-map.ts";
-import { clothMaterial, createWeather, cutCloth, wear } from "./cloth.ts";
+import { makePiece } from "./accessories.ts";
+import {
+  type ClothLook,
+  clothMaterial,
+  createWeather,
+  cutCloth,
+  wear,
+} from "./cloth.ts";
 import { type HoloUniforms, withHolo } from "./holo.ts";
 import { addGold } from "./jewellery.ts";
 import { frontOf, hang, type OutfitId, styles } from "./wardrobe.ts";
 
-export { type OutfitId, outfitIds, styles } from "./wardrobe.ts";
+export { type OutfitId, outfitIds, outfitsFor, styles } from "./wardrobe.ts";
 
 // What a dragon wears. The tiger's own outfit ("street"): a peach bandana with white sparkles round its forehead, knotted on top with two
 // tails that flutter; a pale shirt with sparkles, done up with one button at the collar and open below it, its front and hem lifting in
 // the wind as the dragon runs; a gold chain round its neck with a diamond medallion that swings; and gold bracelets on its front legs.
-// The other outfits are the same pieces in other colours (and some leave pieces off); "bare" is the dragon as it is. The cloth is cut
-// from each dragon's own skin, so it fits every one of them. Names and colours are drafts for the owner.
+// The other outfits (see `wardrobe.ts`) cut the shirt other ways (done up, or a whole costume), cover the head other ways (a ninja's hood
+// with a slit for the eyes, a banana's peel round the face) and add hats, glasses, a gas mask, a tie, a kerchief or Pinky's bow
+// (`accessories.ts`); "bare" is the dragon as it is. The cloth is cut from each dragon's own skin, so it fits every one of them.
 export interface Outfit {
   readonly id: OutfitId;
   update(time: number, wind: number): void;
@@ -49,6 +57,13 @@ const buttonY = 0.198;
 // The shirt's edges: the collar (dipping a little at the front), the back hem (gently wavy), the sleeves (above the front legs' knees),
 // and the open front, a gap down the middle that widens below the button.
 const shirtTrim = `at.y > ${String(collarY)} - 0.012 * smoothstep(0.0, 0.2, at.z) || at.z < -0.075 + 0.006 * sin(at.x * 70.0) || at.y < 0.092 || (at.z > 0.05 && at.y < ${String(buttonY)} && abs(at.x) < 0.003 + 0.34 * (${String(buttonY)} - at.y))`;
+// A shirt done up: the same edges, no opening. A whole costume: everything below the collar but the tail.
+const closedTrim = `at.y > ${String(collarY)} - 0.012 * smoothstep(0.0, 0.2, at.z) || at.z < -0.075 + 0.006 * sin(at.x * 70.0) || at.y < 0.092`;
+const fullTrim = `at.y > ${String(collarY)} - 0.01 * smoothstep(0.0, 0.2, at.z) || at.z < -0.21`;
+// A hood leaves a slit for the eyes; a banana's peel leaves the whole face.
+const hoodTrim =
+  "at.y < 0.255 || (abs(at.x) < 0.13 && at.y > 0.272 && at.y < 0.338 && at.z > 0.16)";
+const peelTrim = "at.y < 0.24 || (at.z > 0.13 && at.y < 0.37)";
 // The bandana's edges: a band round the forehead, a little higher at the back.
 const bandTrim =
   "at.y < 0.36 + 0.012 * smoothstep(0.2, 0.02, at.z) || at.y > 0.4 + 0.012 * smoothstep(0.2, 0.02, at.z)";
@@ -75,31 +90,47 @@ export function dressDragon(
   const materials: Material[] = [];
   const swinging: { object: Mesh | Group; rest: Quaternion; amount: number }[] =
     [];
-  if (body !== null && style.shirt !== null) {
+  // Cloth over the whole head, its edges (the eye slit, the face) cut by `trim`.
+  const covered = (skin: SkinnedMesh, look: ClothLook, trim: string): void => {
+    const hood = cutCloth(skin, {
+      flow: () => 0,
+      keep: ({ at }) => at.y > 0.235 && at.z > -0.06,
+      lift: () => 0.005,
+    });
+    if (hood === null) return;
+    const material = clothMaterial({ ...look, trim }, weather, holo);
+    parts.push(wear(skin, hood, material));
+    geometries.push(hood);
+    materials.push(material);
+  };
+  if (body !== null && style.shirt !== null && style.cut !== null) {
+    const cut = style.cut;
     const shirt = cutCloth(body, {
       flow: (at) =>
-        at.z > 0.02
-          ? smooth(collarY, collarY - 0.13, at.y)
-          : 0.35 * smooth(0.02, -0.08, at.z),
+        cut === "full"
+          ? 0.1
+          : at.z > 0.02
+            ? smooth(collarY, collarY - 0.13, at.y) * (cut === "open" ? 1 : 0.3)
+            : 0.35 * smooth(0.02, -0.08, at.z),
       keep: ({ at, bone }) =>
-        shirtBones.test(bone) &&
-        at.y < collarY + 0.01 &&
-        at.z > -0.09 &&
-        !(bone === "rootx" && at.z < -0.04),
+        cut === "full"
+          ? at.y < collarY + 0.01 && at.z > -0.23
+          : shirtBones.test(bone) &&
+            at.y < collarY + 0.01 &&
+            at.z > -0.09 &&
+            !(bone === "rootx" && at.z < -0.04),
       lift: (at) =>
         0.0045 + 0.004 * smooth(collarY - 0.04, collarY - 0.14, at.y),
     });
     if (shirt !== null) {
-      const material = clothMaterial(
-        { ...style.shirt, trim: shirtTrim },
-        weather,
-        holo,
-      );
+      const trim =
+        cut === "open" ? shirtTrim : cut === "closed" ? closedTrim : fullTrim;
+      const material = clothMaterial({ ...style.shirt, trim }, weather, holo);
       parts.push(wear(body, shirt, material));
       geometries.push(shirt);
       materials.push(material);
       // The one button, at the top of the opening, sitting on the cloth.
-      const top = frontOf(shirt, buttonY);
+      const top = cut === "open" ? frontOf(shirt, buttonY) : null;
       if (top !== null) {
         const pearl = new SphereGeometry(0.009, 10, 8).scale(1, 1, 0.55);
         const shine = withHolo(
@@ -117,7 +148,9 @@ export function dressDragon(
       }
     }
   }
-  if (body !== null && style.bandana !== null) {
+  if (body !== null && style.headLook !== null && style.head !== "bandana")
+    covered(body, style.headLook, style.head === "hood" ? hoodTrim : peelTrim);
+  if (body !== null && style.headLook !== null && style.head === "bandana") {
     const band = cutCloth(body, {
       flow: () => 0,
       keep: ({ at, bone }) => bone === "headx" && at.y > 0.35 && at.y < 0.42,
@@ -125,15 +158,17 @@ export function dressDragon(
     });
     if (band !== null) {
       const material = clothMaterial(
-        { ...style.bandana, trim: bandTrim },
+        { ...style.headLook, trim: bandTrim },
         weather,
         holo,
       );
       parts.push(wear(body, band, material));
       geometries.push(band);
       materials.push(material);
+    }
+    if (band !== null && style.knot) {
       // The knot high on the dragon's right, and its two tails (cloth with no edges cut, since it is not cut from the skin).
-      const knotCloth = clothMaterial(style.bandana, weather, holo);
+      const knotCloth = clothMaterial(style.headLook, weather, holo);
       materials.push(knotCloth);
       const knot = new Group();
       const lobe = new SphereGeometry(0.03, 12, 8);
@@ -165,6 +200,23 @@ export function dressDragon(
       );
       parts.push(knot);
     }
+  }
+  // The hat, the thing on its face and the thing at its neck.
+  for (const kind of [style.hat, style.face, style.neck]) {
+    if (kind === null) continue;
+    const piece = makePiece(kind, holo, { geometries, materials });
+    hang(
+      piece.bone === "head" ? bones.head : bones.chest,
+      piece.object,
+      piece.at,
+    );
+    parts.push(piece.object);
+    if (piece.swings)
+      swinging.push({
+        amount: 0.2,
+        object: piece.object,
+        rest: piece.object.quaternion.clone(),
+      });
   }
   if (style.gold !== null)
     addGold(bones, style.gold, style.gem, holo, {

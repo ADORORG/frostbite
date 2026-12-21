@@ -1,0 +1,128 @@
+/* How the opening's title moves: the flash, the slam, the burst, the shine, the strike and thunder, the shake, the burn and the smoulder. */
+@keyframes opening-flash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes opening-slam {
+  0% {
+    opacity: 0;
+    transform: scale(3.4) rotate(-5deg);
+    filter: blur(14px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.93) rotate(1.2deg);
+    filter: blur(0);
+  }
+  72% {
+    transform: scale(1.05) rotate(-0.5deg);
+  }
+  86% {
+    transform: scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes opening-burst {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+@keyframes opening-shine {
+  0% {
+    background-position:
+      160% 0,
+      0 0;
+  }
+  100% {
+    background-position:
+      -60% 0,
+      0 0;
+  }
+}
+@keyframes opening-strike {
+  0% {
+    opacity: 1;
+  }
+  18% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes opening-thunder {
+  0% {
+    opacity: 0.95;
+  }
+  25% {
+    opacity: 0.3;
+  }
+  35% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes opening-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  15% {
+    transform: translate(-0.5%, 0.4%);
+  }
+  30% {
+    transform: translate(0.6%, -0.3%);
+  }
+  45% {
+    transform: translate(-0.4%, -0.4%);
+  }
+  60% {
+    transform: translate(0.3%, 0.3%);
+  }
+  80% {
+    transform: translate(-0.2%, 0.1%);
+  }
+}
+@keyframes opening-burn {
+  0% {
+    opacity: 1;
+    background-position: 100% 0;
+  }
+  100% {
+    opacity: 1;
+    background-position: 0% 0;
+  }
+}
+@keyframes opening-smoulder {
+  from {
+    filter: drop-shadow(0 0 0.25em rgb(255 140 40 / 0.6));
+  }
+  to {
+    filter: drop-shadow(0 0 0.7em rgb(255 110 20 / 0.95));
+  }
+}
+@keyframes opening-out {
+  to {
+    opacity: 0;
+  }
+}

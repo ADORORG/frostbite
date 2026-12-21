@@ -90,7 +90,7 @@ export function act(state: PlayState): Stepped<PlayState> {
           eggs: state.eggs | 0b100,
           escapeAt: state.tick,
           front: collapseStart,
-          nextRock: state.tick + rockEvery * 2,
+          nextRock: state.world + rockEvery * 2,
           phase: "escape",
         },
       };

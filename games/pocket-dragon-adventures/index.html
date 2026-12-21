@@ -37,6 +37,8 @@
         ></canvas>
         <div id="opening" class="opening" aria-hidden="true" hidden>
           <p class="opening-flash"></p>
+          <p class="opening-thunder"></p>
+          <p class="opening-bolt"></p>
           <h2 class="opening-title">
             <span class="opening-pocket">Pocket Dragon</span
             ><span class="opening-adventures">Adventures</span>
@@ -104,49 +106,73 @@
               ><canvas id="portrait" width="112" height="112" hidden></canvas
             ></span>
             <div class="bars">
-              <div
-                id="health-meter"
-                class="meter health"
-                role="meter"
-                aria-label="Health"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="100"
-              >
-                <span id="health-fill"></span>
+              <div class="bar-row">
+                <div
+                  id="health-meter"
+                  class="meter health"
+                  role="meter"
+                  aria-label="Health"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="100"
+                >
+                  <span id="health-fill"></span>
+                </div>
+                <div
+                  id="plasma-meter"
+                  class="meter plasma ext"
+                  role="meter"
+                  aria-label="Nova charge: tap to unleash"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                >
+                  <span id="plasma-fill"></span>
+                </div>
               </div>
-              <div
-                id="fire-meter"
-                class="meter fire"
-                role="meter"
-                aria-label="Fire"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="100"
-              >
-                <span id="fire-fill"></span>
+              <div class="bar-row">
+                <div
+                  id="fire-meter"
+                  class="meter fire"
+                  role="meter"
+                  aria-label="Fire"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="100"
+                >
+                  <span id="fire-fill"></span>
+                </div>
+                <div
+                  id="blast-meter"
+                  class="meter blast ext"
+                  role="meter"
+                  aria-label="Blast charge"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                >
+                  <span id="blast-fill"></span>
+                </div>
               </div>
-              <div
-                id="plasma-meter"
-                class="meter plasma"
-                role="meter"
-                aria-label="Plasma"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="0"
-              >
-                <span id="plasma-fill"></span>
-              </div>
-              <div
-                id="stamina-meter"
-                class="meter stamina"
-                role="meter"
-                aria-label="Stamina"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow="100"
-              >
-                <span id="stamina-fill"></span>
+              <div class="bar-row">
+                <div
+                  id="stamina-meter"
+                  class="meter stamina"
+                  role="meter"
+                  aria-label="Stamina"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="100"
+                >
+                  <span id="stamina-fill"></span>
+                </div>
+                <span
+                  id="vision-eye"
+                  class="vision-eye"
+                  data-state="ready"
+                  role="img"
+                  aria-label="Dragon vision: tap to use"
+                ></span>
               </div>
             </div>
             <div class="pack" aria-label="Backpack">

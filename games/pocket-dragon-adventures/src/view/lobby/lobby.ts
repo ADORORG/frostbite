@@ -1,12 +1,12 @@
 import { Color, type Group, type PerspectiveCamera, Vector3 } from "three";
 
-import { clipSeconds } from "../beast/clips.ts";
 import type { OutfitId } from "../beast/outfit.ts";
 import { ease } from "../beast/stance.ts";
 import { createRunner, type Runner } from "../cast/runner.ts";
 import type { DragonId } from "../dragons/catalog.ts";
-import { idleClipNames } from "../dragons/load.ts";
 import type { Glows } from "../fx/glow.ts";
+import { sitFloor } from "../hero.ts";
+import { createIdling, type Idling } from "../idling.ts";
 import type { Lamp } from "../lights.ts";
 import type { CastModel } from "../opening/opening.ts";
 import { buildLobbySet, ringRadius } from "./set.ts";
@@ -53,9 +53,11 @@ const out = new Vector3();
 interface Seat {
   runner: Runner;
   dress: OutfitId;
-  clip: number;
-  since: number;
+  readonly idling: Idling;
 }
+
+// The top of the dais the dragons sit on.
+const daisTop = 0.12;
 
 export function createLobby(
   models: readonly CastModel[],
@@ -71,12 +73,10 @@ export function createLobby(
       castScale,
     );
     set.group.add(runner.rig.root);
-    return {
-      clip: (i * 4) % idleClipNames.length,
-      dress: "bare",
-      runner,
-      since: -i * 0.7,
-    };
+    // Each starts its idles at its own point, so the ring never moves as one.
+    const idling = createIdling();
+    for (let k = 0; k < 20 + i * 13; k += 1) idling.update(0.1, true);
+    return { dress: "bare", idling, runner };
   });
   const count = Math.max(1, seats.length);
   const portalLamp = {
@@ -133,17 +133,13 @@ export function createLobby(
         const a = (i * tau) / count + turned;
         out.set(Math.sin(a), 0, Math.cos(a));
         const at = spot.copy(out).multiplyScalar(ringRadius);
-        const clip = idleClipNames[seat.clip] ?? "Sit_Idle";
-        const length = clipSeconds(clip);
-        if (t - seat.since >= length) {
-          seat.clip = (seat.clip + 1 + (i % 3)) % idleClipNames.length;
-          seat.since = t;
-        }
-        const idle = { clip, clipTime: Math.max(0, t - seat.since) };
+        at.y = daisTop + sitFloor * castScale;
+        const held = chosen !== null && i === front;
+        const sat = seat.idling.update(held ? 0 : dt, true);
         if (i !== front || chosen === null) {
           seat.runner.rig.root.visible = true;
           seat.runner.rig.root.scale.setScalar(castScale);
-          seat.runner.step(at, a, dt, t, idle);
+          seat.runner.step(at, a, dt, t, sat === null ? {} : { idle: sat });
           return;
         }
         // Chosen: up on its feet, round to face the portal, a run at it, and a leap into the light.
@@ -152,11 +148,16 @@ export function createLobby(
         const leap = Math.max(0, Math.min(1, (chosen - 1.05) / 0.5));
         const r = ringRadius - (ringRadius - 1.2) * run - 1.2 * leap;
         at.copy(out).multiplyScalar(r);
-        at.y = 1.05 * Math.sin(leap * Math.PI * 0.6);
+        at.y =
+          (r > ringRadius - 0.6 ? daisTop : 0) +
+          sitFloor * castScale * (1 - turn) +
+          1.05 * Math.sin(leap * Math.PI * 0.6);
         seat.runner.rig.root.visible = leap < 1;
+        const rising = 1 - ease(chosen / 0.3);
         seat.runner.step(at, a + Math.PI * turn, dt, t, {
-          ...idle,
-          clipWeight: 1 - ease(chosen / 0.3),
+          ...(sat === null
+            ? {}
+            : { idle: { ...sat, weight: sat.weight * rising } }),
           fly: leap > 0 ? 1 : 0,
           ...(leap > 0 ? { hop: 0.35 + leap * 0.4 } : {}),
         });

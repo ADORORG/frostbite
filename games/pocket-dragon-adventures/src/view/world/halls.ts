@@ -193,7 +193,7 @@ export function buildHalls(walls: Surfacing, floors: Surfacing): Group {
   const ribPieces: BufferGeometry[] = [];
   roomIds.forEach((id, index) => {
     if (id === "outside") return;
-    floorPieces.push(flat(rooms[id], index * 0.003, true));
+    floorPieces.push(flat(rooms[id], index * 0.0009, true));
     wallsOf(id, wallPieces);
     ceilingPieces.push(flat(ceilingBox(id), heights[id], false));
     ribsOf(id, ribPieces);

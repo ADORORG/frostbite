@@ -39,8 +39,9 @@ export interface ClothLook {
   readonly trim?: string;
   readonly colour: string;
   readonly fleck: string;
-  // How many sparkles across the texture's width (0 for plain cloth).
+  // How many sparkles across the texture's width (0 for plain cloth), and how many stripes a metre down it (none when not given).
   readonly sparkles: number;
+  readonly stripes?: number;
 }
 
 export interface Weather {
@@ -189,6 +190,7 @@ transformed += (vec3(0.0, 0.25, -1.0) * (0.35 + 0.65 * clothWind) + objectNormal
 const fragmentHead = `#include <common>
 uniform vec3 clothFleck;
 uniform float clothSparkles;
+uniform float clothStripes;
 varying vec2 vClothUv;
 varying vec3 vClothAt;`;
 
@@ -204,6 +206,7 @@ if (clothSparkles > 0.0) {
   float clothStar = max(0.0, 1.0 - (abs(clothSpot.x) * abs(clothSpot.y) * 900.0 + length(clothSpot) * 4.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, clothFleck, step(0.55, clothSeed) * clamp(clothStar, 0.0, 1.0));
 }
+if (clothStripes > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, clothFleck, step(0.5, fract(at.y * clothStripes)));
 diffuseColor.rgb *= 1.0 + sin(vClothUv.x * 1400.0) * sin(vClothUv.y * 1400.0) * 0.04;`;
 
 // The cloth's material: a soft weave, sparkles printed on it, its edges cut, and the wind lifting it where it is free.
@@ -223,6 +226,7 @@ export function clothMaterial(
     shader.uniforms.clothWind = weather.wind;
     shader.uniforms.clothFleck = { value: new Color(look.fleck) };
     shader.uniforms.clothSparkles = { value: look.sparkles };
+    shader.uniforms.clothStripes = { value: look.stripes ?? 0 };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", vertexHead)
       .replace("#include <begin_vertex>", vertexBody);
@@ -235,7 +239,7 @@ export function clothMaterial(
     addHolo(shader, holo);
   };
   material.customProgramCacheKey = () =>
-    `cloth-${String(look.sparkles)}-${trim}`;
+    `cloth-${String(look.sparkles)}-${String(look.stripes ?? 0)}-${trim}`;
   return material;
 }
 

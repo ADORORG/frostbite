@@ -20,7 +20,8 @@ export type Action =
   | "cheer"
   | "sit"
   | "land"
-  | "super";
+  | "super"
+  | "faint";
 
 export interface Acted {
   readonly stance: Stance;
@@ -156,6 +157,28 @@ function cheer(time: number): Acted {
 }
 
 // Sitting like a cat: haunches down, front legs straight, tail round its paws.
+// Spent: it sinks down onto its belly, rolls a little onto its side, lays its head on the ground, its tail curling round and its ears
+// going back, and last of all its eyes close.
+function faint(t: number): Acted {
+  const s = neutral();
+  const down = ease(t / 0.45);
+  const over = ease((t - 0.3) / 0.45);
+  s.sink = 0.17 * down;
+  s.lean = 0.32 * over;
+  s.neck = -0.45 * down;
+  s.head = -0.35 * down;
+  s.headRoll = 0.3 * over;
+  s.tailLift = -0.45 * down;
+  s.tailCurl = 0.75 * over;
+  s.ears = -0.7 * down;
+  s.lids = ease((t - 0.55) / 0.35);
+  for (const index of [pawFL, pawFR]) {
+    const paw = s.paws[index];
+    if (paw !== undefined) paw.z = 0.07 * down;
+  }
+  return { stance: s, weight: 1 };
+}
+
 export function sitStance(): Stance {
   const s = neutral();
   s.rear = 0.58;
@@ -223,6 +246,8 @@ export function acted(action: Action, t: number, time: number): Acted {
       return land(t);
     case "super":
       return charged(t);
+    case "faint":
+      return faint(t);
     case "none":
       return { stance: neutral(), weight: 0 };
   }

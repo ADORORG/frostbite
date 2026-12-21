@@ -152,13 +152,13 @@ export function createSources(depths: Depths): Sources {
         const firing =
           state.phase === "explore" &&
           !has(state.dark, index) &&
-          laserPhase(index, state.tick) === "firing";
+          laserPhase(index, state.world) === "firing";
         lamp.power = firing ? 7 : 0;
         if (firing) put(at.set(lamp.at.x, beamHeight, -21.9), 0.9, red, 0.9, 0);
       });
       const escaping = state.phase === "escape";
       jetLamps.forEach((lamp, index) => {
-        const burning = escaping && jetPhase(index, state.tick) === "burning";
+        const burning = escaping && jetPhase(index, state.world) === "burning";
         lamp.power = burning ? 6 : 0;
         const mouth = fireRun.mouths[index];
         if (mouth !== undefined && escaping)

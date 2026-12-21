@@ -48,6 +48,9 @@ describe("the shots", () => {
     );
     expect(
       shotFor({ ...base, cause: "fainted", ended: true, tick: 400 }, true),
+    ).toBe("faint");
+    expect(
+      shotFor({ ...base, cause: "left", ended: true, tick: 400 }, true),
     ).toBe("over");
     expect(outsideShare(0)).toBe(0);
     expect(outsideShare(-70)).toBe(1);

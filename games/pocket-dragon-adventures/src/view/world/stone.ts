@@ -145,14 +145,14 @@ export function wallSurfacing(size: number): Surfacing {
         shade(moss, 0.8 + grain * 0.4),
         Math.min(1, mossy) * 0.8,
       );
-      return { colour, height, rough: 0.82 - mossy * 0.1 };
+      return { colour, height, rough: 0.94 - mossy * 0.04 };
     },
     5,
   );
 }
 
 // Floors: flagstones of uneven shapes (the nearest of a jittered lattice of centres), cracks and dirt in the joints, and puddles of
-// standing water in the low places that catch the light.
+// damp in the low places: dark, and only a little glossy, never mirror-bright.
 export function floorSurfacing(size: number): Surfacing {
   const cells = 3;
   return surfacing(
@@ -195,12 +195,12 @@ export function floorSurfacing(size: number): Surfacing {
           smooth(0.5, 0.7, noise(u * 5, v * 5, 4)) *
           0.8,
       );
-      const puddle = smooth(0.62, 0.7, noise(u * 3 + 10, v * 3, 9));
+      const puddle = smooth(0.7, 0.78, noise(u * 3 + 10, v * 3, 9));
       colour = mix(colour, shade(colour, 0.55), puddle * 0.6);
       return {
         colour,
         height: height * (1 - puddle * 0.8),
-        rough: 0.78 - puddle * 0.66,
+        rough: 0.93 - puddle * 0.35,
       };
     },
     4,

@@ -15,6 +15,7 @@ function hands(running = true) {
   const note = (name: string) => () => void calls.push(name);
   const made: Hands = {
     act: note("act"),
+    blast: (on) => void calls.push(`blast ${String(on)}`),
     drink: note("drink"),
     end: note("end"),
     fire: (on) => void calls.push(`fire ${String(on)}`),
@@ -24,6 +25,7 @@ function hands(running = true) {
     roll: note("roll"),
     running: () => running,
     start: note("start"),
+    vision: note("vision"),
     steer: (push, fast) =>
       void calls.push(
         push === null
@@ -58,10 +60,13 @@ describe("the keyboard", () => {
     key("ShiftLeft", "keyup");
     key("KeyF");
     key("KeyF", "keyup");
+    key("KeyB");
+    key("KeyB", "keyup");
     for (const code of [
       "Space",
       "KeyC",
       "KeyX",
+      "KeyV",
       "KeyE",
       "KeyQ",
       "KeyP",
@@ -77,9 +82,12 @@ describe("the keyboard", () => {
       "stop",
       "fire true",
       "fire false",
+      "blast true",
+      "blast false",
       "hop",
       "roll",
       "nova",
+      "vision",
       "act",
       "drink",
       "pause",
@@ -109,19 +117,23 @@ describe("the touch screen", () => {
     pointer(screen, "pointerdown", { x: 50, y: 50 });
     pointer(screen, "pointerup", { x: 51, y: 50 });
     pointer(screen, "pointerdown", { kind: "mouse", x: 50, y: 50 });
-    const flask = main.querySelector(".potion");
-    if (flask !== null) pointer(flask, "pointerdown");
+    for (const where of [".potion", "#plasma-meter", "#vision-eye"]) {
+      const target = main.querySelector(where);
+      if (target !== null) pointer(target, "pointerdown");
+    }
     expect(calls).toEqual([
       "steer 0,30",
       "steer 0,90 fast",
       "stop",
       "act",
       "drink",
+      "nova",
+      "vision",
     ]);
     const buttons = main.querySelectorAll("button");
     const labels = [...buttons].map((button) => button.textContent);
     expect(labels).toEqual(
-      expect.arrayContaining(["Fire", "Hop", "Roll", "Nova"]),
+      expect.arrayContaining(["Fire", "Hop", "Roll", "Blast"]),
     );
   });
 

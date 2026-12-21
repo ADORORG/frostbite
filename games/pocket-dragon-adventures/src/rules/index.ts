@@ -12,8 +12,6 @@ import type {
 
 import { act, drink } from "./act.ts";
 import {
-  hopCost,
-  hopTicks,
   maxTicks,
   rollCost,
   rollTicks,
@@ -22,6 +20,7 @@ import {
 } from "./constants.ts";
 import { headingCount } from "./geometry.ts";
 import { startNova } from "./plasma.ts";
+import { blastInput, hopInput, visionInput } from "./powers.ts";
 import { earnedBy } from "./milestones.ts";
 import { scoreOf } from "./score.ts";
 import { startRun } from "./state.ts";
@@ -36,7 +35,9 @@ import type { PlayState } from "./types.ts";
 // - `run` `{ tick, on }`: hold (1) or let go of (0) running on all fours;
 // - `fire` `{ tick, on }`: start (1) or stop (0) breathing fire;
 // - `roll`: roll the way the dragon is steered (or faces);
-// - `hop`: hop up on its wings;
+// - `hop`: hop up on its wings (again in the air, once it has learnt to; a long leap in dragon vision);
+// - `blast` `{ tick, on }`: start charging (1) or let go of (0) the charged blast;
+// - `vision`: dragon vision;
 // - `act`: reach for the nearest thing (an egg, a rune stone, the shrine's nest, the incubator);
 // - `drink`: drink a potion;
 // - `end`: close the run as it stands.
@@ -93,22 +94,6 @@ function roll(state: PlayState): Stepped<PlayState> {
   };
 }
 
-function hop(state: PlayState): Stepped<PlayState> {
-  if (state.phase === "hatching") return refuse("the eggs are hatching");
-  if (state.airborne > 0 || state.rolling > 0)
-    return refuse("not on the ground");
-  if (state.stamina < hopCost) return refuse("too tired to hop");
-  return {
-    ok: true,
-    state: {
-      ...state,
-      airborne: hopTicks,
-      hops: state.hops + 1,
-      stamina: state.stamina - hopCost,
-    },
-  };
-}
-
 function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
   switch (input.type) {
     case "move":
@@ -124,14 +109,23 @@ function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
         flag(on)
           ? {
               ok: true,
-              state: { ...at, breathing: on === 1 && at.phase !== "hatching" },
+              state: {
+                ...at,
+                breathing: on === 1 && at.phase !== "hatching" && !at.charging,
+              },
             }
           : refuse("on is 0 or 1"),
       );
     case "roll":
       return timed(state, input.data, [], roll);
     case "hop":
-      return timed(state, input.data, [], hop);
+      return timed(state, input.data, [], hopInput);
+    case "blast":
+      return timed(state, input.data, ["on"], (at, { on }) =>
+        flag(on) ? blastInput(at, on) : refuse("on is 0 or 1"),
+      );
+    case "vision":
+      return timed(state, input.data, [], visionInput);
     case "act":
       return timed(state, input.data, [], act);
     case "drink":

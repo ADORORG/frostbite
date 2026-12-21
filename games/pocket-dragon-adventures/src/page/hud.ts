@@ -1,6 +1,6 @@
 import { byInput } from "@frostbite/game-sdk/touch";
 
-import { full, novaCost } from "../rules/constants.ts";
+import { blastFull, full, novaCost } from "../rules/constants.ts";
 import { plasmaLeft } from "../rules/plasma.ts";
 import { countOf } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
@@ -36,6 +36,9 @@ export function createHud(): Hud {
   const potions = element("potions", "strong");
   const plasmaFill = element("plasma-fill", "span");
   const plasmaMeter = element("plasma-meter", "div");
+  const blastFill = element("blast-fill", "span");
+  const blastMeter = element("blast-meter", "div");
+  const eye = element("vision-eye", "span");
   const questTitle = element("quest-title", "p");
   const questSteps = element("quest-steps", "ul");
   const prompt = element("prompt", "p");
@@ -82,6 +85,21 @@ export function createHud(): Hud {
         plasmaFill.style.inlineSize = `${String(plasma)}%`;
         plasmaMeter.setAttribute("aria-valuenow", String(plasma));
       }
+      // The blast's charge, filling while it is held; dragon vision's eye, ready, open or resting.
+      const charge = String(Math.round((state.charge * 100) / blastFull));
+      if (shown.get(blastFill) !== charge) {
+        shown.set(blastFill, charge);
+        blastFill.style.inlineSize = `${charge}%`;
+        blastMeter.setAttribute("aria-valuenow", charge);
+      }
+      blastMeter.classList.toggle("full", state.charge >= blastFull);
+      const seeing =
+        state.vision > 0
+          ? "active"
+          : state.visionRest > 0
+            ? "resting"
+            : "ready";
+      if (eye.dataset.state !== seeing) eye.dataset.state = seeing;
       plasmaMeter.classList.toggle(
         "ready",
         plasma >= 100 && state.nova === 0 && state.novaRest === 0,

@@ -19,7 +19,17 @@ export type Outcome =
   { readonly ok: true } | { readonly ok: false; readonly reason: string };
 
 export type InputType =
-  "act" | "drink" | "end" | "fire" | "hop" | "move" | "roll" | "run" | "super";
+  | "act"
+  | "blast"
+  | "drink"
+  | "end"
+  | "fire"
+  | "hop"
+  | "move"
+  | "roll"
+  | "run"
+  | "super"
+  | "vision";
 
 // One run as the player plays it. The page calls `tick` on its timer and `input` when the player does something; the rules decide what is
 // legal, and the inputs they accept (each with the tick it was made on) are written into a run record. Only inputs are recorded, never the

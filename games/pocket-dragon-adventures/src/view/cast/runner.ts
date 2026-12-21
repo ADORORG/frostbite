@@ -10,6 +10,7 @@ import { blendInto } from "../beast/stance.ts";
 import { createWeight } from "../beast/weight.ts";
 import type { DragonId } from "../dragons/catalog.ts";
 import type { ClipName, DragonModel } from "../dragons/load.ts";
+import type { IdleNow } from "../idling.ts";
 
 // One dragon of the cast (those running in the opening and those in the carousel's ring): told where to be and which way to face each frame, it measures
 // how fast it went and runs, trots or walks to match, on four legs, with the same weight and breath as the hero. On top it can play one of
@@ -24,6 +25,8 @@ export interface Over {
   readonly fly?: number;
   // How far its lids are shut (in place of blinking).
   readonly asleep?: number;
+  // Sitting idle: the official loop with one of the others over it (in place of a single clip).
+  readonly idle?: IdleNow;
 }
 
 export interface Runner {
@@ -104,6 +107,17 @@ export function createRunner(
       applyStance(rig, stance, time);
       if (over.clip !== undefined)
         layClip(rig, over.clip, over.clipTime ?? 0, over.clipWeight ?? 1);
+      const idle = over.idle;
+      if (idle !== undefined) {
+        layClip(rig, "Sit_Idle", idle.base, idle.weight);
+        if (idle.over !== null)
+          layClip(
+            rig,
+            idle.over.name,
+            idle.over.time,
+            idle.over.weight * idle.weight,
+          );
+      }
       if (over.asleep !== undefined) shutLids(rig, over.asleep);
     },
   };

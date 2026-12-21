@@ -9,16 +9,15 @@ import {
 } from "../src/view/dragons/load.ts";
 import { neutral } from "../src/view/beast/stance.ts";
 import { createWeight, follow } from "../src/view/beast/weight.ts";
+import { actionOf, lookTarget } from "../src/view/doing.ts";
 import {
-  actionOf,
   bearing,
   createHero,
   type HeroView,
-  lookTarget,
   wrap,
   yawOf,
 } from "../src/view/hero.ts";
-import { createIdling } from "../src/view/idling.ts";
+import { createIdling, idleAfter, overNames } from "../src/view/idling.ts";
 import { hex, mix, smooth } from "../src/view/paint.ts";
 
 // The hero: the run's state turned into how the chosen dragon moves. Where it is and faces, what it is doing (from the run's timers and the
@@ -64,9 +63,16 @@ describe("the hero's helpers", () => {
     expect(
       actionOf({ ...state, cause: "hatched", ended: true }, 0, quiet).action,
     ).toBe("cheer");
+    // Spent, it lies down and its eyes close; left the run any other way, it sits.
+    const fainted = { ...state, cause: "fainted", ended: true } as const;
+    expect(actionOf(fainted, 0, quiet)).toEqual({ action: "faint", t: 1 });
+    expect(actionOf(fainted, 0, { ...quiet, fainted: 1.3 }).t).toBe(0.5);
     expect(
-      actionOf({ ...state, cause: "fainted", ended: true }, 0, quiet).action,
+      actionOf({ ...state, cause: "left", ended: true }, 0, quiet).action,
     ).toBe("sit");
+    expect(actionOf({ ...state, charging: true }, 0, quiet).action).toBe(
+      "fire",
+    );
     expect(actionOf(state, 0, { ...quiet, hurt: 0.2 }).action).toBe("hurt");
     expect(actionOf(state, 0, { ...quiet, fire: 0.5 }).action).toBe("fire");
     expect(actionOf(state, 0, { ...quiet, reach: 0.3 }).action).toBe("reach");
@@ -122,9 +128,11 @@ describe("the hero", () => {
         toward: Math.sin(frame / 50) * 2,
       });
       const idle = hero.idle();
-      if (idle !== null) seen.add(idle.name);
+      if (idle !== null && idle.weight > 0.99) seen.add("Sit_Idle");
+      if (idle?.over) seen.add(idle.over.name);
     }
     expect(seen.size).toBe(idleNames.length);
+    expect(hero.group.position.y).toBeGreaterThan(0.05);
     expect(hero.still()).toBeGreaterThan(60);
     const moved = { ...state, tick: 1, way: 4, x: state.x + 200 };
     hero.update(moved, state, 1, 1 / 30, 121, live);
@@ -208,14 +216,25 @@ describe("the dragon's weight", () => {
 });
 
 describe("the idling clock", () => {
-  it("waits, plays an idle through, pauses, and moves on to the next", () => {
+  it("waits, sits into the loop, plays the other eight over it in turn, and gets up the moment it moves", () => {
     const idling = createIdling();
     expect(idling.update(1, true)).toBeNull();
-    const first = idling.update(2, true);
-    expect(first?.name).toBe(idleNames[0]);
-    expect(idling.now()).toEqual(first);
-    for (let i = 0; i < 400; i += 1) idling.update(0.05, true);
+    const sitting = idling.update(1, true);
+    expect(sitting?.over).toBeNull();
+    expect(sitting?.weight).toBeGreaterThan(0);
+    expect(idling.now()).toEqual(sitting);
+    const seen: string[] = [];
+    for (let i = 0; i < 2_400; i += 1) {
+      const now = idling.update(0.05, true);
+      const name = now?.over?.name;
+      if (name !== undefined && seen.at(-1) !== name) seen.push(name);
+      if (now?.over) expect(now.over.weight).toBeLessThanOrEqual(1);
+    }
+    expect(seen.slice(0, overNames.length)).toEqual(overNames);
+    expect(overNames).toHaveLength(8);
     expect(idling.update(0.05, false)).toBeNull();
     expect(idling.still()).toBe(0);
+    expect(idling.update(idleAfter - 0.1, true)).toBeNull();
+    expect(idling.update(0.1, true)?.weight).toBeLessThan(0.2);
   });
 });

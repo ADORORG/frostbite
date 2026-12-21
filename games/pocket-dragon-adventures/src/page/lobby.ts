@@ -1,6 +1,11 @@
 import { byInput } from "@frostbite/game-sdk/touch";
 
-import { type OutfitId, outfitIds, styles } from "../view/beast/outfit.ts";
+import {
+  type OutfitId,
+  outfitIds,
+  outfitsFor,
+  styles,
+} from "../view/beast/outfit.ts";
 import { type Dragon, dragonOf, dragons } from "../view/dragons/catalog.ts";
 import type { Choice } from "../view/hero.ts";
 import { element } from "./elements.ts";
@@ -63,17 +68,22 @@ export function attachLobby(choose: () => void): LobbyPanel {
         return [term, bar];
       }),
     );
-    for (const chip of chips)
+    // Only the outfits this dragon may wear (the bow is Pinky's alone).
+    const allowed = outfitsFor(dragon.id);
+    if (!allowed.includes(outfit)) outfit = "street";
+    for (const chip of chips) {
+      chip.hidden = !allowed.some((id) => id === chip.dataset.outfit);
       chip.setAttribute("aria-checked", String(chip.dataset.outfit === outfit));
+    }
   };
   const step = (by: number): void => {
     index = (index + by + dragons.length) % dragons.length;
     render();
   };
   const dress = (by: number): void => {
-    const at = outfitIds.indexOf(outfit);
-    outfit =
-      outfitIds[(at + by + outfitIds.length) % outfitIds.length] ?? outfit;
+    const allowed = outfitsFor((dragons[index] ?? dragonOf("tiger")).id);
+    const at = allowed.indexOf(outfit);
+    outfit = allowed[(at + by + allowed.length) % allowed.length] ?? outfit;
     render();
   };
   element("lobby-prev", "button").addEventListener("click", () => step(-1));

@@ -98,7 +98,7 @@ const opening = createOpeningShow(
 );
 // When the three-dimensional view was made: the first-screen card waits a moment for the opening to begin.
 let builtAt = Number.NaN;
-const openingWaitMs = 3_000;
+const openingWaitMs = 9_000;
 
 function hear(news: News): void {
   const effect = soundOf(news);

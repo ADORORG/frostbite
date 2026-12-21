@@ -4,9 +4,11 @@ import { attachTouchButtons } from "@frostbite/game-sdk/touch-buttons";
 import { type Held, pushOf } from "./steer.ts";
 
 // The player's hands. On a keyboard: the arrows or WASD walk (the way the camera looks is up), Shift held runs on all fours, F or J held
-// breathes fire, Space hops, C or K rolls, X or L unleashes a plasma nova, E reaches for what is near (an egg, a rune stone, the nest,
+// breathes fire, Space hops, C or K rolls, X or L unleashes a plasma nova, B held charges the blast (let go to throw it), V is dragon
+// vision, E reaches for what is near (an egg, a rune stone, the nest,
 // the incubator), Q drinks a potion, Enter starts and P pauses. On a touch screen: a finger dragged on the screen walks (dragged further,
-// it runs) and a tap reaches; four buttons in the corner breathe fire (held), hop, roll and unleash a nova, and a tap on the potion flask
+// it runs) and a tap reaches; four buttons in the corner breathe fire (held), hop, roll and charge the blast (held), a tap on the nova's charge unleashes it, a
+// tap on the eye opens dragon vision, and a tap on the potion flask
 // in the corner drinks one.
 export interface Hands {
   readonly act: () => void;
@@ -19,6 +21,9 @@ export interface Hands {
   readonly running: () => boolean;
   readonly start: () => void;
   readonly nova: () => void;
+  // Holds (true) and lets go of (false) the charged blast; and dragon vision.
+  readonly blast: (on: boolean) => void;
+  readonly vision: () => void;
   // Where the player pushes (right and up), or null to stand still; and whether they run.
   readonly steer: (
     push: { readonly x: number; readonly y: number } | null,
@@ -28,6 +33,7 @@ export interface Hands {
 
 type Action =
   | "act"
+  | "blast"
   | "down"
   | "drink"
   | "fire"
@@ -39,7 +45,8 @@ type Action =
   | "roll"
   | "run"
   | "start"
-  | "up";
+  | "up"
+  | "vision";
 
 export const keys: Readonly<Record<string, Action>> = {
   ArrowDown: "down",
@@ -48,6 +55,7 @@ export const keys: Readonly<Record<string, Action>> = {
   ArrowUp: "up",
   Enter: "start",
   KeyA: "left",
+  KeyB: "blast",
   KeyC: "roll",
   KeyD: "right",
   KeyE: "act",
@@ -58,6 +66,7 @@ export const keys: Readonly<Record<string, Action>> = {
   KeyP: "pause",
   KeyQ: "drink",
   KeyS: "down",
+  KeyV: "vision",
   KeyW: "up",
   KeyX: "nova",
   NumpadEnter: "start",
@@ -94,8 +103,8 @@ export function attachKeyboard(hands: Hands): () => void {
       if (hands.running()) steer();
       return;
     }
-    if (action === "fire") {
-      if (hands.running()) hands.fire(down);
+    if (action === "fire" || action === "blast") {
+      if (hands.running()) hands[action](down);
       return;
     }
     if (!down) return;
@@ -106,6 +115,7 @@ export function attachKeyboard(hands: Hands): () => void {
     else if (action === "hop") hands.hop();
     else if (action === "roll") hands.roll();
     else if (action === "nova") hands.nova();
+    else if (action === "vision") hands.vision();
     else hands.drink();
   });
 }
@@ -161,17 +171,31 @@ export function attachTouch(
     },
     { label: "Hop", press: hands.hop, release: () => undefined },
     { label: "Roll", press: hands.roll, release: () => undefined },
-    { label: "Nova", press: hands.nova, release: () => undefined },
+    {
+      label: "Blast",
+      press: () => hands.blast(true),
+      release: () => hands.blast(false),
+    },
   ]);
-  const flask = main.querySelector(".potion");
-  const drink = (event: Event): void => {
-    event.preventDefault();
-    hands.drink();
-  };
-  flask?.addEventListener("pointerdown", drink);
+  // A tap on the flask drinks, on the nova's charge unleashes it, and on the eye opens dragon vision.
+  const taps = (
+    [
+      [".potion", hands.drink],
+      ["#plasma-meter", hands.nova],
+      ["#vision-eye", hands.vision],
+    ] as const
+  ).map(([where, then]) => {
+    const target = main.querySelector(where);
+    const tap = (event: Event): void => {
+      event.preventDefault();
+      then();
+    };
+    target?.addEventListener("pointerdown", tap);
+    return () => target?.removeEventListener("pointerdown", tap);
+  });
   return () => {
     buttons();
-    flask?.removeEventListener("pointerdown", drink);
+    for (const untap of taps) untap();
     screen.removeEventListener("pointerdown", down);
     screen.removeEventListener("pointermove", move);
     screen.removeEventListener("pointerup", up);

@@ -42,7 +42,14 @@ const at = (
   x: number,
   z: number,
   more: Partial<PlayState> = {},
-): PlayState => ({ ...startRun(4), x, z, ...more });
+): PlayState => ({
+  ...startRun(4),
+  x,
+  z,
+  ...more,
+  // The traps keep the world's clock, which runs with the ticks outside dragon vision.
+  world: more.world ?? more.tick ?? 0,
+});
 const firstTick = (find: (tick: number) => boolean): number => {
   for (let tick = 0; tick < 500; tick += 1) if (find(tick)) return tick;
   throw new Error("never");

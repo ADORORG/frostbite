@@ -1,9 +1,7 @@
 import { Group, Matrix4, Quaternion, Vector3 } from "three";
 
-import { hopTicks, hurtTicks, rollTicks } from "../rules/constants.ts";
-import { eggs, incubator, runeStones } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
-import { type Action, acted } from "./beast/acts.ts";
+import { acted } from "./beast/acts.ts";
 import { gaitStance, strideRate } from "./beast/gait.ts";
 import { layClip } from "./beast/clips.ts";
 import type { OutfitId } from "./beast/outfit.ts";
@@ -13,6 +11,7 @@ import { blendInto } from "./beast/stance.ts";
 import { createWeight } from "./beast/weight.ts";
 import type { DragonId } from "./dragons/catalog.ts";
 import { loadDragon } from "./dragons/load.ts";
+import { actionOf, lookTarget } from "./doing.ts";
 import { createIdling, type IdleNow } from "./idling.ts";
 
 // The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves on four legs. Where it is and which way it
@@ -67,64 +66,11 @@ export const wrap = (angle: number): number =>
 export const yawOf = (facing: number): number => (facing * Math.PI) / 8;
 export const bearing = (dx: number, dz: number): number => Math.atan2(dx, -dz);
 
-// Something to look at within five metres: the eggs still on their pedestals, rune stones not yet read, the incubator once outside.
-export function lookTarget(
-  state: PlayState,
-): { readonly x: number; readonly z: number } | null {
-  const near: { x: number; z: number }[] = [];
-  eggs.forEach((egg, index) => {
-    if ((state.eggs & (1 << index)) === 0) near.push(egg);
-  });
-  runeStones.forEach((stone, index) => {
-    if ((state.read & (1 << index)) === 0) near.push(stone);
-  });
-  if (state.phase === "out" || state.phase === "hatching") near.push(incubator);
-  let best: { x: number; z: number } | null = null;
-  let distance = 5_000 * 5_000;
-  for (const point of near) {
-    const d = (point.x - state.x) ** 2 + (point.z - state.z) ** 2;
-    if (d < distance) {
-      distance = d;
-      best = point;
-    }
-  }
-  return best;
-}
-
-// What the dragon is doing on this frame, and how far through it: the run's own timers first, then what the view keeps time for.
-export function actionOf(
-  state: PlayState,
-  alpha: number,
-  since: {
-    readonly reach: number;
-    readonly hurt: number;
-    readonly fire: number;
-    readonly arrive: number;
-    readonly charged: number;
-  },
-): { readonly action: Action; readonly t: number } {
-  if (since.arrive < 1) return { action: "land", t: since.arrive };
-  if (since.charged < 1.4) return { action: "super", t: since.charged / 1.4 };
-  if (state.rolling > 0)
-    return {
-      action: "roll",
-      t: (rollTicks - state.rolling + alpha) / rollTicks,
-    };
-  if (state.airborne > 0)
-    return { action: "hop", t: (hopTicks - state.airborne + alpha) / hopTicks };
-  if (state.ended && state.cause === "hatched")
-    return { action: "cheer", t: 0.5 };
-  if (state.ended) return { action: "sit", t: 1 };
-  if (since.hurt < hurtTicks / 30)
-    return { action: "hurt", t: since.hurt / (hurtTicks / 30) };
-  if (since.fire < 1) return { action: "fire", t: since.fire };
-  if (since.reach < 1.1) return { action: "reach", t: since.reach / 1.1 };
-  return { action: "none", t: 0 };
-}
-
 // Where the mouth is on a dragon at rest (in its own frame, before the hero's size), and the way it breathes.
 const mouthAt = new Vector3(0, 0.245, 0.3);
 const breathWay = new Vector3(0, -0.12, 1).normalize();
+// How far below the model's origin a sitting dragon's tail rests (the deepest of the official models), in model metres.
+export const sitFloor = 0.028;
 
 // Which dragon the player leads, and in what.
 export interface Choice {
@@ -162,6 +108,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   };
   dress(choice);
   const at = new Vector3();
+  let faintedAt = Number.POSITIVE_INFINITY;
   const last = new Vector3();
   const headQ = new Quaternion();
   const idling = createIdling();
@@ -236,9 +183,13 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       fire = state.breathing
         ? Math.min(0.5, fire < 1 ? fire + dt * 4 : 0)
         : Math.min(1, fire + dt * 2.5);
+      if (!state.ended) faintedAt = Number.POSITIVE_INFINITY;
+      else if (state.cause === "fainted" && !Number.isFinite(faintedAt))
+        faintedAt = time;
       const doing = actionOf(state, alpha, {
         arrive: view.arrive,
         charged: view.charged,
+        fainted: time - faintedAt,
         fire,
         hurt,
         reach,
@@ -270,10 +221,25 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
       weight.apply(stance, gait, dt);
       group.position.copy(at);
+      // Sitting, it is raised to where the official models put the floor under a sitting dragon (its tail rests a little below the
+      // model's origin), and lifted a touch more while it sits down or gets up, so no paw or tail dips into the ground on the way.
+      if (idle !== null)
+        group.position.y +=
+          heroScale *
+          (sitFloor * idle.weight + 0.05 * Math.sin(Math.PI * idle.weight));
       group.rotation.set(0, Math.PI - yaw, 0);
       if (rig !== null) {
         applyStance(rig, stance, time);
-        if (idle !== null) layClip(rig, idle.name, idle.time, idle.weight);
+        if (idle !== null) {
+          layClip(rig, "Sit_Idle", idle.base, idle.weight);
+          if (idle.over !== null)
+            layClip(
+              rig,
+              idle.over.name,
+              idle.over.time,
+              idle.over.weight * idle.weight,
+            );
+        }
         rig.outfit?.update(time, Math.min(1, speed / 3));
       }
     },

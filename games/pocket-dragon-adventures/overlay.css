@@ -154,7 +154,20 @@
   display: flex;
   flex-direction: column;
   gap: 0.25em;
-  inline-size: clamp(5rem, 24vw, 12rem);
+  inline-size: clamp(7rem, 32vw, 16rem);
+}
+/* Three bars: health with the nova's charge running on from it, fire with the charged blast's, and stamina with dragon vision's eye. */
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+}
+.bar-row > .meter:first-child {
+  flex: 3;
+}
+.bar-row > .ext {
+  flex: 1.2;
+  pointer-events: auto;
 }
 .meter {
   block-size: 0.5em;
@@ -177,6 +190,33 @@
 }
 .stamina span {
   background: linear-gradient(90deg, #b07a12, #ffd24a);
+}
+.blast span {
+  inline-size: 0;
+  background: linear-gradient(90deg, #ff6a14, #fff0a0);
+}
+.blast.full {
+  box-shadow: 0 0 0.6em #ffb04a;
+}
+.vision-eye {
+  flex: none;
+  inline-size: 1.1em;
+  block-size: 0.7em;
+  border: 0.0625rem solid #9fd8ff;
+  border-radius: 50% / 70%;
+  background: radial-gradient(
+    circle,
+    #e6f6ff 0 22%,
+    #3a8fd8 24% 48%,
+    transparent 50%
+  );
+  pointer-events: auto;
+}
+.vision-eye[data-state="resting"] {
+  opacity: 0.35;
+}
+.vision-eye[data-state="active"] {
+  box-shadow: 0 0 0.6em #9fd8ff;
 }
 .plasma span {
   inline-size: 0;

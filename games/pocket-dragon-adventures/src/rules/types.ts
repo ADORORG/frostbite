@@ -9,6 +9,14 @@ export interface Rock {
   readonly lands: number;
 }
 
+// A bolt of the charged blast in flight: where it will burst, on which tick, and how far the burst reaches.
+export interface Bolt {
+  readonly x: number;
+  readonly z: number;
+  readonly lands: number;
+  readonly reach: number;
+}
+
 export interface PlayState {
   readonly tick: number;
   readonly ended: boolean;
@@ -86,4 +94,18 @@ export interface PlayState {
   readonly dodgedLaser: boolean;
   readonly dodgedBlade: boolean;
   readonly hoppedLava: boolean;
+  // The world's own clock: the traps, the rocks and the collapse keep it, and it runs at half speed in dragon vision.
+  readonly world: number;
+  // The charged blast: whether it is being charged and how far (ticks), the bolt in flight (null when none), and how many were thrown.
+  readonly charging: boolean;
+  readonly charge: number;
+  readonly bolt: Bolt | null;
+  readonly blasts: number;
+  // Dragon vision: ticks left of it, ticks before it may be used again, and how many times it has been used; whether the hop in the air
+  // is a vision leap, and how many hops it has taken in the air since it left the ground.
+  readonly vision: number;
+  readonly visionRest: number;
+  readonly visions: number;
+  readonly leaping: boolean;
+  readonly airHops: number;
 }

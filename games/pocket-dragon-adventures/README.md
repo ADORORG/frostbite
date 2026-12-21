@@ -9,12 +9,14 @@ the tundra, the volcano and the other species locations (sixteen in all) are mad
 
 ## How a run goes
 
-The first time the game opens, a short opening plays: night, a forest on fire, and the Pocket Dragons asleep in a clearing. They wake
-one by one and bolt for a portal of light ahead of a wall of flame (the fastest out in front, the flyers in the air, the rest hopping and
-weaving), each leaping in and gone in a flash, and the title slams in (any key or a tap skips it; it never plays where motion is kept
-down). Then the **carousel**: the dragons sit round a dais with the portal in its middle, each playing the official idles in its own
-order; left and right (arrows, keys or a swipe) turn the ring, up and down change the outfit, and a card shows each dragon's name, what it
-is about and its four stats. Choose, and that dragon gets up, turns round, runs and leaps into the portal; the light floods the screen
+The first time the game opens, a short opening plays in four cuts: close on four dragons asleep in a burning forest, thrown awake as a
+burning tree crashes beside them; four more leaping and flying out of the fire and chaos; four more blasting through a curtain of burning
+vines and a wall of rubble; then all seventeen racing in a line and leaping through the portal. The title slams in, thunder strikes and
+the subtitle burns in and glows (any key or a tap skips it; it never plays where motion is kept down). Then the **carousel**: the
+dragons sit round a dais with the portal in its middle, each sitting in the official idle loop with the other eight idles played over
+it in turn; left and right (arrows, keys or a swipe) turn the ring, up and down change the outfit, and a card shows each dragon's name,
+what it is about and its four stats. The wardrobe: street, explorer (glasses), royal (crown), night (ninja hood), banana, farmer,
+cowboy, suit, astronaut, apocalypse (gas mask), pajamas and bare, and a bow for Pinky alone. Choose, and that dragon gets up, turns round, runs and leaps into the portal; the light floods the screen
 and it beams into the Forgotten Depths, a dungeon of torchlit stone, in the chosen outfit, hunting three rare neon eggs. After a run,
 the Dragons button goes back to the carousel. Which dragon leads is only how it looks: every dragon plays by the same rules.
 
@@ -36,8 +38,22 @@ Crystal shards (twenty-four) and healing potions lie about the Depths, picked up
 hang in the air along the way, gathered by coming near. Twenty of them buy a **plasma nova**: the dragon rears up, wings wide, and
 slams down in a ring of light that lights every brazier, burns every vine and puts out every laser rune within seven metres at once,
 shielded while it does; then the plasma has to settle for five seconds. Health, fire and stamina are the
-three bars: running, rolling and hopping spend stamina, breathing spends fire, and each comes back at rest. The score counts the eggs,
-shards, braziers, stones, runes put out and vines burnt, getting out, and a hatching with the health and the time to spare.
+three bars: running, rolling and hopping spend stamina, breathing spends fire, and each comes back at rest. The health and fire bars
+carry two short extensions, the plasma (tap it for a nova) and the charged blast; the stamina bar ends in the dragon-vision eye.
+
+- **Charged blast**: hold B and the dragon locks on to the nearest thing it can burn (or a falling rock) in front of it, a ring of light
+  closing round it as the charge builds at its mouth (spending fire as it goes). Let go and a fireball flies there and bursts: it lights,
+  burns and puts out whatever is in reach, and blows falling rocks apart. The longer the charge, the wider the burst.
+- **Dragon vision**: press V and time slows to half for two and a half seconds (traps, jets, blades, rocks and the collapse all keep the
+  world's clock), the Depths turn blue, a ring shows where a hop would land, and a hop becomes a long leap out of the way. It has to rest
+  eight seconds after.
+- **Skills that grow**: every ten hops the dragon stays in the air a little longer (five levels), and every eight rolls it gains a hop in
+  the air (two at most), so the more it flies and rolls, the better it gets.
+- **Hurt slows it down**: the lower its health, the slower it walks and runs (to six tenths of its pace). When its health runs out the
+  camera comes in close as it lies down and its eyes close.
+- **Never shut in**: if anything comes to stand where the dragon is (a gate, rubble), it is put at the nearest place it can stand, and
+  the camera always stays on the dragon's side of every wall and shut gate. The score counts the eggs,
+  shards, braziers, stones, runes put out and vines burnt, getting out, and a hatching with the health and the time to spare.
 
 A holographic codex hovers over each glyph statue, turning gold and leafing through its pages once its glyph is read. The dragon's
 fire is layered (a white-hot core, the flame, cinders) and whatever it lands on smokes and spits cinders. Beside the dragon's face in
@@ -54,7 +70,9 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 | Breathe fire                             | F or J, held                                    | Fire button, held  |
 | Hop                                      | Space                                           | Hop button         |
 | Roll                                     | C or K                                          | Roll button        |
-| Plasma nova                              | X or L                                          | Nova button        |
+| Charged blast (hold, let go to throw)    | B, held                                         | Blast button, held |
+| Dragon vision                            | V                                               | Tap the eye        |
+| Plasma nova                              | X or L                                          | Tap the plasma bar |
 | Reach (egg, rune stone, nest, incubator) | E                                               | Tap the screen     |
 | Drink a potion                           | Q                                               | Tap the flask      |
 | Start, pause                             | Enter, P                                        | Tap to start       |
@@ -139,7 +157,9 @@ says why. It only works in the page; the verifier judges every run sent on its o
 
 ## Tests
 
-`pnpm test:coverage`: the rules (inputs and refusals, the floor plan, fire, the traps, the escape, the milestones and score), the
+`pnpm test:coverage`: the rules (inputs and refusals, the floor plan, fire, the traps, the escape, the charged blast, dragon vision, the
+skills, the slowing, the milestones and score), that the dragon is never shut in (a flood fill of every gate state and long runs of wild
+inputs through every phase) and that the camera never ends up behind a wall or a gate, the
 session and sample run, the bots, the page's parts in jsdom (controls, buttons, readouts, quest tracker, news, maps, badges, the screen
 without WebGL, the opening's timing and skipping, the carousel's card, the choosing, the backpack, the guard), the 3D view with a
 stand-in renderer (the opening, the carousel, a whole run frame by frame, plasma and a nova), every official model, the rig, the clips

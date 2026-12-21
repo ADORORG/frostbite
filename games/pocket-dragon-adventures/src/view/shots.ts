@@ -18,6 +18,7 @@ export function shotFor(
   const nest = eggs[2];
   if (!running && state.tick === 0) return "arrive";
   if (running && state.phase === "explore" && state.tick < 72) return "arrive";
+  if (state.ended && state.cause === "fainted") return "faint";
   if (state.ended && state.cause !== "hatched") return "over";
   if (state.phase === "hatching") return "hatch";
   if (state.phase === "explore" && nest !== undefined && shrineReady(state)) {

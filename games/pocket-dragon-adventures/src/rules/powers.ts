@@ -1,0 +1,203 @@
+import { refuse } from "@frostbite/game-sdk/run-inputs";
+import type { Stepped } from "@frostbite/game-sdk/run-record";
+
+import {
+  airHopsMost,
+  blastAhead,
+  blastCone,
+  blastCost,
+  blastFar,
+  blastFire,
+  blastFull,
+  blastLeast,
+  blastNear,
+  blastReach,
+  boltStep,
+  fireRest,
+  flightGain,
+  flightLevels,
+  hopCost,
+  hopTicks,
+  hopsPerLevel,
+  rollsPerAirHop,
+  visionGain,
+  visionLevels,
+  visionRest,
+  visionTicks,
+} from "./constants.ts";
+import { burnables } from "./fire.ts";
+import {
+  distanceSquared,
+  headingTo,
+  inCone,
+  type Point,
+  stepFrom,
+  within,
+} from "./geometry.ts";
+import type { PlayState } from "./types.ts";
+
+// The dragon's powers beyond its breath, and the skills that grow as it uses them.
+//
+// The charged blast: held, the dragon gathers its fire into a bolt (spending fire as it charges, up to a full charge in a second and a
+// half); let go, it turns to what it has locked on to (the nearest thing ahead that burns, or a rock coming down, within nine metres) and
+// throws the bolt, which bursts where it lands: everything that burns within the burst catches at once, and rocks still falling there
+// are blown apart. The burst reaches further the longer it charged. With nothing locked, the bolt flies straight ahead.
+//
+// Dragon vision: for a few seconds the world runs at half speed (the traps, the falling rocks, the collapse) and a hop becomes a long
+// leap the way the dragon is steered. Each use makes the next last longer.
+//
+// Skills: every ten hops it flies a little longer on each hop; every eight rolls it learns another hop in the air before it lands.
+
+// What the dragon locks on to: a thing that burns (its index among them) or a falling rock (its index among the rocks).
+export interface Lock {
+  readonly kind: "burnable" | "rock";
+  readonly index: number;
+  readonly where: Point;
+}
+
+export function lockOn(state: PlayState): Lock | null {
+  let best: Lock | null = null;
+  let nearest = Number.POSITIVE_INFINITY;
+  const consider = (lock: Lock): void => {
+    if (!inCone(state, state.facing, lock.where, blastReach, blastCone)) return;
+    const far = distanceSquared(state, lock.where);
+    if (far < nearest) [best, nearest] = [lock, far];
+  };
+  burnables.forEach((thing, index) => {
+    if (!thing.done(state))
+      consider({ index, kind: "burnable", where: thing.where });
+  });
+  state.rocks.forEach((rock, index) => {
+    if (rock.lands > state.world)
+      consider({ index, kind: "rock", where: rock });
+  });
+  return best;
+}
+
+// How far a bolt charged `charge` ticks bursts.
+export const burstOf = (charge: number): number =>
+  blastNear +
+  Math.trunc(
+    ((blastFar - blastNear) * Math.min(charge, blastFull)) / blastFull,
+  );
+
+export function blastInput(state: PlayState, on: 0 | 1): Stepped<PlayState> {
+  if (state.phase === "hatching") return refuse("the eggs are hatching");
+  if (on === 1) {
+    if (state.charging) return refuse("already charging");
+    if (state.fire < blastFire) return refuse("not enough fire to charge");
+    return {
+      ok: true,
+      state: { ...state, breathing: false, charge: 0, charging: true },
+    };
+  }
+  if (!state.charging) return refuse("not charging");
+  const released = { ...state, charge: 0, charging: false };
+  if (state.charge < blastLeast || state.bolt !== null)
+    return { ok: true, state: released };
+  const lock = lockOn(state);
+  const facing = lock === null ? state.facing : headingTo(state, lock.where);
+  const where = lock?.where ?? stepFrom(state, state.facing, blastAhead);
+  const flight = Math.max(
+    1,
+    Math.ceil(Math.sqrt(distanceSquared(state, where)) / boltStep),
+  );
+  return {
+    ok: true,
+    state: {
+      ...released,
+      blasts: state.blasts + 1,
+      bolt: {
+        lands: state.tick + flight,
+        reach: burstOf(state.charge),
+        x: where.x,
+        z: where.z,
+      },
+      facing,
+    },
+  };
+}
+
+// The burst: everything that burns within reach catches, and rocks still falling within reach are blown apart.
+function burst(
+  state: PlayState,
+  bolt: NonNullable<PlayState["bolt"]>,
+): PlayState {
+  let next: PlayState = { ...state, bolt: null };
+  const heat = [...state.heat];
+  burnables.forEach((thing, index) => {
+    if (thing.done(next) || !within(bolt, thing.where, bolt.reach)) return;
+    heat[index] = thing.need;
+    next = thing.finish(next);
+  });
+  const rocks = next.rocks.filter(
+    (rock) => rock.lands <= next.world || !within(bolt, rock, bolt.reach),
+  );
+  return { ...next, heat, rocks };
+}
+
+// A tick of the powers: the charge builds while there is fire for it, the bolt flies and bursts, and vision runs down and rests.
+export function powersTick(state: PlayState): PlayState {
+  let next = state;
+  if (next.charging && next.charge < blastFull && next.fire >= blastCost)
+    next = {
+      ...next,
+      charge: next.charge + 1,
+      fire: next.fire - blastCost,
+      fireRest,
+    };
+  if (next.bolt !== null && next.tick >= next.bolt.lands)
+    next = burst(next, next.bolt);
+  if (next.vision > 0) {
+    const vision = next.vision - 1;
+    next = { ...next, vision, visionRest: vision === 0 ? visionRest : 0 };
+  } else if (next.visionRest > 0)
+    next = { ...next, visionRest: next.visionRest - 1 };
+  return next;
+}
+
+// How long dragon vision lasts now.
+export const visionFor = (state: PlayState): number =>
+  visionTicks + visionGain * Math.min(visionLevels, state.visions);
+
+export function visionInput(state: PlayState): Stepped<PlayState> {
+  if (state.phase === "hatching") return refuse("the eggs are hatching");
+  if (state.vision > 0 || state.visionRest > 0)
+    return refuse("dragon vision is resting");
+  return {
+    ok: true,
+    state: { ...state, vision: visionFor(state), visions: state.visions + 1 },
+  };
+}
+
+// The skills: how long a hop flies, and how many hops it may take in the air.
+export const flightOf = (state: PlayState): number =>
+  hopTicks +
+  flightGain * Math.min(flightLevels, Math.trunc(state.hops / hopsPerLevel));
+
+export const airHopsOf = (state: PlayState): number =>
+  Math.min(airHopsMost, Math.trunc(state.rolls / rollsPerAirHop));
+
+// A hop: up on its wings from the ground, or again in the air while it has hops in the air left; in dragon vision, a long leap the way
+// it is steered.
+export function hopInput(state: PlayState): Stepped<PlayState> {
+  if (state.phase === "hatching") return refuse("the eggs are hatching");
+  if (state.rolling > 0) return refuse("not on the ground");
+  const inAir = state.airborne > 0;
+  if (inAir && state.airHops >= airHopsOf(state))
+    return refuse("no hop left in the air");
+  if (state.stamina < hopCost) return refuse("too tired to hop");
+  const leaping = state.vision > 0 || (inAir && state.leaping);
+  return {
+    ok: true,
+    state: {
+      ...state,
+      airHops: inAir ? state.airHops + 1 : 0,
+      airborne: flightOf(state),
+      facing: leaping && state.way >= 0 ? state.way : state.facing,
+      hops: state.hops + 1,
+      leaping,
+      stamina: state.stamina - hopCost,
+    },
+  };
+}

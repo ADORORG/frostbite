@@ -19,7 +19,7 @@ import {
   restMatrix,
 } from "../src/view/beast/cloth.ts";
 import { createHolo } from "../src/view/beast/holo.ts";
-import { outfitIds, styles } from "../src/view/beast/outfit.ts";
+import { outfitIds, outfitsFor, styles } from "../src/view/beast/outfit.ts";
 import { buildBeast } from "../src/view/beast/rig.ts";
 import { frontOf } from "../src/view/beast/wardrobe.ts";
 import { type DragonModel, loadDragon } from "../src/view/dragons/load.ts";
@@ -74,6 +74,10 @@ describe("the outfits", () => {
     });
     expect(after).toBe(0);
     expect(styles.street.name).toBe("Street");
+    // The bow is Pinky's alone.
+    expect(outfitsFor("pinky")).toContain("bow");
+    expect(outfitsFor("tiger")).not.toContain("bow");
+    expect(outfitsFor("tiger")).toHaveLength(outfitIds.length - 1);
   });
 
   it("cut cloth from the skin, lifted off it, with smooth edges cut in its shader", () => {
@@ -120,13 +124,13 @@ describe("the outfits", () => {
     expect(program.fragmentShader).toContain("if (at.y > 1.0) discard;");
     expect(program.vertexShader).toContain("clothWind");
     expect(program.uniforms.clothTime).toBe(weather.time);
-    expect(material.customProgramCacheKey()).toBe("cloth-20-at.y > 1.0");
+    expect(material.customProgramCacheKey()).toBe("cloth-20-0-at.y > 1.0");
     const plain = clothMaterial(
       { colour: "#fff", fleck: "#000", sparkles: 0 },
       weather,
       createHolo(),
     );
-    expect(plain.customProgramCacheKey()).toBe("cloth-0-false");
+    expect(plain.customProgramCacheKey()).toBe("cloth-0-0-false");
     rig.dispose();
   });
 });

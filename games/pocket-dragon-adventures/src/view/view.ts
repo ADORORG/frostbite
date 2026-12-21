@@ -1,13 +1,15 @@
-import { Color, Mesh, Vector3 } from "three";
+import { Mesh, Vector3 } from "three";
 
 import { exitRubble, spawn } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createBubble } from "./bubble.ts";
-import { createCameraRig } from "./camera.ts";
+import { createCameraRig, gates } from "./camera.ts";
 import { createBeam, landSeconds } from "./fx/beam.ts";
 import { createGlows } from "./fx/glow.ts";
 import { createParticles } from "./fx/particles.ts";
 import { createPlasma, novaSince } from "./fx/plasma.ts";
+import { createPowers } from "./fx/powers.ts";
+import { setAir } from "./air.ts";
 import { breathe, showHolo, towardCamera } from "./framing.ts";
 import { createHatch } from "./hatch.ts";
 import { loadDragon } from "./dragons/load.ts";
@@ -61,10 +63,6 @@ export interface DepthView {
 
 export { outsideShare, shotFor } from "./shots.ts";
 
-const deep = new Color("#08171a");
-const dread = new Color("#2a0f0a");
-const dusk = new Color("#c98f88");
-
 export function createDepthView(
   canvas: HTMLCanvasElement,
   quality: number,
@@ -98,6 +96,7 @@ export function createDepthView(
   const dust = createParticles(150);
   const lighting = createLighting(stage.quality.lights, stage.quality.shadows);
   const plasma = createPlasma(Math.round(120 + 120 * stage.quality.amount));
+  const powers = createPowers();
   const world = [
     depths.group,
     hero.group,
@@ -111,7 +110,6 @@ export function createDepthView(
   const animator = createAnimator(depths);
   const sources = createSources(depths);
   const lamps: Lamp[] = [];
-  const air = new Color();
   const look = new Vector3();
   const centre = new Vector3();
   let last = Number.NaN;
@@ -231,26 +229,29 @@ export function createDepthView(
         steady,
         fire,
       );
-      const flying = fire.update(dt, glows, steady + motes);
-      glows.clearFrom(steady + motes + flying);
+      const powered = powers.update(
+        state,
+        frame.alpha,
+        seconds,
+        dt,
+        hero,
+        glows,
+        steady + motes,
+        fire,
+        dust,
+      );
+      const lit = steady + motes + powered.glows;
+      const flying = fire.update(dt, glows, lit);
+      glows.clearFrom(lit + flying);
       glows.commit(seconds);
       smoke.clearFrom(dust.update(dt, smoke, 0));
       smoke.commit(seconds);
       const outside = outsideShare(hero.at.x);
       if (beam.lamp.power > 0.01) lamps.push(beam.lamp);
       if (plasma.lamp.power > 0.01) lamps.unshift(plasma.lamp);
+      if (powers.lamp.power > 0.01) lamps.unshift(powers.lamp);
       lighting.update(lamps, hero.at, seconds, outside);
-      // The air: deep teal in the Depths, smoky red as they come down, the evening's haze outside.
-      const escaping = state.phase === "escape" ? 1 : 0;
-      air
-        .copy(deep)
-        .lerp(dread, escaping * 0.8)
-        .lerp(dusk, outside);
-      stage.air(air, 0.045 * (1 - outside) + 0.012 * outside);
-      stage.sky.intensity = 1.1 + outside * 1.4;
-      stage.sky.color.set(
-        outside > 0.5 ? "#ffc9a8" : escaping > 0 ? "#b0584a" : "#4fa7b3",
-      );
+      setAir(stage, state, outside);
       // The camera, shaken by the collapse and by a hit.
       if (state.lastHurt !== lastHurt && state.lastHurt >= 0) hurtShake = 0.05;
       lastHurt = state.lastHurt;
@@ -283,9 +284,10 @@ export function createDepthView(
         hero.yaw(),
         dt,
         seconds,
-        quake + tremble + hurtShake + plasma.shake(),
+        quake + tremble + hurtShake + plasma.shake() + powered.shake,
         fence,
         hero.speed(),
+        gates(state),
       );
       stage.lens(state.phase === "escape" && state.running ? 60 : 55);
       if (frame.draw !== false) stage.render();

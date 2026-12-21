@@ -23,6 +23,10 @@ export function joinHands(to: HandsTo): Hands {
   };
   return {
     act: () => void (to.playing() && to.current()?.act()),
+    blast: (on) => {
+      if (to.playing() || !on) to.current()?.blast(on);
+      if (on && to.playing()) to.sfx("fire");
+    },
     drink: () => void (to.playing() && to.current()?.drink()),
     end: to.end,
     fire: (on) => {
@@ -35,6 +39,7 @@ export function joinHands(to: HandsTo): Hands {
     roll: () => move("roll"),
     running: to.running,
     start: to.start,
+    vision: () => void (to.playing() && to.current()?.vision()),
     steer: (push, fast) => {
       if (to.running()) to.current()?.steer(push, to.forward(), fast);
     },

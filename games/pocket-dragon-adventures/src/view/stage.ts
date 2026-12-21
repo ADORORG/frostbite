@@ -150,7 +150,7 @@ export function createStage(
   try {
     const rooms = new PMREMGenerator(renderer);
     scene.environment = rooms.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.32;
+    scene.environmentIntensity = 0.14;
     rooms.dispose();
   } catch {
     // Without the room light the wet stone and the gold are a little duller; nothing else changes.

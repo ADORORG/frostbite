@@ -56,7 +56,7 @@ export function lasers(state: PlayState): PlayState {
   if (state.phase !== "explore" || !inGallery(state)) return state;
   let next = state;
   traps.forEach((x, index) => {
-    if (has(next.dark, index) || laserPhase(index, next.tick) !== "firing")
+    if (has(next.dark, index) || laserPhase(index, next.world) !== "firing")
       return;
     if (Math.abs(next.x - x) >= laserReach) return;
     next = rollSafe(next)
@@ -79,7 +79,7 @@ export function fireRun(state: PlayState): PlayState {
   let next = state;
   jets.forEach((x, index) => {
     if (
-      jetPhase(index, next.tick) !== "burning" ||
+      jetPhase(index, next.world) !== "burning" ||
       Math.abs(next.x - x) >= jetReach
     )
       return;
@@ -88,7 +88,7 @@ export function fireRun(state: PlayState): PlayState {
   blades.forEach((x, index) => {
     if (
       Math.abs(next.x - x) >= bladeReachX ||
-      Math.abs(next.z - bladeZ(index, next.tick)) >= bladeReachZ
+      Math.abs(next.z - bladeZ(index, next.world)) >= bladeReachZ
     )
       return;
     next = rollSafe(next)
@@ -114,13 +114,13 @@ export function rocksLand(state: PlayState): PlayState {
   let next = state;
   for (const rock of state.rocks)
     if (
-      rock.lands === state.tick &&
+      rock.lands === state.world &&
       within(next, rock, rockReach) &&
       !rollSafe(next)
     )
       next = hit(next, rockHurt);
   return {
     ...next,
-    rocks: next.rocks.filter((rock) => rock.lands > state.tick),
+    rocks: next.rocks.filter((rock) => rock.lands > state.world),
   };
 }

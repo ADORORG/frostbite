@@ -15,6 +15,7 @@ import { buildProps, type Props } from "./props.ts";
 import { buildShrine, type Shrine } from "./shrine.ts";
 import { floorSurfacing, wallSurfacing } from "./stone.ts";
 import { buildTorches, type Torches } from "./torches.ts";
+import { buildTerrain } from "./terrain.ts";
 import { createTremor, type Tremor } from "./tremor.ts";
 
 // The whole of the Forgotten Depths, made once: the halls and corridors of carved stone, their furniture (braziers, rune stones, egg
@@ -59,6 +60,7 @@ export function buildDepths(quality: Quality): Depths {
   const collapse = createCollapse(kit);
   const codex = createCodex();
   const tremor = createTremor(kit.darkStone);
+  const terrain = buildTerrain(Math.max(0.5, quality.amount), kit.darkStone);
   const beam = lightShaft(
     new Vector3(spawn.x / 1000, 6.4, spawn.z / 1000),
     6.4,
@@ -79,6 +81,7 @@ export function buildDepths(quality: Quality): Depths {
     collapse.group,
     codex.group,
     tremor.mesh,
+    terrain.group,
     beam.mesh,
   );
   return {

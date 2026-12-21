@@ -3,18 +3,23 @@ import { collapse, getOut, hatching, rocksFall } from "./escape.ts";
 import { breathe } from "./fire.ts";
 import { gather } from "./act.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
-import { moveDragon } from "./move.ts";
+import { moveDragon, unstick } from "./move.ts";
+import { powersTick } from "./powers.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
 import type { PlayState } from "./types.ts";
 
-// One tick of the world, in a fixed order: the dragon moves, its timers run down, it breathes, it picks up what it walks over (plasma
+// One tick of the world, in a fixed order: the dragon is freed if anything has closed on it, it moves, its timers run down, it breathes
+// and its powers run (the charge, the bolt, dragon vision), it picks up what it walks over (plasma
 // too), its plasma nova goes on, the traps do what they do, the collapse comes on, and the run ends if the dragon is spent, out of time,
 // or the eggs have hatched.
 function countDown(state: PlayState): PlayState {
   const rolling = Math.max(0, state.rolling - 1);
+  const airborne = Math.max(0, state.airborne - 1);
   return {
     ...state,
-    airborne: Math.max(0, state.airborne - 1),
+    airborne,
+    airHops: airborne === 0 ? 0 : state.airHops,
+    leaping: airborne > 0 && state.leaping,
     hurt: Math.max(0, state.hurt - 1),
     rollRest: state.rolling === 1 ? rollRest : Math.max(0, state.rollRest - 1),
     rolling,
@@ -31,16 +36,25 @@ function finishIfDone(state: PlayState): PlayState {
 
 export function stepTick(state: PlayState): PlayState {
   if (state.ended) return state;
-  let next: PlayState = { ...state, tick: state.tick + 1 };
+  // The world's clock runs every tick, and every other tick in dragon vision.
+  const tick = state.tick + 1;
+  const slowed = state.vision > 0 && tick % 2 === 1;
+  let next: PlayState = {
+    ...state,
+    tick,
+    world: slowed ? state.world : state.world + 1,
+  };
+  next = unstick(next);
   next = moveDragon(next);
   next = breathe(next);
+  next = powersTick(next);
   next = gather(next);
   next = gatherPlasma(next);
   next = novaTick(next);
   next = lasers(next);
   next = fireRun(next);
   next = rocksLand(next);
-  next = collapse(next);
+  if (!slowed) next = collapse(next);
   next = rocksFall(next);
   next = getOut(next);
   next = hatching(next);

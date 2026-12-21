@@ -1,15 +1,21 @@
 import { clipSeconds } from "./beast/clips.ts";
 import { type ClipName, idleClipNames } from "./dragons/load.ts";
 
-// Keeps time for the dragon's idles, the official nine: once it has stood still for a moment it sits and plays them one after another, in
-// order and round again, with a pause between, each long enough to be seen (a short one plays round more than once) and eased in and out
-// (it sits down into it and gets up after). Anything it does (a step, an action) stops the one playing at once, and the next time it
-// stands still it carries on with the one after.
+// Keeps time for the dragon's idles, the official nine, as Pocket Dragons play them: once it has stood still for a moment it sits down
+// into Sit_Idle, which loops for as long as it stays; and every little while one of the other eight (looking about, surprised, grooming,
+// a sneeze, a yawn, a scratch, a deep breath) plays once over it, eased in from the loop and back out to it in a quarter of a second, in
+// order and round again. Anything it does (a step, an action) brings it up off its haunches at once, and the next time it sits it carries
+// on with the one after.
 export interface IdleNow {
-  readonly name: ClipName;
-  // Seconds into the clip, and how much of it shows (0 to 1, easing in and out).
-  readonly time: number;
+  // How far it has sat down (0 standing, 1 sitting), and seconds into the looping Sit_Idle.
   readonly weight: number;
+  readonly base: number;
+  // The one playing over the loop, if any: seconds into it, and how much of it shows (0 to 1).
+  readonly over: {
+    readonly name: ClipName;
+    readonly time: number;
+    readonly weight: number;
+  } | null;
 }
 
 export interface Idling {
@@ -19,63 +25,69 @@ export interface Idling {
   still(): number;
 }
 
-export const idleAfter = 2.4;
-export const idleGap = 1.3;
-// How long easing into and out of an idle takes.
-export const idleEase = 0.55;
+export const idleAfter = 1.6;
+// How long sitting down takes, how long the loop plays between the others, and how long easing into and out of one takes.
+export const sitSeconds = 0.5;
+export const idleGap = 2;
+export const idleEase = 0.25;
+// The eight that play over the loop.
+export const overNames: readonly ClipName[] = idleClipNames.filter(
+  (name) => name !== "Sit_Idle",
+);
 
-// How long an idle lasts, easing included: at least four seconds of the clip.
-export function idleLength(name: ClipName): number {
-  const clip = Math.max(0.5, clipSeconds(name));
-  return Math.ceil(4 / clip) * clip + idleEase * 2;
-}
+const smooth = (t: number): number => {
+  const x = Math.max(0, Math.min(1, t));
+  return x * x * (3 - 2 * x);
+};
 
 export function createIdling(): Idling {
-  let clock = 0;
   let still = 0;
   let next = 0;
-  let resume = 0;
-  let playing: { name: ClipName; start: number } | null = null;
+  // Seconds since it sat, and since the one playing over the loop began (or the gap before it).
+  let sat = 0;
+  let since = 0;
+  let playing: ClipName | null = null;
   let current: IdleNow | null = null;
-  const nameAt = (index: number): ClipName =>
-    idleClipNames[index % idleClipNames.length] ?? "Sit_Idle";
+  const loop = Math.max(0.5, clipSeconds("Sit_Idle"));
   return {
     now: () => current,
     still: () => still,
     update(dt, free) {
-      clock += dt;
       if (!free) {
-        if (playing !== null) next = (next + 1) % idleClipNames.length;
+        if (playing !== null) next = (next + 1) % overNames.length;
         still = 0;
+        sat = 0;
+        since = 0;
         playing = null;
         current = null;
         return null;
       }
       still += dt;
-      if (playing !== null) {
-        const into = clock - playing.start;
-        const length = idleLength(playing.name);
-        if (into < length) {
-          const weight = Math.min(
-            1,
-            into / idleEase,
-            (length - into) / idleEase,
-          );
-          current = {
-            name: playing.name,
-            time: Math.max(0, into - idleEase),
-            weight: weight * weight * (3 - 2 * weight),
-          };
-          return current;
-        }
-        playing = null;
-        resume = clock + idleGap;
-        next = (next + 1) % idleClipNames.length;
+      if (still < idleAfter) return (current = null);
+      sat += dt;
+      since += dt;
+      let over: IdleNow["over"] = null;
+      if (playing === null && since >= idleGap) {
+        playing = overNames[next % overNames.length] ?? null;
+        since = 0;
       }
-      current = null;
-      if (still < idleAfter || clock < resume) return null;
-      playing = { name: nameAt(next), start: clock };
-      current = { name: playing.name, time: 0, weight: 0 };
+      if (playing !== null) {
+        const length = clipSeconds(playing);
+        if (since >= length) {
+          playing = null;
+          since = 0;
+          next = (next + 1) % overNames.length;
+        } else
+          over = {
+            name: playing,
+            time: since,
+            weight: Math.min(
+              smooth(since / idleEase),
+              smooth((length - since) / idleEase),
+            ),
+          };
+      }
+      current = { base: sat % loop, over, weight: smooth(sat / sitSeconds) };
       return current;
     },
   };

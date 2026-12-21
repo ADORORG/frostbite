@@ -36,7 +36,7 @@ export function collapse(state: PlayState): PlayState {
 
 // A rock falls ahead of the dragon every so often, somewhere across the Fire Run, picked by the run's seeded generator.
 export function rocksFall(state: PlayState): PlayState {
-  if (state.phase !== "escape" || state.tick < state.nextRock) return state;
+  if (state.phase !== "escape" || state.world < state.nextRock) return state;
   const ahead = stepInt(state.rng, 3_001);
   const across = stepInt(ahead.state, 2_001);
   const x = state.x - 1_500 - ahead.value;
@@ -44,10 +44,10 @@ export function rocksFall(state: PlayState): PlayState {
   const inRun = x > rooms.fireRun.x0 + 2_000 && x < rooms.fireRun.x1 - 500;
   return {
     ...state,
-    nextRock: state.tick + rockEvery,
+    nextRock: state.world + rockEvery,
     rng: across.state,
     rocks: inRun
-      ? [...state.rocks, { lands: state.tick + rockWarning, x, z }]
+      ? [...state.rocks, { lands: state.world + rockWarning, x, z }]
       : state.rocks,
   };
 }

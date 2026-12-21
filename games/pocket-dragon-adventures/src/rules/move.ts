@@ -1,12 +1,14 @@
 import {
   full,
+  leapStep,
   rollStep,
   runCost,
   runStep,
+  slowFloor,
   staminaBack,
   walkStep,
 } from "./constants.ts";
-import { type Box, type Point, stepFrom } from "./geometry.ts";
+import { type Box, headingCount, type Point, stepFrom } from "./geometry.ts";
 import type { PlayState } from "./types.ts";
 import { solids, standable } from "./world.ts";
 
@@ -38,26 +40,51 @@ export function slide(
   );
 }
 
-// The dragon's move for one tick: a roll carries it on the way it faces; otherwise it walks (or, held to run with stamina in hand, runs on
-// all fours) the way it is steered, and turns to face that way; in the middle of a plasma nova it stays put. Running spends stamina;
-// anything else gets it back.
+// The share of its pace (out of a thousand) the dragon walks and runs at: all of it at full health, less as it is hurt, down to
+// `slowFloor` at none.
+export const paceOf = (health: number): number =>
+  slowFloor + Math.trunc(((full - slowFloor) * Math.max(0, health)) / full);
+
+// Never shut in: if anything has come to stand where the dragon is (a gate closing, rubble falling), it is put at the nearest place it
+// can stand, looking outward a tenth of a metre further each ring, the sixteen ways round.
+export function unstick(state: PlayState): PlayState {
+  const blocking = solids(state);
+  if (standable(state, blocking)) return state;
+  for (let reach = 100; reach <= 6_000; reach += 100)
+    for (let heading = 0; heading < headingCount; heading += 1) {
+      const point = stepFrom(state, heading, reach);
+      if (standable(point, blocking))
+        return { ...state, x: point.x, z: point.z };
+    }
+  return state;
+}
+
+// The dragon's move for one tick: a roll carries it on the way it faces, and so does a leap in dragon vision; otherwise it walks (or,
+// held to run with stamina in hand, runs on all fours) the way it is steered, more slowly the more it is hurt, and turns to face that
+// way; in the middle of a plasma nova it stays put. Running spends stamina; anything else gets it back.
 export function moveDragon(state: PlayState): PlayState {
   if (state.phase === "hatching") return state;
   const rolling = state.rolling > 0;
+  const leaping = state.leaping && state.airborne > 0;
   const steering = state.way >= 0;
   const runs =
-    !rolling && steering && state.running && state.stamina >= runCost;
+    !rolling &&
+    !leaping &&
+    steering &&
+    state.running &&
+    state.stamina >= runCost;
+  const pace = paceOf(state.health);
   const size =
     state.nova > 0
       ? 0
       : rolling
         ? rollStep
-        : steering
-          ? runs
-            ? runStep
-            : walkStep
-          : 0;
-  const heading = rolling || !steering ? state.facing : state.way;
+        : leaping
+          ? leapStep
+          : steering
+            ? Math.trunc(((runs ? runStep : walkStep) * pace) / full)
+            : 0;
+  const heading = rolling || leaping || !steering ? state.facing : state.way;
   const stamina = runs
     ? state.stamina - runCost
     : rolling
