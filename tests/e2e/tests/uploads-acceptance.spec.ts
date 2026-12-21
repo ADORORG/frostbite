@@ -15,7 +15,7 @@ import {
 } from "../src/upload-helpers.ts";
 
 // The Week 3 acceptance gate, browser half, on real services (Postgres, S3-compatible storage, the
-// worker, a signed Inngest runtime): valid formats upload straight to storage and are processed, and
+// worker and its job queue): valid formats upload straight to storage and are processed, and
 // mismatched content and oversized dimensions are refused with a plain reason. The API half is in
 // `uploads-acceptance-api.spec.ts`. Desktop only, like the other real-service specs; each concern has
 // its own user so sessions and quotas never mix.

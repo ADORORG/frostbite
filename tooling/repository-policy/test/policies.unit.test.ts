@@ -180,7 +180,7 @@ describe("source policies", () => {
       ],
       [
         "apps/worker/src/runtime.ts",
-        'import { createOutboxDeliveryStore } from "@frostbite/database";\nvoid createOutboxDeliveryStore;\n',
+        'import { createDatabaseClient } from "@frostbite/database";\nvoid createDatabaseClient;\n',
       ],
       [
         "packages/test-kit/src/seed.ts",

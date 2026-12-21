@@ -1,7 +1,6 @@
-// Where the signed workflow endpoint and the liveness probe are served.
-export const workflowEndpointPath = "/api/inngest";
+// Where the liveness probe is served.
 export const livenessPath = "/health";
-// Readiness: whether the database and object storage answer. Liveness says only that the process does.
+// Readiness: whether the database and object storage answer and jobs are being taken. Liveness says only that the process does.
 export const readinessPath = "/ready";
 
 // Used only when the platform injects no PORT (local runs). PORT is a provider-injected system

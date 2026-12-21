@@ -1,23 +1,32 @@
 import { z } from "zod";
 
-import {
-  outboxRelayPolicySchema,
-  type OutboxRelayPolicy,
-} from "./outbox-relay.ts";
+import { queuePolicySchema } from "./queue.ts";
 
-const workflowPolicySchema = z
-  .object({
-    // Each media run buffers the source plus decoded pixels, so concurrency is bounded here.
-    maxConcurrentMediaRuns: z.number().int().min(1).max(64),
-    retries: z.number().int().min(0).max(20),
-  })
-  .strict();
+// Each queue's retry, concurrency and timing numbers; its name belongs to the job it carries.
+const workflowPolicySchema = z.strictObject({
+  assetPipeline: queuePolicySchema,
+  // How long a stopping worker waits for the jobs it is running.
+  shutdownGraceSeconds: z.number().int().positive(),
+});
 
-export type WorkflowPolicy = z.infer<typeof workflowPolicySchema>;
+export type WorkflowPolicy = Readonly<z.infer<typeof workflowPolicySchema>>;
+
+const day = 24 * 60 * 60;
 
 export const defaultWorkflowPolicy: WorkflowPolicy = Object.freeze({
-  maxConcurrentMediaRuns: 2,
-  retries: 4,
+  assetPipeline: Object.freeze({
+    // Each media run buffers the source plus decoded pixels, so concurrency is bounded here.
+    concurrency: 2,
+    finishedRetentionSeconds: 7 * day,
+    heartbeatSeconds: 60,
+    pollingIntervalSeconds: 2,
+    retries: 4,
+    retryDelayMaxSeconds: 300,
+    retryDelaySeconds: 10,
+    runTimeoutSeconds: 15 * 60,
+    unclaimedRetentionSeconds: 30 * day,
+  }),
+  shutdownGraceSeconds: 30,
 });
 
 export function resolveWorkflowPolicy(
@@ -36,26 +45,12 @@ export const drainLoopPolicySchema = z
   .strict();
 
 export type DrainLoopPolicy = z.infer<typeof drainLoopPolicySchema>;
-export const relayLoopPolicySchema = drainLoopPolicySchema;
-export type RelayLoopPolicy = DrainLoopPolicy;
-
-// Operational defaults for the standalone relay worker; typed and overridable, not env-bound.
-export const defaultOutboxRelayPolicy: OutboxRelayPolicy = Object.freeze(
-  outboxRelayPolicySchema.parse({
-    batchSize: 10,
-    leaseDurationMs: 60_000,
-    maxAttempts: 8,
-    retryBaseMs: 1_000,
-    retryMaxMs: 300_000,
-  }),
-);
-
-export const defaultRelayLoopPolicy: RelayLoopPolicy = Object.freeze(
-  relayLoopPolicySchema.parse({ errorDelayMs: 5_000, idleDelayMs: 2_000 }),
-);
 
 // Housekeeping sweeps (abandoned uploads) have no latency target: eligibility is measured in hours, so
 // they poll slowly and back off for a minute after a failure.
 export const defaultMaintenanceLoopPolicy: DrainLoopPolicy = Object.freeze(
   drainLoopPolicySchema.parse({ errorDelayMs: 60_000, idleDelayMs: 300_000 }),
 );
+
+// How long the worker waits before trying again to start taking jobs.
+export const consumerRetryDelayMs = 5_000;

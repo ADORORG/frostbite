@@ -10,21 +10,13 @@ import { parseTelemetryEnvironment } from "@repo/config/telemetry";
 import { expiredRowPolicy } from "@repo/configs/expired-rows";
 import { providerRegistry } from "@repo/configs/providers";
 import { parseWorkerPort } from "./config.ts";
+import { log } from "./log.ts";
 import { createWorkerRuntime } from "./runtime.ts";
 import { rowSweepLimitsOf } from "./sweep-limits.ts";
 
 // The process entry shell: it only wires signals, a listener, and the runtime. It is excluded from
 // in-process coverage; the behavior it starts is covered by the unit and integration suites, and a
 // smoke test starts it as a real process.
-function log(
-  level: "error" | "info",
-  message: string,
-  fields: object = {},
-): void {
-  // Structured, secret-free lines; errors carry a message only, never a stack or request content.
-  console.error(JSON.stringify({ level, message, ...fields }));
-}
-
 // Errors are reported to the provider the settings name (nothing, when none is set), as well as logged. A setting that cannot work stops the
 // worker here, with its name. A server report carries no message: it can hold the player's own data.
 const errors = createServerErrorReporter(
@@ -59,9 +51,9 @@ await new Promise<void>((resolve) => server.listen(port, resolve));
 log("info", "worker listening", { port });
 
 await Promise.all([
-  runtime.runRelay(shutdown.signal, (error) =>
-    failed("relay pass failed", error),
-  ),
+  runtime.runJobs(shutdown.signal, {
+    onError: (error) => failed("job queue failed", error),
+  }),
   runtime.runRowSweeps(shutdown.signal, {
     onError: (error) => failed("row sweep failed", error),
     onResult: (counts) => log("info", "expired rows removed", { ...counts }),
@@ -77,7 +69,7 @@ await Promise.all([
   }),
 ]);
 // Stop accepting connections and drop idle keep-alive ones so shutdown cannot wait on them; a request
-// still in flight (a media step) is allowed to finish.
+// still in flight is allowed to finish (running jobs were already waited for by `runJobs`).
 const closed = new Promise<void>((resolve) => server.close(() => resolve()));
 server.closeIdleConnections();
 await closed;

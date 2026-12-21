@@ -16,7 +16,7 @@ export interface DrainLoopDependencies {
 
 // Runs passes until aborted: a pass that found work is followed at once by another, an empty pass
 // waits, and a failed pass reports and backs off, so one failure never stops the loop. Generic over
-// what a pass does (relaying outbox rows, removing abandoned uploads).
+// what a pass does (removing abandoned uploads, sweeping finished rows).
 export async function runDrainLoop(
   dependencies: DrainLoopDependencies,
   policyInput: DrainLoopPolicy,

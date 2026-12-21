@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 // The game is shown in an isolated frame that loads and then greets the platform, so "connected" arrives after the page itself, not
-// with it. A busy runner (browsers, app, worker, database and Inngest share four CPUs) took over Playwright's 5 s default; a wrong
+// with it. A busy runner (browsers, app, worker and database share four CPUs) took over Playwright's 5 s default; a wrong
 // connection never arrives at all, so a generous bound costs nothing when the game works.
 const connectTimeoutMs = 30_000;
 

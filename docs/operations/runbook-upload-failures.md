@@ -3,7 +3,7 @@
 Status: **early draft (W8-07).** Written from the code as it is today; nothing below has been exercised
 against real R2 or a deployed worker. Commands are read-only unless marked **write**. A 500 from the API writes one JSON line
 (`http.internal_error`, with the same `correlationId` the caller was given) to the web process's error output; diagnosis also
-uses the database, the worker's logs and the Inngest and Cloudflare dashboards.
+uses the database, the worker's logs and the Cloudflare dashboard.
 
 ## The path an upload takes (what can fail where)
 
@@ -11,15 +11,15 @@ uses the database, the worker's logs and the Inngest and Cloudflare dashboards.
    (at most 2 unfinished uploads per person) and returns a presigned PUT URL valid 15 minutes.
 2. **Transfer**: the browser PUTs the bytes straight to the private R2 bucket (CORS must allow the site's origin).
 3. **Complete** (`POST .../intents/complete`): the server checks the object exists with the declared size and
-   records an asset (`pending-validation`) plus an outbox event, in one transaction.
-4. **Relay**: the worker's outbox relay publishes the event to Inngest.
-5. **Workflow**: Inngest calls the worker's signed `/api/inngest` endpoint: validate the bytes, then decode and
-   make derivatives. The asset becomes `processed` (public copies exist) or `rejected` / `unprocessable`.
+   records an asset (`pending-validation`) plus a processing job, in one transaction.
+4. **Queue**: the job waits in the database (`pgboss.job`, queue `asset-pipeline`).
+5. **Worker**: takes the job, validates the bytes, then decodes and makes derivatives. The asset becomes `processed` (public copies exist)
+   or `rejected` / `unprocessable`.
 6. **Library**: the browser polls the library until the asset is final; images are shown through short-lived
    signed URLs (5 minutes).
 
-Components: web, **worker** (hosts the endpoint, relay and cleanup; `GET /health` is liveness only, it says
-nothing about the database, storage or Inngest), Postgres, R2 (private and public buckets), Inngest.
+Components: web, **worker** (runs the jobs and cleanup; `GET /ready` says whether the database, storage and queue answer), Postgres (which
+also holds the queue), R2 (private and public buckets).
 
 Asset states: `pending-validation`, `validated`, `rejected`, `processed`, `unprocessable`. Intent states:
 `reserved`, `completed`, `cancelled`, `failed`, `abandoned`.
@@ -31,7 +31,7 @@ Asset states: `pending-validation`, `validated`, `rejected`, `processed`, `unpro
 | "You may have reached the limit of active uploads"                                        | 2 reserved intents not finished (a stuck tab, or a bulk batch in another tab)       | Section A                                                                      |
 | "Only PNG, JPEG, WebP, and SVG" / too large                                               | Client check; or server `invalid_request`                                           | The file; limits per purpose (25 MB item and cover, 15 MB banner, 5 MB avatar) |
 | "The file could not be sent. Check your connection" / "storage did not accept the upload" | Network, expired URL (15 min), CORS, R2 credentials                                 | Section B                                                                      |
-| "Processing is taking longer than usual"                                                  | Worker, relay or Inngest not progressing                                            | Section C                                                                      |
+| "Processing is taking longer than usual"                                                  | Worker not taking or not finishing jobs                                             | Section C                                                                      |
 | "The file is not a valid image", "too large in width or height" and similar               | The file was refused; copy is in the product                                        | Section D                                                                      |
 | "This SVG uses something that cannot be accepted"                                         | A vector picture with script, text, images, styles, filters or a link               | Section D (vector pictures)                                                    |
 | "Too many requests in a short time. Wait a moment, then retry."                           | The person or address went over a rate limit (HTTP 429, with `Retry-After` seconds) | Section H                                                                      |
@@ -67,33 +67,24 @@ most two at a time.
 
 ## C. Stuck in processing (`pending-validation` or `validated` for too long)
 
-Find the asset and its event:
+Find the asset and its job (the job's key is the asset id):
 
 ```sql
 select a.id, a.processing_state, a.created_at, a.validation_completed_at, a.processing_completed_at
 from frostbite.assets a where a.user_id = '<user-id>' and a.processing_state in ('pending-validation','validated')
 order by a.created_at desc limit 10;
 
-select id, status, attempts, available_at, delivered_at, failure_reason, lease_expires_at
-from frostbite.outbox_events
-where event_name = 'uploads.assetprocessing.requested.v1' and status <> 'delivered'
-order by occurred_at desc limit 20;
+select id, singleton_key as asset_id, state, retry_count, created_on, started_on, completed_on, output
+from pgboss.job where name = 'asset-pipeline' and state <> 'completed' order by created_on desc limit 20;
 ```
 
-- Outbox rows `pending` and old: the relay is not running or cannot reach Inngest. Check the worker is up
-  (`/health`), its logs, and `INNGEST_EVENT_KEY` / `INNGEST_BASE_URL`.
-- `delivering` with an expired lease: a relay died mid-delivery; the next pass reclaims it.
-- `failed` with a `failure_reason`: delivery gave up. Fix the cause first (key, URL, outage). Re-queueing is a
-  **write** and **has not been verified**: the intended operation is to set the row back to `pending` with its
-  failure and lease fields cleared and `available_at` now; test it on a copy of the data before using it in
-  production.
-- Outbox `delivered` but the asset is still pending: Inngest received it, the function has not finished. Open
-  the Inngest dashboard: run failed (read its error), retrying, or not started. The usual causes: the worker's
-  `/api/inngest` is unreachable from Inngest (URL, TLS, port), the signing key does not match
-  (`INNGEST_SIGNING_KEY`), `INNGEST_DEV=true` in a deployed environment (must be false), or the decoder crashed
-  (worker logs).
-- Many assets pending at once: worker down or overloaded, or Inngest incident. Restore the worker first; runs
-  are retried by Inngest.
+- `created` and old: no worker is taking jobs. Check the worker is up, its `/ready` (`job-queue`) and its logs (`job queue failed`).
+- `active` for long: a run is in progress, or its worker died; another takes it over about two minutes later at the latest.
+- `retry`: a run failed and will be tried again, later each time. The worker's log says why (storage, database, the decoder).
+- `failed`: the retries are used up (`output` has the last error). The row is kept seven days. **There is no verified operator action to run
+  it again**; fix the cause and have the person upload the file again.
+- No job for a waiting asset: it was accepted before the queue replaced Inngest (see `deployment.md`); it must be uploaded again.
+- Many assets pending at once: worker down or overloaded, or the database. Restore the worker; waiting jobs are kept for thirty days.
 
 ## D. Refused images (`rejected`, `unprocessable`)
 
@@ -184,14 +175,10 @@ requests are let through and the web log says `rate limiter:`.
 ## Verify the fix
 
 Upload a small PNG as a test creator: the image reaches `processed` in the library within a minute, appears
-with a preview, and the outbox event shows `delivered`.
+with a preview, and its job shows `completed`.
 
 ## Gaps to close (feed the backlog)
 
-- Structured logs with correlation ids across web, worker and relay; an alert on outbox `failed` and on assets
-  pending longer than a threshold.
-- A readiness check that reflects database, storage and workflow provider (W8-06); today `/health` is
-  liveness only.
-- A verified operator action (or admin tool) to re-queue a failed outbox event and to re-run processing for
-  one asset.
+- Structured logs with correlation ids across web and worker; an alert on `failed` jobs and on assets pending longer than a threshold.
+- A verified operator action (or admin tool) to re-queue a failed job and to re-run processing for one asset.
 - Retention for refused originals and intent rows (approval briefs).

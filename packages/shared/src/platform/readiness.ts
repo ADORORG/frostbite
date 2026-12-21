@@ -2,7 +2,11 @@ import { z } from "zod";
 
 // What a service checks before it says it can take traffic. The names are fixed so a dashboard or alert can
 // rely on them; a probe never reports more than its name and outcome, because the answer is public.
-export const readinessProbeNames = ["database", "object-storage"] as const;
+export const readinessProbeNames = [
+  "database",
+  "job-queue",
+  "object-storage",
+] as const;
 export const readinessProbeNameSchema = z.enum(readinessProbeNames);
 export type ReadinessProbeName = z.infer<typeof readinessProbeNameSchema>;
 

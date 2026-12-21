@@ -15,15 +15,12 @@
     "./game-conformance": "./src/game-conformance.ts",
     "./game-player-change": "./src/game-player-change.ts",
     "./images": "./src/images.ts",
-    "./inngest-runtime": "./src/inngest-runtime.ts",
-    "./inngest-runtime-api": "./src/inngest-runtime-api.ts",
     "./library-asset": "./src/library-asset.ts",
     "./memory-game-backend": "./src/memory-game-backend.ts",
     "./png": "./src/png.ts",
     "./race": "./src/race.ts",
     "./s3-durable": "./src/s3-durable.ts",
     "./s3-runtime": "./src/s3-runtime.ts",
-    "./serve-fetch-handler": "./src/serve-fetch-handler.ts",
     "./service-process": "./src/service-process.ts",
     "./touch-screen": "./src/touch-screen.ts",
     "./simulated-chain": "./src/simulated-chain/adapter.ts",
@@ -32,7 +29,8 @@
     "./simulated-chain-transaction": "./src/simulated-chain/transaction.ts",
     "./simulated-game-host": "./src/simulated-game-host.ts",
     "./storage-registry": "./src/storage-registry.ts",
-    "./verified-score": "./src/verified-score.ts"
+    "./verified-score": "./src/verified-score.ts",
+    "./wait-for": "./src/wait-for.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
@@ -45,7 +43,6 @@
     "@frostbite/chain": "workspace:*",
     "@frostbite/database": "workspace:*",
     "@frostbite/game-sdk": "workspace:*",
-    "@frostbite/http": "workspace:*",
     "@frostbite/jobs": "workspace:*",
     "@frostbite/object-storage": "workspace:*",
     "@frostbite/plugin-kit": "workspace:*",

@@ -1,89 +1,66 @@
-import { randomBytes } from "node:crypto";
-
-import { createInngestProviderEntrypoint } from "@frostbite/provider-workflows-inngest/provider-entrypoint";
-import { inngestWorkflowProvider } from "@frostbite/provider-workflows-inngest/registration";
+import "@frostbite/jobs/provider-service";
+import {
+  assetPipelineQueue,
+  assetPipelineQueueName,
+} from "@frostbite/jobs/asset-pipeline-queue";
+import { resolveWorkflowPolicy } from "@frostbite/jobs/policy";
 import {
   createProviderRegistry,
   defineProvider,
 } from "@frostbite/plugin-kit/providers";
+import { pgBossWorkflowProvider } from "@frostbite/provider-workflows-pg-boss/registration";
+import { waitFor } from "@frostbite/test-kit/wait-for";
 import type { UploadCleanupResult } from "@frostbite/uploads";
-import {
-  freePort,
-  startInngestRuntime,
-  waitFor,
-  type InngestRuntime,
-} from "@frostbite/test-kit/inngest-runtime";
-import { runtimeApi } from "@frostbite/test-kit/inngest-runtime-api";
-import {
-  serveFetchHandler,
-  type ServedEndpoint,
-} from "@frostbite/test-kit/serve-fetch-handler";
+import { sql } from "drizzle-orm";
 
 import { createWorkerRuntime, type WorkerRuntime } from "../../src/runtime.ts";
+import { clearJobs, database } from "./database.ts";
 import { countingProcessor, memoryStorage } from "./fakes.ts";
 import { rowSweepLimits } from "./row-sweep-limits.ts";
 
-// Everything a chain test needs, wired the way production wires it except for the two ports faked
-// at their boundary: object storage and the media decoder.
-export async function createScenario() {
-  const hostPort = await freePort();
-  const eventKey = randomBytes(16).toString("hex");
-  const signingKey = randomBytes(32).toString("hex");
+// One provider that hands back a test's own service for one capability.
+function fakeProvider<
+  Capability extends
+    "object-storage:s3-compatible" | "media-processing:image-derivatives",
+>(id: string, capability: Capability, service: unknown) {
+  const manifest = {
+    capabilities: [capability],
+    id,
+    requiredDecisionGates: [],
+    version: "1.0.0",
+  };
+  return defineProvider({
+    load: async () => ({
+      ...manifest,
+      createServices: () => ({ [capability]: service }),
+    }),
+    manifest,
+  });
+}
+
+// Everything a chain test needs, wired the way production wires it (the real job queue in the test database) except for the two ports
+// faked at their boundary: object storage and the media decoder.
+export function createScenario() {
   const storage = memoryStorage();
   const decoder = countingProcessor();
-  const environment = {
-    APP_ENV: "test",
-    INNGEST_APP_ID: "worker-chain",
-    INNGEST_BASE_URL: `http://127.0.0.1:${hostPort}`,
-    INNGEST_DEV: "false",
-    INNGEST_EVENT_KEY: eventKey,
-    INNGEST_SIGNING_KEY: signingKey,
-  };
   const providers = createProviderRegistry([
-    defineProvider({
-      load: async () => ({
-        capabilities: ["object-storage:s3-compatible"],
-        createServices: () => ({
-          "object-storage:s3-compatible": storage.storage,
-        }),
-        id: "test-object-storage",
-        version: "1.0.0",
-      }),
-      manifest: {
-        capabilities: ["object-storage:s3-compatible"],
-        id: "test-object-storage",
-        requiredDecisionGates: [],
-        version: "1.0.0",
-      },
-    }),
-    defineProvider({
-      load: async () => ({
-        capabilities: ["media-processing:image-derivatives"],
-        createServices: () => ({
-          "media-processing:image-derivatives": decoder.processor,
-        }),
-        id: "test-media-processing",
-        version: "1.0.0",
-      }),
-      manifest: {
-        capabilities: ["media-processing:image-derivatives"],
-        id: "test-media-processing",
-        requiredDecisionGates: [],
-        version: "1.0.0",
-      },
-    }),
-    defineProvider({
-      load: async () => createInngestProviderEntrypoint(environment),
-      manifest: inngestWorkflowProvider.manifest,
-    }),
+    fakeProvider(
+      "test-object-storage",
+      "object-storage:s3-compatible",
+      storage.storage,
+    ),
+    fakeProvider(
+      "test-media-processing",
+      "media-processing:image-derivatives",
+      decoder.processor,
+    ),
+    pgBossWorkflowProvider,
   ]);
   const worker: WorkerRuntime = createWorkerRuntime({
     environment: process.env,
     providers,
     rowSweepLimits,
   });
-  const served: ServedEndpoint = await serveFetchHandler(worker.handle);
-  let inngest: InngestRuntime | undefined;
   async function runCleanup(
     results: UploadCleanupResult[],
     check: () => Promise<true | undefined>,
@@ -103,6 +80,34 @@ export async function createScenario() {
   }
   return {
     decoder,
+    // Installs the queue as the release step does, then applies retry numbers short enough for a test to see them used up.
+    async installQueue(
+      retries: number = resolveWorkflowPolicy().assetPipeline.retries,
+    ): Promise<void> {
+      const installer = await providers.resolve(
+        "workflow-orchestration:job-installer",
+      );
+      await installer.install([
+        {
+          ...assetPipelineQueue(resolveWorkflowPolicy()),
+          pollingIntervalSeconds: 0.5,
+          retries,
+          retryDelayMaxSeconds: 1,
+          retryDelaySeconds: 1,
+        },
+      ]);
+    },
+    // What the queue holds for one event.
+    async jobOf(eventId: string) {
+      const found = await database.execute<{
+        retry_count: number;
+        state: string;
+      }>(
+        sql`select state, retry_count from pgboss.job where name = ${assetPipelineQueueName} and id = ${eventId}`,
+      );
+      return found.rows;
+    },
+    clearJobs,
     // Runs the cleanup loop until `check` holds, then stops it.
     async runCleanupUntil(
       check: () => Promise<true | undefined>,
@@ -124,45 +129,28 @@ export async function createScenario() {
       );
       return results;
     },
-    async runRelayUntil<Value>(
-      check: () => Promise<Value | undefined>,
-      timeoutMs = 90_000,
-    ): Promise<Value> {
+    // Takes jobs until `check` holds, then stops; answers what was reported as an error on the way.
+    async runJobsUntil(
+      check: () => Promise<true | undefined>,
+      timeoutMs = 60_000,
+    ): Promise<readonly Error[]> {
       const stop = new AbortController();
       const errors: Error[] = [];
-      const running = worker.runRelay(stop.signal, (error) =>
-        errors.push(error),
-      );
+      const running = worker.runJobs(stop.signal, {
+        onError: (error) => errors.push(error),
+      });
       try {
-        return await waitFor(check, timeoutMs, "the expected state");
+        await waitFor(check, timeoutMs, "the expected state");
       } finally {
         stop.abort();
         await running;
       }
+      return errors;
     },
+    jobs: () => providers.resolve("workflow-orchestration:job-producer"),
     providers,
-    served,
     storage,
-    async startInngest(): Promise<InngestRuntime> {
-      inngest = await startInngestRuntime({
-        appPort: served.port,
-        eventKey,
-        hostPort,
-        retryIntervalSeconds: 1,
-        signingKey,
-      });
-      return inngest;
-    },
-    api: () => {
-      if (inngest === undefined)
-        throw new Error("The Inngest runtime has not been started.");
-      return runtimeApi(inngest, signingKey);
-    },
-    async stop(): Promise<void> {
-      await inngest?.stop();
-      await served.stop();
-      await worker.close();
-    },
+    stop: () => worker.close(),
     worker,
   };
 }

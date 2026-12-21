@@ -1,14 +1,12 @@
 import type { Readiness } from "@frostbite/shared/readiness";
 
-import { livenessPath, readinessPath, workflowEndpointPath } from "./config.ts";
-import type { SignedWorkflowEndpoint } from "@frostbite/jobs/provider-service";
+import { livenessPath, readinessPath } from "./config.ts";
 
 const notFound = () => Response.json({ error: "not_found" }, { status: 404 });
 
 // Routes the worker's endpoints. Liveness says only that the process answers. Readiness says whether the
-// database and object storage answer, 200 or 503, and names nothing else.
+// database and object storage answer and jobs are being taken, 200 or 503, and names nothing else.
 export function createWorkerRoutes(dependencies: {
-  readonly endpoint: () => Promise<SignedWorkflowEndpoint>;
   readonly readiness: () => Promise<Readiness>;
 }): (request: Request) => Promise<Response> {
   return async (request) => {
@@ -25,8 +23,6 @@ export function createWorkerRoutes(dependencies: {
         status: readiness.status === "ready" ? 200 : 503,
       });
     }
-    if (pathname === workflowEndpointPath)
-      return (await dependencies.endpoint())(request);
     return notFound();
   };
 }

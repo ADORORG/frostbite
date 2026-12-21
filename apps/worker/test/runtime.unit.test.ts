@@ -33,7 +33,7 @@ describe("worker runtime", () => {
     }
   });
 
-  it("answers readiness 503 and names both checks when the database and object storage do not answer", async () => {
+  it("answers readiness 503 and names every check when the database, the queue and object storage are not ready", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const runtime = createWorkerRuntime({
       environment: {
@@ -51,6 +51,7 @@ describe("worker runtime", () => {
       expect(body.checks.map(({ name }: { name: string }) => name)).toEqual([
         "database",
         "object-storage",
+        "job-queue",
       ]);
       expect(
         body.checks.every(({ status }: { status: string }) => status !== "ok"),
@@ -66,22 +67,7 @@ describe("worker runtime", () => {
     }
   });
 
-  it("surfaces a missing workflow provider when the signed endpoint is first used", async () => {
-    const runtime = createWorkerRuntime({
-      environment,
-      providers: createProviderRegistry([]),
-      rowSweepLimits,
-    });
-    try {
-      await expect(
-        runtime.handle(new Request("http://worker/api/inngest")),
-      ).rejects.toThrow();
-    } finally {
-      await runtime.close();
-    }
-  });
-
-  it("returns from the relay loop without running a pass when it is already stopped", async () => {
+  it("returns without connecting to the queue when it is already stopped", async () => {
     const runtime = createWorkerRuntime({
       environment,
       providers: createProviderRegistry([]),
@@ -91,14 +77,16 @@ describe("worker runtime", () => {
       const stopped = new AbortController();
       stopped.abort();
       const errors: Error[] = [];
-      await runtime.runRelay(stopped.signal, (error) => errors.push(error));
+      await runtime.runJobs(stopped.signal, {
+        onError: (error) => errors.push(error),
+      });
       expect(errors).toEqual([]);
     } finally {
       await runtime.close();
     }
   });
 
-  it("reports a relay failure and keeps running until stopped", async () => {
+  it("reports a queue that cannot be reached and stops when asked", async () => {
     const runtime = createWorkerRuntime({
       environment,
       providers: createProviderRegistry([]),
@@ -107,13 +95,15 @@ describe("worker runtime", () => {
     try {
       const controller = new AbortController();
       const errors: Error[] = [];
-      const running = runtime.runRelay(controller.signal, (error) => {
-        errors.push(error);
-        controller.abort();
+      await runtime.runJobs(controller.signal, {
+        onError: (error) => {
+          errors.push(error);
+          controller.abort();
+        },
       });
-      await running;
-      expect(errors).toHaveLength(1);
-      expect(errors[0]?.message).toBeTruthy();
+      expect(errors.map(({ message }) => message)).toEqual([
+        expect.stringContaining("workflow-orchestration:job-consumer"),
+      ]);
     } finally {
       await runtime.close();
     }

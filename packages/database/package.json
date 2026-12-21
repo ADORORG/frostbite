@@ -8,7 +8,6 @@
     ".": "./src/index.ts",
     "./connection": "./src/connection/index.ts",
     "./game-contracts": "./src/game-contracts/store.ts",
-    "./outbox": "./src/outbox/repository.ts",
     "./rate-limit": "./src/rate-limit/postgres-limiter.ts",
     "./schema/accounts": "./src/schema/accounts.ts",
     "./schema/auth": "./src/schema/auth.ts",
@@ -44,7 +43,6 @@
     "env:check": "node --experimental-strip-types ../config/src/env/check-files.ts",
     "lint": "eslint . --max-warnings 0",
     "migration:check": "node --experimental-strip-types test/support/check-migrations.ts",
-    "migration:apply": "node --experimental-strip-types scripts/migrate.ts",
     "migration:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --config vitest.config.ts --project unit",
@@ -52,11 +50,9 @@
     "test:coverage": "node --experimental-strip-types test/support/run-postgres.ts coverage"
   },
   "dependencies": {
-    "@frostbite/events": "workspace:*",
-    "@frostbite/jobs": "workspace:*",
     "@frostbite/shared": "workspace:*",
     "drizzle-orm": "1.0.0-rc.4",
-    "pg": "8.23.0",
+    "pg": "8.23.1",
     "zod": "4.5.4"
   },
   "devDependencies": {

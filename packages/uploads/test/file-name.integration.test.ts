@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDrizzleAssetLibraryRepository } from "../src/adapters/drizzle-library-repository.ts";
 import { createDrizzleUploadIntentRepository } from "../src/adapters/drizzle-repository.ts";
+import { jobRecorder } from "./support/job-recorder.ts";
 import {
   database,
   seed,
@@ -16,7 +17,10 @@ import {
 
 useValidationDatabase();
 const library = createDrizzleAssetLibraryRepository(database);
-const reservations = createDrizzleUploadIntentRepository(database);
+const reservations = createDrizzleUploadIntentRepository(
+  database,
+  jobRecorder().jobs,
+);
 
 async function ownerOf(assetId: string) {
   const [row] = await database

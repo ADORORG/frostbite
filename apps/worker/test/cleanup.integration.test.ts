@@ -7,7 +7,7 @@ import { defaultUploadPolicy } from "@frostbite/shared/uploads";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { clearDatabase, database } from "./support/database.ts";
+import { clearDatabase, clearJobs, database } from "./support/database.ts";
 import { createScenario } from "./support/scenario.ts";
 import {
   seedAbandonedUpload,
@@ -15,9 +15,19 @@ import {
   validPng,
 } from "./support/seeds.ts";
 
-beforeAll(async () => runMigrations(parseDatabaseEnvironment(process.env)));
+// A completed upload queues a job, so the queue has to be installed.
+beforeAll(async () => {
+  const scenario = createScenario();
+  await runMigrations(parseDatabaseEnvironment(process.env), () =>
+    scenario.installQueue(),
+  );
+  await scenario.stop();
+});
 beforeEach(clearDatabase);
-afterAll(async () => clearDatabase());
+afterAll(async () => {
+  await clearJobs();
+  await clearDatabase();
+});
 
 const intent = async (id: string) =>
   (
@@ -28,7 +38,7 @@ const removed = (id: string) => async () =>
 
 describe("abandoned upload cleanup through the real worker and database", () => {
   it("removes an abandoned upload's object and records it, and leaves every other upload alone", async () => {
-    const scenario = await createScenario();
+    const scenario = createScenario();
     try {
       const bytes = validPng();
       const abandoned = await seedAbandonedUpload({
@@ -38,7 +48,10 @@ describe("abandoned upload cleanup through the real worker and database", () => 
       const neverStarted = await seedAbandonedUpload({
         storage: scenario.storage,
       });
-      const completed = await seedCompletedUpload({ bytes });
+      const completed = await seedCompletedUpload({
+        bytes,
+        jobs: await scenario.jobs(),
+      });
       scenario.storage.objects.set(completed.objectKey, bytes);
       const results = await scenario.runCleanupUntil(
         removed(neverStarted.intentId),
@@ -64,7 +77,7 @@ describe("abandoned upload cleanup through the real worker and database", () => 
   });
 
   it("drains a backlog in policy-sized batches, the next one straight away", async () => {
-    const scenario = await createScenario();
+    const scenario = createScenario();
     try {
       const backlog = defaultUploadPolicy.cleanupBatchSize + 1;
       const seeded = await Promise.all(
@@ -90,7 +103,7 @@ describe("abandoned upload cleanup through the real worker and database", () => 
   });
 
   it("keeps an abandoned upload pending through a storage outage and removes it once storage returns", async () => {
-    const scenario = await createScenario();
+    const scenario = createScenario();
     try {
       const abandoned = await seedAbandonedUpload({
         bytes: validPng(),

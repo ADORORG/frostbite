@@ -12,6 +12,7 @@ import { createUuidV7 } from "@frostbite/shared/identifiers";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createDrizzleUploadIntentRepository } from "../src/adapters/drizzle-repository.ts";
+import { jobRecorder } from "./support/job-recorder.ts";
 import type { UploadIntentView } from "../src/application/repository.ts";
 import { parseObjectKey } from "@frostbite/object-storage/contracts";
 import { providerIdSchema } from "@frostbite/shared/providers";
@@ -19,7 +20,10 @@ import { providerIdSchema } from "@frostbite/shared/providers";
 const environment = parseDatabaseEnvironment(process.env);
 const pool = createDatabasePool(environment);
 const database = createDatabaseClient(pool);
-const repository = createDrizzleUploadIntentRepository(database);
+const repository = createDrizzleUploadIntentRepository(
+  database,
+  jobRecorder().jobs,
+);
 const now = new Date("2026-09-13T12:00:00.000Z");
 
 beforeAll(async () => runMigrations(environment));

@@ -2,12 +2,6 @@
 
 Shared, test-only helpers. Production code never imports this package.
 
-- `@frostbite/test-kit/inngest-runtime` — `startInngestRuntime` starts the real self-hosted Inngest server in
-  a disposable container with event and signing keys enforced and syncs an app endpoint at startup.
-  Containers are removed on stop, on failure, and on SIGINT/SIGTERM. Also `freePort` and `waitFor`.
-- `@frostbite/test-kit/inngest-runtime-api` — reads events and runs through the server's REST API. Inngest
-  keeps every concurrent duplicate event record but starts one run per event id, and a run reads
-  `Failed` from its first failed attempt while retries are pending, so statuses are read with care.
 - `@frostbite/test-kit/s3-runtime` — `startS3Runtime` starts the pinned SeaweedFS image on a loopback port with
   per-run credentials, the named buckets, and CORS for the given browser origins. It is the local
   stand-in for R2 in tests and the browser e2e run. `@frostbite/test-kit/docker` holds the shared container
@@ -42,7 +36,7 @@ Shared, test-only helpers. Production code never imports this package.
 - `@frostbite/test-kit/touch-screen` — `stubPointer(coarse)`: a Node page whose main pointer is a finger or a mouse, for a game's drawing tests.
 - `@frostbite/test-kit/dom` — React Testing Library helpers for jsdom suites (render with cleanup, typed
   fetch stubs, storage reset) shared by every feature's `unit-dom` project.
-- `@frostbite/test-kit/serve-fetch-handler` — serves a fetch-style handler over HTTP and records each exchange.
+- `@frostbite/test-kit/wait-for` — `waitFor`, the shared poll for a state another process reaches.
 
 Docker is required for the integration tests. Run `typecheck`, `test:unit`, `test:integration`, or
 `test:coverage`. Platform engineering owns this package.

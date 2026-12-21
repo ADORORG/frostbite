@@ -5,13 +5,15 @@
   "license": "FSL-1.1-ALv2",
   "type": "module",
   "exports": {
-    ".": "./src/outbox-relay.ts",
     "./activities": "./src/pipeline-activities.ts",
     "./asset-pipeline": "./src/asset-pipeline.ts",
     "./drain-loop": "./src/drain-loop.ts",
     "./policy": "./src/workflow-policy.ts",
     "./provider-service": "./src/provider-service.ts",
-    "./relay-loop": "./src/relay-loop.ts"
+    "./queue": "./src/queue.ts",
+    "./asset-pipeline-queue": "./src/asset-pipeline-queue.ts",
+    "./consumer-loop": "./src/consumer-loop.ts",
+    "./install-queues": "./src/install-queues.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
@@ -21,8 +23,10 @@
     "test:coverage": "vitest run --config vitest.config.ts --coverage"
   },
   "dependencies": {
+    "@frostbite/database": "workspace:*",
     "@frostbite/events": "workspace:*",
     "@frostbite/plugin-kit": "workspace:*",
+    "@frostbite/shared": "workspace:*",
     "zod": "4.5.4"
   },
   "devDependencies": {

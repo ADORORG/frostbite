@@ -7,11 +7,9 @@ const counts = (
   walletChallenges: number,
   passkeyChallenges = 0,
   contactCodes = 0,
-  deliveredOutboxEvents = 0,
   passkeySignInChallenges = 0,
 ) => ({
   contactCodes,
-  deliveredOutboxEvents,
   passkeyChallenges,
   passkeySignInChallenges,
   walletChallenges,
@@ -32,9 +30,9 @@ describe("the row sweep pass", () => {
     const pass = createRowSweepPass({
       clock: () => now,
       onResult: () => undefined,
-      remove: async () => counts(1, 2, 4, 8, 16),
+      remove: async () => counts(1, 2, 4, 8),
     });
-    await expect(pass()).resolves.toBe(31);
+    await expect(pass()).resolves.toBe(15);
   });
 
   it("hands the counts to the observer only when something was removed", async () => {

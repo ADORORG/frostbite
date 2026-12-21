@@ -36,7 +36,10 @@ export function createUploadsFeature(providers: ProviderRegistry) {
         { access: { kind: "authenticated" }, path: uploadDetailPath },
       ],
       requiredDecisionGates: [],
-      requiredProviderCapabilities: ["object-storage:s3-compatible"],
+      requiredProviderCapabilities: [
+        "object-storage:s3-compatible",
+        "workflow-orchestration:job-producer",
+      ],
       routes: [
         libraryOlderRoute,
         libraryRoute,
