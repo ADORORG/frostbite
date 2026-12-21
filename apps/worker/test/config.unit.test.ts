@@ -4,12 +4,10 @@ import {
   defaultWorkerPort,
   livenessPath,
   parseWorkerPort,
-  workflowEndpointPath,
 } from "../src/config.ts";
 
 describe("worker configuration", () => {
-  it("serves the workflow endpoint and liveness probe at stable paths", () => {
-    expect(workflowEndpointPath).toBe("/api/inngest");
+  it("serves the liveness probe at a stable path", () => {
     expect(livenessPath).toBe("/health");
   });
 

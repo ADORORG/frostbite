@@ -6,7 +6,7 @@ services and seeded users.
 ## Browser tests
 
 `pnpm test:e2e` (from the repository root) builds the app, starts a disposable PostgreSQL, local S3
-(SeaweedFS), the worker, and a self-hosted Inngest, seeds the fixture users, and runs Playwright on four
+(SeaweedFS) and the worker, runs the release step (migrations and job queue), seeds the fixture users, and runs Playwright on four
 viewport projects (mobile, tablet, desktop, wide). Real-service flows (uploads, collections, review)
 run on desktop only (`desktopOnlySpecs` in `playwright.config.ts`); the experience-quality matrices
 (axe, keyboard, reduced motion, layout) run on every viewport.
@@ -51,7 +51,7 @@ In CI the run uses `E2E_WORKERS` browsers (default 3, for the 4-vCPU runner), on
 ## Manual test stack
 
 `pnpm stack` runs the whole product locally for a person to drive by hand: the same disposable
-PostgreSQL, S3, worker, Inngest, and web server as the browser tests, with the same users, kept running
+PostgreSQL, S3, worker, and web server as the browser tests, with the same users, kept running
 until Ctrl+C. It builds the web app first (every start; Next reuses its cache, `--no-build` skips it), then
 prints the address, the pages worth visiting, and which rewards chain it is on.
 

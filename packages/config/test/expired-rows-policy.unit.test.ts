@@ -22,10 +22,4 @@ describe("the expired row policy", () => {
     expect(expiredRowPolicy.batchSize).toBeGreaterThanOrEqual(1);
     expect(expiredRowPolicy.batchSize).toBeLessThanOrEqual(5_000);
   });
-
-  it("leaves a delivered event looked at for at least a day before it goes", () => {
-    expect(expiredRowPolicy.deliveredOutboxRetentionMs).toBeGreaterThanOrEqual(
-      24 * 60 * 60 * 1000,
-    );
-  });
 });

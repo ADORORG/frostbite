@@ -4,5 +4,4 @@ import type { ExpiredRowLimits } from "@frostbite/database";
 export const rowSweepLimits: ExpiredRowLimits = {
   batchSize: 10,
   contactCodeRetentionMs: 3_600_000,
-  deliveredOutboxRetentionMs: 604_800_000,
 };

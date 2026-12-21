@@ -1,7 +1,12 @@
 import type { DatabaseClient } from "@frostbite/database/connection";
-import { enqueueOutboxEvent } from "@frostbite/database/outbox";
 import { authUsers } from "@frostbite/database/schema/auth";
 import { assets, uploadIntents } from "@frostbite/database/schema/uploads";
+import {
+  assetPipelineJob,
+  assetPipelineQueue,
+} from "@frostbite/jobs/asset-pipeline-queue";
+import { resolveWorkflowPolicy } from "@frostbite/jobs/policy";
+import type { JobProducer } from "@frostbite/jobs/queue";
 import { parseObjectKey } from "@frostbite/object-storage/contracts";
 import { uuidV7Schema } from "@frostbite/shared/identifiers";
 import { providerIdSchema } from "@frostbite/shared/providers";
@@ -43,7 +48,9 @@ function assertMatchingProcessingEvent(
 
 export function createDrizzleUploadIntentRepository(
   database: DatabaseClient,
+  jobs: JobProducer,
 ): UploadIntentRepository {
+  const queue = assetPipelineQueue(resolveWorkflowPolicy());
   return {
     async complete(input) {
       return database.transaction(async (transaction) => {
@@ -104,7 +111,7 @@ export function createDrizzleUploadIntentRepository(
           .update(uploadIntents)
           .set({ state: "completed", updatedAt: input.completedAt })
           .where(eq(uploadIntents.id, intent.id));
-        await enqueueOutboxEvent(transaction, input.event);
+        await jobs.send(transaction, queue, assetPipelineJob(input.event));
         return {
           asset: {
             id: uuidV7Schema.parse(asset.id),

@@ -1,14 +1,16 @@
 # Web and worker as one Coolify application (docs/operations/deployment.md, "Prebuilt image"): both run the one image that
-# .github/workflows/publish-image.yml pushes, so Coolify builds nothing. Create a Docker Compose application from this file, give each
-# service its domain (the SERVICE_URL_* variables below create them; the worker's is what Inngest calls, at /api/inngest),
+# .github/workflows/publish-image.yml pushes, so Coolify builds nothing. Create a Docker Compose application from this file, give web
+# its domain (the SERVICE_URL_WEB_3000 variable below creates it; the worker needs none),
 # and paste the environment (.env.production.example) once in the Developer view. The image holds no secrets.
 #
 # The list is the keys of .env.production.example, in its order, less REWARDS_TEMPLATES_DIR: the image sets it, and an empty value from
 # here would switch template publishing off. A key marked required in packages/config's definitions blocks the deploy while it is empty.
-# Notes. web runs the image's own command: apply the pending migrations under a database lock, then serve. worker starts only once web is
+# Notes. web runs the image's own command: apply the pending migrations and install the job queue under a database lock, then serve. worker starts only once web is
 # healthy, that is once the migrations have been applied, so a failed migration leaves it down. The health checks call /api/ready on web
 # and /ready on the worker (its port is also PORT, 3000 in the image) with node, because the image has no curl. A Docker Compose
-# application has no Domains field of its own: the SERVICE_URL_<SERVICE>_<PORT> variables create one for each service.
+# application has no Domains field of its own: a SERVICE_URL_<SERVICE>_<PORT> variable creates one.
+# The worker's stop_grace_period must exceed shutdownGraceSeconds (packages/jobs workflow policy, 30), or Docker kills a job it was
+# meant to let finish.
 # Comments are kept out of the YAML blocks below because Coolify's parser rejects some placements.
 x-environment: &environment
   APP_ENV: ${APP_ENV:?}
@@ -27,11 +29,6 @@ x-environment: &environment
   R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
   R2_PRIVATE_BUCKET: ${R2_PRIVATE_BUCKET:?}
   R2_PUBLIC_BUCKET: ${R2_PUBLIC_BUCKET:?}
-  INNGEST_APP_ID: ${INNGEST_APP_ID:?}
-  INNGEST_DEV: ${INNGEST_DEV:?}
-  INNGEST_BASE_URL: ${INNGEST_BASE_URL:-}
-  INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:?}
-  INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:?}
   AUTH_SESSION_IDLE_TIMEOUT_MS: ${AUTH_SESSION_IDLE_TIMEOUT_MS:?}
   AUTH_SESSION_ABSOLUTE_TIMEOUT_MS: ${AUTH_SESSION_ABSOLUTE_TIMEOUT_MS:?}
   PASSKEY_CHALLENGE_TIMEOUT_MS: ${PASSKEY_CHALLENGE_TIMEOUT_MS:?}
@@ -85,10 +82,9 @@ services:
     image: ${IMAGE:-ghcr.io/adororg/frostbite:dev}
     pull_policy: always
     command: ["pnpm", "--filter", "worker", "start"]
+    stop_grace_period: 45s
     restart: unless-stopped
-    environment:
-      <<: *environment
-      SERVICE_URL_WORKER_3000: /
+    environment: *environment
     depends_on:
       web:
         condition: service_healthy

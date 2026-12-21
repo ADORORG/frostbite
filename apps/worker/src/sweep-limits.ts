@@ -5,11 +5,9 @@ import type { ExpiredRowLimits } from "@frostbite/database";
 export function rowSweepLimitsOf(policy: {
   readonly batchSize: number;
   readonly contactCodeRetentionMs: number;
-  readonly deliveredOutboxRetentionMs: number;
 }): ExpiredRowLimits {
   return {
     batchSize: policy.batchSize,
     contactCodeRetentionMs: policy.contactCodeRetentionMs,
-    deliveredOutboxRetentionMs: policy.deliveredOutboxRetentionMs,
   };
 }

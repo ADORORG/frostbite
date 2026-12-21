@@ -17,12 +17,10 @@ describe("the limits a row sweep takes from the platform's policy", () => {
       rowSweepLimitsOf({
         batchSize: 1,
         contactCodeRetentionMs: 2,
-        deliveredOutboxRetentionMs: 3,
       }),
     ).toEqual({
       batchSize: 1,
       contactCodeRetentionMs: 2,
-      deliveredOutboxRetentionMs: 3,
     });
   });
 });

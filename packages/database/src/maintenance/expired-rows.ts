@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, type SQL } from "drizzle-orm";
+import { and, inArray, lt, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -6,7 +6,6 @@ import type { DatabaseClient } from "../connection/client.ts";
 import { passkeyChallenges, walletChallenges } from "../schema/auth.ts";
 import { contactCodes } from "../schema/contact-sign-in.ts";
 import { passkeySignInChallenges } from "../schema/passkey-sign-in.ts";
-import { outboxEvents } from "../schema/outbox.ts";
 
 const positiveInteger = z.number().int().min(1);
 
@@ -15,14 +14,11 @@ export const expiredRowLimitsSchema = z.strictObject({
   batchSize: positiveInteger,
   // How long a contact code is kept after it was issued (and not before it expired): the send limits look back over it.
   contactCodeRetentionMs: positiveInteger,
-  // How long a delivered outbox row is kept after it was delivered.
-  deliveredOutboxRetentionMs: positiveInteger,
 });
 export type ExpiredRowLimits = z.input<typeof expiredRowLimitsSchema>;
 
 export interface ExpiredRowCounts {
   readonly contactCodes: number;
-  readonly deliveredOutboxEvents: number;
   readonly passkeyChallenges: number;
   readonly passkeySignInChallenges: number;
   readonly walletChallenges: number;
@@ -57,8 +53,7 @@ async function removeBatch(
 
 // One pass of the housekeeping for rows that have finished their work (nothing here is read again after the cut-off it names):
 // - a wallet, passkey or passkey sign-in challenge once it has expired (it is looked up by its id, only while it can still be used);
-// - a contact code once it has expired AND is older than the send limits' look-back (they count recent codes, expired or not);
-// - a delivered outbox row once it is older than its retention (a failed, waiting or in-flight row is never touched).
+// - a contact code once it has expired AND is older than the send limits' look-back (they count recent codes, expired or not).
 // Each table is cleared in a batch of at most `batchSize`, so the caller goes again while a pass removes anything.
 export async function removeExpiredRows(
   database: DatabaseClient,
@@ -76,17 +71,6 @@ export async function removeExpiredRows(
       and(
         lt(contactCodes.expiresAt, now),
         lt(contactCodes.issuedAt, before(limits.contactCodeRetentionMs)),
-      ),
-      limits.batchSize,
-    ),
-    deliveredOutboxEvents: await removeBatch(
-      database,
-      outboxEvents,
-      outboxEvents.eventId,
-      outboxEvents.deliveredAt,
-      and(
-        eq(outboxEvents.status, "delivered"),
-        lt(outboxEvents.deliveredAt, before(limits.deliveredOutboxRetentionMs)),
       ),
       limits.batchSize,
     ),

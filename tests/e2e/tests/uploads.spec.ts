@@ -14,7 +14,7 @@ import {
   signIn,
 } from "../src/upload-helpers.ts";
 
-// The flows run real services (Postgres, S3-compatible storage, the worker, a signed Inngest runtime)
+// The flows run real services (Postgres, S3-compatible storage, the worker and its job queue)
 // and take seconds each, so playwright.config runs this spec on the desktop project only; the quality
 // spec covers every viewport.
 test.describe.configure({ mode: "serial", timeout: 150_000 });

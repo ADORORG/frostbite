@@ -7,9 +7,9 @@ starts the local stack (see `tests/e2e/README.md`).
 Status: **the container image, Railway configuration files, release step and smoke test exist (`docs/operations/deployment.md`, task D1) but have not run on a real platform.** This list
 is the manual procedure for what lives outside the repository. Nothing below has been exercised against real services.
 
-Preview and production are separate environments. Never share a database, bucket, Inngest app, or
+Preview and production are separate environments. Never share a database, bucket or
 secret between them. The two committed templates (`.env.preview.example`, `.env.production.example`)
-differ only in `APP_ENV`, `PUBLIC_BASE_URL`, app name, `DATABASE_URL`, bucket names and `INNGEST_APP_ID`.
+differ only in `APP_ENV`, `PUBLIC_BASE_URL`, app name, `DATABASE_URL` and bucket names.
 
 Secrets come from the platform's secret store only. Never commit them, log them, or put them in a
 client bundle.
@@ -51,23 +51,17 @@ Procedure and rationale: `providers/object-storage/r2/README.md`.
 - [ ] Note: the public bucket and any asset domain are not used yet. Approved artwork is served through
       short-lived signed links from the private bucket (ADR-016).
 
-## 3. Inngest Cloud (background jobs)
+## 3. Job queue (background jobs)
 
-- [ ] Create an Inngest app per environment; set `INNGEST_APP_ID`.
-- [ ] Set `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` from that app.
-- [ ] `INNGEST_DEV` must be `false`.
-- [ ] Leave `INNGEST_BASE_URL` blank to use Inngest Cloud.
-- [ ] Register the worker's signed endpoint `https://<worker-host>/api/inngest` as the app URL and
-      confirm Inngest can reach it and syncs the functions.
-- [ ] Open item: ADR-015 (the worker hosts the signed Inngest endpoint) is **proposed, not approved**.
+- [ ] Nothing to create: the queue lives in the application's database and the release step installs it. The migration role must be
+      allowed to create the `pgboss` schema, and the runtime role to read and write it.
 
 ## 4. Worker service (separate from web)
 
 - [ ] Deploy as its own service, start command `pnpm --filter worker start`.
 - [ ] Give it the same environment inventory as web (`apps/worker/.env.example` mirrors it).
-- [ ] `PORT` is platform-injected (default 3001). Health check: `GET /health`.
-- [ ] Run exactly the instance count the outbox relay and cleanup loops are designed for; confirm
-      before scaling beyond one.
+- [ ] `PORT` is platform-injected (default 3001). Health check: `GET /ready`.
+- [ ] One instance is enough; more are safe for jobs (the queue counts across them).
 
 ## 5. Web app
 
@@ -88,15 +82,20 @@ Procedure and rationale: `providers/object-storage/r2/README.md`.
 
 ## 7. Order of operations
 
-1. Postgres → 2. R2 (and smoke) → 3. Inngest app → 4. secrets into the platform store →
-2. `pnpm env:check` → 6. migrations → 7. deploy worker → 8. sync Inngest → 9. deploy web.
+1. Postgres.
+2. R2, and its smoke test.
+3. Secrets into the platform store.
+4. `pnpm env:check`.
+5. The release step (migrations and queue).
+6. Deploy web.
+7. Deploy worker.
 
 ## 8. Verification after deploy
 
 - [ ] `GET /health` on the worker returns healthy; the web app serves the home page.
 - [ ] Sign-in and passkey registration work on the real hostname.
 - [ ] Upload an image as a creator: the browser PUT to R2 succeeds (proves CORS) and the asset becomes ready.
-- [ ] Inngest dashboard shows the synced functions and a successful run.
+- [ ] The worker's `/ready` shows `job-queue` ok.
 - [ ] Submit, review and approve a collection; the public page shows it with working artwork.
 - [ ] A suspended creator's collection disappears from the public pages.
 

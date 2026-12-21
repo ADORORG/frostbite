@@ -19,8 +19,9 @@ const mockedRepository: UploadIntentRepository = {
 
 const runtimeMocks = vi.hoisted(() => ({
   createRepository: vi.fn(
-    (database: DatabaseClient): UploadIntentRepository => {
+    (database: DatabaseClient, jobs: object): UploadIntentRepository => {
       void database;
+      void jobs;
       return mockedRepository;
     },
   ),
@@ -37,12 +38,34 @@ vi.mock("@frostbite/uploads", () => ({
   createUploadIntentService: runtimeMocks.createService,
 }));
 
+import {
+  createProviderRegistry,
+  defineProvider,
+} from "@frostbite/plugin-kit/providers";
+
 import { createUploadsContextResolver } from "../src/context.ts";
 import {
   storageRegistry,
   unusedStorage,
 } from "@frostbite/test-kit/storage-registry";
 import { createUploadServiceResolver } from "../src/runtime.ts";
+
+const jobs = { send: vi.fn(async () => undefined) };
+const manifest = {
+  capabilities: ["workflow-orchestration:job-producer" as const],
+  id: "test-queue",
+  requiredDecisionGates: [],
+  version: "1.0.0",
+};
+const queueProviders = createProviderRegistry([
+  defineProvider({
+    load: async () => ({
+      ...manifest,
+      createServices: () => ({ "workflow-orchestration:job-producer": jobs }),
+    }),
+    manifest,
+  }),
+]);
 
 describe("upload runtime", () => {
   it("constructs and caches one provider-neutral service", async () => {
@@ -54,14 +77,33 @@ describe("upload runtime", () => {
     process.env.DATABASE_STATEMENT_TIMEOUT_MS = "1000";
     const resolve = createUploadServiceResolver(
       createUploadsContextResolver(storageRegistry()),
+      queueProviders,
     );
     const first = resolve();
     expect(resolve()).toBe(first);
     await expect(first).resolves.toBeDefined();
-    expect(runtimeMocks.createRepository).toHaveBeenCalledOnce();
+    expect(runtimeMocks.createRepository).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      jobs,
+    );
     expect(runtimeMocks.createService).toHaveBeenCalledWith(
       expect.objectContaining({ storage: unusedStorage }),
     );
+  });
+
+  it("fails, and tries again next time, when no queue is registered", async () => {
+    const resolveContext = vi
+      .fn()
+      .mockResolvedValue({ database: {}, storage: unusedStorage });
+    const resolve = createUploadServiceResolver(
+      resolveContext,
+      createProviderRegistry([]),
+    );
+    await expect(resolve()).rejects.toThrow(
+      "workflow-orchestration:job-producer",
+    );
+    await expect(resolve()).rejects.toThrow();
+    expect(resolveContext).toHaveBeenCalledTimes(2);
   });
 
   it("does not cache a failed context resolution", async () => {
@@ -69,7 +111,7 @@ describe("upload runtime", () => {
       .fn()
       .mockRejectedValueOnce(new Error("storage configuration is missing"))
       .mockResolvedValue({ database: {}, storage: unusedStorage });
-    const resolve = createUploadServiceResolver(resolveContext);
+    const resolve = createUploadServiceResolver(resolveContext, queueProviders);
     await expect(resolve()).rejects.toThrow("storage configuration");
     await expect(resolve()).resolves.toBeDefined();
   });

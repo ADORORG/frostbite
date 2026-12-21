@@ -7,11 +7,11 @@ and what is not is stated in "Status" at the end; read that before relying on an
 
 One container image, built once (`deploy/Dockerfile`), run three ways. What a container does is chosen by its start command:
 
-| Role    | Start command                                                               | Health check     | Notes                                                                                                   |
-| ------- | --------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------- |
-| web     | the image's default: `migration:apply`, then `node ...standalone/server.js` | `GET /api/ready` | Public UI, studio, `/api/v1`. Applies pending migrations before it serves. One replica until qualified. |
-| worker  | `pnpm --filter worker start`                                                | `GET /ready`     | Outbox relay, cleanup and finished-row sweeps, the signed Inngest endpoint. Never migrates.             |
-| release | `pnpm --filter @frostbite/database migration:apply`                         | exits 0 or fails | Optional: the same migration by hand or as a platform's own step.                                       |
+| Role    | Start command                                                       | Health check     | Notes                                                                                                            |
+| ------- | ------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| web     | the image's default: `migrate`, then `node ...standalone/server.js` | `GET /api/ready` | Public UI, studio, `/api/v1`. Migrates and installs the job queue before it serves. One replica until qualified. |
+| worker  | `pnpm --filter worker start`                                        | `GET /ready`     | Queued jobs, cleanup and finished-row sweeps. Never migrates.                                                    |
+| release | `pnpm --filter web migrate`                                         | exits 0 or fails | Optional: the same migration by hand or as a platform's own step.                                                |
 
 Secrets and settings are never in the image. They come from the platform's environment at run time; the keys are the ones in
 `.env.production.example` (web) and `apps/worker/.env.example` (worker), which mirror the typed environment definition. The build
@@ -81,13 +81,12 @@ Written from the Coolify docs; not run on Coolify yet.
 - **Database:** Coolify's PostgreSQL, or any other. `DATABASE_SSL_MODE` must match what the server offers (`verify-full` needs TLS with a
   certificate the container trusts).
 - **Worker:** the second service of the same compose file, with the start command `pnpm --filter worker start` and health check `/ready`.
-  With Inngest Cloud it needs a public https domain, because Inngest calls `https://<worker domain>/api/inngest` (register that URL as the
-  app in the Inngest dashboard; requests are verified with `INNGEST_SIGNING_KEY`). One replica.
+  It takes its jobs from the database, so it needs no public domain. One replica is enough; more are safe (the queue counts across them).
 - **Environment:** the keys in `.env.production.example` (web) and `apps/worker/.env.example` (worker), as Coolify environment variables
   at run time. `PUBLIC_BASE_URL` is the exact https origin; `TRUSTED_PROXY_HOPS` counts Coolify's proxy (probably 1).
 - **Things that stopped the first Coolify deploy** (all met on a real deployment): the compose application needs _Connect to Predefined
   Network_ on, or the web container cannot resolve Coolify's Postgres by name (`EAI_AGAIN`, the migration fails, the container restarts);
-  `INNGEST_DEV` must be set to `false`; the R2 API token must be _Object Read & Write_ on both buckets (a token scoped to other buckets
+  the R2 API token must be _Object Read & Write_ on both buckets (a token scoped to other buckets
   gives `403` on the readiness probe, shown only as "the object-storage provider request failed"); comments inside the compose YAML blocks
   can be rejected by Coolify's parser; a 4 GB server needs swap to survive a build, which the prebuilt image avoids.
 - The first administrator's setup link is made by a command run in the web container; see "First administrator" below.
@@ -103,8 +102,8 @@ builds `deploy/Dockerfile` once on GitHub and pushes `ghcr.io/<owner>/<repo>` (l
    runs `web` (the image's default command) and `worker` (`pnpm --filter worker start`) from the one image, `IMAGE` in the environment
    (default `ghcr.io/adororg/frostbite:dev`; set a `sha-` tag to pin a version). The worker starts only once web is healthy, that is after
    the migrations.
-3. A Docker Compose application has no Domains field of its own: the `SERVICE_URL_WEB_3000` and `SERVICE_URL_WORKER_3000` variables in the file
-   give each service one (port 3000). Set each service's real host there, and for the worker use the host you register with Inngest.
+3. A Docker Compose application has no Domains field of its own: the `SERVICE_URL_WEB_3000` variable in the file
+   gives web one (port 3000). Set the real host there. The worker needs none.
 4. Paste the environment once in the Developer view, from `.env.production.example`. A key the config requires blocks the deploy while it
    is empty. The values stay in Coolify at run time; the image holds no secrets. Do not set `REWARDS_TEMPLATES_DIR`: the image sets it.
 5. Deploy. A new version is the same single redeploy, with a new `IMAGE` tag if you pin one.
@@ -168,9 +167,16 @@ log in, and link the project (`railway link`) from any machine; the steps below 
   printed in the link. Turn the TCP Proxy off again afterwards: it exposes the database to the internet.
 - Do not paste the link into chat or a ticket, whichever way it was made.
 
+## The release that replaces Inngest with the database queue
+
+One release, with no handover between the two (ADR-022). The migration drops `outbox_events`, so an upload whose processing has not finished
+when the new version starts is never processed: check that none is waiting (`select count(*) from frostbite.assets where processing_state in
+('pending-validation','validated');`) before deploying, or have those files uploaded again after it. Then remove the `INNGEST_*` settings
+and the Inngest app.
+
 ## Checklist before the first real deployment
 
-See `preview-environment-checklist.md` for the accounts and settings outside this repository (Postgres, R2, Inngest, domain,
+See `preview-environment-checklist.md` for the accounts and settings outside this repository (Postgres, R2, domain,
 passkeys). Not yet done there: backups and a restore drill, uptime monitoring and alerts, the canonical hostname.
 
 ## Status (what was and was not verified)
@@ -179,7 +185,7 @@ Checked on 2026-10-29, on one machine, against throwaway Postgres 18 and MinIO c
 
 - The image builds (`docker build -f deploy/Dockerfile .`, about 5 minutes cold) and is 2.8 GB. It holds the full production `node_modules`
   and the worker's sources, because the worker and the migration run TypeScript from the workspace packages.
-- Release: `pnpm --filter @frostbite/database migration:apply` ran in the image and created the `frostbite` schema.
+- Release (the command is now `pnpm --filter web migrate`): the migration ran in the image and created the `frostbite` schema.
 - Web: started from the image, `/api/ready` answered 200 with database and object storage `ok`; the smoke test passed all 7 checks. With
   object storage stopped, `/api/ready` answered 503 and the smoke test failed and exited 1.
 - Worker: `pnpm --filter worker start` from the same image answered `/health` and `/ready` with 200.
@@ -196,5 +202,5 @@ the script now starts with Node's type stripping, as the worker does. Not run: t
 container (the service's own tests cover it), and the image rebuilt with the change.
 
 Not verified: a real Railway or Coolify deployment (the Railway config files and CI image job were written from the platform docs and
-have never run), `APP_ENV=preview` or `production` (these need https and real services), the Inngest endpoint, running more than one web
+have never run), `APP_ENV=preview` or `production` (these need https and real services), the job queue in the image, running more than one web
 replica, base-image digest pinning, and backups, restore drill, uptime monitoring and alerts.

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi, type Mock } from "vitest";
 
 import {
-  inngestEnvironment,
   storageEnvironment,
   withUploadServices,
   type ServiceLaunchers,
@@ -14,16 +13,6 @@ function launchers(order: string[], overrides: Partial<Fakes> = {}): Fakes {
   const stop = (name: string) => async () => void order.push(`stop ${name}`);
   const fakes = {
     freePort: vi.fn(async () => (ports += 1)),
-    startInngestRuntime: vi.fn(async () => {
-      order.push("start inngest");
-      return {
-        baseUrl: "",
-        eventKey: "",
-        logs: async () => "",
-        signingKey: "",
-        stop: stop("inngest"),
-      };
-    }),
     startS3Runtime: vi.fn(async () => {
       order.push("start s3");
       return {
@@ -65,21 +54,10 @@ describe("e2e service environment", () => {
     });
     expect(env.R2_PRIVATE_BUCKET).not.toBe(env.R2_PUBLIC_BUCKET);
   });
-
-  it("keeps signature verification on and addresses the runtime on loopback", () => {
-    expect(inngestEnvironment(8288)).toMatchObject({
-      INNGEST_BASE_URL: "http://127.0.0.1:8288",
-      INNGEST_DEV: "false",
-    });
-    expect(inngestEnvironment(1).INNGEST_EVENT_KEY).toMatch(/^[0-9a-f]+$/);
-    expect(inngestEnvironment(1).INNGEST_SIGNING_KEY).toMatch(
-      /^(?:[0-9a-f]{2})+$/,
-    );
-  });
 });
 
 describe("with upload services", () => {
-  it("starts storage, the worker, then Inngest, runs the callback, and stops in reverse", async () => {
+  it("starts storage then the worker, runs the callback, and stops in reverse", async () => {
     const order: string[] = [];
     const fakes = launchers(order);
     let seen: NodeJS.ProcessEnv = {};
@@ -97,9 +75,7 @@ describe("with upload services", () => {
     expect(order).toEqual([
       "start s3",
       "start worker",
-      "start inngest",
       "callback",
-      "stop inngest",
       "stop worker",
       "stop s3",
     ]);
@@ -108,7 +84,6 @@ describe("with upload services", () => {
       corsOrigins: ["http://localhost:4173"],
     });
     expect(seen).toMatchObject({
-      INNGEST_DEV: "false",
       R2_ENDPOINT: "http://127.0.0.1:9000",
     });
   });
@@ -161,25 +136,16 @@ describe("with upload services", () => {
     expect(env).toMatchObject({
       APP_ENV: "test",
       DATABASE_URL: "postgresql://db",
-      INNGEST_DEV: "false",
       PORT: "4001",
       R2_ACCESS_KEY_ID: "access",
     });
-    expect(fakes.startInngestRuntime).toHaveBeenCalledWith(
-      expect.objectContaining({
-        appPort: 4001,
-        hostPort: 4002,
-        retryIntervalSeconds: 1,
-      }),
-    );
-    expect(env.INNGEST_BASE_URL).toBe("http://127.0.0.1:4002");
   });
 
-  it("stops whatever already started, in reverse, when a later service fails to start", async () => {
+  it("stops whatever already started when the worker fails to start", async () => {
     const order: string[] = [];
     const fakes = launchers(order, {
-      startInngestRuntime: vi.fn(async () => {
-        throw new Error("inngest failed");
+      startServiceProcess: vi.fn(async () => {
+        throw new Error("worker failed");
       }),
     });
     await expect(
@@ -187,13 +153,8 @@ describe("with upload services", () => {
         { baseEnvironment: base, launchers: fakes, webOrigin: "http://x" },
         async () => void order.push("callback"),
       ),
-    ).rejects.toThrow("inngest failed");
-    expect(order).toEqual([
-      "start s3",
-      "start worker",
-      "stop worker",
-      "stop s3",
-    ]);
+    ).rejects.toThrow("worker failed");
+    expect(order).toEqual(["start s3", "stop s3"]);
   });
 
   it("stops everything when the callback fails, and surfaces its error", async () => {
@@ -210,7 +171,7 @@ describe("with upload services", () => {
         },
       ),
     ).rejects.toThrow("tests failed");
-    expect(order.slice(-3)).toEqual(["stop inngest", "stop worker", "stop s3"]);
+    expect(order.slice(-2)).toEqual(["stop worker", "stop s3"]);
   });
 
   it("still stops every other service when one of them fails to stop", async () => {
@@ -230,7 +191,7 @@ describe("with upload services", () => {
         async () => undefined,
       ),
     ).rejects.toThrow("worker would not stop");
-    expect(order.slice(-3)).toEqual(["stop inngest", "stop worker", "stop s3"]);
+    expect(order.slice(-2)).toEqual(["stop worker", "stop s3"]);
   });
 
   it("reports the callback's error, not a stop error, when both fail", async () => {
