@@ -6,6 +6,10 @@ export const verifierId = "pocket-dragon-adventures";
 export const verifierVersion = 1;
 
 export const ticksPerSecond = 30;
+// The tick of the shrine seal's moment the gate opens on (see moments.ts).
+export const gateOpensAt = 120;
+// How near the shrine gate the dragon comes, the shrine ready, for its seal to burn open.
+export const sealReach = 6_500;
 // The longest a run may last (twelve minutes), and so a bound on the work one replay does.
 export const maxTicks = 21_600;
 

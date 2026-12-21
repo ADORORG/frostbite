@@ -3,7 +3,7 @@ import type { PlayState } from "../rules/types.ts";
 import { heroSpot } from "../spot.ts";
 
 // Everything the dragon picks up flies from it to the backpack: a spark in the thing's own colour (gold for a relic, neon for an egg,
-// pale blue for a shard, red for a potion, cream for a clue scroll) leaves the dragon where it stands on the screen, arcs into the
+// pale blue for a shard, red for a potion, cream for a clue scroll, a burst of coins for the satchel of $DUN) leaves the dragon where it stands on the screen, arcs into the
 // backpack's button, and the button gives a little jump as it lands.
 export interface Flyers {
   show(state: PlayState, time: number): void;
@@ -15,6 +15,7 @@ const kinds = [
   ["shards", "#9fe8ff"],
   ["found", "#ff4a5a"],
   ["scrolls", "#fff0c8"],
+  ["satchel", "#ffd25a"],
 ] as const;
 
 export const flyMs = 800;
@@ -43,8 +44,15 @@ export function createFlyers(
         last = state;
         return;
       }
+      const before = last;
       for (const [key, colour] of kinds) {
-        const more = countOf(state[key]) - countOf(last[key]);
+        // The satchel spills six coins on the way.
+        const more =
+          key === "satchel"
+            ? state.satchel && !before.satchel
+              ? 6
+              : 0
+            : countOf(state[key]) - countOf(before[key]);
         for (let i = 0; i < more && layer !== null; i += 1) {
           const from = heroSpot();
           const item = document.createElement("span");

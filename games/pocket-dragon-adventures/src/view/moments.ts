@@ -9,8 +9,9 @@ import { ease } from "./beast/stance.ts";
 // The Depths' moments on screen, each a short film the rules hold the world still for, then a slow pull back to the dragon: all four
 // Crossing braziers blazing (close on one as it catches, a crane up over the hall, then a turn to the shrine gate it wakes); the crypt's
 // flames rising and the portcullis lifting; the flute coming together (a slow turn round the dragon); another dragon answering it (low
-// ahead of the dragon, looking back at it and up as the helper dives in over it). And the ending: from the eggs' going into the incubator, a slow turn round its pad
-// that ends on the dragon and its hatchlings, and keeps turning behind the card.
+// ahead of the dragon, looking back at it and up as the helper dives in over it); the shrine's seal burning open (close on the seal,
+// then wide as the gate sinks and the banana bunch pours out). And the ending: from the eggs' going into the incubator, a slow turn
+// round its pad that ends on the dragon and its hatchlings, and keeps turning behind the card.
 export const backSeconds = 1.6;
 
 const eye = new Vector3();
@@ -60,6 +61,8 @@ export function momentShot(
       eye.set(25.8 + 1.4 * t, 1.4 + 0.1 * t, -20);
       look.set(30, 1.7 + 0.7 * t, -20);
     }
+  } else if (name === "seal") {
+    sealShot(s);
   } else if (name === "flute") {
     const round = 0.7 + k * 2.2;
     eye.set(
@@ -77,6 +80,25 @@ export function momentShot(
       hero.y + 0.7 + 0.9 * ease(k),
       hero.z - ahead.z * 0.5,
     );
+  }
+}
+
+// The seal: close on it as its centre turns true and it glows and flashes, back a little as the fire runs its lines, then wide and high as
+// the gate sinks and the banana bunch pours out.
+function sealShot(s: number): void {
+  const face = { x: 0, y: 2.1, z: -25.72 };
+  if (s < 2.1) {
+    const t = ease(Math.max(0, s - 1) / 1.1);
+    eye.set(0.5 - 0.35 * t, 2.15, -23.3 - 0.6 * t);
+    look.set(face.x, face.y, face.z);
+  } else if (s < 3.9) {
+    const t = ease((s - 2.1) / 1.8);
+    eye.set(0.15 - 1.05 * t, 2.15 - 0.15 * t, -23.9 + 1.6 * t);
+    look.set(face.x, face.y, face.z);
+  } else {
+    const t = ease(Math.min(1, (s - 3.9) / 1.3));
+    eye.set(-0.9 - 1.7 * t, 2 + 0.9 * t, -22.3 + 2.7 * t);
+    look.set(0, face.y - 1.5 * t, face.z - 0.8 * t);
   }
 }
 
@@ -122,7 +144,7 @@ export function momentAim(
   const total = lengthOf(state.moment);
   const s = (state.tick - state.momentAt + alpha) / ticksPerSecond;
   // Each moment cuts in; the flute's and the call's, filmed close to the dragon, cut back too, and the others ease back to the dragon.
-  const close = state.moment >= 3;
+  const close = state.moment === 3 || state.moment === 4;
   if (s >= total + (close ? 0 : backSeconds)) return null;
   momentShot(
     state.moment,

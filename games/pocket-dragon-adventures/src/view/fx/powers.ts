@@ -3,7 +3,7 @@ import { Color, Vector3 } from "three";
 import { blastFull, leapStep } from "../../rules/constants.ts";
 import { firstTrap, firstVine } from "../../rules/fire.ts";
 import { slide } from "../../rules/move.ts";
-import { flightOf, lockOn } from "../../rules/powers.ts";
+import { flightOf, type Lock, lockOn } from "../../rules/powers.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { solids } from "../../rules/world.ts";
 import type { Hero } from "../hero.ts";
@@ -41,9 +41,10 @@ const spot = new Vector3();
 const push = new Vector3();
 
 // How high over the floor each kind of thing is locked on to: a brazier's bowl, the middle of a vine curtain, a rune on the wall, the
-// cracks of a cracked wall.
-function heightOf(kind: "burnable" | "rock" | "wall", index: number): number {
+// cracks of a cracked wall, a banana's middle.
+function heightOf(kind: Lock["kind"], index: number): number {
   if (kind === "rock") return 0.08;
+  if (kind === "banana") return 0.3;
   if (kind === "wall") return 1.2;
   return index < firstVine ? 1.05 : index < firstTrap ? 1.5 : 1.75;
 }

@@ -53,7 +53,7 @@ export function resultOf(
       },
       {
         colour: colour.text,
-        text: `BEST COMBO x${String(state.bestChain)}  HONOR ${String(honorOf(counts))}  $DUN ${String(purseOf(counts))}`,
+        text: `BANANAS ${String(counts.bananas)}/16  BEST COMBO x${String(state.bestChain)}  HONOR ${String(honorOf(counts))}  $DUN ${String(purseOf(counts))}`,
         weight: resultWeight.detail,
       },
       {

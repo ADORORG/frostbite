@@ -12,10 +12,13 @@ import { guidedSlow, inScene } from "./guide.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
 import { moveDragon, unstick } from "./move.ts";
 import { flyMaxOf, powersTick } from "./powers.ts";
+import { bananasTick, makeBunch } from "./bananas.ts";
 import { inMoment, startMoments } from "./moments.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
 import { gatherRelics, relicsTick } from "./relics.ts";
+import { gatherSatchel } from "./satchel.ts";
 import { gatherScrolls } from "./secrets.ts";
+import { sealMoment } from "./world.ts";
 import type { PlayState } from "./types.ts";
 
 // One tick of the world, in a fixed order: the dragon is freed if anything has closed on it, it moves, its timers run down, it breathes
@@ -83,7 +86,8 @@ export function stepTick(state: PlayState): PlayState {
   next = gather(next);
   next = gatherPlasma(next);
   next = gatherScrolls(next);
-  next = relicsTick(gatherRelics(next));
+  next = gatherSatchel(relicsTick(gatherRelics(next)));
+  next = bananasTick(next, inMoment(next));
   next = novaTick(next);
   if (!inMoment(next)) next = rocksLand(fireRun(lasers(next)));
   if (!slowed) next = collapse(next);
@@ -91,7 +95,15 @@ export function stepTick(state: PlayState): PlayState {
   next = getOut(next);
   next = hatching(next);
   next = countDown(next);
-  return finishIfDone(startMoments(next));
+  next = startMoments(next);
+  // The seal's moment begins: the bunch waits behind the gate for it to open.
+  if (
+    next.moment === sealMoment &&
+    next.momentAt === next.tick &&
+    next.bananas.length === 0
+  )
+    next = { ...next, bananas: makeBunch(next.tick) };
+  return finishIfDone(next);
 }
 
 // Plays the world forward to a tick (no further than the longest a run may last), stopping early if the run ends.

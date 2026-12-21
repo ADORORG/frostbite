@@ -54,7 +54,7 @@ for (let y = 0; y < glowSize; y += 1)
 const glowMap = new DataTexture(glowPixels, glowSize, glowSize);
 glowMap.needsUpdate = true;
 
-const halo = (colour: string): Sprite => {
+export const halo = (colour: string): Sprite => {
   const sprite = new Sprite(
     new SpriteMaterial({
       blending: AdditiveBlending,

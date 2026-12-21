@@ -29,6 +29,7 @@ import {
   visionRest,
   visionTicks,
 } from "./constants.ts";
+import { alive, blastBananas } from "./bananas.ts";
 import { burnables } from "./fire.ts";
 import {
   distanceSquared,
@@ -56,7 +57,7 @@ import type { PlayState } from "./types.ts";
 
 // What the dragon locks on to: a thing that burns (its index among them) or a falling rock (its index among the rocks).
 export interface Lock {
-  readonly kind: "burnable" | "rock" | "wall";
+  readonly kind: "burnable" | "rock" | "wall" | "banana";
   readonly index: number;
   readonly where: Point;
 }
@@ -79,6 +80,10 @@ export function lockOn(state: PlayState): Lock | null {
   });
   wallSpots.forEach((where, index) => {
     if (!has(state.broken, index)) consider({ index, kind: "wall", where });
+  });
+  state.bananas.forEach((banana, index) => {
+    if (alive(banana) && banana.out <= state.tick)
+      consider({ index, kind: "banana", where: banana });
   });
   return best;
 }
@@ -128,8 +133,8 @@ export function blastInput(state: PlayState, on: 0 | 1): Stepped<PlayState> {
   };
 }
 
-// The burst: everything that burns within reach catches, rocks still falling within reach are blown apart, and cracked walls within
-// reach break.
+// The burst: everything that burns within reach catches, rocks still falling within reach are blown apart, cracked walls within reach
+// break, and bananas within reach are sent flying.
 export function burst(
   state: PlayState,
   bolt: NonNullable<PlayState["bolt"]>,
@@ -144,7 +149,11 @@ export function burst(
   const rocks = next.rocks.filter(
     (rock) => rock.lands <= next.world || !within(bolt, rock, bolt.reach),
   );
-  return breakWalls({ ...next, heat, rocks }, bolt, bolt.reach);
+  return blastBananas(
+    breakWalls({ ...next, heat, rocks }, bolt, bolt.reach),
+    bolt,
+    bolt.reach,
+  );
 }
 
 // A tick of the powers: the charge builds while there is fire for it, the bolt flies and bursts, and vision runs down and rests.

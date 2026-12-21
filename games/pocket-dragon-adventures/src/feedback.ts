@@ -48,6 +48,11 @@ export function soundOf(news: News): EffectName | null {
       return "scroll";
     case "relic":
       return "relic";
+    case "banana":
+      return "banana";
+    case "bunch":
+    case "satchel":
+      return "coins";
     case "moment":
       return news.moment === "call" ? "call" : "charged";
     case "step":
@@ -79,6 +84,7 @@ export function wordsOf(news: News): {
       return { clue: `${words.name}: ${words.does}` };
     }
     case "moment":
+    case "banana":
       return {};
     case "combo":
       return { toast: `${comboWord} x${String(news.chain)}!` };

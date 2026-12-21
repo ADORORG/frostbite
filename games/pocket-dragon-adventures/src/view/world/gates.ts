@@ -15,6 +15,7 @@ import {
   traps,
 } from "../../rules/level.ts";
 import { type Kit, solid } from "./kit.ts";
+import { buildSeal, type Seal } from "./seal.ts";
 
 // What opens and what fires: the laser runes on the Rune Gallery's north wall with their beams, the iron portcullis of the crypt's
 // sanctum, the shrine gate (a stone slab with a glowing ring that sinks into the floor), and the wall between the shrine and the Fire Run
@@ -26,6 +27,7 @@ export interface Gates {
   readonly beams: readonly Mesh[];
   readonly portcullis: Group;
   readonly shrineGate: Group;
+  readonly seal: Seal;
   readonly fireRunWall: Group;
 }
 
@@ -98,7 +100,8 @@ export function buildGates(kit: Kit): Gates {
     metres((portcullis.z0 + portcullis.z1) / 2),
   );
   group.add(bars);
-  // The shrine gate: a carved slab with a ring of runes, which sinks into the floor once the shrine is ready.
+  // The shrine gate: a carved slab bearing the shrine's seal on its face (a ring of runes on its back), which sinks into the floor once
+  // the seal burns open.
   const gate = new Group();
   const gateWidth = metres(shrineGate.x1 - shrineGate.x0);
   gate.add(
@@ -107,11 +110,11 @@ export function buildGates(kit: Kit): Gates {
       kit.darkStone,
     ),
   );
-  const glow = new Mesh(new TorusGeometry(1.05, 0.07, 6, 40), kit.rune.clone());
-  glow.position.set(0, 2.1, 0.27);
-  const back = glow.clone();
-  back.position.z = -0.27;
-  gate.add(glow, back);
+  const seal = buildSeal();
+  seal.group.position.set(0, 2.1, 0.28);
+  const back = new Mesh(new TorusGeometry(1.05, 0.07, 6, 40), kit.rune.clone());
+  back.position.set(0, 2.1, -0.27);
+  gate.add(seal.group, back);
   gate.position.set(
     metres((shrineGate.x0 + shrineGate.x1) / 2),
     0,
@@ -144,6 +147,7 @@ export function buildGates(kit: Kit): Gates {
     group,
     plates,
     portcullis: bars,
+    seal,
     shrineGate: gate,
   };
 }

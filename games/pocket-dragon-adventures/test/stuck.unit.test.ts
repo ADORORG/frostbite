@@ -69,6 +69,7 @@ const opened = (state: PlayState): PlayState => ({
   burnt: 0b111,
   eggs: 0b011,
   lit: 0b1111111,
+  played: 0b100000,
   read: 0b111,
 });
 

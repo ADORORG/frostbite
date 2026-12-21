@@ -44,9 +44,11 @@ const standing = (
   z: point.z + 600,
   ...more,
 });
+// The shrine ready, and its seal burned open (the sixth moment played).
 const ready: Partial<PlayState> = {
   eggs: 0b011,
   lit: crossingBraziers,
+  played: 0b100000,
   read: 0b111,
 };
 const acted = (state: PlayState): PlayState => {

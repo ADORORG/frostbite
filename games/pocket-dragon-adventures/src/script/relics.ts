@@ -49,4 +49,5 @@ export const momentWords: Readonly<Record<Exclude<Moment, "none">, string>> = {
   fires: "The Crossing burns: the shrine awakens",
   flute: "The Dragon Flute is whole",
   gate: "The crypt's flames rise: the portcullis lifts",
+  seal: "The seal turns: the shrine burns open",
 };

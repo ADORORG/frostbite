@@ -28,8 +28,15 @@ the Dragons button goes back to the carousel. Which dragon leads is only how it 
 - **The west chamber**: the violet egg on its pedestal, a rune stone and a potion.
 - **The crypt**, east, behind a curtain of vines (burn it away): three braziers raise the portcullis of the sanctum, where the cyan egg
   and the third rune stone wait. Two more curtains hide a shard and a potion in the crypt's alcoves.
-- **The shrine**, north: once the Crossing is lit, all three stones are read and both eggs found, the shrine gate sinks away. Take the
-  Heart Egg from the nest and the Depths start to fall.
+- **The shrine**, north, sealed: the gate bears a stone seal in three rings, each with its share of one carved picture, all turned
+  askew. The first egg found turns the outer ring true, the second the middle. Once the Crossing is lit, all three stones are read and
+  both eggs found, coming near the gate plays the seal's moment: the centre turns, the picture (a dragon clutching an egg) lines up,
+  glows neon, flashes and spins, fire traces every line from neon to blaze, and the gate sinks in flames.
+- **The banana bunch**: sixteen little banana creatures (an original design) pour out of the open gate, scatter across the Crossing and
+  swarm the dragon, circling at the edge of its fire's reach and darting in to nibble. Breath, the charged blast, the nova and the
+  flute's helper all send them flying, scorched, in a puff of smoke (forty each, a hundred and fifty more for the whole bunch); those
+  left run off when the Depths fall. Inside, by the Heart Egg's nest, waits a **satchel of $DUN** (two hundred and fifty, and five
+  hundred $DUN). Take the Heart Egg from the nest and the Depths start to fall.
 - **The escape**: the wall onto the Fire Run bursts. Run west ahead of the collapse (it hurts and throws a dragon it catches), roll under
   the swinging blades and through the dragon-head jets, hop the molten cracks, and dodge the rocks falling ahead by their shadows.
 - **Every egg makes it harder**: lifting an egg shakes the Depths (stones come down about the dragon and the walls spill dust), and from
@@ -43,8 +50,10 @@ shielded while it does; then the plasma has to settle for five seconds. Health, 
 three bars: running, rolling and hopping spend stamina, breathing spends fire, and each comes back at rest. The health and fire bars
 carry two short extensions, the plasma (tap it for a nova) and the charged blast; the stamina bar ends in the dragon-vision eye.
 
-- **Charged blast**: hold B and the dragon locks on to the nearest thing it can burn (or a falling rock) in front of it, a ring of light
-  closing round it as the charge builds at its mouth (spending fire as it goes). Let go and a fireball flies there and bursts: it lights,
+- **Charged blast**: hold B and the dragon locks on to the nearest thing it can burn (a falling rock, or a banana) in front of it, a ring
+  of light closing round it as the charge builds at its mouth (spending fire as it goes): a white-hot core that swells, a bubble that
+  bends the light round a darkened middle and draws in, rings of energy closing on it, sparks and dust pulled in from all round and
+  lightning crackling off it, the camera trembling, a flash at full charge; a shock ring races out where it bursts. Let go and a fireball flies there and bursts: it lights,
   burns and puts out whatever is in reach, and blows falling rocks apart. The longer the charge, the wider the burst.
 - **Dragon vision**: press V and time slows to a fifth of its speed for two and a half seconds (the edges of the picture go blue and
   every danger near the dragon glows red) (traps, jets, blades, rocks and the collapse all keep the
@@ -87,7 +96,8 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   (slow healing while unhurt). Each relic scores seventy-five and brings honor and $DUN. Names, places and effects are drafts.
 - **Moments**: the rules hold the world still (and nothing hurts) while the Depths play a short film: all four Crossing braziers
   catching (close on one, a crane over the hall, then down to the shrine gate it wakes), the crypt's flames rising and the portcullis
-  lifting, the flute's four pieces wheeling together over the dragon, and the called dragon diving in. Each is captioned, then the camera
+  lifting, the flute's four pieces wheeling together over the dragon, the called dragon diving in, and the shrine's seal burning open
+  (close on the seal, then wide as the gate sinks and the bananas pour out). Each is captioned, then the camera
   eases (or cuts) back to the dragon. The ending turns slowly round the incubator as the hatchlings break out, and the card after a run
   adds the relics, clues, secrets, best combo, honor and $DUN.
 - **Never shut in**: if anything comes to stand where the dragon is (a gate, rubble), it is put at the nearest place it can stand, and
@@ -195,7 +205,9 @@ Bots play through the session as a player would (`test/support/bot.ts`, `plan.ts
 everything, a quick plan that rolls through the live beams, and a whole plan. Between them they earn every milestone; each of their runs
 replays to exactly what it earned, in a few hundred inputs (the platform allows 5,000); all of them hatch the eggs. The whole plan walks
 the Crossing's ring of plasma and lets loose a nova in the crypt (lighting its three braziers at once) and another in the shrine; it
-picks up the ten relics not behind cracked walls (the whole flute among them) and plays the flute in the escape.
+picks up the ten relics not behind cracked walls (the whole flute among them), takes the satchel of $DUN and plays the flute in the
+escape. Every plan breathes fire at the banana bunch while it swarms (`test/support/banana-bot.ts`), and all of them send all sixteen
+flying.
 
 **The guard.** The page carries a few "code only" quests that no player can see (hidden from the screen, from screen readers and from
 the Tab key). Something that reads the page's code instead of playing may take one: typing one of their codes (in their box or

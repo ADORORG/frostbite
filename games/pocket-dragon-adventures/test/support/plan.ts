@@ -179,7 +179,8 @@ function after(
 // The whole plan: the careful one, but first walking the Crossing's ring of plasma and rolling through the gallery's first beam and back
 // while it fires, before putting it out; it unleashes a plasma nova in the middle of the crypt (lighting all three braziers at once) and
 // another in the shrine. On the way it picks up every relic not behind a cracked wall (ten of the thirteen, the whole flute among them:
-// the Ember Key lights the Crossing and the Root Key burns the vines as it nears them), and in the escape it plays the flute.
+// the Ember Key lights the Crossing and the Root Key burns the vines as it nears them), takes the satchel of $DUN by the Heart Egg's nest,
+// and in the escape it plays the flute.
 const firstBeam = traps[0] ?? 0;
 const [shrineWalk, ...shrineRest] = shrine;
 // Down the Beam Hall by its shards and its trail of plasma, turning aside for the flute's mouthpiece and, in the neck, the Feather Charm.
@@ -239,7 +240,10 @@ export const wholePlan: readonly Step[] = [
   ...(shrineWalk === undefined ? [] : [shrineWalk]),
   go(0, -30_000),
   { from: at(0, -36_500), kind: "nova" },
-  ...shrineRest,
+  ...after(shrineRest, 5_500, -36_000, [
+    go(5_500, -43_000),
+    go(4_600, -44_600),
+  ]),
 ];
 
 // The quick plan: through the gallery's live beams with a roll at each, and only what the shrine asks for.

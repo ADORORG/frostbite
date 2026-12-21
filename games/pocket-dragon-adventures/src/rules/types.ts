@@ -17,6 +17,17 @@ export interface Bolt {
   readonly reach: number;
 }
 
+// A banana of the bunch behind the shrine gate: where it is, the tick it runs out on, the tick it was sent flying (-1 while it runs) and
+// whether it ran off instead, and the tick it backs off until after a nibble.
+export interface Banana {
+  readonly x: number;
+  readonly z: number;
+  readonly out: number;
+  readonly gone: number;
+  readonly fled: boolean;
+  readonly rest: number;
+}
+
 export interface PlayState {
   readonly tick: number;
   readonly ended: boolean;
@@ -129,4 +140,7 @@ export interface PlayState {
   readonly moment: number;
   readonly momentAt: number;
   readonly played: number;
+  // The banana bunch (empty until the seal burns open), and whether the satchel of $DUN in the shrine is picked up.
+  readonly bananas: readonly Banana[];
+  readonly satchel: boolean;
 }

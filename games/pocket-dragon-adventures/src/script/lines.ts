@@ -18,6 +18,7 @@ export const steps = {
   incubator: "Set the eggs in the incubator",
   run: "Run west through the Fire Run",
   runes: "Read the rune stones",
+  bananas: "Blast the banana bunch",
   wait: "Stay close while they hatch",
 } as const;
 
@@ -54,6 +55,8 @@ export const toasts = {
   trap: "A laser rune goes dark",
   vine: "The vines burn away",
   wall: "A cracked wall gives way",
+  bunch: "The whole banana bunch, sent flying",
+  satchel: "A satchel of $DUN",
 } as const;
 
 // What the clue scrolls say: three lie in the open, one in each nook behind a cracked wall.

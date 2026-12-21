@@ -10,6 +10,7 @@ import {
   novaTicks,
   plasmaReach,
 } from "./constants.ts";
+import { blastBananas } from "./bananas.ts";
 import { burnables } from "./fire.ts";
 import { within } from "./geometry.ts";
 import { plasmaMotes } from "./level.ts";
@@ -81,8 +82,12 @@ function blast(state: PlayState): PlayState {
   const rocks = next.rocks.filter(
     (rock) => rock.lands <= next.world || !within(state, rock, novaReach),
   );
-  return breakWalls(
-    { ...next, bestBlast: Math.max(state.bestBlast, caught), heat, rocks },
+  return blastBananas(
+    breakWalls(
+      { ...next, bestBlast: Math.max(state.bestBlast, caught), heat, rocks },
+      state,
+      novaReach,
+    ),
     state,
     novaReach,
   );

@@ -93,9 +93,13 @@ describe("the floor plan", () => {
     expect(sanctumOpen({ ...state, lit: cryptBraziers })).toBe(true);
     const ready = { ...state, eggs: 0b011, lit: crossingBraziers, read: 0b111 };
     expect(shrineReady(ready)).toBe(true);
-    expect(shrineOpen(ready)).toBe(true);
+    // Ready, it still waits for its seal to burn open.
+    expect(shrineOpen(ready)).toBe(false);
+    expect(shrineOpen({ ...ready, played: 0b100000 })).toBe(true);
     expect(shrineReady({ ...ready, read: 0b011 })).toBe(false);
-    expect(shrineOpen({ ...ready, phase: "escape" })).toBe(false);
+    expect(shrineOpen({ ...ready, phase: "escape", played: 0b100000 })).toBe(
+      false,
+    );
   });
 
   it("blocks the gates while shut, the Fire Run while exploring and the way back once out", () => {
@@ -112,6 +116,7 @@ describe("the floor plan", () => {
       ...fresh(),
       eggs: 0b011,
       lit: crossingBraziers | cryptBraziers,
+      played: 0b100000,
       read: 0b111,
     });
     expect(has_(open, portcullis)).toBe(false);

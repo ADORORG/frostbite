@@ -7,6 +7,8 @@ import { createButterfly } from "./fx/butterfly.ts";
 import { createGlows } from "./fx/glow.ts";
 import { buildGround } from "./fx/ground.ts";
 import { drawDangers, drawGuide } from "./fx/guide.ts";
+import { createBananaBunch } from "./fx/bananas.ts";
+import { createCharge } from "./fx/charge.ts";
 import { createFluteMaking } from "./fx/flute.ts";
 import { createHelper } from "./fx/helper.ts";
 import { createRocks } from "./fx/rocks.ts";
@@ -15,11 +17,13 @@ import type { Hero } from "./hero.ts";
 import type { Depths } from "./world/depths.ts";
 import { dressDepths, loadProps } from "./world/dress.ts";
 import { buildRelics } from "./world/relics.ts";
+import { buildSatchel } from "./world/satchel.ts";
 import { buildSecrets } from "./world/secrets.ts";
 
 // The parts of the Depths that answer the dragon beyond the quest itself: the cracked walls and clue scrolls, the escape's guide on the
 // ground and the dangers that glow in dragon vision, the puddles, pebbles and loose rocks underfoot, its idles' butterfly and fire, and
-// the jolt of a hit; and the thirteen relics and the dragon the flute calls.
+// the jolt of a hit; the thirteen relics and the dragon the flute calls; the shrine's seal, the banana bunch and the satchel of $DUN; and
+// the charged blast gathering.
 export interface Extras {
   readonly group: Group;
   // Moves them all on; returns how hard the camera should shake.
@@ -48,6 +52,11 @@ export function createExtras(depths: Depths, detail: number): Extras {
   const relics = buildRelics();
   const helper = createHelper(detail);
   const making = createFluteMaking();
+  const bunch = createBananaBunch();
+  const satchel = buildSatchel();
+  const charge = createCharge();
+  const mouth = new Vector3();
+  const towards = new Vector3();
   group.add(
     secrets.group,
     ground.group,
@@ -57,6 +66,9 @@ export function createExtras(depths: Depths, detail: number): Extras {
     relics.group,
     helper.group,
     making.group,
+    bunch.group,
+    satchel.group,
+    charge.group,
   );
   const into = new Vector3();
   let hurtShake = 0;
@@ -68,7 +80,14 @@ export function createExtras(depths: Depths, detail: number): Extras {
       if (state.lastHurt !== lastHurt && state.lastHurt >= 0) hurtShake = 0.05;
       lastHurt = state.lastHurt;
       hurtShake *= Math.exp(-8 * dt);
-      const shake = secrets.update(state, time, dt, fire, dust) + hurtShake;
+      hero.mouth(mouth, towards);
+      const shake =
+        secrets.update(state, time, dt, fire, dust) +
+        hurtShake +
+        charge.update(state, mouth, time, dt, fire, dust);
+      depths.gates.seal.update(state, time, dt, fire);
+      bunch.update(state, time, dt, hero, fire, dust);
+      satchel.update(state, time);
       ground.update(state, previous, time, dt, dust);
       const guided = drawGuide(state, time, glows);
       glows.clearFrom(guided + drawDangers(state, time, glows, guided));

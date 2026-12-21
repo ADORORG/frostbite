@@ -21,6 +21,7 @@ import {
   shrineGate,
   vines,
 } from "./level.ts";
+import { gateOpensAt } from "./constants.ts";
 import { box, type Box, inside, type Point, touches } from "./geometry.ts";
 import { wallsStanding } from "./secrets.ts";
 import { has } from "./state.ts";
@@ -39,9 +40,14 @@ export const shrineReady = (state: PlayState): boolean =>
   has(state.eggs, 0) &&
   has(state.eggs, 1);
 
-// The shrine gate stands open while the dragon explores with the shrine ready; the collapse brings it down again.
+// The shrine gate stands open once its seal has burned open (the sixth of the Depths' moments, past its opening), while the dragon
+// explores with the shrine ready; the collapse brings it down again.
+export const sealMoment = 5;
 export const shrineOpen = (state: PlayState): boolean =>
-  state.phase === "explore" && shrineReady(state);
+  state.phase === "explore" &&
+  shrineReady(state) &&
+  has(state.played, sealMoment) &&
+  !(state.moment === sealMoment && state.tick - state.momentAt < gateOpensAt);
 
 const around = (point: Point, half: number): Box =>
   box(point.x - half, point.z - half, point.x + half, point.z + half);

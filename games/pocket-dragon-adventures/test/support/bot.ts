@@ -11,12 +11,14 @@ import {
   type InputType,
   type RunSession,
 } from "../../src/session.ts";
+import { fightBananas } from "./banana-bot.ts";
 import { escapeMove } from "./escape-bot.ts";
 import { incubatorSpot, type Step } from "./plan.ts";
 
 // A bot that plays the Forgotten Depths through the session, as a player would: it steers one of the sixteen ways toward each point of its
 // plan, faces what it burns and breathes until it catches, reaches for what it must, rolls through the gallery's beams on the quick plan,
-// and runs the Fire Run with the escape bot's judgement. It sends an input only when what it wants changes, as the page does.
+// breathes fire at the banana bunch while it swarms (`banana-bot.ts`), and runs the Fire Run with the escape bot's judgement. It sends an
+// input only when what it wants changes, as the page does.
 export interface BotRun {
   readonly record: RunRecord;
   readonly state: PlayState;
@@ -206,9 +208,16 @@ export function playBot(
   let index = 0;
   let still = 0;
   let last = { x: 0, z: 0 };
+  let fighting = false;
   while (!session.state().ended && session.clock() < maxTicks) {
     const step = plan[index];
     if (step === undefined) break;
+    fighting = fightBananas(hands, fighting);
+    if (fighting) {
+      session.tick();
+      still = 0;
+      continue;
+    }
     if (perform(step, hands, arrived)) {
       if (debug !== undefined)
         debug(

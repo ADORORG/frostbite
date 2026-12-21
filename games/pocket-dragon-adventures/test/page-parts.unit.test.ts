@@ -107,8 +107,8 @@ describe("the news", () => {
     expect(kinds({ lit: cryptBraziers })).toContain("portcullis");
     expect(
       kinds(
-        { eggs: 0b011, lit: crossingBraziers, read: 0b111 },
-        { eggs: 0b011, lit: crossingBraziers, read: 0b011 },
+        { eggs: 0b011, lit: crossingBraziers, played: 0b100000, read: 0b111 },
+        { eggs: 0b011, lit: crossingBraziers, played: 0b100000, read: 0b011 },
       ),
     ).toContain("gate");
     expect(kinds({ lastHurt: 40 })).toEqual(["hurt"]);

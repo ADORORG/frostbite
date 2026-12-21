@@ -10,6 +10,7 @@ import {
   vinesNeed,
 } from "./constants.ts";
 import { at, inCone, type Point } from "./geometry.ts";
+import { breatheOnBananas } from "./bananas.ts";
 import { braziers, trapAt, traps, vines } from "./level.ts";
 import { has, trapHeat, vineHeat } from "./state.ts";
 import type { PlayState } from "./types.ts";
@@ -85,14 +86,16 @@ function heatUp(state: PlayState): PlayState {
 export function breathe(state: PlayState): PlayState {
   if (state.breathing && state.fire > 0 && state.phase !== "hatching") {
     const fire = Math.max(0, state.fire - fireCost);
-    return heatUp({
-      ...state,
-      breathed: true,
-      breaths: state.breaths + 1,
-      breathing: fire > 0,
-      fire,
-      fireRest,
-    });
+    return breatheOnBananas(
+      heatUp({
+        ...state,
+        breathed: true,
+        breaths: state.breaths + 1,
+        breathing: fire > 0,
+        fire,
+        fireRest,
+      }),
+    );
   }
   if (state.fireRest > 0)
     return { ...state, breathing: false, fireRest: state.fireRest - 1 };

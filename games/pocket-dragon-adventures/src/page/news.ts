@@ -1,5 +1,6 @@
 import { type Ground, groundAt, stepped } from "../ground.ts";
 import { novaCost } from "../rules/constants.ts";
+import { bananaCount, bananasBlasted } from "../rules/bananas.ts";
 import { crossingBraziers } from "../rules/level.ts";
 import { type Moment, momentOf } from "../rules/moments.ts";
 import { plasmaLeft } from "../rules/plasma.ts";
@@ -17,6 +18,9 @@ export type News =
   | { readonly kind: "rune"; readonly index: number }
   | { readonly kind: "scroll"; readonly index: number }
   | { readonly kind: "relic"; readonly index: number }
+  | { readonly kind: "banana" }
+  | { readonly kind: "bunch" }
+  | { readonly kind: "satchel" }
   | { readonly kind: "moment"; readonly moment: Moment }
   | { readonly kind: "step"; readonly ground: Ground }
   | { readonly kind: "combo"; readonly chain: number }
@@ -55,6 +59,12 @@ export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   )
     news.push({ kind: "moment", moment });
   if (gained(before.broken, after.broken)) news.push({ kind: "wall" });
+  const blasted = bananasBlasted(after);
+  if (blasted > bananasBlasted(before)) {
+    news.push({ kind: "banana" });
+    if (blasted === bananaCount) news.push({ kind: "bunch" });
+  }
+  if (after.satchel && !before.satchel) news.push({ kind: "satchel" });
   if (gained(before.lit, after.lit)) {
     const crossing =
       (after.lit & crossingBraziers) === crossingBraziers &&

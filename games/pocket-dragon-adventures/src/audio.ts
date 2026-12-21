@@ -7,7 +7,9 @@ import type { Track } from "@frostbite/game-sdk/audio/tracks";
 
 // The game's sound, as data: a low, slow loop for the Depths (a droning bass in D minor under a sparse, echoing tune) and the effects of
 // the quest: a whoosh of fire, a brazier catching, the chime of a shard, the fizz of plasma (and a rising chime when a nova is ready), the
-// boom of a nova, the hum of a rune stone, the sparkle of an egg, a hit, the rumble of the collapse, a wall crumbling, a scroll's chime, a relic's bell, the flute's call, footsteps and splashes, and the hatching's bright run of notes. Nothing here is a file: the SDK plays it with the browser's audio.
+// boom of a nova, the hum of a rune stone, the sparkle of an egg, a hit, the rumble of the collapse, a wall crumbling, a scroll's chime,
+// a relic's bell, the flute's call, a banana's squeak, a shower of coins, footsteps and splashes, and the hatching's bright run of notes.
+// Nothing here is a file: the SDK plays it with the browser's audio.
 const rest = (count: number): null[] =>
   Array.from({ length: count }, () => null);
 
@@ -147,6 +149,18 @@ export const effects = {
     tone("sine", 262, 262, 0.5, 0.22),
     tone("triangle", 784, 1568, 0.35, 0.12, 0.08),
     tone("sine", 1568, 2093, 0.3, 0.08, 0.22),
+  ],
+  // A banana sent flying: a squeak shooting up and a pop. Coins: a shower of bright blips.
+  banana: [
+    tone("square", 700, 1900, 0.12, 0.1),
+    tone("noise", 0, 0, 0.12, 0.16, 0.1),
+  ],
+  coins: [
+    tone("triangle", 1568, 2093, 0.08, 0.14),
+    tone("triangle", 1760, 2349, 0.08, 0.12, 0.07),
+    tone("triangle", 2093, 2637, 0.08, 0.12, 0.14),
+    tone("triangle", 2349, 3136, 0.1, 0.1, 0.21),
+    tone("sine", 3136, 3136, 0.25, 0.08, 0.3),
   ],
   call: [
     tone("sine", 587, 587, 0.22, 0.22),
