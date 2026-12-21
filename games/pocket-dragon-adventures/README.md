@@ -63,6 +63,11 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   puddles ripple and throw droplets, and pebbles are kicked ahead on stone and gravel.
 - **The backpack** folds to one button (I, or a tap) and opens to show what the dragon carries, the secret walls it has broken and every
   clue it has found. Every bit of honor and $DUN that comes in pops up, rises and fades away.
+- **Furniture made in Blender**: the portcullis of heavy forged bars on riveted straps with spiked feet, the shrine gate as a carved
+  slab bound with studded iron, the fire pits (a fluted stone column under a thick-rimmed iron bowl of coals), the glyph statues with
+  recessed panels and capstones, the egg altars, and curtains of thick twisted vines heavy with leaves (`src/view/world/dress.ts`, the
+  model packed in `src/view/world/data/props.json`). They replace the simple shapes once loaded and keep their jobs: the portcullis
+  rises, the coals glow, the curtains burn away.
 - **Never shut in**: if anything comes to stand where the dragon is (a gate, rubble), it is put at the nearest place it can stand, and
   the camera always stays on the dragon's side of every wall and shut gate. The score counts the eggs,
   shards, braziers, stones, runes put out and vines burnt, getting out, and a hatching with the health and the time to spare.

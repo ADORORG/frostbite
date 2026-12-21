@@ -1,4 +1,4 @@
-import { Group, type MeshStandardMaterial, Vector3 } from "three";
+import { Group, Vector3 } from "three";
 
 import type { PlayState } from "../rules/types.ts";
 import { breatheFrom, breatheTo } from "./beast/antics.ts";
@@ -9,6 +9,8 @@ import { buildGround } from "./fx/ground.ts";
 import { drawGuide } from "./fx/guide.ts";
 import type { Particles } from "./fx/particles.ts";
 import type { Hero } from "./hero.ts";
+import type { Depths } from "./world/depths.ts";
+import { dressDepths, loadProps } from "./world/dress.ts";
 import { buildSecrets } from "./world/secrets.ts";
 
 // The parts of the Depths that answer the dragon beyond the quest itself: the cracked walls and clue scrolls, the escape's guide on the
@@ -27,7 +29,10 @@ export interface Extras {
   ): number;
 }
 
-export function createExtras(stone: MeshStandardMaterial): Extras {
+export function createExtras(depths: Depths): Extras {
+  const stone = depths.kit.darkStone;
+  // The Blender-made furniture comes in once it has loaded.
+  void loadProps().then((models) => dressDepths(depths, models));
   const group = new Group();
   group.name = "extras";
   const secrets = buildSecrets(stone);

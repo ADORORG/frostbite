@@ -99,7 +99,7 @@ export function createDepthView(
   const lighting = createLighting(stage.quality.lights, stage.quality.shadows);
   const plasma = createPlasma(Math.round(120 + 120 * stage.quality.amount));
   const powers = createPowers();
-  const extras = createExtras(depths.kit.darkStone);
+  const extras = createExtras(depths);
   const world = [
     extras.group,
     depths.group,

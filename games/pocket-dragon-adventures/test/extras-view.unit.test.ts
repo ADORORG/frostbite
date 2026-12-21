@@ -1,4 +1,4 @@
-import { MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
+import { Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { puddles } from "../src/ground.ts";
@@ -20,7 +20,10 @@ import { buildGround } from "../src/view/fx/ground.ts";
 import { drawGuide } from "../src/view/fx/guide.ts";
 import { createParticles } from "../src/view/fx/particles.ts";
 import { createHero } from "../src/view/hero.ts";
+import { buildDepths } from "../src/view/world/depths.ts";
+import { dressDepths, loadProps } from "../src/view/world/dress.ts";
 import { buildSecrets } from "../src/view/world/secrets.ts";
+import { qualities, softwareQuality } from "../src/view/stage.ts";
 
 // The Depths answering the dragon: cracked walls that burst into rubble, scrolls that float and vanish, puddles that splash and pebbles
 // that are kicked, the guide's chevrons, the butterfly, and the escape's opening scene.
@@ -194,7 +197,7 @@ describe("the guide, the butterfly and the escape's opening scene", () => {
   });
 
   it("moves them all on together and jolts the camera at a hit", () => {
-    const extras = createExtras(stone);
+    const extras = createExtras(buildDepths(qualities[0] ?? softwareQuality));
     const hero = createHero(1);
     const { dust, fire } = pools();
     const start = startRun(1);
@@ -209,5 +212,34 @@ describe("the guide, the butterfly and the escape's opening scene", () => {
       dust,
     );
     expect(hit).toBeGreaterThan(0.03);
+  });
+
+  it("dresses the Depths in the Blender-made furniture, keeping the shapes' jobs", async () => {
+    const depths = buildDepths(qualities[0] ?? softwareQuality);
+    const models = await loadProps();
+    expect(models.size).toBe(6);
+    expect(dressDepths(depths, models)).toBe(17);
+    // The portcullis's own bars give way to the model; the coals keep the material the fire animates.
+    expect(
+      depths.gates.portcullis.children.filter((part) => part.visible),
+    ).toHaveLength(1);
+    const pit = depths.props.coals[0]?.parent;
+    let shared = false;
+    pit?.traverse((part) => {
+      if (part instanceof Mesh && part.name.includes("Coals"))
+        shared = part.material === depths.props.coals[0]?.material;
+    });
+    expect(shared).toBe(true);
+    for (const curtain of depths.greenery.curtains) {
+      expect(curtain.count).toBe(0);
+      expect(curtain.children).toHaveLength(1);
+    }
+    expect(Math.abs(depths.props.glyphs[0]?.position.z ?? 0)).toBeCloseTo(
+      0.147,
+    );
+    // Without the models nothing changes.
+    expect(
+      dressDepths(buildDepths(qualities[0] ?? softwareQuality), new Map()),
+    ).toBe(0);
   });
 });

@@ -83,6 +83,7 @@ export const firstChoice: Choice = { dragon: "tiger", outfit: "street" };
 
 export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   const group = new Group();
+  group.name = "hero";
   let rig: BeastRig | null = null;
   let mouthLocal = new Vector3();
   let wanted = choice;
