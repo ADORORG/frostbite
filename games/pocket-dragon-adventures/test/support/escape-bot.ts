@@ -6,7 +6,10 @@ import {
 } from "../../src/rules/constants.ts";
 import { headingTo } from "../../src/rules/geometry.ts";
 import { dragonRules } from "../../src/rules/index.ts";
-import { cracks, exitLine, runMiddle } from "../../src/rules/level.ts";
+import { cracks, exitLine, runMiddle, shards } from "../../src/rules/level.ts";
+import { inMoment } from "../../src/rules/moments.ts";
+import { fluteWhole } from "../../src/rules/relics.ts";
+import { has } from "../../src/rules/state.ts";
 import { stepTick } from "../../src/rules/tick.ts";
 import type { PlayState } from "../../src/rules/types.ts";
 import type { BotHands } from "./bot.ts";
@@ -81,11 +84,30 @@ export function escapeMove(hands: BotHands): boolean {
     hands.way(headingTo(state, { x: -6_800, z: runMiddle }));
     return false;
   }
+  // With the flute whole and rested, it calls a dragon down the moment something ahead would hurt it.
+  if (
+    fluteWhole(state) &&
+    state.callRest === 0 &&
+    !inMoment(state) &&
+    hurtWithin(state, horizon, true)
+  )
+    hands.send("call");
   const runs = state.stamina > 350 || state.front - state.x < 900;
   hands.run(runs);
   const speed = runs ? runStep : walkStep;
+  // It keeps to the middle, or makes straight for a shard just ahead that it has not picked up.
+  const shard = shards.find(
+    (spot, index) =>
+      !has(state.shards, index) && spot.x < state.x && state.x - spot.x < 2_500,
+  );
   const lean =
-    state.z < runMiddle - 300 ? 11 : state.z > runMiddle + 300 ? 13 : 12;
+    shard !== undefined
+      ? Math.min(14, Math.max(10, headingTo(state, shard)))
+      : state.z < runMiddle - 300
+        ? 11
+        : state.z > runMiddle + 300
+          ? 13
+          : 12;
   for (const [from, to] of cracks) {
     const ahead = state.x - to;
     if (ahead > 0 && ahead <= speed * 2) {

@@ -16,6 +16,7 @@ function hands(running = true) {
   const made: Hands = {
     act: note("act"),
     blast: (on) => void calls.push(`blast ${String(on)}`),
+    call: note("call"),
     drink: note("drink"),
     end: note("end"),
     fire: (on) => void calls.push(`fire ${String(on)}`),
@@ -69,6 +70,7 @@ describe("the keyboard", () => {
       "KeyC",
       "KeyX",
       "KeyV",
+      "KeyZ",
       "KeyE",
       "KeyQ",
       "KeyP",
@@ -92,6 +94,7 @@ describe("the keyboard", () => {
       "roll",
       "nova",
       "vision",
+      "call",
       "act",
       "drink",
       "pause",
@@ -121,7 +124,7 @@ describe("the touch screen", () => {
     pointer(screen, "pointerdown", { x: 50, y: 50 });
     pointer(screen, "pointerup", { x: 51, y: 50 });
     pointer(screen, "pointerdown", { kind: "mouse", x: 50, y: 50 });
-    for (const where of [".potion", "#plasma-meter", "#vision-eye"]) {
+    for (const where of [".potion", "#plasma-meter", "#vision-eye", "#flute"]) {
       const target = main.querySelector(where);
       if (target !== null) pointer(target, "pointerdown");
     }
@@ -133,12 +136,62 @@ describe("the touch screen", () => {
       "drink",
       "nova",
       "vision",
+      "call",
     ]);
     const buttons = main.querySelectorAll("button");
     const labels = [...buttons].map((button) => button.textContent);
     expect(labels).toEqual(
       expect.arrayContaining(["Fire", "Hop", "Roll", "Blast"]),
     );
+  });
+
+  it("shows a thumb pad where the thumb lands, its knob following the drag, trailing a far drag, gone when the thumb lifts", () => {
+    const { calls, made } = hands();
+    const screen = byId<HTMLCanvasElement>("screen");
+    const pad = byId("thumb-pad");
+    const knob = pad.querySelector<HTMLElement>(".thumb-knob");
+    detach = attachTouch(screen, byId("main"), made);
+    // It waits as a hint until the first thumb steers.
+    expect(pad.dataset.hint).toBe("true");
+    pointer(screen, "pointerdown", { x: 200, y: 150 });
+    expect(pad.hidden).toBe(false);
+    expect(pad.dataset.hint).toBe("false");
+    expect([pad.style.left, pad.style.top]).toEqual(["200px", "150px"]);
+    pointer(screen, "pointermove", { x: 230, y: 150 });
+    expect(knob?.style.transform).toBe("translate(30px, 0px)");
+    expect(pad.dataset.fast).toBe("false");
+    pointer(screen, "pointermove", { x: 200, y: 60 });
+    expect(knob?.style.transform).toBe("translate(0px, -44px)");
+    expect(pad.dataset.fast).toBe("true");
+    // Dragged far past the ring, the ring follows: it stays 110 pixels behind the thumb.
+    pointer(screen, "pointermove", { x: 200, y: 0 });
+    expect(pad.style.top).toBe("110px");
+    pointer(screen, "pointerup", { x: 200, y: 0 });
+    expect(pad.hidden).toBe(true);
+    expect(calls).toEqual([
+      "steer 30,0",
+      "steer 0,90 fast",
+      "steer 0,110 fast",
+      "stop",
+    ]);
+  });
+
+  it("only lets go of a finger the browser takes away, and keeps the page from scrolling under it", () => {
+    const { calls, made } = hands();
+    const screen = byId<HTMLCanvasElement>("screen");
+    detach = attachTouch(screen, byId("main"), made);
+    pointer(screen, "pointerdown", { x: 200, y: 150 });
+    pointer(screen, "pointermove", { x: 260, y: 150 });
+    pointer(screen, "pointercancel", { x: 260, y: 150 });
+    pointer(screen, "pointerdown", { x: 100, y: 100 });
+    pointer(screen, "pointercancel", { x: 100, y: 100 });
+    expect(calls).toEqual(["steer 60,0", "stop"]);
+    const swipe = new Event("touchmove", { cancelable: true });
+    screen.dispatchEvent(swipe);
+    expect(swipe.defaultPrevented).toBe(true);
+    const fixed = new Event("touchstart", { cancelable: false });
+    screen.dispatchEvent(fixed);
+    expect(fixed.defaultPrevented).toBe(false);
   });
 
   it("starts a run with a tap when none is going", () => {

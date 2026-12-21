@@ -76,6 +76,20 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   recessed panels and capstones, the egg altars, and curtains of thick twisted vines heavy with leaves (`src/view/world/dress.ts`, the
   model packed in `src/view/world/data/props.json`). They replace the simple shapes once loaded and keep their jobs: the portcullis
   rises, the coals glow, the curtains burn away.
+- **Thirteen relics** lie about the Depths, three of them behind cracked walls, each picked up by walking over it (and each flies to
+  the backpack, where all thirteen are listed with what they do). Four are the pieces of the **Dragon Flute**: whole, it is played with
+  Z (or a tap on it) to call another Pocket Dragon down, grown and a strong flier, never the one being played; it dives in, breathes a
+  ring of fire round the dragon that lights, burns, breaks and smashes everything near (falling rocks too), shields it for five seconds,
+  and must rest forty seconds after. Three decode, on the round map: the Glyph Lens shows every relic (and points to the nearest), the
+  Star Chart the cracked walls, the Echo Shell the potions and scrolls. Three unlock as the dragon comes near what they open: the Ember
+  Key lights the Crossing's four braziers, the Root Key burns every vine curtain, the Tide Key lights the crypt's flames and lifts the
+  portcullis. Three assist: the Feather Charm (one more air hop, longer flight), the Scale Charm (every hurt halved) and the Heart Charm
+  (slow healing while unhurt). Each relic scores seventy-five and brings honor and $DUN. Names, places and effects are drafts.
+- **Moments**: the rules hold the world still (and nothing hurts) while the Depths play a short film: all four Crossing braziers
+  catching (close on one, a crane over the hall, then down to the shrine gate it wakes), the crypt's flames rising and the portcullis
+  lifting, the flute's four pieces wheeling together over the dragon, and the called dragon diving in. Each is captioned, then the camera
+  eases (or cuts) back to the dragon. The ending turns slowly round the incubator as the hatchlings break out, and the card after a run
+  adds the relics, clues, secrets, best combo, honor and $DUN.
 - **Never shut in**: if anything comes to stand where the dragon is (a gate, rubble), it is put at the nearest place it can stand, and
   the camera always stays on the dragon's side of every wall and shut gate. The score counts the eggs,
   shards, braziers, stones, runes put out and vines burnt, getting out, and a hatching with the health and the time to spare.
@@ -90,7 +104,7 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 
 |                                          | Keyboard                                        | Touch screen       |
 | ---------------------------------------- | ----------------------------------------------- | ------------------ |
-| Walk                                     | Arrows or WASD (the way the camera looks is up) | Drag on the screen |
+| Walk                                     | Arrows or WASD (the way the camera looks is up) | Drag anywhere      |
 | Run on all fours                         | Shift, held                                     | Drag further       |
 | Breathe fire                             | F or J, held                                    | Fire button, held  |
 | Hop (held, fly)                          | Space                                           | Hop button         |
@@ -101,15 +115,20 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 | Reach (egg, rune stone, nest, incubator) | E                                               | Tap the screen     |
 | Open or fold the backpack                | I                                               | Tap Backpack       |
 | Drink a potion                           | Q                                               | Tap the flask      |
+| Play the Dragon Flute (once whole)       | Z                                               | Tap the flute      |
 | Start, pause                             | Enter, P                                        | Tap to start       |
 
-The buttons under the screen do the same for a mouse or a keyboard's Tab.
+The buttons under the screen do the same for a mouse or a keyboard's Tab. On a touch screen a thumb pad appears wherever the thumb lands
+(a faint one waits low on the left until the first drag), its knob following the drag and its ring trailing a long one, and a finger on
+the screen never scrolls or zooms the page. The line of readouts gives way there: the score sits with the honor and $DUN under the
+backpack, which moves to the top right, and the action buttons show only while a run is played.
 
 ## Layout of the source
 
 - `src/rules/`: the rules, pure, seeded and whole-number only (positions in millimetres, sixteen headings, boxes for walls). `level.ts`
   is the quest's floor plan and furniture; `hazards.ts` the traps' rhythms, shared with the picture; `fire.ts`, `harm.ts` (with the
-  eggs' extra harm), `act.ts`, `escape.ts`, `move.ts` and `tick.ts` play it forward; `milestones.ts` and `score.ts` judge it; `index.ts`
+  eggs' extra harm), `act.ts`, `escape.ts`, `move.ts` and `tick.ts` play it forward; `relics.ts` and `flute.ts` the thirteen relics and
+  the flute's call, `moments.ts` the moments the world holds still for; `milestones.ts` and `score.ts` judge it; `index.ts`
   is the verifier.
 - `src/session.ts`: one run, its inputs recorded as the rules accept them. `src/sample-run.ts`: a legal run the verifier is shown with.
 - `src/page/`: the page's parts: controls, buttons, the player's hands (`hands.ts`), the run as the page plays it, the news of what
@@ -124,7 +143,8 @@ The buttons under the screen do the same for a mouse or a keyboard's Tab.
   breath (`weight.ts`). `cast/` moves the dragons of the opening and the carousel; `opening/` is the burning forest, the plan of the
   race and the portal; `lobby/` the carousel; `scenes.ts` plays them. `world/` builds the Depths (halls and vaults, furniture, shrine,
   gates, the Fire Run, torches, greenery, the codex, the collapse, the tremor, the savanna and the incubator) and animates them; `fx/`
-  holds the glows, flying sparks, light shafts, the beam-in and the plasma; `hero.ts`, `bubble.ts`, `hatch.ts`, `camera.ts`,
+  holds the glows, flying sparks, light shafts, the beam-in, the plasma, the called dragon (`helper.ts`) and the flute coming together
+  (`flute.ts`); `world/relics.ts` the relics where they lie and `moments.ts` the moments' films; `hero.ts`, `bubble.ts`, `hatch.ts`, `camera.ts`,
   `shots.ts`, `lights.ts`, `framing.ts`, `portrait.ts` and `view.ts` join them. `src/screen/` has the flat map (where there is no WebGL 2) and the card after a run.
 - `milestone-arts/`: one drawing for each milestone, named for its id. `assets/`: the cover and the third-party notices.
 
@@ -174,7 +194,8 @@ hatched, tough little dragon (no potion), and swift (hatched within eight minute
 Bots play through the session as a player would (`test/support/bot.ts`, `plan.ts`, `escape-bot.ts`): a careful plan that takes
 everything, a quick plan that rolls through the live beams, and a whole plan. Between them they earn every milestone; each of their runs
 replays to exactly what it earned, in a few hundred inputs (the platform allows 5,000); all of them hatch the eggs. The whole plan walks
-the Crossing's ring of plasma and lets loose a nova in the crypt (lighting its three braziers at once) and another in the shrine.
+the Crossing's ring of plasma and lets loose a nova in the crypt (lighting its three braziers at once) and another in the shrine; it
+picks up the ten relics not behind cracked walls (the whole flute among them) and plays the flute in the escape.
 
 **The guard.** The page carries a few "code only" quests that no player can see (hidden from the screen, from screen readers and from
 the Tab key). Something that reads the page's code instead of playing may take one: typing one of their codes (in their box or

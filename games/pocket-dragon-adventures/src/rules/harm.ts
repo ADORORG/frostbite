@@ -28,14 +28,18 @@ import type { PlayState } from "./types.ts";
 // What hurts the dragon, tick by tick. Nobody is ever hurt but the dragon, and only its health: a hit takes some away and leaves it safe
 // for a moment. A roll carries it through beams, jets, blades and falling rocks unhurt (all but its last two ticks); a hop carries it over
 // molten floor. Every egg it carries makes the Depths harder on it: each hit and each burn takes an eighth more for every egg in hand.
-export const harder = (amount: number, state: PlayState): number =>
-  amount + Math.trunc((amount * countOf(state.eggs)) / 8);
+// While a called dragon stays, nothing hurts; with the Scale Charm (the twelfth relic) every hurt is halved.
+export const harder = (amount: number, state: PlayState): number => {
+  if (state.helper > 0) return 0;
+  const more = amount + Math.trunc((amount * countOf(state.eggs)) / 8);
+  return has(state.relics, 11) ? Math.trunc(more / 2) : more;
+};
 
 export const rollSafe = (state: PlayState): boolean =>
   state.rolling > rollTicks - rollSafeTicks;
 
 export function hit(state: PlayState, amount: number): PlayState {
-  if (state.hurt > 0) return state;
+  if (state.hurt > 0 || state.helper > 0) return state;
   return {
     ...state,
     health: state.health - harder(amount, state),

@@ -12,7 +12,9 @@ import { guidedSlow, inScene } from "./guide.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
 import { moveDragon, unstick } from "./move.ts";
 import { flyMaxOf, powersTick } from "./powers.ts";
+import { inMoment, startMoments } from "./moments.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
+import { gatherRelics, relicsTick } from "./relics.ts";
 import { gatherScrolls } from "./secrets.ts";
 import type { PlayState } from "./types.ts";
 
@@ -63,8 +65,8 @@ export function stepTick(state: PlayState): PlayState {
   if (state.ended) return state;
   // The world's clock runs every tick; one tick in five in dragon vision, and every other tick while the escape's guide slows it.
   const tick = state.tick + 1;
-  // In the escape's opening scene the world holds still, and so does the dragon.
-  const scene = inScene(state);
+  // In the escape's opening scene, and in any of the Depths' moments, the world holds still, and so does the dragon.
+  const scene = inScene(state) || inMoment(state);
   const slowed =
     scene ||
     (state.vision > 0 && tick % visionEvery !== 0) ||
@@ -81,16 +83,15 @@ export function stepTick(state: PlayState): PlayState {
   next = gather(next);
   next = gatherPlasma(next);
   next = gatherScrolls(next);
+  next = relicsTick(gatherRelics(next));
   next = novaTick(next);
-  next = lasers(next);
-  next = fireRun(next);
-  next = rocksLand(next);
+  if (!inMoment(next)) next = rocksLand(fireRun(lasers(next)));
   if (!slowed) next = collapse(next);
   next = rocksFall(next);
   next = getOut(next);
   next = hatching(next);
   next = countDown(next);
-  return finishIfDone(next);
+  return finishIfDone(startMoments(next));
 }
 
 // Plays the world forward to a tick (no further than the longest a run may last), stopping early if the run ends.

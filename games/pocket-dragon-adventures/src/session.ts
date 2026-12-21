@@ -21,6 +21,7 @@ export type Outcome =
 export type InputType =
   | "act"
   | "blast"
+  | "call"
   | "drink"
   | "end"
   | "fire"

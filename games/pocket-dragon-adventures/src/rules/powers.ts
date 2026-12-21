@@ -130,7 +130,7 @@ export function blastInput(state: PlayState, on: 0 | 1): Stepped<PlayState> {
 
 // The burst: everything that burns within reach catches, rocks still falling within reach are blown apart, and cracked walls within
 // reach break.
-function burst(
+export function burst(
   state: PlayState,
   bolt: NonNullable<PlayState["bolt"]>,
 ): PlayState {
@@ -186,14 +186,17 @@ export const flightOf = (state: PlayState): number =>
   hopTicks +
   flightGain * Math.min(flightLevels, Math.trunc(state.hops / hopsPerLevel));
 
+// The Feather Charm (the eighth relic) gives one more, and longer flight.
+const feathered = (state: PlayState): number => (state.relics >> 7) & 1;
 export const airHopsOf = (state: PlayState): number =>
-  Math.min(airHopsMost, 1 + Math.trunc(state.rolls / rollsPerAirHop));
+  Math.min(airHopsMost, 1 + Math.trunc(state.rolls / rollsPerAirHop)) +
+  feathered(state);
 
 // The flight skill's level (0 to `flightLevels`), how long it may fly in one jump, and how many dashes it may make in the air.
 export const flightLevelOf = (state: PlayState): number =>
   Math.min(flightLevels, Math.trunc(state.hops / hopsPerLevel));
 export const flyMaxOf = (state: PlayState): number =>
-  flyBase + flyPerLevel * flightLevelOf(state);
+  flyBase + flyPerLevel * (flightLevelOf(state) + feathered(state));
 export const dashesOf = (state: PlayState): number =>
   Math.min(dashesMost, 1 + Math.trunc(state.rolls / rollsPerDash));
 

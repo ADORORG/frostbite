@@ -10,10 +10,11 @@ import {
 } from "../rules/level.ts";
 import { has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
+import { drawDecoders } from "./decoders.ts";
 
 // The round map in the screen's corner: the halls round the dragon, north up, as pale stone on the dark; the dragon an arrow at the middle
 // pointing the way it faces; the eggs still to find in their neon colours, the rune stones cyan (gold once read), the braziers orange once
-// lit, the shards as specks; the incubator once outside; and, as the Depths come down, the collapse's front in red. Thirty-two metres
+// lit, the shards as specks; what the decoding relics show; the incubator once outside; and, as the Depths come down, the collapse's front in red. Thirty-two metres
 // across.
 export const mapMetres = 32;
 
@@ -70,6 +71,7 @@ export function drawMinimap(
     if (!has(state.eggs, index))
       dot(point.x, point.z, size / 34, eggColours[index] ?? "#ffffff");
   });
+  drawDecoders(context, state, size, scale);
   if (state.phase === "out" || state.phase === "hatching")
     dot(incubator.x, incubator.z, size / 30, "#3cff7a");
   if (state.phase === "escape") {

@@ -1,5 +1,7 @@
 import type { EffectName } from "./audio.ts";
 import type { News } from "./page/news.ts";
+import { relicNames } from "./rules/relics.ts";
+import { relicWords } from "./script/relics.ts";
 import {
   clues,
   comboWord,
@@ -44,6 +46,10 @@ export function soundOf(news: News): EffectName | null {
       return "charged";
     case "scroll":
       return "scroll";
+    case "relic":
+      return "relic";
+    case "moment":
+      return news.moment === "call" ? "call" : "charged";
     case "step":
       return news.ground === "water"
         ? "splash"
@@ -68,6 +74,12 @@ export function wordsOf(news: News): {
       return { clue: clues[news.index] ?? "" };
     case "scroll":
       return { clue: scrollClues[news.index] ?? "" };
+    case "relic": {
+      const words = relicWords[relicNames[news.index] ?? "mouthpiece"];
+      return { clue: `${words.name}: ${words.does}` };
+    }
+    case "moment":
+      return {};
     case "combo":
       return { toast: `${comboWord} x${String(news.chain)}!` };
     case "skill":

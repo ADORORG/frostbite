@@ -3,7 +3,9 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { escapeScene, ticksPerSecond } from "../rules/constants.ts";
 import { exitLine, runMiddle } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
+import { spotHero } from "../spot.ts";
 import { ease } from "./beast/stance.ts";
+import { aimMoment } from "./moments.ts";
 
 // The escape's opening scene: the moment the Heart Egg leaves its nest the camera leaves the dragon and shows the Depths coming down, in
 // four cuts (close on the dragon as the shrine shakes; high over the shrine as it falls; the wall onto the Fire Run bursting; a flight
@@ -49,6 +51,8 @@ export function aimCutscene(
   alpha: number,
   hero: Vector3,
 ): void {
+  aimMoment(camera, state, alpha, hero);
+  spotHero(camera, hero);
   if (state.phase !== "escape") return;
   const s = (state.tick - state.escapeAt + alpha) / ticksPerSecond;
   let blend = 1;

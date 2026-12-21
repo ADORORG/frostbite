@@ -43,6 +43,7 @@ export function joinHands(to: HandsTo): Hands {
     running: to.running,
     start: to.start,
     vision: () => void (to.playing() && to.current()?.vision()),
+    call: () => void (to.playing() && to.current()?.call()),
     steer: (push, fast) => {
       if (to.running()) to.current()?.steer(push, to.forward(), fast);
     },

@@ -120,4 +120,13 @@ export interface PlayState {
   readonly lastChain: number;
   readonly combos: number;
   readonly bestChain: number;
+  // The relics picked up (bits); the flute's rest after a call, the helper's stay, and how many calls it has made.
+  readonly relics: number;
+  readonly callRest: number;
+  readonly helper: number;
+  readonly calls: number;
+  // The moment playing (see moments.ts), the tick it began, and the moments already played (bits).
+  readonly moment: number;
+  readonly momentAt: number;
+  readonly played: number;
 }

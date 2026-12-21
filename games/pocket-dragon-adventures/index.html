@@ -106,6 +106,16 @@
             <span id="cue-word" class="cue-word"></span>
           </div>
           <ol id="txs" class="txs" aria-label="Honor and $DUN coming in"></ol>
+          <p id="moment" class="moment" aria-live="polite" hidden></p>
+          <div id="flyers" class="flyers" aria-hidden="true"></div>
+          <div
+            id="thumb-pad"
+            class="thumb-pad"
+            data-hint="true"
+            aria-hidden="true"
+          >
+            <span class="thumb-knob"></span>
+          </div>
           <div class="vitals">
             <span class="portrait" aria-hidden="true"
               ><canvas id="portrait" width="112" height="112" hidden></canvas
@@ -211,13 +221,21 @@
                   <span class="slot crack" aria-label="Secret walls broken"
                     ><strong id="pack-walls">0/3</strong></span
                   >
+                  <span class="slot relic" aria-label="Relics"
+                    ><strong id="pack-relic-count">0/13</strong></span
+                  >
                 </p>
+                <p id="pack-relics-head" class="pack-head"></p>
+                <ul id="pack-relics" class="pack-relics"></ul>
                 <p id="pack-skills-head" class="pack-head"></p>
                 <ul id="pack-skills" class="pack-skills"></ul>
                 <p id="pack-clues-head" class="pack-head"></p>
                 <ol id="pack-clues" class="pack-clues"></ol>
               </div>
               <p class="pack-row">
+                <span class="tally-score"
+                  >Score <strong id="pack-score">0</strong></span
+                >
                 <span class="honor">Honor <strong id="honor">0</strong></span>
                 <span
                   class="purse"
@@ -230,6 +248,17 @@
           <p class="potion" aria-label="Potions">
             <span class="flask" aria-hidden="true"></span
             ><strong id="potions">1</strong>
+          </p>
+          <p
+            id="flute"
+            class="flute"
+            data-state="pieces"
+            role="button"
+            aria-label="Dragon Flute"
+            hidden
+          >
+            <span class="flute-icon" aria-hidden="true"></span
+            ><strong id="flute-word">0/4</strong>
           </p>
         </div>
       </div>

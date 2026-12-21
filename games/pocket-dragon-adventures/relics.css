@@ -1,0 +1,230 @@
+/* The relics on the screen: their slot and list in the backpack, the Dragon Flute's button beside the potions (its pieces counted until
+   it is whole, then glowing to be played, then dim while it rests), the caption a moment of the Depths plays under, what the dragon picks
+   up flying to the backpack, and the thumb pad that appears wherever a thumb lands on a touch screen. */
+.relic::before {
+  border-radius: 0.15em 0.15em 50% 50%;
+  background: radial-gradient(circle at 50% 35%, #fff3c4, #ffcf6a 45%, #8a5a10);
+}
+.pack-relics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.1em 0.6em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8em;
+}
+.pack-relics li {
+  color: rgb(255 255 255 / 0.35);
+}
+.pack-relics li[data-found="true"] {
+  color: #ffe3a0;
+}
+.pack-relics small {
+  display: block;
+  color: #cfc2a8;
+  font-size: 0.85em;
+}
+.flute {
+  position: absolute;
+  inset-block-end: calc(4% + 2.6em);
+  inset-inline-end: 2%;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.3em 0.6em;
+  border: 0.125rem solid rgb(255 207 106 / 0.35);
+  border-radius: 0.4em;
+  background: rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.flute-icon {
+  inline-size: 1.6em;
+  block-size: 0.35em;
+  border-radius: 0.2em 0.5em 0.5em 0.2em;
+  background:
+    radial-gradient(circle, #2a1a0c 0 35%, transparent 40%) 30% 50% / 0.35em
+      0.35em repeat-x,
+    linear-gradient(90deg, #8a5a1a, #ffd27a 60%, #c8902e);
+}
+.flute[data-state="ready"] {
+  border-color: #ffd27a;
+  box-shadow: 0 0 0.8em #ffb04a;
+  animation: charged 900ms ease-in-out infinite alternate;
+}
+.flute[data-state="resting"] {
+  opacity: 0.5;
+}
+@media (pointer: coarse) {
+  .flute {
+    inset-block-end: calc(4% + 7em);
+    inset-inline: 2% auto;
+    padding: 0.5em 0.8em;
+  }
+}
+.moment {
+  position: absolute;
+  inset-block-end: 14%;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  color: #fff3c4;
+  font-size: 1.5em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 0.6em #ff9a3c,
+    0 0.1em 0.3em #000;
+  animation: moment-in 3.2s ease-out both;
+}
+@keyframes moment-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.4em;
+  }
+  20%,
+  80% {
+    opacity: 1;
+    letter-spacing: 0.1em;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.overlay.cinema > .moment {
+  visibility: visible;
+}
+.flyers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.flyer {
+  position: absolute;
+  inline-size: 1.6em;
+  block-size: 1.6em;
+  margin: -0.8em 0 0 -0.8em;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff 0 18%,
+    var(--fly, #ffcf6a) 40%,
+    transparent 70%
+  );
+  filter: drop-shadow(0 0 0.4em var(--fly, #ffcf6a));
+  transition:
+    left 0.75s cubic-bezier(0.5, 0, 0.8, 0.6),
+    top 0.75s cubic-bezier(0.2, 0.6, 0.4, 1),
+    transform 0.75s ease-in,
+    opacity 0.75s ease-in;
+}
+.flyer.landed {
+  transform: scale(0.35);
+  opacity: 0.2;
+}
+.pack-toggle.caught {
+  animation: caught 0.4s ease-out;
+}
+@keyframes caught {
+  40% {
+    transform: scale(1.18);
+    box-shadow: 0 0 1em var(--gold);
+  }
+}
+.thumb-pad {
+  position: absolute;
+  inline-size: 7.5em;
+  block-size: 7.5em;
+  margin: -3.75em 0 0 -3.75em;
+  border: 0.15em solid rgb(255 255 255 / 0.4);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.08),
+    rgb(255 255 255 / 0.16) 70%,
+    transparent 71%
+  );
+}
+.thumb-knob {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 3em;
+  block-size: 3em;
+  margin: -1.5em 0 0 -1.5em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, #ffd27a 55%, #a8692e);
+  box-shadow: 0 0 0.8em rgb(255 207 106 / 0.6);
+}
+.thumb-pad[data-fast="true"] {
+  border-color: #ffb04a;
+}
+/* Until the first drag of a run on a touch screen, a faint pad waits low on the left, its knob nudging up: drag to move. */
+.thumb-pad[data-hint="true"] {
+  display: none;
+  inset-block-start: 66%;
+  inset-inline-start: 34%;
+  opacity: 0.6;
+}
+.thumb-pad[data-hint="true"] .thumb-knob {
+  animation: nudge 1.4s ease-in-out infinite alternate;
+}
+@keyframes nudge {
+  to {
+    transform: translateY(-1.6em);
+  }
+}
+/* On a touch screen nothing sits over the picture that a thumb needs: the line of readouts goes (the backpack carries the score, and the
+   eggs and shards in its panel), the round map and the quest clear the platform's way out in the top left, the backpack moves to the
+   top right under the icons, the how-to-play note gives way to the thumb pad while a run is played and to the lobby's own hint before
+   one, and the action buttons show only while a run is played. */
+@media (pointer: coarse) {
+  :root body main .bar {
+    display: none;
+  }
+  :root body main[data-phase="running"] #note,
+  :root body main[data-phase="ready"] #note {
+    display: none;
+  }
+  :root body main:not([data-phase="running"]) > .touch-buttons {
+    display: none;
+  }
+  main[data-phase="running"] .thumb-pad[data-hint="true"] {
+    display: block;
+  }
+  .corner {
+    inset-block-start: calc(max(0.25rem, env(safe-area-inset-top)) + 3.1rem);
+  }
+  .pack {
+    position: fixed;
+    inset-block-start: calc(max(0.25rem, env(safe-area-inset-top)) + 3.25rem);
+    inset-inline-end: max(0.5rem, env(safe-area-inset-right));
+    display: grid;
+    justify-items: end;
+    gap: 0.25em;
+  }
+  .pack-panel {
+    max-block-size: 55dvh;
+    overflow-y: auto;
+  }
+}
+.tally-score {
+  display: none;
+}
+@media (pointer: coarse) {
+  .tally-score {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flute[data-state="ready"],
+  .moment,
+  .pack-toggle.caught {
+    animation: none;
+  }
+  .flyer {
+    transition: none;
+  }
+}

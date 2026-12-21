@@ -169,7 +169,7 @@
 .overlay.cinema::after {
   inset-block-end: 0;
 }
-.overlay.cinema > :not(.toast) {
+.overlay.cinema > :not(.toast, .moment) {
   visibility: hidden;
 }
 @keyframes cinema-in {

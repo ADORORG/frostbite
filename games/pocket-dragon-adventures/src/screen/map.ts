@@ -17,12 +17,13 @@ import {
   traps,
   vines,
 } from "../rules/level.ts";
+import { relicSpots } from "../rules/relics.ts";
 import { has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { sanctumOpen, shrineOpen } from "../rules/world.ts";
 
 // The flat map the game is played on where there is no WebGL 2: the halls from above round the dragon, every thing the run cares about
-// drawn where the rules have it (braziers, rune stones, eggs, shards, potions, vines, the laser runes and their beams, the gates; in the
+// drawn where the rules have it (braziers, rune stones, eggs, shards, potions, relics, vines, the laser runes and their beams, the gates; in the
 // escape, the jets, blades, molten cracks, falling rocks and the collapse), and the dragon as an arrow the way it faces.
 export const mapWidth = 640;
 export const mapHeight = 360;
@@ -83,7 +84,7 @@ export function drawMap(
     if (
       !dark &&
       state.phase === "explore" &&
-      laserPhase(index, state.tick) === "firing"
+      laserPhase(index, state.world) === "firing"
     )
       box(
         { x0: x - 60, x1: x + 60, z0: rooms.gallery.z0, z1: rooms.gallery.z1 },
@@ -102,6 +103,9 @@ export function drawMap(
   potions.forEach((point, index) => {
     if (!has(state.found, index)) dot(point, 5, "#ff3550");
   });
+  relicSpots.forEach((point, index) => {
+    if (!has(state.relics, index)) dot(point, 5, "#ffcf6a");
+  });
   eggs.forEach((point, index) => {
     if (!has(state.eggs, index))
       dot(
@@ -112,7 +116,7 @@ export function drawMap(
   });
   if (state.phase === "escape") {
     jets.forEach((x, index) => {
-      const phase = jetPhase(index, state.tick);
+      const phase = jetPhase(index, state.world);
       if (phase !== "resting")
         box(
           {
@@ -125,12 +129,12 @@ export function drawMap(
         );
     });
     blades.forEach((x, index) =>
-      dot({ x, z: bladeZ(index, state.tick) }, 9, "#c8cdd2"),
+      dot({ x, z: bladeZ(index, state.world) }, 9, "#c8cdd2"),
     );
     for (const rock of state.rocks)
       dot(
         rock,
-        14 * (1 - (rock.lands - state.tick) / 30),
+        14 * (1 - (rock.lands - state.world) / 30),
         "rgba(255, 42, 16, 0.6)",
       );
     box(

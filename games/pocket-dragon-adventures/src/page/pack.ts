@@ -1,4 +1,4 @@
-import { countOf, has } from "../rules/state.ts";
+import { has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import {
   bestComboWord,
@@ -8,6 +8,9 @@ import {
 } from "../script/lines.ts";
 import { skillLines, skillNames } from "./skills.ts";
 import { element } from "./elements.ts";
+import { createFlyers } from "./flyers.ts";
+import { createRelicShelf } from "./relics.ts";
+import { countsOf, honorOf, purseOf, takings, type Counts } from "./tally.ts";
 
 // The dragon's backpack, its honor and its $DUN purse, beside its face in the corner. The backpack folds away to one button (I, or a tap)
 // and opens to show what it carries (eggs, shards, potions, the glyphs it has read, the braziers it has lit, the secret walls it has
@@ -20,97 +23,16 @@ export interface Pack {
   toggle(): void;
 }
 
-export const dunFor = {
-  egg: 50,
-  glyph: 10,
-  potion: 5,
-  scroll: 15,
-  secret: 40,
-  shard: 5,
-} as const;
-
-export const honorFor = {
-  brazier: 10,
-  egg: 100,
-  glyph: 25,
-  combo: 15,
-  scroll: 10,
-  secret: 30,
-  trap: 20,
-  vine: 15,
-} as const;
-
-export interface Counts {
-  readonly eggs: number;
-  readonly shards: number;
-  readonly glyphs: number;
-  readonly found: number;
-  readonly lit: number;
-  readonly burnt: number;
-  readonly dark: number;
-  readonly scrolls: number;
-  readonly secrets: number;
-  readonly combos: number;
-}
-
-export const countsOf = (state: PlayState): Counts => ({
-  burnt: countOf(state.burnt),
-  combos: state.combos,
-  dark: countOf(state.dark),
-  eggs: countOf(state.eggs),
-  found: countOf(state.found),
-  glyphs: countOf(state.read),
-  lit: countOf(state.lit),
-  scrolls: countOf(state.scrolls),
-  secrets: countOf(state.broken),
-  shards: countOf(state.shards),
-});
-
-export const purseOf = (c: Counts): number =>
-  c.eggs * dunFor.egg +
-  c.shards * dunFor.shard +
-  c.glyphs * dunFor.glyph +
-  c.found * dunFor.potion +
-  c.scrolls * dunFor.scroll +
-  c.secrets * dunFor.secret;
-
-export const honorOf = (c: Counts): number =>
-  c.eggs * honorFor.egg +
-  c.glyphs * honorFor.glyph +
-  c.lit * honorFor.brazier +
-  c.burnt * honorFor.vine +
-  c.dark * honorFor.trap +
-  c.scrolls * honorFor.scroll +
-  c.secrets * honorFor.secret +
-  c.combos * honorFor.combo;
-
-export interface Tx {
-  readonly kind: "dun" | "honor";
-  readonly text: string;
-}
-
-// What came in between two counts, $DUN and honor, in the order it is shown.
-export function takings(before: Counts, after: Counts): Tx[] {
-  const txs: Tx[] = [];
-  const add = (key: keyof Counts, dun: number, honor: number): void => {
-    for (let i = 0; i < after[key] - before[key]; i += 1) {
-      if (dun > 0) txs.push({ kind: "dun", text: `+${String(dun)} $DUN` });
-      if (honor > 0)
-        txs.push({ kind: "honor", text: `+${String(honor)} Honor` });
-    }
-  };
-  add("shards", dunFor.shard, 0);
-  add("glyphs", dunFor.glyph, honorFor.glyph);
-  add("found", dunFor.potion, 0);
-  add("eggs", dunFor.egg, honorFor.egg);
-  add("lit", 0, honorFor.brazier);
-  add("burnt", 0, honorFor.vine);
-  add("dark", 0, honorFor.trap);
-  add("scrolls", dunFor.scroll, honorFor.scroll);
-  add("secrets", dunFor.secret, honorFor.secret);
-  add("combos", 0, honorFor.combo);
-  return txs;
-}
+export {
+  countsOf,
+  dunFor,
+  honorFor,
+  honorOf,
+  purseOf,
+  takings,
+  type Counts,
+  type Tx,
+} from "./tally.ts";
 
 // How long a popup stays (it rises and fades over this), and how far apart popups that come together start.
 export const txMs = 2_600;
@@ -135,6 +57,8 @@ export function createPack(): Pack {
   const popups = element("txs", "ol");
   const skillList = element("pack-skills", "ul");
   cluesHead.textContent = packWords.clues;
+  const shelf = createRelicShelf();
+  const flyers = createFlyers(document.getElementById("flyers"), button);
   element("pack-skills-head", "p").textContent = packWords.skills;
   let skillsShown = "";
   const shown = new Map<HTMLElement, string>();
@@ -164,6 +88,8 @@ export function createPack(): Pack {
   return {
     show(state, time) {
       const now = countsOf(state);
+      shelf.show(state);
+      flyers.show(state, time);
       if (state.tick < lastTick || last === null) {
         for (const popup of live) popup.item.remove();
         live.length = 0;

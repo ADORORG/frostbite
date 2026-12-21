@@ -162,24 +162,80 @@ const crossingRingWalk: readonly Step[] = [
   go(2_600, -19_500),
 ];
 
+// Steps with more walked in after the step that goes to (x, z).
+function after(
+  steps: readonly Step[],
+  x: number,
+  z: number,
+  more: readonly Step[],
+): readonly Step[] {
+  const index = steps.findIndex(
+    (step) => step.kind === "go" && step.to.x === x && step.to.z === z,
+  );
+  if (index < 0) throw new Error(`no step to ${String(x)},${String(z)}`);
+  return [...steps.slice(0, index + 1), ...more, ...steps.slice(index + 1)];
+}
+
 // The whole plan: the careful one, but first walking the Crossing's ring of plasma and rolling through the gallery's first beam and back
 // while it fires, before putting it out; it unleashes a plasma nova in the middle of the crypt (lighting all three braziers at once) and
-// another in the shrine.
+// another in the shrine. On the way it picks up every relic not behind a cracked wall (ten of the thirteen, the whole flute among them:
+// the Ember Key lights the Crossing and the Root Key burns the vines as it nears them), and in the escape it plays the flute.
 const firstBeam = traps[0] ?? 0;
 const [shrineWalk, ...shrineRest] = shrine;
+// Down the Beam Hall by its shards and its trail of plasma, turning aside for the flute's mouthpiece and, in the neck, the Feather Charm.
+const hallRelics: readonly Step[] = [
+  go(0, 2_000),
+  go(0, -171),
+  go(2_400, -1_500),
+  go(0, -1_628),
+  go(-2_000, -3_000),
+  go(0, -3_085),
+  go(0, -4_542),
+  go(2_000, -5_000),
+  go(0, -6_000),
+  go(0, -11_000),
+  go(-1_000, -12_000),
+  go(0, -12_500),
+  go(0, -14_500),
+];
+const crossingRelics = after(crossing, 5_000, -21_000, [
+  go(6_500, -21_400),
+  go(5_000, -21_000),
+]);
+const westRelics = after(westCareful, -34_000, -20_000, [
+  go(-34_000, -16_200),
+  go(-34_000, -19_500),
+  go(-30_500, -18_500),
+  go(-29_000, -20_000),
+  go(-17_000, -20_000),
+  go(-16_000, -18_600),
+  go(-15_000, -20_000),
+]);
+const eastRelics = after(
+  after(
+    after(eastCareful, 16_000, -26_000, [go(14_500, -27_500)]),
+    22_000,
+    -10_000,
+    [go(23_000, -9_400)],
+  ),
+  29_000,
+  -20_000,
+  [go(32_000, -17_500)],
+);
 export const wholePlan: readonly Step[] = [
-  ...beamHall,
-  ...crossing,
+  ...hallRelics,
+  ...crossingRelics,
+  go(-5_300, -25_300),
   ...crossingRingWalk,
   go(-5_000, -19_500),
   { kind: "roll-through", to: at(firstBeam - 900, -20_000) },
   { kind: "roll-through", to: at(firstBeam + 900, -20_000) },
-  ...westCareful,
+  ...westRelics,
   vine(0, 7_600, -20_000, at(9_500, -20_000)),
   go(12_000, -19_000),
   go(14_500, -20_000),
   { from: at(21_750, -19_000), kind: "nova" },
-  ...eastCareful,
+  ...eastRelics,
   ...(shrineWalk === undefined ? [] : [shrineWalk]),
   go(0, -30_000),
   { from: at(0, -36_500), kind: "nova" },

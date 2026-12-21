@@ -19,6 +19,7 @@ export interface Play {
   readonly nova: () => void;
   readonly blast: (on: boolean) => void;
   readonly vision: () => void;
+  readonly call: () => void;
   readonly fly: (on: boolean) => void;
   readonly roll: () => void;
   // The state before the last ticks, to ease between.
@@ -86,6 +87,7 @@ export function startPlay(options: PlayOptions): Play {
       if (session.state().charging !== on) input("blast", { on: on ? 1 : 0 });
     },
     vision: () => input("vision"),
+    call: () => input("call"),
     fly(on) {
       if (session.state().flapping !== on) input("fly", { on: on ? 1 : 0 });
     },

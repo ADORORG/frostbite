@@ -7,16 +7,19 @@ import { createButterfly } from "./fx/butterfly.ts";
 import { createGlows } from "./fx/glow.ts";
 import { buildGround } from "./fx/ground.ts";
 import { drawDangers, drawGuide } from "./fx/guide.ts";
+import { createFluteMaking } from "./fx/flute.ts";
+import { createHelper } from "./fx/helper.ts";
 import { createRocks } from "./fx/rocks.ts";
 import type { Particles } from "./fx/particles.ts";
 import type { Hero } from "./hero.ts";
 import type { Depths } from "./world/depths.ts";
 import { dressDepths, loadProps } from "./world/dress.ts";
+import { buildRelics } from "./world/relics.ts";
 import { buildSecrets } from "./world/secrets.ts";
 
 // The parts of the Depths that answer the dragon beyond the quest itself: the cracked walls and clue scrolls, the escape's guide on the
 // ground and the dangers that glow in dragon vision, the puddles, pebbles and loose rocks underfoot, its idles' butterfly and fire, and
-// the jolt of a hit.
+// the jolt of a hit; and the thirteen relics and the dragon the flute calls.
 export interface Extras {
   readonly group: Group;
   // Moves them all on; returns how hard the camera should shake.
@@ -31,7 +34,7 @@ export interface Extras {
   ): number;
 }
 
-export function createExtras(depths: Depths): Extras {
+export function createExtras(depths: Depths, detail: number): Extras {
   const stone = depths.kit.darkStone;
   // The Blender-made furniture comes in once it has loaded.
   void loadProps().then((models) => dressDepths(depths, models));
@@ -42,12 +45,18 @@ export function createExtras(depths: Depths): Extras {
   const butterfly = createButterfly();
   const glows = createGlows(200);
   const rocks = createRocks(stone);
+  const relics = buildRelics();
+  const helper = createHelper(detail);
+  const making = createFluteMaking();
   group.add(
     secrets.group,
     ground.group,
     butterfly.group,
     glows.mesh,
     rocks.mesh,
+    relics.group,
+    helper.group,
+    making.group,
   );
   const into = new Vector3();
   let hurtShake = 0;
@@ -64,6 +73,9 @@ export function createExtras(depths: Depths): Extras {
       const guided = drawGuide(state, time, glows);
       glows.clearFrom(guided + drawDangers(state, time, glows, guided));
       rocks.update(hero.at, hero.yaw(), hero.speed(), dt);
+      relics.update(state, time);
+      helper.update(state, time, dt, hero, fire);
+      making.update(state, 1, hero.at);
       glows.commit(time);
       const antic = hero.idle()?.antic ?? null;
       butterfly.update(

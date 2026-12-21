@@ -197,7 +197,10 @@ describe("the guide, the butterfly and the escape's opening scene", () => {
   });
 
   it("moves them all on together and jolts the camera at a hit", () => {
-    const extras = createExtras(buildDepths(qualities[0] ?? softwareQuality));
+    const extras = createExtras(
+      buildDepths(qualities[0] ?? softwareQuality),
+      0,
+    );
     const hero = createHero(1);
     const { dust, fire } = pools();
     const start = startRun(1);

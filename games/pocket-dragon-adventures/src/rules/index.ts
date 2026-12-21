@@ -18,6 +18,7 @@ import {
   verifierId,
   verifierVersion,
 } from "./constants.ts";
+import { callInput } from "./flute.ts";
 import { headingCount } from "./geometry.ts";
 import { startNova } from "./plasma.ts";
 import {
@@ -46,6 +47,7 @@ import type { PlayState } from "./types.ts";
 // - `vision`: dragon vision;
 // - `act`: reach for the nearest thing (an egg, a rune stone, the shrine's nest, the incubator);
 // - `drink`: drink a potion;
+// - `call`: play the Dragon Flute, once all four of its pieces are found, to call another dragon down to help;
 // - `end`: close the run as it stands.
 
 type Then = (
@@ -132,6 +134,8 @@ function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
       return timed(state, input.data, [], roll);
     case "hop":
       return timed(state, input.data, [], hopInput);
+    case "call":
+      return timed(state, input.data, [], callInput);
     case "fly":
       return timed(state, input.data, ["on"], (at, { on }) =>
         flag(on) ? flyInput(at, on) : refuse("on is 0 or 1"),

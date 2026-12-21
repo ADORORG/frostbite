@@ -6,6 +6,7 @@ import { countOf } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { scoreOf } from "../rules/score.ts";
 import { inScene } from "../rules/guide.ts";
+import { inMoment } from "../rules/moments.ts";
 import { createCue } from "./cue.ts";
 import { element } from "./elements.ts";
 import { drawMinimap } from "./minimap.ts";
@@ -29,6 +30,7 @@ export function createHud(): Hud {
   const eggs = element("eggs", "strong");
   const shards = element("shards", "strong");
   const score = element("score", "strong");
+  const packScore = element("pack-score", "strong");
   const bestOut = element("best", "strong");
   const bars = (["health", "fire", "stamina"] as const).map((name) => ({
     fill: element(`${name}-fill`, "span"),
@@ -69,6 +71,7 @@ export function createHud(): Hud {
       write(eggs, `${String(countOf(state.eggs))}/3`);
       write(shards, `${String(countOf(state.shards))}/24`);
       write(score, String(scoreOf(state)));
+      write(packScore, String(scoreOf(state)));
       write(bestOut, String(best));
       for (const bar of bars) {
         const value = state[bar.name];
@@ -131,7 +134,10 @@ export function createHud(): Hud {
       clue.hidden = time > clueUntil;
       cue.show(state);
       // Bars across the picture while the escape's opening scene plays.
-      danger.parentElement?.classList.toggle("cinema", inScene(state));
+      danger.parentElement?.classList.toggle(
+        "cinema",
+        inScene(state) || inMoment(state) || state.phase === "hatching",
+      );
       danger.parentElement?.classList.toggle("seeing", state.vision > 0);
       const near = state.phase === "escape" && state.front - state.x < 4_000;
       danger.hidden = !near;

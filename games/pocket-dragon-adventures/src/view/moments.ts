@@ -1,0 +1,154 @@
+import { PerspectiveCamera, Vector3 } from "three";
+
+import { hatchTicks, ticksPerSecond } from "../rules/constants.ts";
+import { incubator } from "../rules/level.ts";
+import { momentNames, momentTicks } from "../rules/moments.ts";
+import type { PlayState } from "../rules/types.ts";
+import { ease } from "./beast/stance.ts";
+
+// The Depths' moments on screen, each a short film the rules hold the world still for, then a slow pull back to the dragon: all four
+// Crossing braziers blazing (close on one as it catches, a crane up over the hall, then a turn to the shrine gate it wakes); the crypt's
+// flames rising and the portcullis lifting; the flute coming together (a slow turn round the dragon); another dragon answering it (low
+// ahead of the dragon, looking back at it and up as the helper dives in over it). And the ending: from the eggs' going into the incubator, a slow turn round its pad
+// that ends on the dragon and its hatchlings, and keeps turning behind the card.
+export const backSeconds = 1.6;
+
+const eye = new Vector3();
+const look = new Vector3();
+
+const lengthOf = (moment: number): number =>
+  (momentTicks[moment] ?? 0) / ticksPerSecond;
+
+// Where the camera is `s` seconds into the moment, for a dragon at `hero` (metres).
+export function momentShot(
+  moment: number,
+  s: number,
+  hero: Vector3,
+  yaw = 0,
+): void {
+  const name = momentNames[moment] ?? "none";
+  const total = lengthOf(moment);
+  const k = total > 0 ? Math.max(0, Math.min(1, s / total)) : 1;
+  if (name === "fires") {
+    if (s < 1.1) {
+      const t = s / 1.1;
+      eye.set(2.1 + t * 0.4, 0.85 + t * 0.2, -15.1 - t * 0.3);
+      look.set(3.5, 1.15, -16.5);
+    } else if (s < 2.6) {
+      const t = ease((s - 1.1) / 1.5);
+      const round = Math.PI * (0.3 + 0.55 * t);
+      const reach = 6.4 - t;
+      eye.set(
+        Math.cos(round) * reach,
+        3 + 2 * t,
+        -19.5 + Math.sin(round) * reach,
+      );
+      look.set(0, 0.8, -20);
+    } else {
+      const t = ease((s - 2.6) / Math.max(0.1, total - 2.6));
+      // Wide of the rune stone's beam, down the hall to the shrine gate it has woken.
+      eye.set(2.6 - 0.8 * t, 2.3 - 0.4 * t, -17.6 - 4.4 * t);
+      look.set(0, 1.4, -26.6);
+    }
+  } else if (name === "gate") {
+    if (s < 1.2) {
+      const t = ease(s / 1.2);
+      eye.set(19 + t, 3.4, -19.5);
+      look.set(16.5 + 10.5 * t, 1, -15.5);
+    } else {
+      const t = ease((s - 1.2) / Math.max(0.1, total - 1.2));
+      eye.set(25.8 + 1.4 * t, 1.4 + 0.1 * t, -20);
+      look.set(30, 1.7 + 0.7 * t, -20);
+    }
+  } else if (name === "flute") {
+    const round = 0.7 + k * 2.2;
+    eye.set(
+      hero.x + Math.sin(round) * 1.9,
+      hero.y + 0.95,
+      hero.z + Math.cos(round) * 1.9,
+    );
+    look.set(hero.x, hero.y + 0.85, hero.z);
+  } else {
+    // The call: low ahead of the dragon, looking back at it and up as the helper dives in over it from behind.
+    const ahead = { x: Math.sin(yaw), z: -Math.cos(yaw) };
+    eye.set(hero.x + ahead.x * 2.1, hero.y + 0.55, hero.z + ahead.z * 2.1);
+    look.set(
+      hero.x - ahead.x * 0.5,
+      hero.y + 0.7 + 0.9 * ease(k),
+      hero.z - ahead.z * 0.5,
+    );
+  }
+}
+
+// The ending's turn round the incubator's pad, `s` seconds after the eggs went in.
+export function endingShot(s: number, hero: Vector3): void {
+  const pad = { x: incubator.x / 1000, z: incubator.z / 1000 };
+  // From the north-east (the grown dragon stands east of the pad, the hatchlings look at it), round toward the north, away from the
+  // tubes' glow to the south.
+  const centre = { x: (pad.x * 2 + hero.x) / 3, z: (pad.z * 2 + hero.z) / 3 };
+  const round = -0.8 - 0.12 * s;
+  const reach = 4.6 - 1 * ease(s / (hatchTicks / ticksPerSecond));
+  eye.set(
+    centre.x + Math.cos(round) * reach,
+    1.6 + 0.3 * Math.sin(s * 0.3),
+    centre.z + Math.sin(round) * reach,
+  );
+  look.set(centre.x, 1.05, centre.z);
+}
+
+const aimer = { eye, look };
+const turn = new PerspectiveCamera();
+
+// Where the moment (or the ending) puts the camera and how much of it (0 to 1, easing back to the rig's own shot after a moment filmed from
+// afar), or null when neither is playing.
+export function momentAim(
+  state: PlayState,
+  alpha: number,
+  hero: Vector3,
+): {
+  readonly eye: Vector3;
+  readonly look: Vector3;
+  readonly blend: number;
+} | null {
+  if (
+    state.phase === "hatching" ||
+    (state.ended && state.cause === "hatched")
+  ) {
+    const s = (state.tick - state.hatchAt + alpha) / ticksPerSecond;
+    endingShot(s, hero);
+    return { ...aimer, blend: ease(s / 1.2) };
+  }
+  if (state.moment === 0) return null;
+  const total = lengthOf(state.moment);
+  const s = (state.tick - state.momentAt + alpha) / ticksPerSecond;
+  // Each moment cuts in; the flute's and the call's, filmed close to the dragon, cut back too, and the others ease back to the dragon.
+  const close = state.moment >= 3;
+  if (s >= total + (close ? 0 : backSeconds)) return null;
+  momentShot(
+    state.moment,
+    Math.min(s, total - 0.001),
+    hero,
+    (state.facing * Math.PI) / 8,
+  );
+  // In the escape the camera stays west of the collapse's front, as the rig keeps it.
+  if (state.phase === "escape")
+    eye.x = Math.min(eye.x, state.front / 1000 - 0.8);
+  const blend = s < total ? 1 : 1 - ease((s - total) / backSeconds);
+  return { ...aimer, blend };
+}
+
+// Turns the camera toward a moment's shot (already placed by the rig for play); true while it does.
+export function aimMoment(
+  camera: PerspectiveCamera,
+  state: PlayState,
+  alpha: number,
+  hero: Vector3,
+): boolean {
+  const aim = momentAim(state, alpha, hero);
+  if (aim === null || aim.blend <= 0) return false;
+  turn.position.copy(aim.eye);
+  turn.lookAt(aim.look);
+  camera.position.lerp(aim.eye, aim.blend);
+  camera.quaternion.slerp(turn.quaternion, aim.blend);
+  return true;
+}

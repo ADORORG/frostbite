@@ -1,6 +1,7 @@
 import { type Ground, groundAt, stepped } from "../ground.ts";
 import { novaCost } from "../rules/constants.ts";
 import { crossingBraziers } from "../rules/level.ts";
+import { type Moment, momentOf } from "../rules/moments.ts";
 import { plasmaLeft } from "../rules/plasma.ts";
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
@@ -15,6 +16,8 @@ export type News =
   | { readonly kind: ToastKey }
   | { readonly kind: "rune"; readonly index: number }
   | { readonly kind: "scroll"; readonly index: number }
+  | { readonly kind: "relic"; readonly index: number }
+  | { readonly kind: "moment"; readonly moment: Moment }
   | { readonly kind: "step"; readonly ground: Ground }
   | { readonly kind: "combo"; readonly chain: number }
   | {
@@ -42,6 +45,15 @@ export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   for (let index = 0; index < 6; index += 1)
     if (has(after.scrolls, index) && !has(before.scrolls, index))
       news.push({ index, kind: "scroll" });
+  for (let index = 0; index < 13; index += 1)
+    if (has(after.relics, index) && !has(before.relics, index))
+      news.push({ index, kind: "relic" });
+  const moment = momentOf(after);
+  if (
+    moment !== "none" &&
+    (moment !== momentOf(before) || after.momentAt !== before.momentAt)
+  )
+    news.push({ kind: "moment", moment });
   if (gained(before.broken, after.broken)) news.push({ kind: "wall" });
   if (gained(before.lit, after.lit)) {
     const crossing =

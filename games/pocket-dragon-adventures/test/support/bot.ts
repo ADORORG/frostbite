@@ -172,8 +172,8 @@ function rollThrough(to: Point, hands: BotHands): boolean {
     }
     hands.way(-1);
     const ready =
-      laserPhase(ahead, state.tick) === "charging" &&
-      laserCharge(ahead, state.tick) >= 800;
+      laserPhase(ahead, state.world) === "charging" &&
+      laserCharge(ahead, state.world) >= 800;
     if (ready && state.stamina >= rollCost && state.rollRest === 0) {
       hands.way(headingTo(state, to));
       hands.send("roll");
