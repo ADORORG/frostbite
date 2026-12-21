@@ -46,21 +46,29 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
 - **Charged blast**: hold B and the dragon locks on to the nearest thing it can burn (or a falling rock) in front of it, a ring of light
   closing round it as the charge builds at its mouth (spending fire as it goes). Let go and a fireball flies there and bursts: it lights,
   burns and puts out whatever is in reach, and blows falling rocks apart. The longer the charge, the wider the burst.
-- **Dragon vision**: press V and time slows to half for two and a half seconds (traps, jets, blades, rocks and the collapse all keep the
+- **Dragon vision**: press V and time slows to a fifth of its speed for two and a half seconds (the edges of the picture go blue and
+  every danger near the dragon glows red) (traps, jets, blades, rocks and the collapse all keep the
   world's clock), the Depths turn blue, a ring shows where a hop would land, and a hop becomes a long leap out of the way. It has to rest
   eight seconds after.
-- **Skills that grow**: every ten hops the dragon stays in the air a little longer (five levels), and every eight rolls it gains a hop in
-  the air (two at most), so the more it flies and rolls, the better it gets.
+- **Skills that grow, and combos**: held after a hop, Space (or the Hop button) flaps to fly, for a second and a half and a second
+  more for each flight level (every ten hops, five levels), spending stamina. It starts with one hop and one dash (a roll in the air)
+  in each jump, and every eight rolls teaches one more of each (three at most). Three moves or more in one jump (the hop, hops and
+  dashes in the air, flying, a blast thrown) make a combo, worth honor. The backpack lists every skill, and a toast says when one grows.
 - **Hurt slows it down**: the lower its health, the slower it walks and runs (to six tenths of its pace). When its health runs out the
   camera comes in close as it lies down and its eyes close.
-- **Secrets**: three cracked walls, their cracks glowing, close three nooks; a charged blast or a nova beside one breaks it open. Six clue
+- **Secrets**: three cracked walls, their cracks glowing and a glowing vine grown across each, close three nooks; a charged blast or a
+  nova beside one brings it down in a cloud of dust. Six clue
   scrolls lie about (three in the open, one in each nook), picked up by walking over them.
 - **The guided escape**: taking the Heart Egg plays a five-second scene (the rules hold the world still): close on the dragon as the
   shrine shakes, the shrine coming down, the wall onto the Fire Run bursting, a flight down the Fire Run to the way out, then the camera
   pulls back to the dragon. The world stays slowed a few seconds more, and again whenever a danger is upon it; glowing chevrons on the
   floor point the way out, and a flashing card names the next danger and its key (HOP THE CRACK, ROLL THROUGH, GET CLEAR OF THE ROCK).
-- **The ground**: footsteps sound different on stone, gravel, moss and grass, and splash in the puddles (after sound is turned on);
-  puddles ripple and throw droplets, and pebbles are kicked ahead on stone and gravel.
+- **The ground**: the floors heave a few centimetres, flagstone by flagstone, thick with moss, and the dragon's feet follow them.
+  Footsteps sound different on stone, gravel, moss and grass, and splash in the puddles (after sound is turned on); the puddles are
+  ragged and shiver, ripple and throw droplets when stepped in, and the dragon leaves wet paw prints for a few steps after. Loose rocks
+  lie about and are kicked away with a clack; pebbles skip ahead on stone and gravel.
+- **Nova and potions in the escape**: a nova smashes rocks still coming down within its reach and blows away the heaps of fallen
+  rock; three more potions lie down the Fire Run (at its start, its middle and near its end).
 - **The backpack** folds to one button (I, or a tap) and opens to show what the dragon carries, the secret walls it has broken and every
   clue it has found. Every bit of honor and $DUN that comes in pops up, rises and fades away.
 - **Furniture made in Blender**: the portcullis of heavy forged bars on riveted straps with spiked feet, the shrine gate as a carved
@@ -85,7 +93,7 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 | Walk                                     | Arrows or WASD (the way the camera looks is up) | Drag on the screen |
 | Run on all fours                         | Shift, held                                     | Drag further       |
 | Breathe fire                             | F or J, held                                    | Fire button, held  |
-| Hop                                      | Space                                           | Hop button         |
+| Hop (held, fly)                          | Space                                           | Hop button         |
 | Roll                                     | C or K                                          | Roll button        |
 | Charged blast (hold, let go to throw)    | B, held                                         | Blast button, held |
 | Dragon vision                            | V                                               | Tap the eye        |

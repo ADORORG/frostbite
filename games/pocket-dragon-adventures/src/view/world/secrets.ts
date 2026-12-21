@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  DoubleSide,
   BufferGeometry,
   Color,
   CylinderGeometry,
@@ -15,7 +16,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { crackedWalls, scrolls } from "../../rules/secrets.ts";
-import { blocksOf, crackOf, random } from "./cracked.ts";
+import { blocksOf, crackOf, random, vineOf } from "./cracked.ts";
 import { has } from "../../rules/state.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
@@ -63,7 +64,17 @@ export function buildSecrets(stone: MeshStandardMaterial): Secrets {
     emissiveIntensity: 1.4,
   });
   const cracks = crackedWalls.map((_, wall) => new Mesh(crackOf(wall), glow));
-  group.add(mesh, ...cracks);
+  const vineGlow = new MeshStandardMaterial({
+    color: "#1d4a2a",
+    emissive: new Color("#4dffb0"),
+    emissiveIntensity: 1.2,
+    roughness: 0.6,
+    side: DoubleSide,
+  });
+  const vinesOver = crackedWalls.map(
+    (_, wall) => new Mesh(vineOf(wall), vineGlow),
+  );
+  group.add(mesh, ...cracks, ...vinesOver);
   // The scrolls: parchment on two wooden rollers.
   const parchment = new MeshStandardMaterial({
     color: "#efe2bf",
@@ -96,6 +107,7 @@ export function buildSecrets(stone: MeshStandardMaterial): Secrets {
   let first = true;
   const matrix = new Matrix4();
   const scale = new Vector3();
+  const puff = new Vector3();
   let shake = 0;
   const place = (): void => {
     blocks.forEach((block, index) => {
@@ -109,10 +121,34 @@ export function buildSecrets(stone: MeshStandardMaterial): Secrets {
     group,
     update(state, time, dt, fire, dust) {
       glow.emissiveIntensity = 1.1 + 0.6 * Math.sin(time * 2.4);
+      vineGlow.emissiveIntensity = 1.1 + 0.7 * Math.sin(time * 1.6);
       crackedWalls.forEach((_, wall) => {
         const down = has(state.broken, wall);
         const crack = cracks[wall];
         if (crack !== undefined) crack.visible = !down;
+        const vine = vinesOver[wall];
+        if (vine !== undefined) vine.visible = !down;
+        // A cloud of dust rolls out while it comes down.
+        const since = time - (brokenAt[wall] ?? Number.NaN);
+        const box = crackedWalls[wall];
+        if (down && since < 1.8 && box !== undefined)
+          for (let k = 0; k < 3; k += 1) {
+            const r = random(time * 97 + k);
+            dust.emit(
+              puff.set(
+                (box.x0 + (box.x1 - box.x0) * r) / 1000,
+                0.3 + random(time * 31 + k) * 2.4,
+                (box.z0 + (box.z1 - box.z0) * (1 - r)) / 1000,
+              ),
+              scale.set(
+                random(k + time) - 0.5,
+                0.6,
+                random(k * 3 + time) - 0.5,
+              ),
+              sprays.dust,
+              0.5,
+            );
+          }
         if (!down) {
           if (!Number.isNaN(brokenAt[wall] ?? 0)) {
             // A new run: the wall stands again.
@@ -127,16 +163,25 @@ export function buildSecrets(stone: MeshStandardMaterial): Secrets {
           return;
         }
         if (!Number.isNaN(brokenAt[wall] ?? 0)) return;
-        brokenAt[wall] = time;
+        brokenAt[wall] = first ? time - 9 : time;
         const [dx, dz] = into[wall] ?? [0, 0];
         for (const [index, block] of blocks.entries()) {
           if (block.wall !== wall) continue;
           const kick = first ? 0 : 1;
+          // It caves in where it stands: the blocks slump and tumble down, spilling a little to either side, mostly into the nook.
+          const side = random(index + 5) < 0.7 ? 1 : -1;
           block.velocity.set(
-            (dx * (2.5 + random(index) * 3) + (random(index + 7) - 0.5)) * kick,
-            (1.5 + random(index + 3) * 2.5) * kick,
-            (dz * (2.5 + random(index) * 3) + (random(index + 9) - 0.5)) * kick,
+            (side * dx * (0.4 + random(index) * 1.4) +
+              (random(index + 7) - 0.5) * 0.6) *
+              kick,
+            (0.2 + random(index + 3) * 0.9) * kick,
+            (side * dz * (0.4 + random(index) * 1.4) +
+              (random(index + 9) - 0.5) * 0.6) *
+              kick,
           );
+          block.delay = first
+            ? 0
+            : random(index + 13) * 0.5 + (block.home.y < 0.8 ? 0 : 0.1);
           block.spin.set(
             random(index + 1) * 6 - 3,
             random(index + 2) * 6 - 3,
@@ -150,15 +195,17 @@ export function buildSecrets(stone: MeshStandardMaterial): Secrets {
               block.home.z + dz * (0.6 + random(index) * 1.6),
             );
           }
-          if (!first && index % 3 === 0)
-            dust.emit(block.home, block.velocity, sprays.dust, 0.4);
         }
-        if (!first) shake = 0.12;
+        if (!first) shake = 0.16;
       });
       // The thrown blocks fall, bounce and settle.
       const turn = new Quaternion();
       for (const block of blocks) {
         if (!has(state.broken, block.wall)) continue;
+        if (block.delay > 0) {
+          block.delay -= dt;
+          continue;
+        }
         if (block.velocity.lengthSq() < 1e-6 && block.at.y <= block.size.y)
           continue;
         block.velocity.y -= gravity * dt;

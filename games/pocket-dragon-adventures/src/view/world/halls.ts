@@ -1,3 +1,4 @@
+import { reliefFloor } from "./relief.ts";
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -196,7 +197,7 @@ export function buildHalls(walls: Surfacing, floors: Surfacing): Group {
   const ribPieces: BufferGeometry[] = [];
   roomIds.forEach((id, index) => {
     if (id === "outside") return;
-    floorPieces.push(flat(rooms[id], index * 0.0009, true));
+    floorPieces.push(reliefFloor(rooms[id], index * 0.0009, tile));
     wallsOf(id, wallPieces);
     ceilingPieces.push(flat(ceilingBox(id), heights[id], false));
     ribsOf(id, ribPieces);

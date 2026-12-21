@@ -66,7 +66,8 @@ export function startNova(state: PlayState): Stepped<PlayState> {
   };
 }
 
-// Everything that burns within the blast's reach catches at once.
+// Everything that burns within the blast's reach catches at once, cracked walls in reach break, and rocks still coming down in reach are
+// smashed before they land.
 function blast(state: PlayState): PlayState {
   let next = state;
   let caught = 0;
@@ -77,8 +78,11 @@ function blast(state: PlayState): PlayState {
     next = thing.finish(next);
     caught += 1;
   });
+  const rocks = next.rocks.filter(
+    (rock) => rock.lands <= next.world || !within(state, rock, novaReach),
+  );
   return breakWalls(
-    { ...next, bestBlast: Math.max(state.bestBlast, caught), heat },
+    { ...next, bestBlast: Math.max(state.bestBlast, caught), heat, rocks },
     state,
     novaReach,
   );

@@ -132,6 +132,7 @@ export function createHud(): Hud {
       cue.show(state);
       // Bars across the picture while the escape's opening scene plays.
       danger.parentElement?.classList.toggle("cinema", inScene(state));
+      danger.parentElement?.classList.toggle("seeing", state.vision > 0);
       const near = state.phase === "escape" && state.front - state.x < 4_000;
       danger.hidden = !near;
       if (mapContext !== null) drawMinimap(mapContext, state, map.width);

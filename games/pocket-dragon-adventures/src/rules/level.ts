@@ -150,12 +150,18 @@ export const shards: readonly Point[] = [
   at(-50_000, -40_000),
 ];
 
-// The potions to find: one in the violet egg's chamber, one in the crypt's north alcove behind the vines.
+// The potions to find: one in the violet egg's chamber, one in the crypt's north alcove behind the vines, and three down the Fire Run
+// (at its start, its middle and near its end) for the escape.
 export const potions: readonly Point[] = [
   at(-39_500, -16_800),
   at(21_750, -30_000),
+  at(-12_500, -39_200),
+  at(-37_500, -40_800),
+  at(-56_500, -39_500),
 ];
-export const allPotions = 0b11;
+export const allPotions = 0b11111;
+// The two in the Depths themselves, before the escape.
+export const depthsPotions = 0b00011;
 
 // The Fire Run: dragon-head statues breathing fire across the corridor at each of these x, blades swinging across it at these, and
 // cracks of molten floor between these x (from the moment the collapse begins).

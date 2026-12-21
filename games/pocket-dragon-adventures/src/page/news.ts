@@ -5,7 +5,8 @@ import { plasmaLeft } from "../rules/plasma.ts";
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { shrineOpen, sanctumOpen } from "../rules/world.ts";
-import type { ToastKey } from "../script/lines.ts";
+import type { SkillName, ToastKey } from "../script/lines.ts";
+import { skillLevel, skillNames } from "./skills.ts";
 
 // What just happened in the run, worked out by comparing the state before and after some ticks: the page turns each piece of news into a
 // toast, a sound (a footstep's by the ground underfoot), or (for a rune stone or a clue scroll) its clue. The rules keep no news of
@@ -15,6 +16,12 @@ export type News =
   | { readonly kind: "rune"; readonly index: number }
   | { readonly kind: "scroll"; readonly index: number }
   | { readonly kind: "step"; readonly ground: Ground }
+  | { readonly kind: "combo"; readonly chain: number }
+  | {
+      readonly kind: "skill";
+      readonly skill: SkillName;
+      readonly level: number;
+    }
   | { readonly kind: "plasma" }
   | { readonly kind: "hatched" };
 
@@ -23,6 +30,13 @@ const gained = (before: number, after: number): boolean =>
 
 export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   const news: News[] = [];
+  if (after.combos > before.combos)
+    news.push({ chain: after.lastChain, kind: "combo" });
+  for (const skill of skillNames) {
+    const level = skillLevel(after, skill);
+    if (level > skillLevel(before, skill))
+      news.push({ kind: "skill", level, skill });
+  }
   if (stepped(before, after))
     news.push({ ground: groundAt(after.x, after.z), kind: "step" });
   for (let index = 0; index < 6; index += 1)

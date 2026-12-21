@@ -21,7 +21,8 @@ export type Action =
   | "sit"
   | "land"
   | "super"
-  | "faint";
+  | "faint"
+  | "fly";
 
 export interface Acted {
   readonly stance: Stance;
@@ -179,6 +180,26 @@ function faint(t: number): Acted {
   return { stance: s, weight: 1 };
 }
 
+// Flying: wings wide and beating hard, paws tucked under, tail streaming.
+function fly(time: number): Acted {
+  const s = neutral();
+  const beat = Math.sin(time * 15);
+  s.wings = 1;
+  s.flap = 0.95 * beat;
+  s.rear = 0.12;
+  s.lift = 0.04 * beat;
+  s.neck = 0.15;
+  s.ears = -0.7;
+  s.tailLift = 0.45;
+  s.tailSwing = 0.2 * Math.sin(time * 4);
+  for (const paw of s.paws) {
+    paw.free = 1;
+    paw.y = 0.06;
+    paw.pitch = 0.9;
+  }
+  return { stance: s, weight: 1 };
+}
+
 export function sitStance(): Stance {
   const s = neutral();
   s.rear = 0.58;
@@ -248,6 +269,8 @@ export function acted(action: Action, t: number, time: number): Acted {
       return charged(t);
     case "faint":
       return faint(t);
+    case "fly":
+      return fly(time);
     case "none":
       return { stance: neutral(), weight: 0 };
   }

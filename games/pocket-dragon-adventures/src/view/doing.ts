@@ -51,6 +51,8 @@ export function actionOf(
       action: "roll",
       t: (rollTicks - state.rolling + alpha) / rollTicks,
     };
+  if (state.airborne > 0 && state.flapping && state.flown > 0)
+    return { action: "fly", t: 0.5 };
   if (state.airborne > 0) {
     const flight = Math.max(state.airborne, flightOf(state));
     return {

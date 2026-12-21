@@ -17,7 +17,8 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { type RoomId, roomIds } from "../../rules/level.ts";
+import { type RoomId, roomIds, rooms } from "../../rules/level.ts";
+import { heightAt } from "./relief.ts";
 import { stretchesOf } from "./halls.ts";
 
 // The ground the Depths are built on, broken through their floors and walls: boulders of the living rock bulging from the foot of the
@@ -100,6 +101,12 @@ const grasses = [
   new Color("#3c4a22"),
   new Color("#6b6a3a"),
 ];
+const mosses = [
+  new Color("#2f4a1e"),
+  new Color("#3b5a24"),
+  new Color("#4a6a2a"),
+  new Color("#26401a"),
+];
 const rocks = [
   new Color("#5a5c58"),
   new Color("#4c4e4a"),
@@ -141,10 +148,36 @@ export function buildTerrain(amount: number, stone: Material): Terrain {
   const boulders: Matrix4[] = [];
   const pebbles: Matrix4[] = [];
   const tufts: Matrix4[] = [];
-  const roots: BufferGeometry[] = [];
+  const cushions: Matrix4[] = [];
   let seed = 3;
   const turn = new Quaternion();
   const up = new Vector3(0, 1, 0);
+  // Moss cushions: thick along the feet of the walls, and in patches out across the floors.
+  const cushion = (x: number, z: number, wide: number): void => {
+    seed += 1;
+    cushions.push(
+      new Matrix4().compose(
+        new Vector3(x, heightAt(x, z), z),
+        turn.setFromAxisAngle(up, random(seed) * 6.28).clone(),
+        new Vector3(
+          wide,
+          wide * (0.35 + random(seed * 3) * 0.2),
+          wide * (0.7 + random(seed * 5) * 0.5),
+        ),
+      ),
+    );
+  };
+  for (const id of rocky) {
+    const room = rooms[id];
+    const area = ((room.x1 - room.x0) * (room.z1 - room.z0)) / 1e6;
+    for (let k = 0; k < Math.round((area / 5) * amount); k += 1) {
+      seed += 1;
+      const x = (room.x0 + random(seed) * (room.x1 - room.x0)) / 1000;
+      const z = (room.z0 + random(seed + 0.5) * (room.z1 - room.z0)) / 1000;
+      cushion(x, z, 0.08 + random(seed * 7) * 0.16);
+    }
+  }
+  const roots: BufferGeometry[] = [];
   for (const id of rocky)
     for (const stretch of stretchesOf(id)) {
       if (stretch.opening !== null) continue;
@@ -189,6 +222,11 @@ export function buildTerrain(amount: number, stone: Material): Terrain {
             ),
           );
         }
+        for (let m = 0; m < 2; m += 1) {
+          const along = at.clone().lerp(b, random(seed * 29 + m) * 0.3);
+          along.addScaledVector(inward, 0.1 + random(seed * 31 + m) * 0.25);
+          cushion(along.x, along.z, 0.12 + random(seed * 37 + m) * 0.2);
+        }
         if (random(seed * 13) < 0.6)
           for (let t = 0; t < 3; t += 1) {
             const tall = 0.18 + random(seed * 17 + t) * 0.2;
@@ -229,10 +267,12 @@ export function buildTerrain(amount: number, stone: Material): Terrain {
     }
   const grass = new MeshStandardMaterial({ roughness: 0.95, side: DoubleSide });
   const bark = new MeshStandardMaterial({ color: "#3a2a1c", roughness: 0.95 });
+  const moss = new MeshStandardMaterial({ roughness: 1 });
   group.add(
     instanced(rockShape(1), stone, boulders, rocks, 1),
     instanced(rockShape(0), stone, pebbles, rocks, 5),
     instanced(tuftShape(), grass, tufts, grasses, 9),
+    instanced(rockShape(1), moss, cushions, mosses, 13),
   );
   if (roots.length > 0) {
     const crawl = new Mesh(mergeGeometries(roots), bark);

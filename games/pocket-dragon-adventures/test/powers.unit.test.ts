@@ -8,12 +8,18 @@ import {
   blastFull,
   blastLeast,
   blastNear,
+  dashesMost,
   flightGain,
+  flyBase,
+  flyCost,
+  flyPerLevel,
   full,
   hopTicks,
   hopsPerLevel,
   leapStep,
+  rollTicks,
   rollsPerAirHop,
+  rollsPerDash,
   runStep,
   slowFloor,
   visionGain,
@@ -28,7 +34,9 @@ import { moveDragon, paceOf, unstick } from "../src/rules/move.ts";
 import {
   airHopsOf,
   burstOf,
+  dashesOf,
   flightOf,
+  flyMaxOf,
   lockOn,
   visionFor,
 } from "../src/rules/powers.ts";
@@ -137,13 +145,13 @@ describe("the charged blast", () => {
 });
 
 describe("dragon vision", () => {
-  it("runs the world at half speed, then rests, lasting longer each time", () => {
+  it("runs the world at a fifth of its speed, then rests, lasting longer each time", () => {
     const state = startRun(1);
     const seeing = step(state, "vision", { tick: 0 });
     expect(seeing.vision).toBe(visionTicks);
     expect(refusal(seeing, "vision", { tick: 1 })).toMatch(/resting/u);
     const later = advanceTo(seeing, 40);
-    expect(later.world).toBe(20);
+    expect(later.world).toBe(8);
     const done = advanceTo(seeing, visionTicks + 1);
     expect(done.vision).toBe(0);
     expect(done.visionRest).toBe(visionRest - 1);
@@ -178,12 +186,68 @@ describe("skills and pace", () => {
     expect(airHopsOf({ ...state, rolls: rollsPerAirHop * 9 })).toBe(
       airHopsMost,
     );
+    expect(airHopsOf(state)).toBe(1);
     const learnt = { ...state, rolls: rollsPerAirHop };
     const up = step(learnt, "hop", { tick: 0 });
-    const again = step(up, "hop", { tick: 3 });
-    expect(again.airHops).toBe(1);
-    expect(refusal(again, "hop", { tick: 4 })).toMatch(/no hop left/u);
+    const again = step(step(up, "hop", { tick: 3 }), "hop", { tick: 5 });
+    expect(again.airHops).toBe(2);
+    expect(refusal(again, "hop", { tick: 6 })).toMatch(/no hop left/u);
     expect(advanceTo(again, 60).airHops).toBe(0);
+  });
+
+  it("flies while flapping is held, for longer as the flight skill grows, spending stamina", () => {
+    const state: PlayState = { ...startRun(1), way: 0 };
+    expect(flyMaxOf(state)).toBe(flyBase);
+    expect(flyMaxOf({ ...state, hops: hopsPerLevel * 3 })).toBe(
+      flyBase + 3 * flyPerLevel,
+    );
+    const up = step(step(state, "hop", { tick: 0 }), "fly", { on: 1, tick: 0 });
+    expect(up.chain).toBe(2);
+    expect(refusal(up, "fly", { on: 1, tick: 0 })).toMatch(/already/u);
+    // Held, it stays up well past a hop's flight, until its flying runs out.
+    const aloft = advanceTo(up, hopTicks + 20);
+    expect(aloft.airborne).toBeGreaterThan(0);
+    expect(aloft.stamina).toBeLessThan(up.stamina);
+    const down = advanceTo(up, hopTicks + flyBase + 5);
+    expect(down.airborne).toBe(0);
+    expect(down.flown).toBe(0);
+    // Let go, it comes down as a hop does; with no stamina it cannot fly.
+    const dropped = step(up, "fly", { on: 0, tick: 0 });
+    expect(advanceTo(dropped, hopTicks + 1).airborne).toBe(0);
+    const tired = advanceTo({ ...up, stamina: flyCost - 1 }, hopTicks + 1);
+    expect(tired.airborne).toBe(0);
+    expect(
+      refusal({ ...state, phase: "hatching" }, "fly", { on: 1, tick: 0 }),
+    ).toMatch(/hatching/u);
+    expect(refusal(state, "fly", { on: 2, tick: 0 })).toMatch(/on is/u);
+  });
+
+  it("dashes in the air with a roll, and counts a combo when a jump chains three moves or more", () => {
+    const state: PlayState = { ...startRun(1), way: 0 };
+    expect(dashesOf(state)).toBe(1);
+    expect(dashesOf({ ...state, rolls: rollsPerDash * 9 })).toBe(dashesMost);
+    const hop = step(state, "hop", { tick: 0 });
+    const dash = step(hop, "roll", { tick: 0 });
+    expect(dash).toMatchObject({ chain: 2, dashes: 1, rolling: rollTicks });
+    expect(refusal({ ...dash, rolling: 0 }, "roll", { tick: 0 })).toMatch(
+      /no dash left/u,
+    );
+    const hopAgain = step({ ...dash, rolling: 0, rollRest: 0 }, "hop", {
+      tick: 0,
+    });
+    expect(hopAgain.chain).toBe(3);
+    const landed = advanceTo(hopAgain, 60);
+    expect(landed).toMatchObject({
+      bestChain: 3,
+      chain: 0,
+      combos: 1,
+      dashes: 0,
+      lastChain: 3,
+    });
+    // Two moves is no combo.
+    const short = advanceTo(step(hop, "hop", { tick: 0 }), 60);
+    expect(short.combos).toBe(0);
+    expect(short.lastChain).toBe(2);
   });
 
   it("slows as it is hurt, walking and running", () => {

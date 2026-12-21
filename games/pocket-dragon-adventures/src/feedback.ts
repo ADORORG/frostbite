@@ -1,6 +1,13 @@
 import type { EffectName } from "./audio.ts";
 import type { News } from "./page/news.ts";
-import { clues, scrollClues, toasts } from "./script/lines.ts";
+import {
+  clues,
+  comboWord,
+  scrollClues,
+  skillUp,
+  skillWords,
+  toasts,
+} from "./script/lines.ts";
 
 // What the player hears for each piece of news (some news is only seen).
 export function soundOf(news: News): EffectName | null {
@@ -32,6 +39,9 @@ export function soundOf(news: News): EffectName | null {
       return "fire";
     case "wall":
       return "crumble";
+    case "combo":
+    case "skill":
+      return "charged";
     case "scroll":
       return "scroll";
     case "step":
@@ -58,6 +68,12 @@ export function wordsOf(news: News): {
       return { clue: clues[news.index] ?? "" };
     case "scroll":
       return { clue: scrollClues[news.index] ?? "" };
+    case "combo":
+      return { toast: `${comboWord} x${String(news.chain)}!` };
+    case "skill":
+      return {
+        toast: `${skillWords[news.skill]} ${skillUp}: ${String(news.level)}`,
+      };
     case "step":
     case "plasma":
     case "hatched":

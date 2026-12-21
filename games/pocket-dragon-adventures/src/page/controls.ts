@@ -4,7 +4,7 @@ import { attachTouchButtons } from "@frostbite/game-sdk/touch-buttons";
 import { type Held, pushOf } from "./steer.ts";
 
 // The player's hands. On a keyboard: the arrows or WASD walk (the way the camera looks is up), Shift held runs on all fours, F or J held
-// breathes fire, Space hops, C or K rolls, X or L unleashes a plasma nova, B held charges the blast (let go to throw it), V is dragon
+// breathes fire, Space hops (held, flaps to fly), C or K rolls, X or L unleashes a plasma nova, B held charges the blast (let go to throw it), V is dragon
 // vision, E reaches for what is near (an egg, a rune stone, the nest,
 // the incubator), Q drinks a potion, Enter starts and P pauses. On a touch screen: a finger dragged on the screen walks (dragged further,
 // it runs) and a tap reaches; four buttons in the corner breathe fire (held), hop, roll and charge the blast (held), a tap on the nova's charge unleashes it, a
@@ -16,6 +16,8 @@ export interface Hands {
   readonly end: () => void;
   readonly fire: (on: boolean) => void;
   readonly hop: () => void;
+  // Holds (true) and lets go of (false) flapping to fly, after a hop.
+  readonly fly: (on: boolean) => void;
   readonly pause: () => void;
   readonly roll: () => void;
   readonly running: () => boolean;
@@ -107,12 +109,18 @@ export function attachKeyboard(hands: Hands): () => void {
       if (hands.running()) hands[action](down);
       return;
     }
+    // Space hops, and held, flaps to fly.
+    if (action === "hop") {
+      if (!hands.running()) return;
+      if (down) hands.hop();
+      hands.fly(down);
+      return;
+    }
     if (!down) return;
     if (action === "start") hands.start();
     else if (action === "pause") hands.pause();
     else if (!hands.running()) return;
     else if (action === "act") hands.act();
-    else if (action === "hop") hands.hop();
     else if (action === "roll") hands.roll();
     else if (action === "nova") hands.nova();
     else if (action === "vision") hands.vision();
@@ -169,7 +177,14 @@ export function attachTouch(
       press: () => hands.fire(true),
       release: () => hands.fire(false),
     },
-    { label: "Hop", press: hands.hop, release: () => undefined },
+    {
+      label: "Hop",
+      press: () => {
+        hands.hop();
+        hands.fly(true);
+      },
+      release: () => hands.fly(false),
+    },
     { label: "Roll", press: hands.roll, release: () => undefined },
     {
       label: "Blast",

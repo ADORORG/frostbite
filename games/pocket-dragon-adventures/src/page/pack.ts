@@ -1,6 +1,12 @@
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
-import { packWords, scrollClues } from "../script/lines.ts";
+import {
+  bestComboWord,
+  packWords,
+  scrollClues,
+  skillWords,
+} from "../script/lines.ts";
+import { skillLines, skillNames } from "./skills.ts";
 import { element } from "./elements.ts";
 
 // The dragon's backpack, its honor and its $DUN purse, beside its face in the corner. The backpack folds away to one button (I, or a tap)
@@ -27,6 +33,7 @@ export const honorFor = {
   brazier: 10,
   egg: 100,
   glyph: 25,
+  combo: 15,
   scroll: 10,
   secret: 30,
   trap: 20,
@@ -43,10 +50,12 @@ export interface Counts {
   readonly dark: number;
   readonly scrolls: number;
   readonly secrets: number;
+  readonly combos: number;
 }
 
 export const countsOf = (state: PlayState): Counts => ({
   burnt: countOf(state.burnt),
+  combos: state.combos,
   dark: countOf(state.dark),
   eggs: countOf(state.eggs),
   found: countOf(state.found),
@@ -72,7 +81,8 @@ export const honorOf = (c: Counts): number =>
   c.burnt * honorFor.vine +
   c.dark * honorFor.trap +
   c.scrolls * honorFor.scroll +
-  c.secrets * honorFor.secret;
+  c.secrets * honorFor.secret +
+  c.combos * honorFor.combo;
 
 export interface Tx {
   readonly kind: "dun" | "honor";
@@ -98,6 +108,7 @@ export function takings(before: Counts, after: Counts): Tx[] {
   add("dark", 0, honorFor.trap);
   add("scrolls", dunFor.scroll, honorFor.scroll);
   add("secrets", dunFor.secret, honorFor.secret);
+  add("combos", 0, honorFor.combo);
   return txs;
 }
 
@@ -122,7 +133,10 @@ export function createPack(): Pack {
   const cluesHead = element("pack-clues-head", "p");
   const clueList = element("pack-clues", "ol");
   const popups = element("txs", "ol");
+  const skillList = element("pack-skills", "ul");
   cluesHead.textContent = packWords.clues;
+  element("pack-skills-head", "p").textContent = packWords.skills;
+  let skillsShown = "";
   const shown = new Map<HTMLElement, string>();
   const write = (into: HTMLElement, text: string): void => {
     if (shown.get(into) === text) return;
@@ -181,6 +195,23 @@ export function createPack(): Pack {
       write(slots.walls, `${String(now.secrets)}/3`);
       write(honor, String(honorOf(now)));
       write(purse, String(purseOf(now)));
+      const lines = skillLines(state);
+      const skills = [
+        ...skillNames.map(
+          (skill, index) => `${skillWords[skill]}: ${lines[index] ?? ""}`,
+        ),
+        `${bestComboWord}: x${String(state.bestChain)}`,
+      ];
+      if (skills.join("|") !== skillsShown) {
+        skillsShown = skills.join("|");
+        skillList.replaceChildren(
+          ...skills.map((text) => {
+            const item = document.createElement("li");
+            item.textContent = text;
+            return item;
+          }),
+        );
+      }
       const found = scrollClues.filter((_, index) => has(state.scrolls, index));
       const key = String(state.scrolls);
       if (key !== cluesShown) {

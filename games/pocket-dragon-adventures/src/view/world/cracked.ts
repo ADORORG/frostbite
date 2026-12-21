@@ -1,4 +1,12 @@
-import { BoxGeometry, BufferGeometry, Quaternion, Vector3 } from "three";
+import {
+  BoxGeometry,
+  BufferGeometry,
+  CatmullRomCurve3,
+  PlaneGeometry,
+  Quaternion,
+  TubeGeometry,
+  Vector3,
+} from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { crackedWalls } from "../../rules/secrets.ts";
@@ -17,6 +25,8 @@ export interface Block {
   readonly turn: Quaternion;
   readonly size: Vector3;
   readonly wall: number;
+  // Seconds before it starts to fall once the wall gives way.
+  delay: number;
 }
 
 const metres = (mm: number): number => mm / 1000;
@@ -49,6 +59,7 @@ export function blocksOf(wall: number): Block[] {
         : new Vector3(thick, rowHeight - 0.02, end - start - 0.02);
       blocks.push({
         at: home.clone(),
+        delay: 0,
         home,
         size,
         spin: new Vector3(),
@@ -95,4 +106,57 @@ export function crackOf(wall: number): BufferGeometry {
     along = next;
   }
   return mergeGeometries(parts) ?? new BufferGeometry();
+}
+
+// A glowing vine grown over a cracked wall, on both faces: a stem wandering along the wall and down through the crack, with leaves along
+// it. Its glow says the wall is weak.
+export function vineOf(wall: number): BufferGeometry {
+  const box = crackedWalls[wall];
+  if (box === undefined) return new BufferGeometry();
+  const alongX = box.x1 - box.x0 > box.z1 - box.z0;
+  const length = (alongX ? box.x1 - box.x0 : box.z1 - box.z0) / 1000;
+  const half = (alongX ? box.z1 - box.z0 : box.x1 - box.x0) / 2000 + 0.035;
+  const cx = (box.x0 + box.x1) / 2000;
+  const cz = (box.z0 + box.z1) / 2000;
+  const parts: BufferGeometry[] = [];
+  const place = (along: number, y: number, side: number): Vector3 =>
+    alongX
+      ? new Vector3(cx - length / 2 + along, y, cz + side * half)
+      : new Vector3(cx + side * half, y, cz - length / 2 + along);
+  for (const side of [-1, 1]) {
+    const paths = [
+      Array.from({ length: 6 }, (_, k) =>
+        place(
+          0.1 + (k / 5) * (length - 0.2),
+          2.3 + 0.35 * Math.sin(k * 1.3 + wall + side) + 0.1 * random(k + wall),
+          side,
+        ),
+      ),
+      Array.from({ length: 5 }, (_, k) =>
+        place(
+          length / 2 + 0.25 * Math.sin(k * 1.7 + wall),
+          2.45 - k * 0.55,
+          side,
+        ),
+      ),
+    ];
+    for (const path of paths) {
+      const curve = new CatmullRomCurve3(path);
+      parts.push(new TubeGeometry(curve, 48, 0.034, 6, false));
+      for (let k = 1; k < 14; k += 1) {
+        const at = curve.getPoint(k / 14);
+        const size = 0.1 + random(k * 3 + wall) * 0.07;
+        const leaf = new PlaneGeometry(size, size * 1.6)
+          .rotateZ(random(k + side) * Math.PI)
+          .rotateY(alongX ? 0 : Math.PI / 2)
+          .translate(at.x, at.y, at.z);
+        parts.push(leaf.toNonIndexed());
+      }
+    }
+  }
+  return (
+    mergeGeometries(
+      parts.map((part) => (part.index === null ? part : part.toNonIndexed())),
+    ) ?? new BufferGeometry()
+  );
 }

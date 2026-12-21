@@ -80,11 +80,24 @@ export const cueKeys: Readonly<Record<Cue, readonly [string, string]>> = {
   run: ["SHIFT", "DRAG FAR"],
 };
 
+// The skills, as the backpack and the skill-up toasts name them, and a combo's toast.
+export const skillWords = {
+  airHops: "Hops in the air",
+  dashes: "Dashes in the air",
+  flight: "Flight",
+  vision: "Dragon vision",
+} as const;
+export type SkillName = keyof typeof skillWords;
+export const skillUp = "skill up";
+export const comboWord = "COMBO";
+export const bestComboWord = "Best combo";
+
 // The backpack's own words.
 export const packWords = {
   clues: "Clues found",
   none: "No clues yet: look for glowing scrolls.",
   secrets: "Secret walls broken",
+  skills: "Skills",
 } as const;
 
 export type ToastKey = keyof typeof toasts;

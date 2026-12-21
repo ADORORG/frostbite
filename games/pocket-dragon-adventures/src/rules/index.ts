@@ -20,7 +20,13 @@ import {
 } from "./constants.ts";
 import { headingCount } from "./geometry.ts";
 import { startNova } from "./plasma.ts";
-import { blastInput, hopInput, visionInput } from "./powers.ts";
+import {
+  blastInput,
+  dashesOf,
+  flyInput,
+  hopInput,
+  visionInput,
+} from "./powers.ts";
 import { earnedBy } from "./milestones.ts";
 import { scoreOf } from "./score.ts";
 import { startRun } from "./state.ts";
@@ -76,10 +82,14 @@ function move(state: PlayState, way: unknown): Stepped<PlayState> {
   return { ok: true, state: { ...state, way } };
 }
 
+// A roll on the ground, or a dash in the air while it has dashes left this jump (which counts toward the jump's combo).
 function roll(state: PlayState): Stepped<PlayState> {
   if (state.phase === "hatching") return refuse("the eggs are hatching");
-  if (state.rolling > 0 || state.airborne > 0 || state.rollRest > 0)
+  const inAir = state.airborne > 0;
+  if (state.rolling > 0 || state.rollRest > 0)
     return refuse("not ready to roll");
+  if (inAir && state.dashes >= dashesOf(state))
+    return refuse("no dash left in the air");
   if (state.stamina < rollCost) return refuse("too tired to roll");
   const facing = state.way >= 0 ? state.way : state.facing;
   return {
@@ -87,6 +97,8 @@ function roll(state: PlayState): Stepped<PlayState> {
     state: {
       ...state,
       facing,
+      chain: inAir ? state.chain + 1 : state.chain,
+      dashes: inAir ? state.dashes + 1 : state.dashes,
       rolling: rollTicks,
       rolls: state.rolls + 1,
       stamina: state.stamina - rollCost,
@@ -120,6 +132,10 @@ function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
       return timed(state, input.data, [], roll);
     case "hop":
       return timed(state, input.data, [], hopInput);
+    case "fly":
+      return timed(state, input.data, ["on"], (at, { on }) =>
+        flag(on) ? flyInput(at, on) : refuse("on is 0 or 1"),
+      );
     case "blast":
       return timed(state, input.data, ["on"], (at, { on }) =>
         flag(on) ? blastInput(at, on) : refuse("on is 0 or 1"),

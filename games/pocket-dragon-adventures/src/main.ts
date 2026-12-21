@@ -13,6 +13,7 @@ import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
 import { effects, track } from "./audio.ts";
 import { soundOf, wordsOf } from "./feedback.ts";
+import { heard } from "./heard.ts";
 import { guide } from "./guide.ts";
 import { attachBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
@@ -118,6 +119,7 @@ function setPhase(next: Phase): void {
 
 const animate = (): void => {
   const time = now();
+  for (const effect of heard()) sound.sfx(effect);
   const state = shownState();
   if (phase === "ending" && time >= endingUntil) setPhase("over");
   if (

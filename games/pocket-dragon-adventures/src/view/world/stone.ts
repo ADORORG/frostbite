@@ -128,26 +128,45 @@ export function wallSurfacing(size: number): Surfacing {
       );
       const grain =
         noise(u * 40, v * 40, row) * 0.6 + noise(u * 9, v * 9, block) * 0.4;
+      const pits = smooth(0.62, 0.8, noise(u * 70, v * 70, block)) * 0.18;
       const chips = smooth(0.7, 0.9, noise(u * 22, v * 22, 5)) * 0.25;
+      // Each block bulges a little and is worn at its corners; mortar sits deep between.
       const height =
-        smooth(0.02, 0.09, edge - chips * 0.08) * (0.85 + grain * 0.15);
+        smooth(0.025, 0.12, edge - chips * 0.08) * (0.82 + grain * 0.18) - pits;
       const tone =
         stoneTones[Math.abs(block * 7 + row * 3) % stoneTones.length] ??
         hex("#59625f");
-      let colour = shade(tone, 0.8 + grain * 0.35);
-      colour = mix(colour, grime, 1 - smooth(0.02, 0.08, edge));
+      const own = 0.78 + random(block, row + 11) * 0.34;
+      let colour = shade(tone, own * (0.8 + grain * 0.3) * (1 - pits * 0.8));
+      // The joints dark with grime, the block edges shadowed.
+      colour = mix(colour, grime, 1 - smooth(0.015, 0.1, edge));
+      colour = shade(colour, 0.7 + 0.3 * smooth(0, 0.16, edge));
+      // Water stains running down from the joints.
+      const streak =
+        smooth(0.6, 0.85, noise(u * 34, v * 2.2, 23)) *
+        (0.5 + 0.5 * noise(u * 6, v * 6, 29));
+      colour = mix(colour, shade(grime, 0.9), streak * 0.45);
+      // Pale lichen in spots.
+      const lichen = smooth(0.8, 0.86, noise(u * 26, v * 26, 17));
+      colour = mix(colour, hex("#9aa86a"), lichen * 0.45);
+      // Moss creeping up from the floor in clumps and along the joints.
+      const clumps =
+        noise(u * 7, v * 7, 11) * 0.7 + noise(u * 28, v * 28, 13) * 0.3;
       const mossy =
-        smooth(0.55, 0.75, noise(u * 6, v * 6, 11)) *
-          (1 - smooth(0.2, 0.55, v)) +
-        (1 - smooth(0.01, 0.05, edge)) * 0.4;
+        smooth(0.42, 0.68, clumps) * (1 - smooth(0.1, 0.5, v)) +
+        (1 - smooth(0.01, 0.06, edge)) * 0.55 * smooth(0.35, 0.6, clumps);
       colour = mix(
         colour,
-        shade(moss, 0.8 + grain * 0.4),
-        Math.min(1, mossy) * 0.8,
+        shade(moss, 0.7 + grain * 0.5),
+        Math.min(1, mossy) * 0.9,
       );
-      return { colour, height, rough: 0.94 - mossy * 0.04 };
+      return {
+        colour,
+        height: height + Math.min(1, mossy) * 0.05,
+        rough: 0.95 - mossy * 0.04 - streak * 0.08,
+      };
     },
-    5,
+    7,
   );
 }
 
@@ -188,19 +207,21 @@ export function floorSurfacing(size: number): Surfacing {
       let colour = shade(tone, 0.72 + grain * 0.35);
       colour = mix(colour, grime, 1 - smooth(0.0, 0.06, joint));
       colour = mix(colour, grime, crack * 0.8);
-      colour = mix(
-        colour,
-        shade(moss, 0.7),
-        (1 - smooth(0.0, 0.035, joint)) *
-          smooth(0.5, 0.7, noise(u * 5, v * 5, 4)) *
-          0.8,
+      // Moss: thick in the joints, and spreading over the stones in patches.
+      const patches =
+        noise(u * 4, v * 4, 21) * 0.7 + noise(u * 19, v * 19, 25) * 0.3;
+      const mossy = Math.min(
+        1,
+        (1 - smooth(0.0, 0.05, joint)) * smooth(0.35, 0.6, patches) +
+          smooth(0.55, 0.72, patches) * 0.85,
       );
+      colour = mix(colour, shade(moss, 0.6 + grain * 0.5), mossy * 0.88);
       const puddle = smooth(0.7, 0.78, noise(u * 3 + 10, v * 3, 9));
       colour = mix(colour, shade(colour, 0.55), puddle * 0.6);
       return {
         colour,
-        height: height * (1 - puddle * 0.8),
-        rough: 0.93 - puddle * 0.35,
+        height: height * (1 - puddle * 0.8) + mossy * 0.06,
+        rough: 0.94 - puddle * 0.25,
       };
     },
     4,

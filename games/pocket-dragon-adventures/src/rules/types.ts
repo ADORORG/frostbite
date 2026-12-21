@@ -111,4 +111,13 @@ export interface PlayState {
   // The cracked walls broken, and the clue scrolls picked up (bits).
   readonly broken: number;
   readonly scrolls: number;
+  // Flying: whether it is flapping (held), and how long it has flown this jump; the dashes it has made this jump; and the combo: moves
+  // made this jump, the length of the last finished jump's chain, how many combos it has made, and the longest.
+  readonly flapping: boolean;
+  readonly flown: number;
+  readonly dashes: number;
+  readonly chain: number;
+  readonly lastChain: number;
+  readonly combos: number;
+  readonly bestChain: number;
 }

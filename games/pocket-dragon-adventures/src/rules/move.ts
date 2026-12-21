@@ -61,7 +61,7 @@ export function unstick(state: PlayState): PlayState {
 
 // The dragon's move for one tick: a roll carries it on the way it faces, and so does a leap in dragon vision; otherwise it walks (or,
 // held to run with stamina in hand, runs on all fours) the way it is steered, more slowly the more it is hurt, and turns to face that
-// way; in the middle of a plasma nova it stays put. Running spends stamina; anything else gets it back.
+// way; in the middle of a plasma nova it stays put. Running spends stamina; on the ground, anything else gets it back.
 export function moveDragon(state: PlayState): PlayState {
   if (state.phase === "hatching") return state;
   const rolling = state.rolling > 0;
@@ -87,7 +87,7 @@ export function moveDragon(state: PlayState): PlayState {
   const heading = rolling || leaping || !steering ? state.facing : state.way;
   const stamina = runs
     ? state.stamina - runCost
-    : rolling
+    : rolling || state.airborne > 0
       ? state.stamina
       : Math.min(full, state.stamina + staminaBack);
   if (size === 0) return { ...state, stamina };

@@ -34,6 +34,9 @@ export function joinHands(to: HandsTo): Hands {
       if (on && to.playing()) to.sfx("fire");
     },
     hop: () => move("hop"),
+    fly: (on) => {
+      if (to.playing() || !on) to.current()?.fly(on);
+    },
     nova: () => void (to.playing() && to.current()?.nova()),
     pause: to.pause,
     roll: () => move("roll"),

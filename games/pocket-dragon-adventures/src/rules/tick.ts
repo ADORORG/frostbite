@@ -1,11 +1,17 @@
-import { maxTicks, rollRest } from "./constants.ts";
+import {
+  comboAt,
+  flyCost,
+  maxTicks,
+  rollRest,
+  visionEvery,
+} from "./constants.ts";
 import { collapse, getOut, hatching, rocksFall } from "./escape.ts";
 import { breathe } from "./fire.ts";
 import { gather } from "./act.ts";
 import { guidedSlow, inScene } from "./guide.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
 import { moveDragon, unstick } from "./move.ts";
-import { powersTick } from "./powers.ts";
+import { flyMaxOf, powersTick } from "./powers.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
 import { gatherScrolls } from "./secrets.ts";
 import type { PlayState } from "./types.ts";
@@ -16,12 +22,29 @@ import type { PlayState } from "./types.ts";
 // or the eggs have hatched.
 function countDown(state: PlayState): PlayState {
   const rolling = Math.max(0, state.rolling - 1);
-  const airborne = Math.max(0, state.airborne - 1);
+  // Flapping keeps it up while it has the stamina and the skill to fly on.
+  const flying =
+    state.flapping &&
+    state.airborne > 0 &&
+    state.flown < flyMaxOf(state) &&
+    state.stamina >= flyCost;
+  const airborne = flying ? state.airborne : Math.max(0, state.airborne - 1);
+  const landed = airborne === 0 && state.airborne > 0;
+  const combo = landed && state.chain >= comboAt;
   return {
     ...state,
     airborne,
     airHops: airborne === 0 ? 0 : state.airHops,
+    bestChain: landed
+      ? Math.max(state.bestChain, state.chain)
+      : state.bestChain,
+    chain: airborne === 0 ? 0 : state.chain,
+    combos: state.combos + (combo ? 1 : 0),
+    dashes: airborne === 0 ? 0 : state.dashes,
+    flown: airborne === 0 ? 0 : state.flown + (flying ? 1 : 0),
+    lastChain: landed ? state.chain : state.lastChain,
     leaping: airborne > 0 && state.leaping,
+    stamina: state.stamina - (flying ? flyCost : 0),
     hurt: Math.max(0, state.hurt - 1),
     rollRest: state.rolling === 1 ? rollRest : Math.max(0, state.rollRest - 1),
     rolling,
@@ -38,12 +61,14 @@ function finishIfDone(state: PlayState): PlayState {
 
 export function stepTick(state: PlayState): PlayState {
   if (state.ended) return state;
-  // The world's clock runs every tick, and every other tick in dragon vision or while the escape's guide slows it.
+  // The world's clock runs every tick; one tick in five in dragon vision, and every other tick while the escape's guide slows it.
   const tick = state.tick + 1;
   // In the escape's opening scene the world holds still, and so does the dragon.
   const scene = inScene(state);
   const slowed =
-    scene || ((state.vision > 0 || guidedSlow(state)) && tick % 2 === 1);
+    scene ||
+    (state.vision > 0 && tick % visionEvery !== 0) ||
+    (guidedSlow(state) && tick % 2 === 1);
   let next: PlayState = {
     ...state,
     tick,

@@ -24,6 +24,7 @@ export type InputType =
   | "drink"
   | "end"
   | "fire"
+  | "fly"
   | "hop"
   | "move"
   | "roll"

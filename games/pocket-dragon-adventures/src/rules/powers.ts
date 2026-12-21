@@ -3,6 +3,9 @@ import type { Stepped } from "@frostbite/game-sdk/run-record";
 
 import {
   airHopsMost,
+  dashesMost,
+  flyBase,
+  flyPerLevel,
   blastAhead,
   blastCone,
   blastCost,
@@ -20,6 +23,7 @@ import {
   hopTicks,
   hopsPerLevel,
   rollsPerAirHop,
+  rollsPerDash,
   visionGain,
   visionLevels,
   visionRest,
@@ -112,6 +116,7 @@ export function blastInput(state: PlayState, on: 0 | 1): Stepped<PlayState> {
     state: {
       ...released,
       blasts: state.blasts + 1,
+      chain: state.chain + (state.airborne > 0 ? 1 : 0),
       bolt: {
         lands: state.tick + flight,
         reach: burstOf(state.charge),
@@ -182,7 +187,27 @@ export const flightOf = (state: PlayState): number =>
   flightGain * Math.min(flightLevels, Math.trunc(state.hops / hopsPerLevel));
 
 export const airHopsOf = (state: PlayState): number =>
-  Math.min(airHopsMost, Math.trunc(state.rolls / rollsPerAirHop));
+  Math.min(airHopsMost, 1 + Math.trunc(state.rolls / rollsPerAirHop));
+
+// The flight skill's level (0 to `flightLevels`), how long it may fly in one jump, and how many dashes it may make in the air.
+export const flightLevelOf = (state: PlayState): number =>
+  Math.min(flightLevels, Math.trunc(state.hops / hopsPerLevel));
+export const flyMaxOf = (state: PlayState): number =>
+  flyBase + flyPerLevel * flightLevelOf(state);
+export const dashesOf = (state: PlayState): number =>
+  Math.min(dashesMost, 1 + Math.trunc(state.rolls / rollsPerDash));
+
+// Flapping held or let go. Starting to fly in the air counts toward the jump's combo (once a jump).
+export function flyInput(state: PlayState, on: 0 | 1): Stepped<PlayState> {
+  if (state.phase === "hatching") return refuse("the eggs are hatching");
+  const flapping = on === 1;
+  if (flapping === state.flapping) return refuse("already so");
+  const starts = flapping && state.airborne > 0 && state.flown === 0;
+  return {
+    ok: true,
+    state: { ...state, chain: state.chain + (starts ? 1 : 0), flapping },
+  };
+}
 
 // A hop: up on its wings from the ground, or again in the air while it has hops in the air left; in dragon vision, a long leap the way
 // it is steered.
@@ -200,6 +225,7 @@ export function hopInput(state: PlayState): Stepped<PlayState> {
       ...state,
       airHops: inAir ? state.airHops + 1 : 0,
       airborne: flightOf(state),
+      chain: inAir ? state.chain + 1 : 1,
       facing: leaping && state.way >= 0 ? state.way : state.facing,
       hops: state.hops + 1,
       leaping,

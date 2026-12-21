@@ -19,6 +19,7 @@ function hands(running = true) {
     drink: note("drink"),
     end: note("end"),
     fire: (on) => void calls.push(`fire ${String(on)}`),
+    fly: (on) => void calls.push(`fly ${String(on)}`),
     hop: note("hop"),
     nova: note("nova"),
     pause: note("pause"),
@@ -49,7 +50,7 @@ afterEach(() => {
 });
 
 describe("the keyboard", () => {
-  it("walks, runs, breathes fire, hops, rolls, unleashes a nova, reaches and drinks during a run", () => {
+  it("walks, runs, breathes fire, hops and flies, rolls, unleashes a nova, reaches and drinks during a run", () => {
     const { calls, made } = hands();
     detach = attachKeyboard(made);
     key("KeyW");
@@ -62,8 +63,9 @@ describe("the keyboard", () => {
     key("KeyF", "keyup");
     key("KeyB");
     key("KeyB", "keyup");
+    key("Space");
+    key("Space", "keyup");
     for (const code of [
-      "Space",
       "KeyC",
       "KeyX",
       "KeyV",
@@ -85,6 +87,8 @@ describe("the keyboard", () => {
       "blast true",
       "blast false",
       "hop",
+      "fly true",
+      "fly false",
       "roll",
       "nova",
       "vision",

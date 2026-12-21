@@ -6,7 +6,7 @@ import {
   shardCount,
 } from "./constants.ts";
 import {
-  allPotions,
+  depthsPotions,
   allRunes,
   allTraps,
   allVines,
@@ -55,7 +55,7 @@ export const milestoneRules: readonly (readonly [
   ["cyan-egg", (state) => has(state.eggs, 1)],
   ["rune-scholar", (state) => state.read === allRunes],
   ["shard-dozen", (state) => countOf(state.shards) >= 12],
-  ["both-potions", (state) => state.found === allPotions],
+  ["both-potions", (state) => (state.found & depthsPotions) === depthsPotions],
   ["plasma-trail", (state) => state.plasma >= 40],
   ["supercharged", (state) => state.novas > 0],
   ["nova-blast", (state) => state.bestBlast >= 3],

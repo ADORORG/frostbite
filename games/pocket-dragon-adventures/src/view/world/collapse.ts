@@ -13,12 +13,12 @@ import {
   Vector3,
 } from "three";
 
-import { rockWarning } from "../../rules/constants.ts";
-import { collapseStart } from "../../rules/escape.ts";
-import { eggs, exitLine, rooms, runMiddle } from "../../rules/level.ts";
+import { novaReach, rockWarning } from "../../rules/constants.ts";
+import { exitLine } from "../../rules/level.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import type { Kit } from "./kit.ts";
+import { rubbleSpots } from "./rubble.ts";
 
 // The Depths coming down: each rock that will fall in the Fire Run shows first as a red warning ring and a darkening shadow on the floor,
 // then drops from the roof in its last moment and lands in a burst of dust, staying where it fell. Where the collapse has reached, the
@@ -47,35 +47,6 @@ const size = new Vector3();
 const spot = new Vector3();
 const angles = new Euler();
 const red = new Color("#ff2a10");
-
-// Where the heaped rubble lies: rows across the escape's path from the shrine's east wall to the way out, a few stones to a row.
-export function rubbleSpots(): readonly (readonly [
-  number,
-  number,
-  number,
-  number,
-])[] {
-  const nest = eggs[2] ?? { x: 0, z: -43_000 };
-  const spots: [number, number, number, number][] = [];
-  for (let x = collapseStart - 400; x > exitLine; x -= 650) {
-    const z =
-      x > rooms.fireRun.x1
-        ? nest.z +
-          ((collapseStart - x) / (collapseStart - rooms.fireRun.x1)) *
-            (runMiddle - nest.z)
-        : runMiddle;
-    for (let k = 0; k < 5; k += 1) {
-      const seed = x * 0.001 + k * 7;
-      spots.push([
-        x + (random(seed) - 0.5) * 500,
-        z + (k - 2) * 650 + (random(seed + 3) - 0.5) * 300,
-        0.35 + random(seed + 5) * 0.4,
-        seed,
-      ]);
-    }
-  }
-  return spots;
-}
 
 export function createCollapse(kit: Kit): Collapse {
   const group = new Group();
@@ -116,8 +87,11 @@ export function createCollapse(kit: Kit): Collapse {
   for (const mesh of [falling, landed, rain, rubble]) mesh.castShadow = true;
   rings.renderOrder = 7;
   shadows.renderOrder = 6;
-  const seen = new Map<string, { x: number; z: number }>();
+  const seen = new Map<string, { x: number; z: number; lands: number }>();
   let landedCount = 0;
+  // Where each heap of fallen rock lies (null once cleared), and how many novas had been let loose.
+  const heaps: ({ x: number; z: number } | null)[] = [];
+  let novas = 0;
   let lastFront = Number.NaN;
   let quake = 0;
   let clock = 0;
@@ -125,8 +99,8 @@ export function createCollapse(kit: Kit): Collapse {
     group,
     update(state, alpha, dt, hero, particles) {
       clock += dt;
-      // Rocks keep the world's clock (half speed in dragon vision).
-      const now = state.world + alpha * (state.vision > 0 ? 0.5 : 1);
+      // Rocks keep the world's clock (a fifth of its speed in dragon vision).
+      const now = state.world + alpha * (state.vision > 0 ? 0.2 : 1);
       const escaping = state.phase === "escape";
       // Warnings and falling rocks.
       const live = new Set<string>();
@@ -140,7 +114,7 @@ export function createCollapse(kit: Kit): Collapse {
         }
         const key = `${String(dropping.lands)}:${String(dropping.x)}:${String(dropping.z)}`;
         live.add(key);
-        seen.set(key, { x: dropping.x, z: dropping.z });
+        seen.set(key, { lands: dropping.lands, x: dropping.x, z: dropping.z });
         const left = Math.max(0, dropping.lands - now);
         const near = 1 - left / rockWarning;
         spot.set(metres(dropping.x), 0.03, metres(dropping.z));
@@ -173,11 +147,46 @@ export function createCollapse(kit: Kit): Collapse {
           );
         }
       }
+      // A nova blows away the heaps of fallen rock within its reach.
+      if (state.novas > novas)
+        heaps.forEach((heap, index) => {
+          if (heap === null) return;
+          const away = Math.hypot(heap.x - state.x, heap.z - state.z);
+          if (away > novaReach) return;
+          heaps[index] = null;
+          landed.setMatrixAt(index, hide);
+          spot.set(metres(heap.x), 0.3, metres(heap.z));
+          for (let k = 0; k < 10; k += 1)
+            particles.emit(
+              spot,
+              new Vector3(Math.cos(k * 0.7) * 3, 1.2, Math.sin(k * 0.7) * 3),
+              sprays.dust,
+              0.4,
+            );
+        });
+      novas = state.novas;
       // Rocks that have landed since the last frame: a heap where each fell, a burst of dust, the ground shaking.
       for (const [key, where] of seen) {
         if (live.has(key)) continue;
         seen.delete(key);
         if (!escaping && state.phase !== "out") continue;
+        // Smashed in the air by a blast or a nova: it bursts into dust and grit, and nothing lands.
+        if (where.lands > state.world + 1) {
+          spot.set(metres(where.x), 1.2, metres(where.z));
+          for (let k = 0; k < 12; k += 1)
+            particles.emit(
+              spot,
+              new Vector3(
+                Math.cos(k) * 2.4,
+                1 + random(k) * 1.5,
+                Math.sin(k) * 2.4,
+              ),
+              sprays.dust,
+              0.4,
+            );
+          continue;
+        }
+        heaps[landedCount % landed.count] = { x: where.x, z: where.z };
         spot.set(metres(where.x), 0.25, metres(where.z));
         turn.setFromEuler(
           angles.set(random(where.x) * 6, random(where.z) * 6, 0),

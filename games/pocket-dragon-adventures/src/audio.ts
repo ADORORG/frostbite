@@ -105,27 +105,38 @@ export const effects = {
   shard: [tone("square", 1320, 1760, 0.07, 0.18)],
   // Footsteps, by the ground: a dull knock on stone, a crunch on gravel, a soft pad on moss and grass, and a splash in a puddle.
   stepStone: [
-    tone("noise", 0, 0, 0.04, 0.05),
-    tone("sine", 150, 70, 0.06, 0.09),
+    tone("noise", 0, 0, 0.05, 0.16),
+    tone("sine", 160, 60, 0.08, 0.22),
   ],
   stepGravel: [
-    tone("noise", 0, 0, 0.03, 0.06),
-    tone("noise", 0, 0, 0.03, 0.05, 0.025),
-    tone("noise", 0, 0, 0.03, 0.04, 0.05),
+    tone("noise", 0, 0, 0.04, 0.2),
+    tone("noise", 0, 0, 0.035, 0.16, 0.03),
+    tone("noise", 0, 0, 0.03, 0.13, 0.06),
+    tone("sine", 120, 70, 0.06, 0.1),
   ],
   stepSoft: [
-    tone("noise", 0, 0, 0.07, 0.025),
-    tone("sine", 110, 60, 0.07, 0.05),
+    tone("noise", 0, 0, 0.08, 0.09),
+    tone("sine", 110, 55, 0.09, 0.14),
   ],
   splash: [
-    tone("noise", 0, 0, 0.14, 0.07),
-    tone("sine", 700, 260, 0.1, 0.05),
-    tone("sine", 1200, 500, 0.06, 0.03, 0.05),
+    tone("noise", 0, 0, 0.18, 0.26),
+    tone("sine", 760, 240, 0.12, 0.14),
+    tone("sine", 1300, 420, 0.08, 0.09, 0.05),
+    tone("noise", 0, 0, 0.1, 0.12, 0.09),
+  ],
+  // A loose rock kicked: a hard clack and its rattle.
+  kick: [
+    tone("square", 900, 500, 0.03, 0.12),
+    tone("noise", 0, 0, 0.05, 0.18),
+    tone("noise", 0, 0, 0.04, 0.1, 0.12),
+    tone("noise", 0, 0, 0.03, 0.07, 0.22),
   ],
   crumble: [
-    tone("noise", 0, 0, 0.8, 0.4),
-    tone("sine", 70, 35, 0.8, 0.45),
-    tone("noise", 0, 0, 0.3, 0.25, 0.25),
+    tone("noise", 0, 0, 1.2, 0.5),
+    tone("sine", 70, 30, 1.1, 0.55),
+    tone("noise", 0, 0, 0.4, 0.35, 0.3),
+    tone("noise", 0, 0, 0.5, 0.3, 0.65),
+    tone("sine", 50, 28, 0.8, 0.4, 0.5),
   ],
   scroll: [
     tone("triangle", 523, 784, 0.18, 0.2),

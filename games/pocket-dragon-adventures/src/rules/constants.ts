@@ -114,12 +114,25 @@ export const visionRest = 240;
 export const leapStep = 150;
 
 // Skills that grow with use: every `hopsPerLevel` hops the dragon flies `flightGain` ticks longer on each hop (up to `flightLevels`);
-// every `rollsPerAirHop` rolls it learns one more hop in the air before it lands (up to `airHopsMost`).
+// it starts with one hop in the air, and every `rollsPerAirHop` rolls it learns one more (up to `airHopsMost`).
 export const hopsPerLevel = 10;
 export const flightGain = 4;
 export const flightLevels = 5;
 export const rollsPerAirHop = 8;
-export const airHopsMost = 2;
+export const airHopsMost = 3;
+
+// Flying: held after a hop, the dragon flaps to stay up, spending `flyCost` stamina a tick, for up to `flyBase` ticks and `flyPerLevel`
+// more for each level of its flight skill. Air dashes: a roll in the air, one a jump to start with and one more for every
+// `rollsPerDash` rolls (up to `dashesMost`). A combo is `comboAt` or more moves in one jump (the hop, hops and dashes in the air, the
+// flight, a blast thrown).
+export const flyBase = 45;
+export const flyPerLevel = 30;
+export const flyCost = 5;
+export const rollsPerDash = 8;
+export const dashesMost = 3;
+export const comboAt = 3;
+// In dragon vision the world runs one tick in every `visionEvery` (a fifth of its speed).
+export const visionEvery = 5;
 
 // The escape's opening scene: for its first five seconds the Depths hold still while the camera shows them coming down, and the dragon
 // with them.

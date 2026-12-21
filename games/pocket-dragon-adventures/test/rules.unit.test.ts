@@ -104,13 +104,14 @@ describe("the inputs", () => {
     expect(refusal(tired, "roll", { tick: 0 })).toMatch(/too tired/u);
   });
 
-  it("hop on the wings, only once in the air until it has learnt more", () => {
+  it("hop on the wings, and once more in the air until it has learnt more", () => {
     const hopped = step(begun(), "hop", { tick: 0 });
     expect(hopped).toMatchObject({
       airborne: hopTicks,
       stamina: full - hopCost,
     });
-    expect(refusal(hopped, "hop", { tick: 1 })).toMatch(
+    const again = step(hopped, "hop", { tick: 1 });
+    expect(refusal(again, "hop", { tick: 2 })).toMatch(
       /no hop left in the air/u,
     );
     expect(

@@ -13,6 +13,7 @@ import { createWeight } from "./beast/weight.ts";
 import type { DragonId } from "./dragons/catalog.ts";
 import { loadDragon } from "./dragons/load.ts";
 import { actionOf, lookTarget } from "./doing.ts";
+import { heightAt } from "./world/relief.ts";
 import { createIdling, type IdleNow } from "./idling.ts";
 
 // The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves on four legs. Where it is and which way it
@@ -229,6 +230,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
       weight.apply(stance, gait, dt);
       group.position.copy(at);
+      group.position.y += heightAt(at.x, at.z);
       // Sitting, it is raised to where the official models put the floor under a sitting dragon (its tail rests a little below the
       // model's origin), and lifted a touch more while it sits down or gets up, so no paw or tail dips into the ground on the way.
       if (idle !== null)

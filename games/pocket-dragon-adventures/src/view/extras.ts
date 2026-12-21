@@ -6,7 +6,8 @@ import { breathe } from "./framing.ts";
 import { createButterfly } from "./fx/butterfly.ts";
 import { createGlows } from "./fx/glow.ts";
 import { buildGround } from "./fx/ground.ts";
-import { drawGuide } from "./fx/guide.ts";
+import { drawDangers, drawGuide } from "./fx/guide.ts";
+import { createRocks } from "./fx/rocks.ts";
 import type { Particles } from "./fx/particles.ts";
 import type { Hero } from "./hero.ts";
 import type { Depths } from "./world/depths.ts";
@@ -14,7 +15,8 @@ import { dressDepths, loadProps } from "./world/dress.ts";
 import { buildSecrets } from "./world/secrets.ts";
 
 // The parts of the Depths that answer the dragon beyond the quest itself: the cracked walls and clue scrolls, the escape's guide on the
-// ground, the puddles and pebbles underfoot, its idles' butterfly and fire, and the jolt of a hit.
+// ground and the dangers that glow in dragon vision, the puddles, pebbles and loose rocks underfoot, its idles' butterfly and fire, and
+// the jolt of a hit.
 export interface Extras {
   readonly group: Group;
   // Moves them all on; returns how hard the camera should shake.
@@ -38,8 +40,15 @@ export function createExtras(depths: Depths): Extras {
   const secrets = buildSecrets(stone);
   const ground = buildGround(stone);
   const butterfly = createButterfly();
-  const glows = createGlows(64);
-  group.add(secrets.group, ground.group, butterfly.group, glows.mesh);
+  const glows = createGlows(200);
+  const rocks = createRocks(stone);
+  group.add(
+    secrets.group,
+    ground.group,
+    butterfly.group,
+    glows.mesh,
+    rocks.mesh,
+  );
   const into = new Vector3();
   let hurtShake = 0;
   let lastHurt = -1;
@@ -52,7 +61,9 @@ export function createExtras(depths: Depths): Extras {
       hurtShake *= Math.exp(-8 * dt);
       const shake = secrets.update(state, time, dt, fire, dust) + hurtShake;
       ground.update(state, previous, time, dt, dust);
-      glows.clearFrom(drawGuide(state, time, glows));
+      const guided = drawGuide(state, time, glows);
+      glows.clearFrom(guided + drawDangers(state, time, glows, guided));
+      rocks.update(hero.at, hero.yaw(), hero.speed(), dt);
       glows.commit(time);
       const antic = hero.idle()?.antic ?? null;
       butterfly.update(

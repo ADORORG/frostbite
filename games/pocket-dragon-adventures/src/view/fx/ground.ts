@@ -10,11 +10,16 @@ import {
   type MeshStandardMaterial,
   MeshStandardMaterial as Standard,
   Quaternion,
+  RepeatWrapping,
   RingGeometry,
+  DataTexture,
+  Vector2,
   Vector3,
 } from "three";
 
 import { groundAt, puddles, stepped } from "../../ground.ts";
+import { heightAt } from "../world/relief.ts";
+import { createPrints } from "./prints.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { type Particles, sprays } from "./particles.ts";
 
@@ -50,22 +55,59 @@ const random = (n: number): number => {
   return s - Math.floor(s);
 };
 
+// A small normal map of gentle ripples for the puddles' shiver.
+function shiver(): DataTexture {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1)
+    for (let x = 0; x < size; x += 1) {
+      const a = (x / size) * Math.PI * 2;
+      const b = (y / size) * Math.PI * 2;
+      const nx = Math.cos(a * 3 + Math.sin(b * 2)) * 0.5;
+      const ny = Math.cos(b * 4 + Math.sin(a * 3)) * 0.5;
+      const i = (y * size + x) * 4;
+      data[i] = Math.round(128 + nx * 60);
+      data[i + 1] = Math.round(128 + ny * 60);
+      data[i + 2] = 255;
+      data[i + 3] = 255;
+    }
+  const texture = new DataTexture(data, size, size);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.repeat.set(3, 3);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function buildGround(stone: MeshStandardMaterial): Ground {
   const group = new Group();
   group.name = "ground";
+  // Still, dark water with a slow shiver across it, and edges as ragged as the stones it lies on.
   const water = new Standard({
-    color: "#25343d",
-    metalness: 0.35,
-    opacity: 0.62,
-    roughness: 0.1,
+    color: "#1b262d",
+    envMapIntensity: 4,
+    metalness: 0.15,
+    normalMap: shiver(),
+    normalScale: new Vector2(0.25, 0.25),
+    opacity: 0.8,
+    roughness: 0.03,
     transparent: true,
   });
   for (const [index, puddle] of puddles.entries()) {
-    const disc = new Mesh(
-      new CircleGeometry(puddle.r / 1000, 28).rotateX(-Math.PI / 2),
-      water,
-    );
-    disc.position.set(puddle.x / 1000, 0.012, puddle.z / 1000);
+    const shape = new CircleGeometry(puddle.r / 1000, 40);
+    const rim = shape.getAttribute("position");
+    for (let i = 1; i < rim.count; i += 1) {
+      const a = Math.atan2(rim.getY(i), rim.getX(i));
+      const k =
+        0.78 +
+        0.22 * Math.sin(a * 3 + index) +
+        0.1 * Math.sin(a * 7 + index * 2);
+      rim.setXY(i, rim.getX(i) * k, rim.getY(i) * k);
+    }
+    const disc = new Mesh(shape.rotateX(-Math.PI / 2), water);
+    const x = puddle.x / 1000;
+    const z = puddle.z / 1000;
+    disc.position.set(x, heightAt(x, z) + 0.022, z);
     disc.scale.set(1, 1, 0.75 + random(index) * 0.4);
     disc.rotation.y = random(index + 5) * Math.PI;
     disc.receiveShadow = true;
@@ -103,6 +145,8 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
     velocity: new Vector3(),
   }));
   let nextPebble = 0;
+  const prints = createPrints();
+  group.add(prints.group);
   let nextRipple = 0;
   let seenTick = -1;
   const matrix = new Matrix4();
@@ -118,9 +162,11 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
         const facing = (state.facing * Math.PI) / 8;
         foot.set(
           state.x / 1000 + Math.sin(facing) * 0.35,
-          0.02,
+          0,
           state.z / 1000 - Math.cos(facing) * 0.35,
         );
+        foot.y = heightAt(foot.x, foot.z) + 0.026;
+        prints.step(foot, facing, kind === "water");
         if (kind === "water") {
           const ripple = ripples[nextRipple % rippleCount];
           nextRipple += 1;
@@ -156,6 +202,9 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
         }
       }
       seenTick = state.tick;
+      prints.update(dt);
+      const normal = water.normalMap;
+      if (normal !== null) normal.offset.set(time * 0.01, time * 0.007);
       for (const ripple of ripples) {
         ripple.age += dt;
         const k = ripple.age / 0.9;
@@ -175,8 +224,9 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
         if (pebble.velocity.lengthSq() > 1e-4) {
           pebble.velocity.y -= gravity * dt;
           pebble.at.addScaledVector(pebble.velocity, dt);
-          if (pebble.at.y < pebble.size) {
-            pebble.at.y = pebble.size;
+          const floor = heightAt(pebble.at.x, pebble.at.z) + pebble.size;
+          if (pebble.at.y < floor) {
+            pebble.at.y = floor;
             pebble.velocity.y *= -0.35;
             pebble.velocity.x *= 0.7;
             pebble.velocity.z *= 0.7;

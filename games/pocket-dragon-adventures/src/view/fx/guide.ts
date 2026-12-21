@@ -1,7 +1,16 @@
 import { Color, Vector3 } from "three";
 
 import { type Cue, guideOf } from "../../rules/guide.ts";
-import { exitLine, runMiddle } from "../../rules/level.ts";
+import { bladeZ, jetPhase, laserPhase } from "../../rules/hazards.ts";
+import {
+  blades,
+  exitLine,
+  jets,
+  rooms,
+  runMiddle,
+  traps,
+} from "../../rules/level.ts";
+import { has } from "../../rules/state.ts";
 import type { PlayState } from "../../rules/types.ts";
 import type { Glows } from "./glow.ts";
 
@@ -60,4 +69,55 @@ export function drawGuide(
     }
   }
   return count;
+}
+
+const danger = new Color("#ff3a2a");
+const near = (state: PlayState, x: number, z: number): boolean =>
+  Math.hypot(x - state.x, z - state.z) < 16_000;
+
+// In dragon vision, every danger near the dragon glows: a red ring round each live laser rune, burning or sparking jet, swinging blade
+// (where its edge is now) and rock coming down (tighter as it nears). Writes from `from`; returns how many it wrote.
+export function drawDangers(
+  state: PlayState,
+  time: number,
+  glows: Glows,
+  from: number,
+): number {
+  if (state.vision <= 0) return 0;
+  let count = from;
+  const ring = (x: number, z: number, radius: number, strength: number) => {
+    for (let k = 0; k < 10; k += 1) {
+      const a = (k / 10) * Math.PI * 2 + time * 2;
+      spot.set(
+        x / 1000 + Math.cos(a) * radius,
+        0.08,
+        z / 1000 + Math.sin(a) * radius,
+      );
+      if (count < glows.size) glows.set(count, spot, 0.14, danger, strength, 0);
+      count += 1;
+    }
+  };
+  const pulse = 0.7 + 0.3 * Math.sin(time * 9);
+  if (state.phase === "explore")
+    traps.forEach((x, index) => {
+      if (has(state.dark, index) || !near(state, x, rooms.gallery.z0)) return;
+      const phase = laserPhase(index, state.world);
+      if (phase !== "resting")
+        ring(x, (rooms.gallery.z0 + rooms.gallery.z1) / 2, 0.7, pulse);
+    });
+  if (state.phase !== "escape") return count - from;
+  jets.forEach((x, index) => {
+    if (!near(state, x, runMiddle)) return;
+    const phase = jetPhase(index, state.world);
+    if (phase !== "resting")
+      ring(x, runMiddle, 0.75, phase === "burning" ? 1.4 : 0.6);
+  });
+  blades.forEach((x, index) => {
+    if (near(state, x, runMiddle))
+      ring(x, bladeZ(index, state.world), 0.5, pulse);
+  });
+  for (const rock of state.rocks)
+    if (rock.lands > state.world)
+      ring(rock.x, rock.z, 0.3 + 0.03 * (rock.lands - state.world), 1.2);
+  return count - from;
 }
