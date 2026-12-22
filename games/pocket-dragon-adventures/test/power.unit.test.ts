@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createGrown, grownOf } from "../src/page/grown.ts";
 import { hopsPerLevel, rollsPerAirHop } from "../src/rules/constants.ts";
 import { dragonRules } from "../src/rules/index.ts";
-import { momentOf, momentTicks, powerMoment } from "../src/rules/moments.ts";
+import {
+  allRead,
+  momentOf,
+  momentTicks,
+  powerMoment,
+} from "../src/rules/moments.ts";
 import { startRun } from "../src/rules/state.ts";
 import { grownSkill, mayFeel, sight, speed } from "../src/rules/strength.ts";
 import { advanceTo } from "../src/rules/tick.ts";
@@ -18,7 +23,7 @@ import {
   surgeLift,
 } from "../src/view/beast/surge.ts";
 import { neutral } from "../src/view/beast/stance.ts";
-import { surgeAt, surgeSeconds } from "../src/view/fx/surge.ts";
+import { surgeAt, surgeHeld, surgeSeconds } from "../src/view/fx/surge.ts";
 import { createSurgeShot } from "../src/view/surge-shot.ts";
 import { byId, loadPage } from "./support/dom.ts";
 
@@ -33,7 +38,7 @@ describe("a skill growing", () => {
     const winged = grown({ hops: hopsPerLevel });
     expect(momentOf(winged)).toBe("power");
     expect(winged.grew).toBe(0);
-    const after = advanceTo(winged, winged.tick + 170);
+    const after = advanceTo(winged, winged.tick + 620);
     expect(momentOf(after)).toBe("none");
     // The world stood still for it.
     expect(after.world - winged.world).toBeLessThan(30);
@@ -52,7 +57,7 @@ describe("a skill growing", () => {
   });
 
   it("may be cut short", () => {
-    const winged = advanceTo(grown({ hops: hopsPerLevel }), start.tick + 60);
+    const winged = advanceTo(grown({ hops: hopsPerLevel }), start.tick + 100);
     const cut = dragonRules.step(winged, {
       data: { tick: winged.tick },
       type: "act",
@@ -100,7 +105,15 @@ describe("what is written over it", () => {
     const state = feeling(0, 0);
     expect(surgeAt(start)).toBeNull();
     expect(surgeAt(state)).toBeCloseTo(0, 5);
-    expect(surgeSeconds).toBeCloseTo((momentTicks[powerMoment] ?? 0) / 30, 5);
+    // Its words stay up long after it, for whoever reads slowly.
+    const all = (momentTicks[powerMoment] ?? 0) / 30;
+    expect(all - surgeSeconds).toBeGreaterThan(12);
+    const held = { ...state, tick: state.tick + surgeSeconds * 30 + 60 };
+    expect(surgeAt(held)).toBeNull();
+    expect(surgeHeld(held)).toEqual({ held: 2, t: 1 });
+    expect(allRead(held)).toBe(true);
+    expect(allRead(state)).toBe(false);
+    expect(surgeHeld(start)).toBeNull();
     expect(surgeLift(0)).toBe(0);
     const high = (surgeBeats.burst + surgeBeats.slam) / 2;
     expect(surgeLift(high)).toBeGreaterThan(0.5);

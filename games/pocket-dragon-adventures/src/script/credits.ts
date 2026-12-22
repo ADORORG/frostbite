@@ -64,7 +64,7 @@ export const credits = {
     "pocketdragons.io/creator-kit",
     "A Pocket Dragons community project",
     "Not an official Pocket Dragons product",
-    "Defu begins from the MakeHuman community's body (CC0)",
+    "Defu and the kind hands begin from the MakeHuman community's body (CC0)",
     "Built for Frostbite",
   ],
   last: "Thank you for playing",

@@ -9,7 +9,7 @@ import {
 } from "three";
 
 import { ticksPerSecond } from "../../rules/constants.ts";
-import { momentTicks, powerMoment } from "../../rules/moments.ts";
+import { inMoment, powerMoment, surgeTicks } from "../../rules/moments.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { ask } from "../../heard.ts";
 import { surgeBeats } from "../beast/surge.ts";
@@ -40,12 +40,24 @@ export interface Surge {
   ): number;
 }
 
-export const surgeSeconds = (momentTicks[powerMoment] ?? 150) / ticksPerSecond;
+export const surgeSeconds = surgeTicks / ticksPerSecond;
 // How far through it is (0 to 1), or null when none plays.
 export function surgeAt(state: PlayState, alpha = 0): number | null {
   if (state.moment !== powerMoment) return null;
   const t = (state.tick - state.momentAt + alpha) / ticksPerSecond;
   return t < surgeSeconds ? t / surgeSeconds : null;
+}
+// The same, but kept at its end for as long as its words are still up; and for how many seconds they have been since.
+export function surgeHeld(
+  state: PlayState,
+  alpha = 0,
+): { readonly t: number; readonly held: number } | null {
+  if (state.moment !== powerMoment || !inMoment(state)) return null;
+  const t = (state.tick - state.momentAt + alpha) / ticksPerSecond;
+  return {
+    held: Math.max(0, t - surgeSeconds),
+    t: Math.min(1, t / surgeSeconds),
+  };
 }
 
 // Its colour: its wings gold, its speed the blue of lightning, its eyes violet.

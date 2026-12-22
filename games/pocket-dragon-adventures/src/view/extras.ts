@@ -12,6 +12,7 @@ import { drawDangers, drawGuide } from "./fx/guide.ts";
 import { createBananaBunch } from "./fx/bananas.ts";
 import { createCharge } from "./fx/charge.ts";
 import { createFluteMaking } from "./fx/flute.ts";
+import { createPiper } from "./fx/piper.ts";
 import { createLock } from "./fx/lock.ts";
 import { createSurge } from "./fx/surge.ts";
 import { createHelper } from "./fx/helper.ts";
@@ -63,6 +64,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
   const relics = buildRelics();
   const helper = createHelper(detail);
   const making = createFluteMaking();
+  const piper = createPiper();
   const bunch = createBananaBunch();
   const satchel = buildSatchel();
   const shards = buildShards();
@@ -81,6 +83,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
     relics.group,
     helper.group,
     making.group,
+    piper.group,
     bunch.group,
     satchel.group,
     shards.group,
@@ -93,7 +96,9 @@ export function createExtras(depths: Depths, detail: number): Extras {
   let lastHurt = -1;
   return {
     group,
-    lamp: surge.lamp,
+    get lamp() {
+      return piper.lamp.power > 0 ? piper.lamp : surge.lamp;
+    },
     update(state, previous, time, dt, hero, fire, dust) {
       // A hit jolts the camera.
       if (state.lastHurt !== lastHurt && state.lastHurt >= 0) hurtShake = 0.05;
@@ -123,6 +128,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
       relics.update(state, time, hero.at);
       helper.update(state, time, dt, hero, fire);
       making.update(state, 1, hero.at);
+      piper.update(state, 1, time, dt, hero, fire);
       glows.commit(time);
       const antic = hero.idle()?.antic ?? null;
       butterfly.update(

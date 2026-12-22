@@ -9,7 +9,7 @@ import {
 
 import { ticksPerSecond } from "../../rules/constants.ts";
 import { rooms } from "../../rules/level.ts";
-import { inMoment, vaultMoment } from "../../rules/moments.ts";
+import { inMoment, pipeTicks, vaultMoment } from "../../rules/moments.ts";
 import { vaultSpot } from "../../rules/places.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
@@ -152,7 +152,7 @@ export function buildVault(): VaultView {
       const s = !state.vault
         ? -1
         : film
-          ? (state.tick - state.momentAt + alpha) / ticksPerSecond
+          ? (state.tick - state.momentAt - pipeTicks + alpha) / ticksPerSecond
           : 99;
       const gone = s - breaks;
       if (s >= 99) shove(state);
@@ -203,9 +203,10 @@ export function buildVault(): VaultView {
           );
         }
       leaves.instanceMatrix.needsUpdate = true;
-      if (!film) {
+      if (!film || s < 0) {
         struck = -1;
-        return 0;
+        // The first shudder of it, while the dragon is still playing.
+        return film && s > -1.05 ? 0.016 : 0;
       }
       // Dust sifting out of the cracks as they open, and a curtain of it as the ceiling lets go.
       if (s < breaks + 0.5)

@@ -6,7 +6,7 @@ const say = (
   mood: Line["mood"],
   text: string,
   touch?: string,
-  who?: "defu",
+  who?: Line["who"],
 ): Line => ({
   mood,
   text,
@@ -15,6 +15,8 @@ const say = (
 });
 const defu = (mood: Line["mood"], text: string): Line =>
   say(mood, text, undefined, "defu");
+const glitchy = (mood: Line["mood"], text: string): Line =>
+  say(mood, text, undefined, "glitchy");
 
 // The two quests on the card where a dragon is chosen.
 export const questCards = {
@@ -26,6 +28,16 @@ export const questCards = {
     about: "Three floors, one rocket, every stolen egg",
     name: "Quest 2: Defu's Lair",
   },
+} as const;
+// On the second quest's card until the first has been won, and once it just has.
+export const lairLocked = "Win Quest 1 to unlock";
+export const lairOpened = "Unlocked! " + questCards.lair.about;
+
+// Back among the dragons after the last rocket got away.
+export const lostNews = {
+  best: "best",
+  score: "You scored",
+  told: "Defu won this time, but Glitchy saved three little ones! Both quests are open. Pick a dragon and try again.",
 } as const;
 
 export const secondTitles = {
@@ -125,6 +137,14 @@ export const sceneLines = {
     [0.4, defu("calm", "Bye bye, eggs! Say hello to the sun!")],
     [5.6, say("worried", "Oh no. She's rolling out another rocket!")],
   ],
+  // The last rocket gets away: Glitchy comes for the little ones. (The man who holds them says nothing.)
+  lost: [
+    [0.4, defu("calm", "HA! That was the last one! Bye bye, little dragon!")],
+    [4, say("worried", "The eggs! They're flying into the sun!")],
+    [17.1, glitchy("urgent", "Hop on! Glitchy's g-g-got you!")],
+    [20.4, glitchy("urgent", "Hold tight! Here comes the BIG boom!")],
+    [23.4, glitchy("calm", "Shut your eyes, little ones.")],
+  ],
   spill: [
     [1.1, defu("urgent", "My eggs! Get away from my rocket!")],
     [4.3, say("calm", "Look! They're hatching. All of them!")],
@@ -135,8 +155,8 @@ export const sceneLines = {
     [23.9, say("calm", "It's bowing. To US. Whoa.")],
   ],
   vault: [
-    [0.4, say("worried", "Uh oh. Something's moving up there!")],
-    [3.8, say("calm", "Vines! We can climb up. What's at the top?")],
+    [7.4, say("worried", "Uh oh. Something's moving up there!")],
+    [10.8, say("calm", "Vines! We can climb up. What's at the top?")],
   ],
 } as const satisfies Record<string, readonly (readonly [number, Line])[]>;
 

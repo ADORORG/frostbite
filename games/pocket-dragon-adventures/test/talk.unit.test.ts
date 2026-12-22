@@ -95,6 +95,10 @@ describe("what it says of what happens", () => {
     expect(said(bare, after({ falls: 1 }))).toBe(events.fellHop);
     expect(said(bare, after({ shards: 0xfff }))).toBe(events.shardsHalf);
     expect(said(bare, after({ shards: 0xffffff }))).toBe(events.shardsAll);
+    // Nearly all of those in the Depths; all of them; and where the last two are.
+    expect(said(bare, after({ shards: 0x3_ffff }))).toBe(events.shardsFew);
+    expect(said(bare, after({ shards: 0x3f_ffff }))).toBe(events.shardsHere);
+    expect(events.shardsHere.text).toMatch(/last two are down the Fire Run/u);
     expect(said(bare, after({ relics: 1 }))).toBe(relics.mouthpiece);
     expect(said(bare, after({ lastHurt: 501 }))).toBe(
       ouches[Math.trunc(501 / 240) % ouches.length],

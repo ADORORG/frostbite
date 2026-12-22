@@ -6,7 +6,7 @@ export interface Line {
   readonly touch?: string;
   readonly mood: Mood;
   // Whose words they are, when they are not the dragon's.
-  readonly who?: "defu" | "elder";
+  readonly who?: "defu" | "elder" | "glitchy";
 }
 
 const calm = (text: string): Line => ({ mood: "calm", text });

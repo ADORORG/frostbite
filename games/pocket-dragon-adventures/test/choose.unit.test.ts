@@ -19,6 +19,7 @@ import {
 } from "../src/page/pack.ts";
 import { startRun } from "../src/rules/state.ts";
 import { packWords, scrollClues } from "../src/script/lines.ts";
+import { lairLocked, lairOpened } from "../src/script/second.ts";
 import { dragonOf, dragons } from "../src/view/dragons/catalog.ts";
 import { throughAt } from "../src/view/lobby/lobby.ts";
 import { byId, loadPage, pointer } from "./support/dom.ts";
@@ -76,8 +77,36 @@ describe("the carousel's card", () => {
     });
   });
 
+  it("keeps the second quest shut until the first is won, and lights it up when it just has been", () => {
+    const lobby = attachLobby(vi.fn());
+    lobby.show(true);
+    const [, lair] = byId("lobby-quests").querySelectorAll("button");
+    expect(lair?.getAttribute("aria-disabled")).toBe("true");
+    expect(lair?.textContent).toContain(lairLocked);
+    lair?.click();
+    expect(lair?.classList.contains("refused")).toBe(true);
+    key("q");
+    expect(lobby.quest()).toBe("depths");
+    // Won, while it was away.
+    lobby.show(false);
+    lobby.open(true);
+    lobby.show(true);
+    expect(lair?.textContent).toContain(lairOpened);
+    expect(lair?.classList.contains("fresh")).toBe(true);
+    lair?.click();
+    expect(lobby.quest()).toBe("lair");
+    // Remembered from another day, it is only open.
+    loadPage();
+    const again = attachLobby(vi.fn());
+    again.open(true);
+    expect(byId("lobby-quests").querySelector(".fresh")).toBeNull();
+    again.open(false);
+    expect(again.quest()).toBe("depths");
+  });
+
   it("offers both quests, by a tap or a key", () => {
     const lobby = attachLobby(vi.fn());
+    lobby.open(true);
     lobby.show(true);
     expect(lobby.quest()).toBe("depths");
     const cards = byId("lobby-quests").querySelectorAll("button");
@@ -106,6 +135,12 @@ describe("the carousel's card", () => {
     });
     // A tap to one side turns the ring that way; one in the middle is left to choose the dragon there.
     expect(chooser.turn(0.9)).toBe(true);
+    // Back from a run that Defu won: what became of it, until the next one begins.
+    chooser.lost(1_250, 5_850);
+    expect(byId("lobby-news").hidden).toBe(false);
+    expect(byId("lobby-news").textContent).toMatch(
+      /Glitchy saved three little ones.*You scored 1250, best 5850/u,
+    );
     expect(chooser.frame(0, "ready", true).lobby?.choice.dragon).toBe(
       dragons[1]?.id,
     );
@@ -122,14 +157,15 @@ describe("the carousel's card", () => {
     expect(byId("flash").classList.contains("on")).toBe(true);
     expect(chooser.frame(through + 50, "ready", true).begin).toBe(false);
     chooser.started();
+    expect(byId("lobby-news").hidden).toBe(true);
     chooser.frame(through + 60, "running", true);
     expect(chooser.turn(0.9)).toBe(false);
     expect(chooser.frame(through + 100, "running", true).lobby).toBeNull();
-    chooser.phase("over");
+    chooser.phase("over", false);
     expect(byId<HTMLButtonElement>("dragons").disabled).toBe(false);
     byId("dragons").click();
     expect(back).toHaveBeenCalled();
-    chooser.phase("running");
+    chooser.phase("running", true);
     expect(byId<HTMLButtonElement>("dragons").disabled).toBe(true);
   });
 });

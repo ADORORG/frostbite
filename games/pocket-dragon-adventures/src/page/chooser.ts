@@ -1,4 +1,5 @@
 import type { QuestId } from "../rules/quests.ts";
+import { lostNews } from "../script/second.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
 import type { Choice } from "../view/hero.ts";
 import { throughAt } from "../view/lobby/lobby.ts";
@@ -31,8 +32,10 @@ export interface Chooser {
   quest(): QuestId;
   // The run has begun.
   started(): void;
-  // Shows the Dragons button for the phase.
-  phase(phase: Phase): void;
+  // The last rocket got away: said over the carousel, with what the run came to.
+  lost(score: number, best: number): void;
+  // Shows the Dragons button for the phase, and the second quest open or shut.
+  phase(phase: Phase, lair: boolean): void;
 }
 
 export function attachChooser(
@@ -62,7 +65,8 @@ export function attachChooser(
         lobby: inLobby ? { choice: lobby.choice(), chosen } : null,
       };
     },
-    phase(phase) {
+    phase(phase, lair) {
+      lobby.open(lair);
       dragons.disabled = phase !== "over" && phase !== "after";
     },
     name: () => dragonOf(lobby.choice().dragon).name,
@@ -79,7 +83,14 @@ export function attachChooser(
       lobby.step(across < 0.5 ? -1 : 1);
       return true;
     },
+    lost(score, best) {
+      lobby.tell({
+        score: `${lostNews.score} ${String(score)}, ${lostNews.best} ${String(best)}`,
+        told: lostNews.told,
+      });
+    },
     started() {
+      lobby.tell(null);
       chosenAt = Number.NaN;
       launched = false;
     },

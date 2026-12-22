@@ -22,6 +22,8 @@ import { type ChaseView, createChaseView } from "./road/chase.ts";
 import { createRoadCamera } from "./road/film.ts";
 import { createKart } from "./road/kart.ts";
 import { kartPose, skidPose, skyAt } from "./road/pose.ts";
+import { lostAt } from "./lost/beats.ts";
+import { lostAir } from "./lost/light.ts";
 import { nights, type Place, placeOf } from "./nights.ts";
 import type { Stage } from "./stage.ts";
 
@@ -64,7 +66,6 @@ export interface Away {
   ): {
     readonly glows: number;
     readonly shake: number;
-    // Something overhead worth looking up at.
     readonly glance: Vector3 | null;
   };
 }
@@ -93,11 +94,12 @@ export function createAway(parts: AwayParts): Away {
     bright: number,
     key: KeyLight,
     time: number,
+    focus = hero.at,
   ): void => {
     stage.air(colour, thick);
     stage.sky.color.copy(sky);
     stage.sky.intensity = bright;
-    lighting.update(lamps, hero.at, time, 0, key);
+    lighting.update(lamps, focus, time, 0, key);
   };
   const seen = (place: Place): void => {
     lair.group.visible = place === "lair" || place === null;
@@ -265,7 +267,12 @@ export function createAway(parts: AwayParts): Away {
         return lens;
       }
       const night = nights[place === "garden" ? "garden" : "lair"];
-      air(night.air, night.thick, night.sky, night.bright, night.key, time);
+      const lost = lostAir(state, alpha, time);
+      if (lost !== null) {
+        air(black, 0, lost.sky, lost.bright, lost.key, time, lostAt);
+        lens = lost.lens;
+      } else
+        air(night.air, night.thick, night.sky, night.bright, night.key, time);
       // Once the run has ended there, its last film turns on behind the card.
       if (!state.ended) endedAt = Number.NaN;
       else if (Number.isNaN(endedAt)) endedAt = time;
@@ -279,15 +286,15 @@ export function createAway(parts: AwayParts): Away {
         dt,
         time,
         shake,
-        // Up after the ancient dragon's fire.
         frame.scene?.mood === "fire" ? sky : null,
         true,
         state.ended ? time - endedAt : 0,
         frame.scene,
       );
-      hero.group.visible = !reading;
+      hero.group.visible = !reading && lost === null;
       return lens;
     },
   };
 }
 const ember = new Color("#ff9a4a");
+const black = new Color("#000103");

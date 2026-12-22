@@ -8,6 +8,7 @@ import { createGuards } from "./guards.ts";
 import { buildHall } from "./hall.ts";
 import { buildKeys } from "./keys.ts";
 import { buildLoaders } from "./loaders.ts";
+import { createLost } from "../lost/film.ts";
 import { createRescue } from "./rescue.ts";
 import { buildRocket } from "./rocket.ts";
 import { buildSilo } from "./silo.ts";
@@ -27,6 +28,7 @@ export function buildParts(group: Group, detail: number) {
     hall: buildHall(),
     keys: buildKeys(),
     loaders: buildLoaders(),
+    lost: createLost(detail),
     rescue: createRescue(detail),
     rocket: buildRocket(),
     silo: buildSilo(),
@@ -43,6 +45,7 @@ export function buildParts(group: Group, detail: number) {
     made.hall.group,
     ...made.keys,
     made.loaders.group,
+    made.lost.group,
     made.rescue.group,
     made.rocket.group,
     made.silo.group,

@@ -10,6 +10,7 @@ import {
   Vector3,
 } from "three";
 
+import { lastFew, shardHere } from "../../hunting.ts";
 import { shards } from "../../rules/level.ts";
 import { has } from "../../rules/state.ts";
 import type { PlayState } from "../../rules/types.ts";
@@ -17,10 +18,11 @@ import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import { loadTreasures, type TreasureName } from "../treasures/load.ts";
 import { gemLook } from "../treasures/looks.ts";
+import { buildBeacons } from "./beacons.ts";
 import { heightAt } from "./relief.ts";
 
 // The crystal shards, cut gems in four cuts, turning where they float: every colour runs through them, each sheds a glow of the colour it is
-// showing, and gathered it bursts into sparks of all of them.
+// showing and stands in a tall light of it, and gathered it bursts into sparks of all of them. The last few shine brighter, through the walls.
 export interface Shards {
   readonly group: Group;
   // Draws them, their glows written from glow `first` on; returns how many it wrote.
@@ -78,6 +80,8 @@ export function buildShards(): Shards {
       if (mesh !== undefined) mesh.geometry = treasures.mesh(name).geometry;
     }),
   );
+  const beacons = buildBeacons(shards.length);
+  group.add(beacons.mesh);
   let before = 0;
   let lastTick = -1;
   return {
@@ -86,6 +90,7 @@ export function buildShards(): Shards {
       if (state.tick < lastTick) before = state.shards;
       lastTick = state.tick;
       let written = 0;
+      const few = lastFew(state);
       shards.forEach((point, index) => {
         const mesh = meshes[index % cuts.length];
         const slot = Math.floor(index / cuts.length);
@@ -98,6 +103,7 @@ export function buildShards(): Shards {
         );
         if (has(state.shards, index)) {
           mesh?.setMatrixAt(slot, hidden);
+          beacons.set(index, spot, hue, 0);
           if (!has(before, index))
             for (let k = 0; k < 26; k += 1) {
               const round = k * 2.399;
@@ -132,12 +138,26 @@ export function buildShards(): Shards {
             size.setScalar(1.05 + 0.04 * Math.sin(time * 2.4 + index * 2)),
           ),
         );
-        if (spot.distanceTo(hero) > seen) return;
         hue.setHSL((time * 0.09 + index * 0.37) % 1, 1, 0.6);
-        glows.set(first + written, spot, 0.6, hue, 0.15, 0);
+        const far = spot.distanceTo(hero);
+        const last = few && shardHere(state, index);
+        const beat = 0.8 + 0.2 * Math.sin(time * 3.4 + index);
+        // It dims as the dragon comes right up to it, so the gem itself is seen.
+        const near = Math.min(1, Math.max(0.25, (far - 0.6) / 3));
+        beacons.set(index, spot, hue, (last ? 1.5 : 0.62) * beat * near);
+        if (far > seen) return;
+        glows.set(
+          first + written,
+          spot,
+          last ? 1.3 * beat : 0.85,
+          hue,
+          last ? 0.42 : 0.24,
+          0,
+        );
         written += 1;
       });
       for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+      beacons.done(time, few);
       before = state.shards;
       return written;
     },

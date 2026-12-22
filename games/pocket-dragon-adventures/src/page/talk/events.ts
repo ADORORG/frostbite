@@ -1,3 +1,4 @@
+import { depthsHeld } from "../../hunting.ts";
 import { bananaCount, bananasBlasted } from "../../rules/bananas.ts";
 import { full, novaCost } from "../../rules/constants.ts";
 import { crossingBraziers } from "../../rules/level.ts";
@@ -144,6 +145,11 @@ export function happened(
     const have = countOf(after.shards);
     if (have === 12) return { key: "shardsHalf", line: events.shardsHalf };
     if (have === 24) return { key: "shardsAll", line: events.shardsAll };
+    if (after.phase === "explore") {
+      const held = depthsHeld(after);
+      if (held === 18) return { key: "shardsFew", line: events.shardsFew };
+      if (held === 22) return { key: "shardsHere", line: events.shardsHere };
+    }
   }
   if (after.drunk > before.drunk)
     return { key: `drink${String(after.drunk)}`, line: events.drink };

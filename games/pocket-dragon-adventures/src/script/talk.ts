@@ -136,6 +136,10 @@ export const events = {
     "Got a potion! When I'm hurt, tap the red bottle.",
   ),
   shardsAll: calm("Every single shard! We're the best treasure hunters ever."),
+  shardsFew: calm("Only four shards left in here! Look for the tall lights."),
+  shardsHere: calm(
+    "That's all the shards in here! The last two are down the Fire Run.",
+  ),
   shardsHalf: calm("Twelve shards! That's half of them."),
   smashed: calm("Take that, gate!"),
   snare: urgent(

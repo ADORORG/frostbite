@@ -38,6 +38,8 @@ import {
   bossMoment,
   defuMoment,
   launchMoment,
+  lostMoment,
+  mayCut,
   momentTicks,
   spillMoment,
 } from "../src/rules/moments.ts";
@@ -255,16 +257,24 @@ describe("the top floor", () => {
   it("loses a rocket when its time comes or the dragon can go no further, and the quest with the third", () => {
     const flown = lairTick(top({ launchAt: 100 }), false);
     expect(flown).toMatchObject({ lair: { rockets: 1 }, moment: launchMoment });
-    const after = (state: PlayState): PlayState =>
+    const after = (state: PlayState, moment = launchMoment): PlayState =>
       lairTick(
-        { ...state, tick: state.tick + (momentTicks[launchMoment] ?? 0) },
+        { ...state, tick: state.tick + (momentTicks[moment] ?? 0) },
         false,
       );
     const again = after(flown);
     expect(again).toMatchObject({ ended: false, health: full, moment: 0 });
     expect(lairOf(again)).toMatchObject({ cores: 0, rockets: 1, stage: 3 });
     const beaten = knockedOut(top({ rockets: rocketsMost - 1 }, { health: 0 }));
-    expect(after(beaten)).toMatchObject({ cause: "launched", ended: true });
+    // The last of them has a film of its own, and the run ends with it: no sooner, unless the player has seen enough.
+    expect(beaten.moment).toBe(lostMoment);
+    expect(after(beaten).ended).toBe(false);
+    expect(after(beaten, lostMoment)).toMatchObject({
+      cause: "launched",
+      ended: true,
+    });
+    expect(mayCut(beaten)).toBe(false);
+    expect(mayCut({ ...beaten, tick: beaten.tick + 90 })).toBe(true);
   });
 });
 

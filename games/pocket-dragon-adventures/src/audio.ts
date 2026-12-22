@@ -4,6 +4,8 @@ import {
   type Effect,
 } from "@frostbite/game-sdk/audio/effects";
 import { elders } from "./sound/elder.ts";
+import { losts } from "./sound/lost.ts";
+import { songs } from "./sound/song.ts";
 import { fires } from "./sound/fires.ts";
 import { grounds, hoard } from "./sound/grounds.ts";
 import { roads } from "./sound/road.ts";
@@ -76,6 +78,8 @@ export const track: Track = {
 
 export const effects = {
   ...elders,
+  ...losts,
+  ...songs,
   ...fires,
   ...grounds,
   ...hoard,

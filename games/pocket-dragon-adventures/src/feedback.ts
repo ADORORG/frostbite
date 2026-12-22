@@ -108,6 +108,7 @@ export function soundOf(news: News): EffectName | null {
         case "door":
         case "kart":
         case "launch":
+        case "lost":
         case "riddle":
         case "spill":
         case "vault":

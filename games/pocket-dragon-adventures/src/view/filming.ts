@@ -12,6 +12,7 @@ import { readThroughEyes } from "./eyes.ts";
 import type { Page } from "./fx/page.ts";
 import type { Hero } from "./hero.ts";
 import { createLens } from "./lens.ts";
+import { filmPiper } from "./piper-shot.ts";
 import { shotFor } from "./shots.ts";
 import { createSurgeShot } from "./surge-shot.ts";
 
@@ -116,6 +117,10 @@ export function createFilming(page: Page): Filming {
         camera.position.x += Math.sin(time * 61) * shake;
         camera.position.y += Math.sin(time * 47) * shake;
         camera.rotateZ(Math.sin(time * 39) * shake * 0.5);
+        return false;
+      }
+      if (filmPiper(camera, state, alpha, hero, gates(state))) {
+        spotHero(camera, hero.at);
         return false;
       }
       if (scene?.mood === "lift") aimAloft(camera, scene, hero.at, time);

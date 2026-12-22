@@ -5,7 +5,7 @@ import type { PlayState } from "../rules/types.ts";
 import { surgeBeats, surgeLift } from "./beast/surge.ts";
 import { ease } from "./beast/stance.ts";
 import { propBetween, pulledIn } from "./camera.ts";
-import { surgeAt } from "./fx/surge.ts";
+import { surgeHeld } from "./fx/surge.ts";
 
 // How a skill's growing is filmed: before the dragon, coming in low as it gathers itself; thrown back and down as it goes up, looking up at
 // it and swinging round; there on the floor as it lands; and in close on its face. All from whichever side of it has the room.
@@ -39,8 +39,9 @@ export function createSurgeShot(): SurgeShot {
     );
   return {
     film(camera, state, alpha, hero, yaw, shut) {
-      const t = surgeAt(state, alpha);
-      if (t === null) return false;
+      const now = surgeHeld(state, alpha);
+      if (now === null) return false;
+      const { held, t } = now;
       anchor.copy(hero).setY(hero.y + 0.6);
       if (state.momentAt !== began) {
         began = state.momentAt;
@@ -66,7 +67,9 @@ export function createSurgeShot(): SurgeShot {
       // It leans round to its other side as the dragon hangs there.
       const swing =
         -Math.sign(side) * 0.75 * ease((t - burst) / (slam - burst)) -
-        Math.sign(side) * 0.1 * face;
+        Math.sign(side) * 0.1 * face +
+        // And while its words are read, slowly back round to its face.
+        Math.sign(side) * 0.62 * ease(held / 7);
       const mix = (a: number, b: number, c: number, d: number): number => {
         const one = a + (b - a) * near;
         const two = one + (c - one) * back;

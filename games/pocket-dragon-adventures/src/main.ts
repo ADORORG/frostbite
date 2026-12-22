@@ -115,7 +115,7 @@ function setPhase(next: Phase): void {
   phase = next;
   main.dataset.phase = next;
   buttons.show(next);
-  chooser.phase(next);
+  chooser.phase(next, keeping.lair());
   if (next !== "after") after.end();
   if (next !== "running") offeredSince = now();
   note.textContent = noteFor(next);
@@ -160,9 +160,8 @@ const animate = (): void => {
 };
 
 pause.subscribe((paused) => {
-  element("pause", "button").textContent = paused
-    ? pauseCopy.resume
-    : pauseCopy.pause;
+  const word = paused ? pauseCopy.resume : pauseCopy.pause;
+  element("pause", "button").textContent = word;
   note.textContent = paused ? pauseCopy.paused : noteFor(phase);
 });
 
@@ -173,6 +172,8 @@ const loop = createRunLoop({
     // While a find is held up close, the run waits.
     if (examiner.opened()) return true;
     run.tick(ticks);
+    // The eggs hatched, the first quest is won, and the second is open from then on.
+    if (run.state().bornTick >= 0) keeping.open();
     if (ticks > 0) tickedAt = now();
     if (!run.state().ended) return true;
     void finish(run);
@@ -187,12 +188,15 @@ async function finish(run: Play): Promise<void> {
   if (pause.paused()) pause.set(false);
   const state = run.state();
   newBest = keeping.finish(scoreOf(state));
-  // The quest done, the dragon stays with the ancient one while the credits go by. Otherwise there is a moment before the card.
+  // The quest done, the dragon stays with the ancient one while the credits go by; Defu has won, and it is back to the dragons.
   if (state.cause === "hatched" && screen.deep()) {
     screen.rest(state, keeping.best(), now());
     current = startEncore(run, hear);
     after.begin(state, keeping.best(), newBest, chooser.name());
     setPhase("after");
+  } else if (state.cause === "launched" && screen.deep()) {
+    chooser.lost(scoreOf(state), keeping.best());
+    leave();
   } else {
     sound.music(false);
     endingUntil = now() + (state.cause === "left" ? 0 : 1_500);
@@ -279,7 +283,7 @@ attachTouch(
 async function connect(): Promise<void> {
   const joined = await joinPlatform(client, badges);
   ({ play, titles } = joined);
-  keeping.join(joined.progress);
+  keeping.join(joined.progress, joined.lair);
   status.textContent = joined.message;
   buttons.start.disabled = guard.locked();
   setPhase(phase);

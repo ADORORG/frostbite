@@ -22,6 +22,7 @@ import {
   doorMoment,
   inMoment,
   launchMoment,
+  lostMoment,
   spillMoment,
 } from "./moments.ts";
 import {
@@ -206,7 +207,8 @@ const launch = (state: PlayState): PlayState =>
           lair: { ...state.lair, aim: null, rockets: state.lair.rockets + 1 },
           rolling: 0,
         },
-        launchMoment,
+        // The last of them has a longer story.
+        state.lair.rockets + 1 >= rocketsMost ? lostMoment : launchMoment,
       );
 
 // What it walks over: the keys outside, the potions and plasma by the rocket.
@@ -248,10 +250,10 @@ export function lairTick(state: PlayState, held: boolean): PlayState {
   if (state.chase === null) return startChase(state);
   if (state.moment === spillMoment)
     return { ...state, cause: "hatched", ended: true };
+  if (state.moment === lostMoment)
+    return { ...state, cause: "launched", ended: true };
   if (state.moment === launchMoment)
-    return lair.rockets >= rocketsMost
-      ? { ...state, cause: "launched", ended: true }
-      : { ...enter(state, lair), moment: 0 };
+    return { ...enter(state, lair), moment: 0 };
   if (lair.spilled) return play(state, spillMoment);
   const next = pickUp(state);
   if (held) return next;

@@ -8,7 +8,7 @@ import {
 } from "../view/beast/outfit.ts";
 import { type Dragon, dragonOf, dragons } from "../view/dragons/catalog.ts";
 import { type QuestId, questIds } from "../rules/quests.ts";
-import { questCards } from "../script/second.ts";
+import { lairLocked, lairOpened, questCards } from "../script/second.ts";
 import type { Choice } from "../view/hero.ts";
 import { element } from "./elements.ts";
 
@@ -18,6 +18,10 @@ export interface LobbyPanel {
   choice(): Choice;
   // The quest picked: the Forgotten Depths, or straight to Defu's Lair.
   quest(): QuestId;
+  // Whether the second quest may be picked: not until the first has been won.
+  open(lair: boolean): void;
+  // What became of the last run, over the ring, until the next one: what happened, and what it came to.
+  tell(news: { readonly told: string; readonly score: string } | null): void;
   show(on: boolean): void;
   shown(): boolean;
   step(by: number): void;
@@ -41,6 +45,7 @@ export function attachLobby(choose: () => void): LobbyPanel {
   const stats = element("lobby-stats", "dl");
   const outfits = element("lobby-outfits", "div");
   const hint = element("lobby-hint", "p");
+  const news = element("lobby-news", "p");
   let index = 0;
   let outfit: OutfitId = "street";
   let on = false;
@@ -58,18 +63,16 @@ export function attachLobby(choose: () => void): LobbyPanel {
   });
   outfits.replaceChildren(...chips);
   let quest: QuestId = "depths";
+  let opened = false;
+  let played = false;
   const cards = questIds.map((id) => {
     const card = document.createElement("button");
     card.type = "button";
     card.dataset.quest = id;
     card.setAttribute("role", "radio");
     const about = document.createElement("small");
-    about.textContent = questCards[id].about;
     card.append(questCards[id].name, about);
-    card.addEventListener("click", () => {
-      quest = id;
-      render();
-    });
+    card.addEventListener("click", () => pick(id));
     return card;
   });
   element("lobby-quests", "div").replaceChildren(...cards);
@@ -95,13 +98,33 @@ export function attachLobby(choose: () => void): LobbyPanel {
       chip.hidden = !allowed.some((id) => id === chip.dataset.outfit);
       chip.setAttribute("aria-checked", String(chip.dataset.outfit === outfit));
     }
-    for (const card of cards)
-      card.setAttribute("aria-checked", String(card.dataset.quest === quest));
+    for (const card of cards) {
+      const id = card.dataset.quest === "lair" ? "lair" : "depths";
+      const shut = id === "lair" && !opened;
+      card.setAttribute("aria-checked", String(id === quest));
+      card.setAttribute("aria-disabled", String(shut));
+      const about = card.querySelector("small");
+      if (about !== null)
+        about.textContent = shut
+          ? lairLocked
+          : id === "lair" && card.classList.contains("fresh")
+            ? lairOpened
+            : questCards[id].about;
+    }
   };
-  const swap = (): void => {
-    quest = quest === "depths" ? "lair" : "depths";
+  // The second quest's card, before the first has been won, only shakes its head.
+  const pick = (id: QuestId): void => {
+    if (id === "lair" && !opened) {
+      const card = cards.find((one) => one.dataset.quest === id);
+      card?.classList.remove("refused");
+      void card?.offsetWidth;
+      card?.classList.add("refused");
+      return;
+    }
+    quest = id;
     render();
   };
+  const swap = (): void => pick(quest === "depths" ? "lair" : "depths");
   const step = (by: number): void => {
     index = (index + by + dragons.length) % dragons.length;
     render();
@@ -147,9 +170,22 @@ export function attachLobby(choose: () => void): LobbyPanel {
       outfit,
     }),
     dress,
+    open(lair) {
+      if (lair === opened) return;
+      opened = lair;
+      if (!lair) quest = "depths";
+      // Opened while they were playing, it is something new; remembered from before, it is not.
+      for (const card of cards)
+        card.classList.toggle(
+          "fresh",
+          lair && played && card.dataset.quest === "lair",
+        );
+      render();
+    },
     quest: () => quest,
     show(next) {
       if (next === on) return;
+      if (!next) played = true;
       on = next;
       panel.hidden = !next;
       hint.textContent = byInput(
@@ -159,5 +195,12 @@ export function attachLobby(choose: () => void): LobbyPanel {
     },
     shown: () => on,
     step,
+    tell(told) {
+      news.hidden = told === null;
+      if (told === null) return;
+      const score = document.createElement("strong");
+      score.textContent = told.score;
+      news.replaceChildren(told.told, score);
+    },
   };
 }

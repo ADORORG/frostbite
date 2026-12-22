@@ -1,0 +1,124 @@
+.lobby-top {
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-start: 2%;
+  display: grid;
+  gap: 0.6em;
+  justify-items: start;
+  max-inline-size: 58%;
+}
+.lobby-quests {
+  display: flex;
+  gap: 0.5em;
+  pointer-events: auto;
+}
+/* What became of the last run, if it ended with a film and no card. */
+.lobby-news {
+  max-inline-size: 30em;
+  margin: 0;
+  padding: 0.65em 1em;
+  border: 0.0625rem solid rgb(120 236 255 / 0.5);
+  border-radius: 1.1em;
+  background: rgb(8 18 26 / 0.62);
+  color: var(--cream);
+  line-height: 1.4;
+}
+.lobby-news[hidden] {
+  display: none;
+}
+.lobby-news strong {
+  display: block;
+  color: var(--gold);
+}
+.lobby-quests button {
+  display: grid;
+  gap: 0.1em;
+  min-block-size: 2.75rem;
+  padding: 0.5em 1.1em;
+  border-radius: 1.1em;
+  color: var(--cream);
+  font-weight: 700;
+  text-align: start;
+}
+/* The second quest, until the first is won: a padlock, and it shakes its head. And once it is: lit up. */
+.lobby-quests button[aria-disabled="true"] {
+  color: rgb(246 236 216 / 0.62);
+  cursor: not-allowed;
+  filter: saturate(0.4);
+}
+.lobby-quests button[aria-disabled="true"] small {
+  color: #e8c37a;
+}
+.lobby-quests button[aria-disabled="true"] small::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.95em;
+  block-size: 1.2em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.2em;
+  background:
+    linear-gradient(#e2b25a, #a8742a) 0 100% / 100% 58% no-repeat,
+    radial-gradient(
+        circle at 50% 100%,
+        transparent 0 0.22em,
+        #e6dfd0 0.24em 0.38em,
+        transparent 0.4em
+      )
+      0 0 / 100% 45% no-repeat;
+}
+.lobby-quests button.refused {
+  animation: lobby-no 0.4s ease-in-out;
+}
+@keyframes lobby-no {
+  20%,
+  60% {
+    transform: translateX(-0.4em);
+  }
+  40%,
+  80% {
+    transform: translateX(0.4em);
+  }
+}
+.lobby-quests button.fresh {
+  animation: lobby-fresh 1.1s ease-in-out infinite alternate;
+}
+@keyframes lobby-fresh {
+  to {
+    border-color: rgb(255 207 106 / 0.95);
+    box-shadow: 0 0 1.5em rgb(255 207 106 / 0.75);
+  }
+}
+.lobby-quests button small {
+  color: var(--mist);
+  font-size: 0.8em;
+  font-weight: 500;
+}
+.lobby-quests button[aria-checked="true"] {
+  --glass: 255 207 106;
+  border-color: rgb(255 207 106 / 0.95);
+  color: #ffe7ad;
+  box-shadow: 0 0 1em rgb(255 207 106 / 0.45);
+}
+/* Held upright, and wherever a phone's own icons have the corner: a row across, under them. */
+@container stage (max-aspect-ratio: 4 / 5) {
+  .lobby-top {
+    inset-inline: 3%;
+    max-inline-size: none;
+    justify-items: stretch;
+  }
+  .lobby-quests button {
+    flex: 1;
+    padding-inline: 0.8em;
+  }
+}
+@media (pointer: coarse) {
+  .lobby-top {
+    inset-block-start: calc(max(0.25rem, env(safe-area-inset-top)) + 3.4rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-quests button.fresh,
+  .lobby-quests button.refused {
+    animation: none;
+  }
+}

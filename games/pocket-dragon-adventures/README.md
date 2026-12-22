@@ -76,8 +76,10 @@ the Dragons button goes back to the carousel. Which dragon leads is only how it 
   tubes): each egg floats up out of the dragon's bubble, turns to light and comes together again in the pod, as the dragon did when it
   beamed in (`hatch-times.ts`), and three hatchlings break out of their shells. The first quest is won, and the hatchlings play.
 
-Crystal shards (twenty-four) and healing potions lie about the Depths, picked up by walking over them, and motes of plasma (ninety-four)
-hang in the air along the way, gathered by coming near. Twenty of them buy a **plasma nova**: the dragon rears up, wings wide, and
+Crystal shards (twenty-four: twenty-two in the Depths, and the last two down the Fire Run, as the dragon says once it has the rest) and
+healing potions lie about the Depths, picked up by walking over them. Each shard stands in a tall beam of its own light, and once only a
+few are left the beams shine through the walls and those shards beat on the map (`src/hunting.ts`, `src/view/world/beacons.ts`). There are also motes of plasma (ninety-four), which hang
+in the air along the way and are gathered by coming near. Twenty of them buy a **plasma nova**: the dragon rears up, wings wide, and
 slams down in a ring of light that lights every brazier, burns every vine and puts out every laser rune within seven metres at once,
 shielded while it does; then the plasma has to settle for five seconds. Health, fire and stamina are the
 three bars: running, rolling and hopping spend stamina, breathing spends fire, and each comes back at rest. The health and fire bars
@@ -97,7 +99,7 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   more for each flight level (every ten hops, five levels), spending stamina. It starts with one hop and one dash (a roll in the air)
   in each jump, and every eight rolls teaches one more of each (three at most). Each step up is felt: with the dragon on its feet and nothing else going on, the world stops, it
   crouches round the power as the floor splits, is thrown up in it with its wings, its legs or its eyes ablaze, slams down and roars, and a
-  card says what it can do now (`src/rules/strength.ts`, `src/view/beast/surge.ts`, `fx/surge.ts`; E cuts it short). Three moves or more in one jump (the hop, hops and
+  card says what it can do now and stays up until the player presses E, for as long as fifteen seconds (`src/rules/strength.ts`, `src/view/beast/surge.ts`, `fx/surge.ts`). Three moves or more in one jump (the hop, hops and
   dashes in the air, flying, a blast thrown) make a combo, worth honor. The backpack lists every skill, and where there is no time to
   stop, a toast says when one grows.
 - **Hurt slows it down**: the lower its health, the slower it walks and runs (to six tenths of its pace). When its health runs out the
@@ -176,14 +178,17 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 ## The secret above the Depths
 
 With every shard that can be reached before the escape, all sixteen bananas toasted and the whole flute, the dragon says so, the flute's
-button shines brighter than anything else on the screen, and playing it anywhere in the Depths (Z, or a tap) brings the ceiling of the
-Crossing down and long vines in after it (`src/rules/loft.ts`). Climb them (E) to a **sky garden** on a broken tower above the clouds,
+button shines brighter than anything else on the screen, and playing it anywhere in the Depths (Z, or a tap) is a scene of its own, filmed
+as close as a camera goes: the dragon sits up with the flute in its paws, breathes in, shuts its eyes and plays, notes of light going up
+round it, until the stone shudders and its eyes fly open (`src/view/beast/piping.ts`, `fx/piper.ts`, `piper-shot.ts`). Then the ceiling of
+the Crossing comes down and long vines in after it (`src/rules/loft.ts`). Climb them (E) to a **sky garden** on a broken tower above the clouds,
 where seven gifts wait: a second heart (one more life), star fire (the dragon's fire burns twice as hot), three potions, a well of plasma
 and a chest. What is still wanted for it is listed under the quest once the dragon is well on the way.
 
 ## The second quest: Defu's Lair
 
-It goes on from the hatching, or starts by itself: the card where a dragon is chosen offers both quests (Q, or a tap).
+It goes on from the hatching. Once the first quest has been won it can also be started by itself: the card where a dragon is chosen shows
+both quests (Q, or a tap), the second with a padlock on it until then.
 
 - **The ship**: while the hatchlings play, Defu's curved ship goes over the savanna, and the dragon says where to go. Follow its trail
   (the hatchlings come too).
@@ -206,7 +211,12 @@ It goes on from the hatching, or starts by itself: the card where a dragon is ch
   shield up while Defu fights back from her balcony (`defu.ts`): a red line from her eyes that follows, stops and burns (roll through it)
   and a stamp that sends a ring over the floor (hop it).
 - **The rocket**: the roof folds open as it gets ready to go. Break the cores (each holds the launch back) and crack it open. Too slow, or
-  knocked out, and it goes up through the roof into the sun; she has three. The third one gone, the quest is lost.
+  knocked out, and it goes up through the roof into the sun; she has three. The third one gone, Defu has won.
+- **If Defu wins** (`src/view/lost/`, `src/view/glitchy/`): the last rocket flies at the sun with every egg in it. In its belly three of
+  them hatch. Glitchy, the baby dragon of this series' other game, comes together out of nothing, gathers the three up and gets them out as
+  it burns; the blast knocks him out cold, and he drifts, the little ones hanging on to him, down into the two hands of a man in a suit of
+  tiny plates, who holds them all, very gently. He says nothing and is not named. Then the player is back among the dragons, told how it
+  went and what they scored, with both quests open. E cuts the film short.
 - **The end** (`src/view/lair/ending.ts`, `giant.ts`, `rescue.ts`; `src/view/elder/`): the eggs burst out, hatch, and their lights run
   together into one **ancient dragon**, eight metres high, older than the stars: a broken horn, a beard, moss, gold rings, and the eggs'
   neon still glowing in the cracks of its hide. It roars at Defu; she is frightened, calls two dragons, and they carry her off over the
@@ -313,6 +323,13 @@ Her body, skin map and rig begin from MakeHuman's base (CC0), shaped, painted an
 hair, eyes, jewellery and movement are this game's own (`src/view/lair/queen/`). The kart, the ship, the rocket's fittings, the keys and
 the garden's gifts are modelled in Blender by scripts, and packed in `src/view/world/data/lab.json`.
 
+## Glitchy, and the man's hands
+
+Glitchy is this game's own model, of the owner's own character, and has no part of any Pocket Dragons model in it (only the size and the
+setting of its eyes were measured against theirs, so that they look right side by side). It was sculpted the way the ancient dragon was, and
+is packed in `src/view/glitchy/data/glitchy.json`. The man's hands are the MakeHuman community's (CC0), as is the skin his begins from;
+the suit is worked out in a shader (`src/view/lost/suit.ts`).
+
 ## The ancient dragon, and everything else that is modelled
 
 The ancient dragon is this game's own, and begins from no other model. It was sculpted as one signed distance field (its body, scales,
@@ -377,7 +394,8 @@ stand-in renderer (the opening, the carousel, both quests frame by frame, plasma
 and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the rock and
 its faults, the reading and the fright, the beacons, Blinky's charge, the cracked screen and the glass, the relic core's timetable, the
 snare and the holes in the floor, the incubator and its bubbles, the sounds that go on, the low-life warning, the dragon's words and
-remarks, the liquid buttons, a skill growing, the ending and what comes after it, the credits, the milestone drawings
+remarks, the liquid buttons, a skill growing, the flute played close up, the ending and what comes after it, the film for when Defu wins, the shards still to be found, the
+credits, the milestone drawings
 through the platform's own checker, and the bundled page against a simulated platform.
 
 ## Dependency
@@ -390,10 +408,10 @@ The Pocket Dragons (every dragon in the opening, the carousel and the Depths, an
 Pocket Dragons artwork, used with their permission: <https://pocketdragons.io/creator-kit>. Their models and artwork are all rights
 reserved by Pocket Dragons and are not covered by this repository's software licence. A Pocket Dragons community project; not an
 official Pocket Dragons product. The level, the outfits, the opening and carousel, their words, the stats, the milestones and their
-drawings are a draft for the owner. Defu, her Lair, her rocket and the ancient dragon at the end are this game's own; the ghost and acid
+drawings are a draft for the owner. Defu, her Lair, her rocket, the ancient dragon at the end and this model of Glitchy are this game's own; the ghost and acid
 dragons and the hatchlings are Pocket Dragons' models.
 
-Defu's body begins from the MakeHuman community's base mesh, skin and rig (<https://static.makehumancommunity.org>), as packed by
+Defu's body, and the hands that catch Glitchy, begin from the MakeHuman community's base mesh, skins and rig (<https://static.makehumancommunity.org>), as packed by
 humanforge; both give them freely (CC0).
 
 ## Ownership

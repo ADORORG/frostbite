@@ -2,6 +2,7 @@ import type { EffectName } from "../audio.ts";
 import { shipAfter, ticksPerSecond } from "../rules/constants.ts";
 import { type Moment, momentOf } from "../rules/moments.ts";
 import { zoneAt } from "../rules/road.ts";
+import { lostSounds, roaring } from "./sounding-lost.ts";
 import type { PlayState } from "../rules/types.ts";
 
 // The sounds that go on in the second quest: the kart's engine, a third of a second at a time (idling, driven, flat out, or coughing on an
@@ -28,6 +29,7 @@ export const secondScenes: Readonly<
     [2_000, "roof"],
     [8_200, "nova"],
   ],
+  lost: lostSounds,
   spill: [
     [100, "core"],
     [2_000, "egg"],
@@ -43,9 +45,11 @@ export const secondScenes: Readonly<
     [23_900, "elder"],
   ],
   vault: [
-    [900, "quake"],
-    [1_500, "crumble"],
-    [3_700, "relic"],
+    [1_050, "breathIn"],
+    [1_550, "fluteSong"],
+    [6_000, "quake"],
+    [8_500, "crumble"],
+    [10_700, "relic"],
   ],
 };
 
@@ -92,7 +96,12 @@ export function createSecondSounding(
       const at = state.bornTick + shipAfter + 70;
       if (state.tick >= at && before.tick < at) sfx("shipBy");
     }
-    if (moment === "launch" && since < 7.5 && time >= nextRoar) {
+    if (
+      (moment === "launch"
+        ? since < 7.5
+        : moment === "lost" && roaring(since)) &&
+      time >= nextRoar
+    ) {
       sfx(either("rocketA", "rocketB"));
       nextRoar = time + 640;
     }

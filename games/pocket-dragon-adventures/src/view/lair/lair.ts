@@ -6,9 +6,11 @@ import {
   defuMoment,
   inMoment,
   launchMoment,
+  lostMoment,
   spillMoment,
 } from "../../rules/moments.ts";
 import { allKeys } from "../../rules/lair.ts";
+import { lostSet } from "../lost/beats.ts";
 import { lairGate } from "../../rules/places.ts";
 import { inEncore, type Scene } from "../../encore.ts";
 import type { PlayState } from "../../rules/types.ts";
@@ -76,27 +78,10 @@ export function createLairView(detail: number): LairView {
 
   const outside = (draw: LairDraw): { glows: number; shake: number } => {
     const { alpha, dt, dust, from, glows, hero, lamps, state, time } = draw;
-    if (state.bornTick < 0) {
-      brood.hide();
-      ship.group.visible = false;
-      return { glows: from, shake: 0 };
-    }
-    parts ??= buildParts(group, detail);
-    for (const part of [
-      parts.defu,
-      parts.fight,
-      parts.giant,
-      parts.grounds,
-      parts.guards,
-      parts.hall,
-      parts.loaders,
-      parts.rocket,
-      parts.silo,
-      parts.top,
-      parts.tower,
-    ])
-      part.group.visible = false;
-    for (const key of parts.keys) key.visible = false;
+    if (state.bornTick >= 0) parts ??= buildParts(group, detail);
+    parts?.lost.hide(parts.rocket);
+    for (const part of group.children) part.visible = false;
+    if (parts === null || state.bornTick < 0) return { glows: from, shake: 0 };
     parts.guards.prepare();
     parts.tower.prepare(hero.choice().dragon);
     const since = (state.tick - state.bornTick) / ticksPerSecond;
@@ -138,10 +123,17 @@ export function createLairView(detail: number): LairView {
         now.rescue.prepare();
         now.surprises.prepare();
       }
+      if (lair.stage === 3) now.lost.prepare();
       brood.prepare();
       now.tower.prepare(hero.choice().dragon);
       const film = inMoment(state) || state.ended;
       const s = momentSeconds(state, alpha);
+      // The last rocket gone: the rest of it happens a long way from here.
+      if (film && state.moment === lostMoment && lostSet(s) !== null) {
+        for (const part of group.children) part.visible = false;
+        return now.lost.update(draw, s, now.rocket);
+      }
+      now.lost.hide(now.rocket);
       const inTower = film && state.moment === defuMoment;
       const { stage } = lair;
       now.tower.group.visible = inTower;
@@ -237,7 +229,7 @@ export function createLairView(detail: number): LairView {
       now.fight.group.visible = stage === 3 && !film && !encore;
       const spilling = state.moment === spillMoment && lair.spilled && !encore;
       const going =
-        film && state.moment === launchMoment
+        film && (state.moment === launchMoment || state.moment === lostMoment)
           ? rocketGoes(s)
           : { high: 0, thrust: 0 };
       if (stage !== 0)

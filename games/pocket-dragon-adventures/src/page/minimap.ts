@@ -1,3 +1,4 @@
+import { lastFew, shardHere } from "../hunting.ts";
 import { full } from "../rules/constants.ts";
 import {
   braziers,
@@ -93,8 +94,15 @@ function drawDepths(
   dot: (x: number, z: number, radius: number, colour: string) => void,
 ): void {
   for (const id of roomIds) if (id !== "outside") ground(rooms[id]);
+  const few = lastFew(state);
   shards.forEach((point, index) => {
-    if (!has(state.shards, index)) dot(point.x, point.z, size / 90, "#9fe8ff");
+    if (has(state.shards, index)) return;
+    // The last few are big, and beat.
+    const last = few && shardHere(state, index);
+    const beat = 1 + 0.3 * Math.sin(state.tick * 0.12);
+    if (last)
+      dot(point.x, point.z, (size / 30) * beat, "rgb(255 255 255 / 0.4)");
+    dot(point.x, point.z, size / (last ? 48 : 80), "#9fe8ff");
   });
   braziers.forEach((point, index) => {
     if (has(state.lit, index)) dot(point.x, point.z, size / 50, "#ff9a3c");

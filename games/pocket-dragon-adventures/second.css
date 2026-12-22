@@ -197,50 +197,6 @@
 .speech[data-who="defu"] .speech-line::before {
   background: rgb(24 8 34);
 }
-.lobby-quests {
-  position: absolute;
-  inset-block-start: 3%;
-  inset-inline-start: 2%;
-  display: flex;
-  gap: 0.5em;
-  pointer-events: auto;
-}
-.lobby-quests button {
-  display: grid;
-  gap: 0.1em;
-  min-block-size: 2.75rem;
-  padding: 0.5em 1.1em;
-  border-radius: 1.1em;
-  color: var(--cream);
-  font-weight: 700;
-  text-align: start;
-}
-.lobby-quests button small {
-  color: var(--mist);
-  font-size: 0.8em;
-  font-weight: 500;
-}
-.lobby-quests button[aria-checked="true"] {
-  --glass: 255 207 106;
-  border-color: rgb(255 207 106 / 0.95);
-  color: #ffe7ad;
-  box-shadow: 0 0 1em rgb(255 207 106 / 0.45);
-}
-/* Held upright, and wherever a phone's own icons have the corner: a row across, under them. */
-@container stage (max-aspect-ratio: 4 / 5) {
-  .lobby-quests {
-    inset-inline: 3%;
-  }
-  .lobby-quests button {
-    flex: 1;
-    padding-inline: 0.8em;
-  }
-}
-@media (pointer: coarse) {
-  .lobby-quests {
-    inset-block-start: calc(max(0.25rem, env(safe-area-inset-top)) + 3.4rem);
-  }
-}
 @media (pointer: coarse) {
   .drive {
     font-size: 0.86em;

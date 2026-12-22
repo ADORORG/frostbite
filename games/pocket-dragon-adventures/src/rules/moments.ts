@@ -38,7 +38,8 @@ export type Moment =
   | "kart"
   | "arrive"
   | "riddle"
-  | "power";
+  | "power"
+  | "lost";
 export const momentNames: readonly Moment[] = [
   "none",
   "fires",
@@ -76,17 +77,23 @@ export const momentNames: readonly Moment[] = [
   "riddle",
   "riddle",
   "power",
+  "lost",
 ];
 // Reading: ticks before the first word, for each word (about ninety-five a minute), and the longest the words wait to be let go of.
 export const readLead = 36;
 export const readPace = 19;
 export const readHold = 600;
+// A skill growing: the scene of it, and then how long what it can do now stays up to be read, till the player lets go of it.
+export const surgeTicks = 150;
+export const surgeHold = 450;
 // How many words there are to read on each of the three stones and the six scrolls, along the whole flute, and in each riddle.
 export const wordCounts: readonly number[] = [
   11, 16, 16, 18, 20, 12, 22, 14, 19, 19, 20, 15, 16, 17, 17, 15,
 ];
 const readTicks = wordCounts.map((words) => readLead + words * readPace);
 const reads = readTicks.map((ticks) => ticks + readHold);
+// The flute played for the way up: how long the dragon plays before the ceiling answers.
+export const pipeTicks = 210;
 export const momentTicks: readonly number[] = [
   ...[0, 105, 90, 108, 54, 204],
   ...reads.slice(0, 3),
@@ -94,9 +101,10 @@ export const momentTicks: readonly number[] = [
   ...reads.slice(3, 9),
   ...[138, 138],
   ...reads.slice(9, 10),
-  ...[225, 90, 345, 96, 285, 285, 780, 180, 270],
+  ...[pipeTicks + 225, 90, 345, 96, 285, 285, 780, 180, 270],
   ...reads.slice(10),
-  150,
+  surgeTicks + surgeHold,
+  1_290,
 ];
 export const callMoment = 4;
 // The first of the three stones' moments, and the first of the two eggs'.
@@ -124,9 +132,13 @@ export const arriveMoment = 28;
 export const riddleMoment = 29;
 // A skill grown: the power of it going through the dragon.
 export const powerMoment = 35;
+// The last of Defu's rockets gone into the sun, and what became of those in it.
+export const lostMoment = 36;
 // How long one of those plays before it may be cut short: a reading long enough that a hurried tap does not lose it.
 const leastTicks = 18;
 const leastRead = 45;
+const leastSurge = 84;
+const leastLost = 60;
 
 const lengthOf = (moment: number): number => momentTicks[moment] ?? 0;
 export const inMoment = (state: PlayState): boolean =>
@@ -149,9 +161,12 @@ export const isPondering = (state: PlayState): boolean =>
   isReading(state) || (state.moment === powerMoment && inMoment(state));
 // Whether everything there is to read has been, and the page waits for the player.
 export const allRead = (state: PlayState): boolean =>
-  isReading(state) &&
-  state.tick - state.momentAt >=
-    readLead + (wordsOfMoment(state.moment) ?? 0) * readPace;
+  (state.moment === powerMoment &&
+    inMoment(state) &&
+    state.tick - state.momentAt >= surgeTicks) ||
+  (isReading(state) &&
+    state.tick - state.momentAt >=
+      readLead + (wordsOfMoment(state.moment) ?? 0) * readPace);
 export const momentOf = (state: PlayState): Moment =>
   inMoment(state) ? (momentNames[state.moment] ?? "none") : "none";
 
@@ -162,7 +177,13 @@ export const mayCut = (state: PlayState): boolean =>
   state.moment !== climbMoment &&
   state.moment !== doorMoment &&
   state.tick - state.momentAt >=
-    (wordsOfMoment(state.moment) === null ? leastTicks : leastRead);
+    (state.moment === powerMoment
+      ? leastSurge
+      : state.moment === lostMoment
+        ? leastLost
+        : wordsOfMoment(state.moment) === null
+          ? leastTicks
+          : leastRead);
 export const cutMoment = (state: PlayState): PlayState => ({
   ...state,
   momentAt: state.tick - lengthOf(state.moment),

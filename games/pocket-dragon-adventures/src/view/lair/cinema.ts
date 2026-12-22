@@ -10,7 +10,9 @@ import {
   inMoment,
   kartMoment,
   launchMoment,
+  lostMoment,
   momentTicks,
+  pipeTicks,
   spillMoment,
   vaultMoment,
 } from "../../rules/moments.ts";
@@ -30,6 +32,8 @@ import {
   spillShot,
 } from "./climb-film.ts";
 import { lowOf, ridden } from "./lift.ts";
+import { lostSet } from "../lost/beats.ts";
+import { lostEye, lostLook, lostShot, lostVeil } from "../lost/shots.ts";
 
 // The second quest's films, as numbers: where the camera is and what it looks at in each, what Defu is doing, and the dark (or the white)
 // that falls between places. The rules hold the world still for each of them (`rules/moments.ts`).
@@ -150,11 +154,19 @@ export function filmLair(
     case launchMoment:
       launchShot(s);
       return true;
+    case lostMoment:
+      if (lostSet(s) === null) launchShot(s);
+      else {
+        lostShot(s, s);
+        eye.copy(lostEye);
+        look.copy(lostLook);
+      }
+      return true;
     case spillMoment:
       spillShot(s);
       return true;
     case vaultMoment:
-      vaultShot(s);
+      vaultShot(s - pipeTicks / ticksPerSecond);
       return true;
     case climbMoment:
       climbShot(
@@ -187,6 +199,7 @@ export function defuActs(
         ? { mood: s < 3.4 ? "calm" : "commanding", speaking: s > 2.9 }
         : { mood: "laughing", speaking: false };
     case launchMoment:
+    case lostMoment:
       return { mood: "laughing", speaking: false };
     case spillMoment:
       return s < giantBeats.scared
@@ -231,6 +244,8 @@ export function veilOf(
         dark: ease((s - total + 0.7) / 0.6),
         white: near(launchBeats.flash, 0.6),
       };
+    case lostMoment:
+      return lostVeil(s);
     case spillMoment:
       return { dark: 0, white: 0.75 * near(giantBeats.made, 0.45) };
     default:
