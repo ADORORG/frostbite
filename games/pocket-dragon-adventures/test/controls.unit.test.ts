@@ -202,6 +202,10 @@ describe("the touch screen", () => {
     pointer(screen, "pointerup", { x: 10, y: 10 });
     pointer(screen, "pointerup", { id: 9, x: 10, y: 10 });
     expect(calls).toEqual(["start"]);
+    // A swipe is not a tap: turning the carousel once sent the dragon off into the game.
+    pointer(screen, "pointerdown", { x: 200, y: 10 });
+    pointer(screen, "pointerup", { x: 60, y: 14 });
+    expect(calls).toEqual(["start"]);
   });
 });
 

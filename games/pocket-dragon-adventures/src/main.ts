@@ -263,7 +263,9 @@ const buttons = attachButtons(hands);
 // A tap starts a run only once Start has been on offer for a moment, so the tap that ends a run does not begin the next.
 const touched: Hands = {
   ...hands,
-  start: () => {
+  start: (across = 0.5) => {
+    // In the carousel, a tap to either side brings that side's dragon round; a tap on the one in front chooses it.
+    if (chooser.turn(across)) return;
     if (now() - offeredSince >= restartDelayMs) start();
   },
 };

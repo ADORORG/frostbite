@@ -87,6 +87,13 @@ describe("the carousel's card", () => {
       choice: { dragon: "tiger", outfit: "street" },
       chosen: null,
     });
+    // A tap to one side turns the ring that way; one in the middle is left to choose the dragon there.
+    expect(chooser.turn(0.9)).toBe(true);
+    expect(chooser.frame(0, "ready", true).lobby?.choice.dragon).toBe(
+      dragons[1]?.id,
+    );
+    expect(chooser.turn(0.1)).toBe(true);
+    expect(chooser.turn(0.5)).toBe(false);
     expect(chooser.press(1_000, "ready")).toBe(true);
     expect(choose).toHaveBeenCalledWith({ dragon: "tiger", outfit: "street" });
     expect(chooser.press(1_100, "ready")).toBe(true);
@@ -98,6 +105,8 @@ describe("the carousel's card", () => {
     expect(byId("flash").classList.contains("on")).toBe(true);
     expect(chooser.frame(through + 50, "ready", true).begin).toBe(false);
     chooser.started();
+    chooser.frame(through + 60, "running", true);
+    expect(chooser.turn(0.9)).toBe(false);
     expect(chooser.frame(through + 100, "running", true).lobby).toBeNull();
     chooser.phase("over");
     expect(byId<HTMLButtonElement>("dragons").disabled).toBe(false);

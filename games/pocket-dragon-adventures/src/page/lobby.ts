@@ -125,7 +125,7 @@ export function attachLobby(choose: () => void): LobbyPanel {
       panel.hidden = !next;
       hint.textContent = byInput(
         "Left and right turn the ring, up and down change the outfit, Enter chooses.",
-        "Swipe to turn the ring, tap an outfit, then Choose.",
+        "Swipe to turn the ring, tap an outfit, then tap your dragon or Choose.",
       );
     },
     shown: () => on,

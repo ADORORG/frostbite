@@ -22,7 +22,7 @@ export interface Hands {
   readonly pause: () => void;
   readonly roll: () => void;
   readonly running: () => boolean;
-  readonly start: () => void;
+  readonly start: (across?: number) => void;
   readonly nova: () => void;
   // Holds (true) and lets go of (false) the charged blast; and dragon vision.
   readonly blast: (on: boolean) => void;
@@ -189,7 +189,11 @@ export function attachTouch(
     finger = null;
     pad.hide();
     if (!hands.running()) {
-      if (!dragging) hands.start();
+      // A tap, and not a swipe: with how far across the screen it was (0 to 1).
+      const { left, width } = screen.getBoundingClientRect();
+      const moved = Math.hypot(event.clientX - fromX, event.clientY - fromY);
+      if (moved < dragPixels)
+        hands.start(width > 0 ? (event.clientX - left) / width : 0.5);
       return;
     }
     if (dragging) hands.steer(null, false);

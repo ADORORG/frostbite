@@ -27,7 +27,7 @@ export function attachButtons(hands: Hands): Buttons {
   );
   const end = element("end", "button");
   const main = start.closest("main");
-  start.addEventListener("click", hands.start);
+  start.addEventListener("click", () => hands.start());
   end.addEventListener("click", hands.end);
   pause.addEventListener("click", hands.pause);
   fire.addEventListener("pointerdown", () => hands.fire(true));

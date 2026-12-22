@@ -22,6 +22,8 @@ export interface Chooser {
   };
   // Start was pressed: true if it chose (the run begins once the leap is over), or if a choice is already playing out.
   press(time: number, phase: Phase): boolean;
+  // A tap `across` the screen (0 to 1): true if it was to one side of the carousel, and turned it that way.
+  turn(across: number): boolean;
   // The run has begun.
   started(): void;
   // Shows the Dragons button for the phase.
@@ -63,6 +65,11 @@ export function attachChooser(
       if (phase !== "ready" || !lobby.shown()) return false;
       choose(lobby.choice());
       chosenAt = time;
+      return true;
+    },
+    turn(across) {
+      if (!lobby.shown() || Math.abs(across - 0.5) < 0.2) return false;
+      lobby.step(across < 0.5 ? -1 : 1);
       return true;
     },
     started() {

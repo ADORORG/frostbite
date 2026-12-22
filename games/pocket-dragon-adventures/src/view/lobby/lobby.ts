@@ -169,18 +169,25 @@ export function createLobby(
       });
       // The camera, outside the ring, looking past the front dragon to the portal; it leans in a little as the chosen one runs.
       const k = chosen === null ? 0 : ease(chosen / throughAt);
-      // Off to the side, so the chosen dragon stands clear of the card on the right of the screen.
-      const side = 0.95 * (1 - k);
+      // Off to the side, so the chosen dragon stands clear of the card on the right of the screen; on a phone held upright the card is
+      // along the bottom, so it looks low instead, and closer, and the dragon stands large above it.
+      const upright = camera.aspect < 0.8;
+      const side = upright ? 0 : 0.95 * (1 - k);
+      const low = upright ? 1 - k : 0;
       camera.position
         .set(
-          side + 0.3 * Math.sin(t * 0.3),
-          1.25 - k * 0.15,
+          side + (upright ? 0.16 : 0.3) * Math.sin(t * 0.3),
+          1.25 - k * 0.15 + low * 0.25,
           ringRadius + 3 - k * 0.8,
         )
         .add(base);
       camera.lookAt(
         spot
-          .set(side * 0.8, 0.7 + k * 0.4, ringRadius - 0.9 - k * 1.8)
+          .set(
+            side * 0.8,
+            0.7 + k * 0.4 - low * 1.05,
+            ringRadius - 0.9 - k * 1.8 + low * 0.9,
+          )
           .add(base),
       );
       focus.set(0, 0, ringRadius).add(base);
@@ -233,7 +240,7 @@ export function createLobby(
       burnt.heat.value = 0.7;
       portalLamp.power = 5 + light * 10;
       lamps.push(portalLamp, keyLamp);
-      return { glows: written, lens: 42, light };
+      return { glows: written, lens: upright ? 24 : 42, light };
     },
     group: set.group,
   };

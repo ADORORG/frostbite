@@ -141,6 +141,43 @@
     align-items: end;
   }
 }
+/* On a phone held upright the card is low and wide, so the chosen dragon stands clear above it, with the arrows either side of it. */
+@media (max-aspect-ratio: 4 / 5) {
+  .lobby-card {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    position: relative;
+    inline-size: 100%;
+    gap: 0.25em;
+    padding: 0.6em 0.8em;
+  }
+  .lobby-count {
+    position: absolute;
+    inset-block-start: 0.9em;
+    inset-inline-end: 1em;
+  }
+  .lobby-name {
+    font-size: 1.4em;
+  }
+  .lobby-stats {
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 0.3em 0.7em;
+  }
+  .lobby-outfits {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lobby-arrow {
+    grid-row: 1;
+    align-self: start;
+    margin-block-start: 30vh;
+  }
+  .lobby-arrow:first-of-type {
+    grid-column: 1;
+  }
+  .lobby-arrow:last-of-type {
+    grid-column: 3;
+  }
+}
 /* The portal's light: it floods the screen with firelight as the chosen dragon goes through, and fades as the run begins. */
 .flash {
   grid-area: 1 / 1;
