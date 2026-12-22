@@ -13,6 +13,7 @@ import {
 import { has } from "../../rules/state.ts";
 import type { PlayState } from "../../rules/types.ts";
 import type { Glows } from "./glow.ts";
+import { overGround } from "../world/relief.ts";
 
 // The escape's guide on the ground: a trail of glowing chevrons down the Fire Run pointing the way out, a light running along them
 // toward the exit; and round the next danger a ring in its cue's colour (cyan to hop, orange to roll, red to get out from under a rock),
@@ -51,7 +52,7 @@ export function drawGuide(
     const z = z0 + (runMiddle / 1000 - z0) * Math.min(1, i / 3);
     const pulse = 0.5 + 0.5 * Math.sin(time * 6 - i * 0.9);
     for (let k = -2; k <= 2; k += 1) {
-      spot.set(x + Math.abs(k) * 0.16, 0.04, z + k * 0.16);
+      spot.set(x + Math.abs(k) * 0.16, overGround, z + k * 0.16);
       put(0.16, amber, 0.25 + 0.55 * pulse);
     }
   }
@@ -62,7 +63,7 @@ export function drawGuide(
       const a = (k / 14) * Math.PI * 2 + time * 1.5;
       spot.set(
         guide.x / 1000 + Math.cos(a) * 0.8,
-        0.06,
+        overGround,
         guide.z / 1000 + Math.sin(a) * 0.8,
       );
       put(0.18, colour, 0.4 + 1.1 * flash);
@@ -90,7 +91,7 @@ export function drawDangers(
       const a = (k / 10) * Math.PI * 2 + time * 2;
       spot.set(
         x / 1000 + Math.cos(a) * radius,
-        0.08,
+        overGround,
         z / 1000 + Math.sin(a) * radius,
       );
       if (count < glows.size) glows.set(count, spot, 0.14, danger, strength, 0);

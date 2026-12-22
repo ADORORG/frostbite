@@ -170,6 +170,52 @@ export const effects = {
     tone("sawtooth", 300, 900, 0.7, 0.12, 1.1),
     tone("noise", 0, 0, 0.5, 0.18, 1.3),
   ],
+  // The dragon's voice: little growling syllables, three of them so its speech runs up and down; and the same frightened, higher and
+  // harder. A warning opens with a roar.
+  voiceA: [
+    tone("sawtooth", 196, 247, 0.07, 0.075),
+    tone("triangle", 392, 494, 0.07, 0.09),
+  ],
+  voiceB: [
+    tone("sawtooth", 247, 208, 0.065, 0.075),
+    tone("triangle", 494, 415, 0.065, 0.09),
+  ],
+  voiceC: [
+    tone("sawtooth", 220, 294, 0.08, 0.075),
+    tone("triangle", 440, 587, 0.08, 0.09),
+  ],
+  cryA: [
+    tone("sawtooth", 330, 440, 0.06, 0.1),
+    tone("triangle", 660, 880, 0.06, 0.1),
+  ],
+  cryB: [
+    tone("sawtooth", 440, 349, 0.06, 0.1),
+    tone("triangle", 880, 698, 0.06, 0.1),
+  ],
+  cryC: [
+    tone("sawtooth", 392, 523, 0.07, 0.1),
+    tone("triangle", 784, 1046, 0.07, 0.1),
+  ],
+  roar: [
+    tone("sawtooth", 150, 420, 0.22, 0.2),
+    tone("sawtooth", 420, 170, 0.5, 0.2, 0.2),
+    tone("noise", 0, 0, 0.6, 0.18, 0.08),
+  ],
+  // The Depths shaking: a groan of stone under a long rumble, cracks running through it.
+  quake: [
+    tone("noise", 0, 0, 2.6, 0.42),
+    tone("sine", 48, 30, 2.6, 0.5),
+    tone("square", 90, 40, 0.12, 0.2, 0.35),
+    tone("noise", 0, 0, 0.08, 0.4, 0.35),
+    tone("noise", 0, 0, 0.08, 0.36, 1.05),
+    tone("square", 110, 45, 0.12, 0.18, 1.05),
+    tone("noise", 0, 0, 0.5, 0.34, 1.7),
+  ],
+  aftershock: [
+    tone("noise", 0, 0, 1.1, 0.26),
+    tone("sine", 50, 34, 1.1, 0.34),
+    tone("noise", 0, 0, 0.07, 0.24, 0.4),
+  ],
   start: commonEffects.start,
 } as const satisfies Record<string, Effect>;
 

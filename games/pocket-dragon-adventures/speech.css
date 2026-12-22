@@ -1,0 +1,277 @@
+/* The dragon speaking (its face, its name and its words in a bubble, calm, worried or urgent), how the Depths hold, the lids that open and
+   close over the picture as it reads, the word on cutting a scene short, and the backpack folding itself away. */
+.speech {
+  position: absolute;
+  inset-block-end: 17%;
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  inline-size: min(34em, 88%);
+  margin-inline: auto;
+  --mood: var(--gold);
+  animation: speech-in 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.speech[data-mood="worried"] {
+  --mood: #ffa23a;
+}
+.speech[data-mood="urgent"] {
+  --mood: #ff4a2e;
+}
+.speech-face {
+  flex: none;
+  inline-size: 4.6em;
+  block-size: 4.6em;
+  border: 0.18em solid var(--mood);
+  border-radius: 50%;
+  background: #0b1f22;
+  box-shadow: 0 0 1em color-mix(in srgb, var(--mood) 55%, transparent);
+}
+.speech-line {
+  position: relative;
+  flex: 1;
+  min-block-size: 2.7em;
+  margin: 0;
+  padding: 0.6em 1em 0.7em;
+  border: 0.14em solid var(--mood);
+  border-radius: 1.1em;
+  background: rgb(10 16 18 / 0.88);
+  color: #fff8ea;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow: none;
+}
+.speech-line::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: -0.5em;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  border: solid var(--mood);
+  border-width: 0 0 0.14em 0.14em;
+  background: rgb(10 16 18);
+  transform: translateY(-50%) rotate(45deg);
+}
+.speech-name {
+  display: block;
+  color: var(--mood);
+  font-size: 0.78em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.speech-heard {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.speech[data-mood="urgent"] .speech-line {
+  animation: speech-shake 0.16s linear 7;
+}
+.speech[data-mood="urgent"] .speech-face {
+  animation: speech-fear 0.12s linear infinite alternate;
+}
+@keyframes speech-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.4em) scale(0.86);
+  }
+}
+@keyframes speech-shake {
+  25% {
+    transform: translate(-0.18em, 0.08em) rotate(-0.5deg);
+  }
+  75% {
+    transform: translate(0.18em, -0.08em) rotate(0.5deg);
+  }
+}
+@keyframes speech-fear {
+  to {
+    transform: translate(0.06em, -0.05em);
+  }
+}
+/* Held upright, the thumb buttons stand where the bubble would: it goes above them. On a phone held sideways it goes to the top, between the map
+   and the icons. */
+@container stage (max-aspect-ratio: 4 / 5) {
+  .overlay:not(.cinema) > .speech {
+    inset-block-end: 27%;
+    inline-size: 94%;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .overlay:not(.cinema) > .speech {
+    inset-block: 0.6rem auto;
+    inline-size: min(26em, 46%);
+    font-size: 0.86em;
+  }
+}
+/* Nothing is to be pressed while a scene plays (a tap anywhere cuts it short), so the thumb buttons stand aside for the words. */
+@media (pointer: coarse) {
+  :root body main:has(.overlay.cinema) > .touch-buttons {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+/* On a phone held upright the open backpack takes the quest's place. */
+@container stage (max-aspect-ratio: 4 / 5) {
+  .overlay:has(.pack[data-open="true"]) .quest {
+    visibility: hidden;
+  }
+}
+/* In a scene the words are all there is to look at below it: larger, and clear of the black bars. */
+.overlay.cinema > .speech {
+  inset-block-end: 13%;
+  inline-size: min(40em, 92%);
+  font-size: 1.12em;
+}
+/* How the Depths hold: a line under the quest that cracks and reddens with every egg. */
+.hold {
+  position: relative;
+  inline-size: max-content;
+  margin: 0.45em 0 0;
+  padding: 0.18em 0.7em;
+  overflow: hidden;
+  border-radius: 0.35em;
+  background:
+    linear-gradient(118deg, transparent 47%, #000a 48% 50%, transparent 51%) 0
+      0 / 3.6em 100%,
+    #a86412;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.hold[data-level="2"] {
+  background:
+    linear-gradient(118deg, transparent 47%, #000c 48% 51%, transparent 52%) 0
+      0 / 2em 100%,
+    linear-gradient(62deg, transparent 47%, #000a 48% 50%, transparent 51%) 0
+      0 / 3.1em 100%,
+    #c2371a;
+  animation: throb 0.9s ease-in-out infinite alternate;
+}
+.hold[data-level="3"] {
+  background:
+    linear-gradient(118deg, transparent 45%, #000d 47% 52%, transparent 54%) 0
+      0 / 1.4em 100%,
+    linear-gradient(62deg, transparent 47%, #000c 48% 51%, transparent 52%) 0
+      0 / 2.1em 100%,
+    #e01010;
+  animation: throb 0.35s ease-in-out infinite alternate;
+}
+/* Its eyes: two lids that open on what it reads and close at the end of it, and open again on the Depths. */
+.overlay.reading::before,
+.overlay.reading::after,
+.overlay.waking::before,
+.overlay.waking::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-inline: -12%;
+  block-size: 56%;
+  background: #070302;
+  filter: blur(0.5rem);
+}
+.overlay.reading::before,
+.overlay.waking::before {
+  inset-block: -4% auto;
+  border-radius: 0 0 50% 50% / 0 0 42% 42%;
+  transform: translateY(-88%);
+  animation:
+    lid-top 0.55s ease-out both,
+    lid-top 0.24s ease-in calc(var(--reads, 6s) - 0.24s) reverse forwards;
+}
+.overlay.reading::after,
+.overlay.waking::after {
+  inset-block: auto -4%;
+  border-radius: 50% 50% 0 0 / 42% 42% 0 0;
+  transform: translateY(90%);
+  animation:
+    lid-low 0.55s ease-out both,
+    lid-low 0.24s ease-in calc(var(--reads, 6s) - 0.24s) reverse forwards;
+}
+.overlay.waking::before {
+  animation: lid-top 0.4s ease-out both;
+}
+.overlay.waking::after {
+  animation: lid-low 0.4s ease-out both;
+}
+@keyframes lid-top {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-88%);
+  }
+}
+@keyframes lid-low {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(90%);
+  }
+}
+/* The page itself carries the words while they are read; the plain ones are kept for a screen reader and for a screen with no picture. */
+.stage:has(#world:not([hidden])) .overlay.reading .clue {
+  opacity: 0;
+}
+.skip {
+  position: absolute;
+  inset-block-end: 3%;
+  inset-inline: 0;
+  z-index: 3;
+  margin: 0;
+  color: rgb(255 255 255 / 0.72);
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+/* The backpack, left alone: its name slides away and only its icon stays. */
+.pack-word {
+  display: inline-block;
+  overflow: hidden;
+  max-inline-size: 6em;
+  transition:
+    max-inline-size 0.45s ease,
+    opacity 0.3s ease;
+}
+.pack[data-slim="true"] .pack-word {
+  max-inline-size: 0;
+  opacity: 0;
+}
+.pack[data-slim="true"] .pack-toggle {
+  gap: 0;
+  padding-inline: 0.3em;
+  opacity: 0.82;
+}
+/* How long it has left before it folds: a thin line running out along its foot. */
+.pack-panel::after {
+  content: "";
+  block-size: 0.14rem;
+  border-radius: 999px;
+  background: var(--gold);
+  transform-origin: left;
+}
+.pack-panel.counting::after {
+  animation: pack-count 6s linear both;
+}
+@keyframes pack-count {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech,
+  .speech[data-mood="urgent"] .speech-line,
+  .speech[data-mood="urgent"] .speech-face,
+  .hold[data-level],
+  .overlay.reading::before,
+  .overlay.reading::after,
+  .overlay.waking::before,
+  .overlay.waking::after {
+    animation: none;
+  }
+}

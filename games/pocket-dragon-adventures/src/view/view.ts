@@ -1,14 +1,14 @@
 import { Mesh, Vector3 } from "three";
 
-import { exitRubble, spawn } from "../rules/level.ts";
+import { spawn } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createBubble } from "./bubble.ts";
-import { aimCutscene } from "./cutscene.ts";
 import { createExtras } from "./extras.ts";
-import { createCameraRig, gates } from "./camera.ts";
+import { createFilming } from "./filming.ts";
 import { createBeam, landSeconds } from "./fx/beam.ts";
 import { createGlows } from "./fx/glow.ts";
 import { createParticles } from "./fx/particles.ts";
+import { createPage } from "./fx/page.ts";
 import { createPlasma, novaSince } from "./fx/plasma.ts";
 import { createPowers } from "./fx/powers.ts";
 import { setAir } from "./air.ts";
@@ -16,7 +16,8 @@ import { breathe, showHolo, towardCamera } from "./framing.ts";
 import { createHatch } from "./hatch.ts";
 import { loadDragon } from "./dragons/load.ts";
 import { type Choice, createHero, firstChoice } from "./hero.ts";
-import { outsideShare, shotFor } from "./shots.ts";
+import { outsideShare } from "./shots.ts";
+import { clearSight } from "./sight.ts";
 import { createLighting, type Lamp } from "./lights.ts";
 import type { LobbyChoice } from "./lobby/lobby.ts";
 import type { OpeningParts } from "./opening/play.ts";
@@ -26,6 +27,7 @@ import { createStage, qualities, softwareQuality } from "./stage.ts";
 import { createAnimator } from "./world/animate.ts";
 import { buildDepths } from "./world/depths.ts";
 import { createSources } from "./world/sources.ts";
+import { strainOn } from "./world/strain.ts";
 
 // The Forgotten Depths in three dimensions: the stage, the world, the tiger dragon, its bubble of eggs, the hatching, the light and the
 // camera, joined. Each frame it is shown the run's state (and the state before the last ticks, to ease between) and draws it; nothing it
@@ -110,12 +112,13 @@ export function createDepthView(
     plasma.group,
   ];
   scene.add(...world, glows.mesh, smoke.mesh, lighting.group);
-  const rig = createCameraRig();
+  const page = createPage();
+  scene.add(page.group);
+  const filming = createFilming(page);
   const animator = createAnimator(depths);
   const sources = createSources(depths);
   const lamps: Lamp[] = [];
   const look = new Vector3();
-  const centre = new Vector3();
   let last = Number.NaN;
   let hatchSeen = Number.NaN;
   void stage.prepare();
@@ -158,7 +161,7 @@ export function createDepthView(
       scenes.dispose();
       stage.renderer.dispose();
     },
-    forward: () => rig.forward(),
+    forward: () => filming.forward(),
     lobbyReady: () => scenes.lobbyReady(),
     openingReady: () => scenes.openingReady(),
     portrait: () => face,
@@ -256,8 +259,16 @@ export function createDepthView(
       setAir(stage, state, outside);
       depths.codex.update(state, seconds);
       // The camera, shaken by the collapse, the eggs' tremors, a hit, a wall breaking.
+      const shock = depths.tremor.update(
+        state,
+        dt,
+        hero.at,
+        dust,
+        camera.position,
+      );
+      strainOn(state, dt, seconds, Math.min(1, shock * 32));
       const tremble =
-        depths.tremor.update(state, dt, hero.at, dust) +
+        shock +
         extras.update(state, frame.previous, seconds, dt, hero, fire, dust);
       const quake = depths.collapse.update(
         state,
@@ -266,31 +277,21 @@ export function createDepthView(
         hero.at,
         dust,
       );
-      const shot = shotFor(state, frame.running, hero.still() > 2.2);
-      const focus =
-        shot === "hatch"
-          ? centre.copy(depths.outside.pad).setY(0).lerp(hero.at, 0.4)
-          : hero.at;
-      // The camera stays west of the collapse's front in the escape, and of the rubble sealing the way back once out.
-      const fence =
-        state.phase === "escape"
-          ? state.front / 1000 - 0.6
-          : state.phase === "explore"
-            ? Number.POSITIVE_INFINITY
-            : exitRubble.x0 / 1000 - 0.4;
-      rig.update(
+      // Reading, it is the dragon's own eyes that see; nothing of itself is in the way.
+      const reading = filming.film(
         camera,
-        shot,
-        focus,
-        hero.yaw(),
+        state,
+        frame.alpha,
+        frame.running,
+        hero,
+        depths.outside.pad,
         dt,
         seconds,
         quake + tremble + plasma.shake() + powered.shake,
-        fence,
-        hero.speed(),
-        gates(state),
       );
-      aimCutscene(camera, state, frame.alpha, hero.at);
+      clearSight(depths, state, camera.position, hero.at, reading);
+      hero.group.visible = !reading;
+      if (reading) bubble.group.visible = false;
       stage.lens(state.phase === "escape" && state.running ? 60 : 55);
       if (frame.draw !== false) stage.render();
     },

@@ -18,6 +18,7 @@ import type { Lamp } from "../lights.ts";
 import type { Glows } from "./glow.ts";
 import { type Particles, sprays } from "./particles.ts";
 import { ringFragment, shellFragment, shellVertex } from "./plasma-shaders.ts";
+import { overGround } from "../world/relief.ts";
 
 // The plasma, seen: motes hanging in the air like glowing pollen, bobbing and drifting toward the dragon as it nears, then streaking into
 // its chest when gathered. And the nova: a swirl of plasma winding in around the dragon as it rears, then, as it slams down, a ring of
@@ -199,7 +200,7 @@ export function createPlasma(budget: number): PlasmaView {
       if (blasting) {
         const reach =
           (novaReach / 1000) * (1 - (1 - Math.min(1, age / 0.55)) ** 3);
-        ring.position.set(hero.x, 0.04, hero.z);
+        ring.position.set(hero.x, overGround, hero.z);
         ring.scale.setScalar(Math.max(0.01, reach));
         shell.position.set(hero.x, 0, hero.z);
         shell.scale.set(reach * 0.8, reach * 0.45, reach * 0.8);

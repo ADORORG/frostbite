@@ -167,7 +167,25 @@ export const boulders: readonly Boulder[] = [
     spring: 0.45,
     through: new Vector3(-1.3, 1.3, 5.15),
   },
+  // As big as a house, bounding out of the trees at the portal's mouth as the last of them get there; Blinky blows it to bits.
+  {
+    at: 11.1,
+    burst: 10.95,
+    from: 9.7,
+    radius: 1.7,
+    shot: 4,
+    speed: new Vector3(-5.4, -4, 0.9),
+    spring: 1,
+    through: new Vector3(1.3, 1.72, 6.1),
+  },
 ];
+export const [great] = boulders.slice(-1);
+
+// Whether a place is in the great boulder's way down (so no tree stands there).
+export function inItsWay(x: number, z: number): boolean {
+  const off = z - (6.1 - ((x - 1.3) * 0.9) / 5.4);
+  return x > 0 && Math.abs(off) < 2;
+}
 
 export function boulderAt(boulder: Boulder, story: number): Vector3 {
   const s = story - boulder.at;

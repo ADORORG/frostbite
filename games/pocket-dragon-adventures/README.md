@@ -9,19 +9,26 @@ the tundra, the volcano and the other species locations (sixteen in all) are mad
 
 ## How a run goes
 
-The first time the game opens, a short opening plays in four cuts: close on the tiger's sleeping eyes, pulling out to four dragons
+The first time the game opens, a short opening plays in five cuts: close on the tiger's sleeping eyes, pulling out to four dragons
 asleep in a burning forest, thrown clear at the last moment as a burning tree comes down on them; four more charging at the camera,
 leaping, ducking and rolling as another tree, falling boughs and a bounding boulder come at them; four fliers blasting through a burning
 thicket of thorns into a rockslide, banking round the boulders until the lava dragon blows the last one apart; then every one of them
 racing down the path, over a log and a tree that lands in their midst, the camera tracking beside them and swinging round behind as they
-leap one by one into the portal ahead. Every hazard is aimed at a dragon (`src/view/opening/hazards.ts`) and would hit it if it did not
+leap one by one into the portal ahead, until a boulder as big as a house bounds out of the trees onto the portal's very mouth and Blinky
+swoops in over the camera's shoulder and blows it to bits, the last of them leaping through the pieces. Blinky is left behind
+(`src/view/opening/blinky.ts`): the title knocks him back a step, he looks it up and down and gives it two swats (it rocks, as page
+text), then he notices whoever is watching, trots up, puts both paws on the screen, peers in, mists it, gives it one long lick and is off
+through the portal; his prints, his breath and the lick stay on the glass a while (`glass.ts`). Every hazard is aimed at a dragon (`src/view/opening/hazards.ts`) and would hit it if it did not
 dodge (`dodges.ts`; `test/dodges.unit.test.ts` holds the two together), and the picture slows for the nearest misses (`story.ts`). The title slams in, forked lightning
 strikes at it, and the subtitle scorches in with flame and rising embers (any key or a tap skips it; it never plays where motion is kept down). Then the **carousel**: the
 dragons sit round a dais of scorched stone ringed with low living flames, a burning portal in its middle, each sitting in the official idle loop with the bigger official idles (surprised,
 a yawn, a scratch, a sneeze) taking turns with its own antics (a play bow, a growl, breathing fire, chasing a butterfly, its cutest face,
 chasing its tail); left and right (arrows, keys or a swipe) turn the ring, up and down change the outfit, and a card shows each dragon's name,
 what it is about and its four stats. The wardrobe: street, explorer (glasses), royal (crown), night (ninja hood), banana, farmer,
-cowboy, suit, astronaut, apocalypse (gas mask), pajamas and bare, and a bow for Pinky alone. Choose, and that dragon gets up, turns round, runs and leaps into the portal; firelight floods the screen
+cowboy, suit, astronaut, apocalypse (gas mask), pajamas and bare. A bow is only for the girls (`girls` in `wardrobe.ts`: Pinky, until the owner names others), so on everyone
+else the bandana is a plain band. The dragon's card is a pane of clear glass at the top right (below the ring on a phone held upright),
+and every button in the game is a drop of clear liquid glass that leans and shines toward the pointer, gives under a press and rings
+(`liquid.css`, `src/page/liquid.ts`). Choose, and that dragon gets up, turns round, runs and leaps into the portal; firelight floods the screen
 and it beams into the Forgotten Depths, a dungeon of torchlit stone, in the chosen outfit, hunting three rare neon eggs. After a run,
 the Dragons button goes back to the carousel. Which dragon leads is only how it looks: every dragon plays by the same rules.
 
@@ -42,9 +49,18 @@ the Dragons button goes back to the carousel. Which dragon leads is only how it 
   hundred $DUN). Take the Heart Egg from the nest and the Depths start to fall.
 - **The escape**: the wall onto the Fire Run bursts. Run west ahead of the collapse (it hurts and throws a dragon it catches), roll under
   the swinging blades and through the dragon-head jets, hop the molten cracks, and dodge the rocks falling ahead by their shadows.
-- **Every egg makes it harder**: lifting an egg shakes the Depths (stones come down about the dragon and the walls spill dust), and from
-  then on every hit and burn takes an eighth more for each egg it carries.
-- **Outside**: under the evening sky, set the eggs in the old incubator and three hatchlings break out of their shells. The run is won.
+- **Every egg makes it harder**: lifting an egg shakes the Depths and stops the world for a scene: the dragon flinches, looks up at
+  the vault coming apart, and turns to the camera to say how bad it is, the second time worse than the first (E cuts it short). The walls,
+  the floors and the vault crack, further with every egg, and stay cracked; stones come down; aftershocks follow, oftener with two eggs,
+  and the dragon mutters at them; a line under the quest says how the Depths hold; and from then on every hit and burn takes an eighth
+  more for each egg it carries.
+- **The dragon speaks** (`src/script/speech.ts`, `src/page/speech.ts`): a bubble with its face, its words typed out in a growling voice
+  (after sound is turned on). It warns, says what a thing is for the first time it comes near one, and shouts in the escape.
+- **Reading** a rune stone or a scroll goes behind the dragon's own eyes: its head bows to the page, everything but the words goes dark,
+  and each word lights as it is reached (`src/view/reading.ts`, `eyes.ts`, `fx/page.ts`; E cuts it short).
+- **What can be used glows** as the dragon comes near, brighter and faster the nearer: amber for a cold brazier, cyan for a stone, an
+  egg's own neon, green for the incubator; vines beat between lime and yellow (`src/view/beacons.ts`).
+- **Outside**: on a stony red savanna under a burning sunset (`savanna.ts`, `acacias.ts`, `sunset.ts`), set the eggs in the old incubator and three hatchlings break out of their shells. The run is won.
 
 Crystal shards (twenty-four) and healing potions lie about the Depths, picked up by walking over them, and motes of plasma (ninety-four)
 hang in the air along the way, gathered by coming near. Twenty of them buy a **plasma nova**: the dragon rears up, wings wide, and
@@ -68,20 +84,26 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   dashes in the air, flying, a blast thrown) make a combo, worth honor. The backpack lists every skill, and a toast says when one grows.
 - **Hurt slows it down**: the lower its health, the slower it walks and runs (to six tenths of its pace). When its health runs out the
   camera comes in close as it lies down and its eyes close.
-- **Secrets**: three cracked walls, their cracks glowing and a glowing vine grown across each, close three nooks; a charged blast or a
+- **Secrets**: three weak walls close three nooks. Each is the hall's own rock, stone for stone, with a fault run through it: cracks forking out from
+  one weak place, cut deep, light of every colour running along them far down inside, and ivy hanging over its edges
+  (`src/view/world/fault.ts`); a charged blast or a
   nova beside one brings it down in a cloud of dust. Six clue
   scrolls lie about (three in the open, one in each nook), picked up by walking over them.
 - **The guided escape**: taking the Heart Egg plays a five-second scene (the rules hold the world still): close on the dragon as the
   shrine shakes, the shrine coming down, the wall onto the Fire Run bursting, a flight down the Fire Run to the way out, then the camera
   pulls back to the dragon. The world stays slowed a few seconds more, and again whenever a danger is upon it; glowing chevrons on the
   floor point the way out, and a flashing card names the next danger and its key (HOP THE CRACK, ROLL THROUGH, GET CLEAR OF THE ROCK).
-- **The ground**: the floors heave a few centimetres, flagstone by flagstone, thick with moss, and the dragon's feet follow them.
+- **The rock**: the halls are walls of rough split stone and floors of dirt, moss, gravel and half-buried rock. Each was painted by a
+  script (kept outside this repository, as the burnt forest's were) from one height map, so its colour, bumps and shape agree, and is
+  packed in `src/view/world/data/stone.json` with the way rock breaks and a coarse grid of the heights, which the walls and the ground are
+  really bent to (`stone.ts`, `walling.ts`, `relief.ts`). The dragon's feet follow the ground. Boulders, rubble, columns and carved
+  things take a plain rock at its true size (`faced.ts`); the Fire Run's heads are one carved solid (`data/head.json`).
   Footsteps sound different on stone, gravel, moss and grass, and splash in the puddles (after sound is turned on); the puddles are
   ragged and shiver, ripple and throw droplets when stepped in, and the dragon leaves wet paw prints for a few steps after. Loose rocks
   lie about and are kicked away with a clack; pebbles skip ahead on stone and gravel.
 - **Nova and potions in the escape**: a nova smashes rocks still coming down within its reach and blows away the heaps of fallen
   rock; three more potions lie down the Fire Run (at its start, its middle and near its end).
-- **The backpack** folds to one button (I, or a tap) and opens to show what the dragon carries, the secret walls it has broken and every
+- **The backpack** folds to one button (I, or a tap), folds itself away after six seconds alone, and opens to show what the dragon carries, the secret walls it has broken and every
   clue it has found. Every bit of honor and $DUN that comes in pops up, rises and fades away.
 - **Furniture made in Blender**: the portcullis of heavy forged bars on riveted straps with spiked feet, the shrine gate as a carved
   slab bound with studded iron, the fire pits (a fluted stone column under a thick-rimmed iron bowl of coals), the glyph statues with
@@ -233,7 +255,8 @@ inputs through every phase) and that the camera never ends up behind a wall or a
 session and sample run, the bots, the page's parts in jsdom (controls, buttons, readouts, quest tracker, news, maps, badges, the screen
 without WebGL, the opening's timing and skipping, the carousel's card, the choosing, the backpack, the guard), the 3D view with a
 stand-in renderer (the opening, the carousel, a whole run frame by frame, plasma and a nova), every official model, the rig, the clips
-and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the milestone drawings
+and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the rock and
+its faults, the reading and the fright, the beacons, Blinky's part and the glass, the dragon's words, the liquid buttons, the milestone drawings
 through the platform's own checker, and the bundled page against a simulated platform.
 
 ## Dependency

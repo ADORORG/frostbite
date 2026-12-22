@@ -72,9 +72,10 @@ export function createRelicShelf(): RelicShelf {
         moment === "none" ? "" : `${moment}|${String(state.momentAt)}`;
       if (now !== momentKey) {
         momentKey = now;
-        caption.hidden = moment === "none";
-        if (moment !== "none") {
-          caption.textContent = momentWords[moment];
+        const words = momentWords[moment];
+        caption.hidden = words === undefined;
+        if (words !== undefined) {
+          caption.textContent = words;
           // Its animation plays again from the start.
           caption.classList.remove("moment");
           void caption.offsetWidth;

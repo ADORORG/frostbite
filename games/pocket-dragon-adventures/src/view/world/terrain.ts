@@ -5,7 +5,6 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   type Material,
   Matrix4,
@@ -17,8 +16,8 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { type RoomId, roomIds, rooms } from "../../rules/level.ts";
-import { heightAt } from "./relief.ts";
+import { type RoomId, roomIds } from "../../rules/level.ts";
+import { rockShape } from "../fx/rocks.ts";
 import { stretchesOf } from "./halls.ts";
 
 // The ground the Depths are built on, broken through their floors and walls: boulders of the living rock bulging from the foot of the
@@ -34,26 +33,6 @@ const random = (n: number): number => {
   const s = Math.sin(n * 91.3 + 17.7) * 43758.5453;
   return s - Math.floor(s);
 };
-
-// A rock: an icosahedron pushed in and out by a few overlapping waves, so no two faces lie flat alike.
-function rockShape(detail: number): BufferGeometry {
-  const shape = new IcosahedronGeometry(1, detail);
-  const position = shape.getAttribute("position");
-  const point = new Vector3();
-  for (let i = 0; i < position.count; i += 1) {
-    point.fromBufferAttribute(position, i);
-    const bump =
-      1 +
-      0.22 * Math.sin(point.x * 3.1 + point.y * 1.7) +
-      0.14 * Math.sin(point.z * 5.3 - point.x * 2.2) +
-      0.08 * Math.sin(point.y * 9.1 + point.z * 4.4);
-    point.multiplyScalar(bump);
-    point.y *= 0.7;
-    position.setXYZ(i, point.x, point.y, point.z);
-  }
-  shape.computeVertexNormals();
-  return shape;
-}
 
 // A tuft of grass: a fan of thin bent blades from one root.
 function tuftShape(): BufferGeometry {
@@ -101,17 +80,11 @@ const grasses = [
   new Color("#3c4a22"),
   new Color("#6b6a3a"),
 ];
-const mosses = [
-  new Color("#2f4a1e"),
-  new Color("#3b5a24"),
-  new Color("#4a6a2a"),
-  new Color("#26401a"),
-];
 const rocks = [
-  new Color("#5a5c58"),
-  new Color("#4c4e4a"),
-  new Color("#62605a"),
-  new Color("#55524b"),
+  new Color("#b4b0a6"),
+  new Color("#9a9c98"),
+  new Color("#c2baaa"),
+  new Color("#a8a090"),
 ];
 
 function instanced(
@@ -148,35 +121,9 @@ export function buildTerrain(amount: number, stone: Material): Terrain {
   const boulders: Matrix4[] = [];
   const pebbles: Matrix4[] = [];
   const tufts: Matrix4[] = [];
-  const cushions: Matrix4[] = [];
   let seed = 3;
   const turn = new Quaternion();
   const up = new Vector3(0, 1, 0);
-  // Moss cushions: thick along the feet of the walls, and in patches out across the floors.
-  const cushion = (x: number, z: number, wide: number): void => {
-    seed += 1;
-    cushions.push(
-      new Matrix4().compose(
-        new Vector3(x, heightAt(x, z), z),
-        turn.setFromAxisAngle(up, random(seed) * 6.28).clone(),
-        new Vector3(
-          wide,
-          wide * (0.35 + random(seed * 3) * 0.2),
-          wide * (0.7 + random(seed * 5) * 0.5),
-        ),
-      ),
-    );
-  };
-  for (const id of rocky) {
-    const room = rooms[id];
-    const area = ((room.x1 - room.x0) * (room.z1 - room.z0)) / 1e6;
-    for (let k = 0; k < Math.round((area / 5) * amount); k += 1) {
-      seed += 1;
-      const x = (room.x0 + random(seed) * (room.x1 - room.x0)) / 1000;
-      const z = (room.z0 + random(seed + 0.5) * (room.z1 - room.z0)) / 1000;
-      cushion(x, z, 0.08 + random(seed * 7) * 0.16);
-    }
-  }
   const roots: BufferGeometry[] = [];
   for (const id of rocky)
     for (const stretch of stretchesOf(id)) {
@@ -222,11 +169,6 @@ export function buildTerrain(amount: number, stone: Material): Terrain {
             ),
           );
         }
-        for (let m = 0; m < 2; m += 1) {
-          const along = at.clone().lerp(b, random(seed * 29 + m) * 0.3);
-          along.addScaledVector(inward, 0.1 + random(seed * 31 + m) * 0.25);
-          cushion(along.x, along.z, 0.12 + random(seed * 37 + m) * 0.2);
-        }
         if (random(seed * 13) < 0.6)
           for (let t = 0; t < 3; t += 1) {
             const tall = 0.18 + random(seed * 17 + t) * 0.2;
@@ -267,12 +209,10 @@ export function buildTerrain(amount: number, stone: Material): Terrain {
     }
   const grass = new MeshStandardMaterial({ roughness: 0.95, side: DoubleSide });
   const bark = new MeshStandardMaterial({ color: "#3a2a1c", roughness: 0.95 });
-  const moss = new MeshStandardMaterial({ roughness: 1 });
   group.add(
-    instanced(rockShape(1), stone, boulders, rocks, 1),
-    instanced(rockShape(0), stone, pebbles, rocks, 5),
+    instanced(rockShape(1, 7, 0.4), stone, boulders, rocks, 1),
+    instanced(rockShape(1, 3, 0.15), stone, pebbles, rocks, 5),
     instanced(tuftShape(), grass, tufts, grasses, 9),
-    instanced(rockShape(1), moss, cushions, mosses, 13),
   );
   if (roots.length > 0) {
     const crawl = new Mesh(mergeGeometries(roots), bark);

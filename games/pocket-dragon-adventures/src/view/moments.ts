@@ -1,15 +1,16 @@
 import { PerspectiveCamera, Vector3 } from "three";
 
 import { hatchTicks, ticksPerSecond } from "../rules/constants.ts";
-import { incubator } from "../rules/level.ts";
+import { eggs, incubator } from "../rules/level.ts";
 import { momentNames, momentTicks } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { ease } from "./beast/stance.ts";
+import { propBetween, pulledIn } from "./camera.ts";
 
 // The Depths' moments on screen, each a short film the rules hold the world still for, then a slow pull back to the dragon: all four
 // Crossing braziers blazing (close on one as it catches, a crane up over the hall, then a turn to the shrine gate it wakes); the crypt's
 // flames rising and the portcullis lifting; the flute coming together (a slow turn round the dragon); another dragon answering it (low
-// ahead of the dragon, looking back at it and up as the helper dives in over it); the shrine's seal burning open (close on the seal,
+// ahead of the dragon, looking back at it and up as the helper dives in over it); the Depths shaking as an egg is lifted; the shrine's seal burning open (close on the seal,
 // then wide as the gate sinks and the banana bunch pours out). And the ending: from the eggs' going into the incubator, a slow turn
 // round its pad that ends on the dragon and its hatchlings, and keeps turning behind the card.
 export const backSeconds = 1.6;
@@ -61,6 +62,8 @@ export function momentShot(
       eye.set(25.8 + 1.4 * t, 1.4 + 0.1 * t, -20);
       look.set(30, 1.7 + 0.7 * t, -20);
     }
+  } else if (name === "shake") {
+    shakeShot(s, hero, yaw);
   } else if (name === "seal") {
     sealShot(s);
   } else if (name === "flute") {
@@ -80,6 +83,58 @@ export function momentShot(
       hero.y + 0.7 + 0.9 * ease(k),
       hero.z - ahead.z * 0.5,
     );
+  }
+}
+
+// The Depths shaking as an egg is lifted: close on the dragon's startled face, low beside it looking up at the vault as it cracks and comes
+// down, then out in front of it as it says what it thinks of that. Filmed from whichever side of it has room.
+const sides = [1.05, -1.05, 1.4, -1.4, 0.8, -0.8, 1.9, -1.9] as const;
+export const shakeTalksAt = 2.5;
+const from = new Vector3();
+const to = new Vector3();
+// Whether the way from `from` to a point keeps well clear of the altars' claws, the walls and everything standing.
+const inView = (want: Vector3): boolean =>
+  pulledIn(from, want).distanceTo(want) < 0.01 &&
+  !propBetween(from, want) &&
+  eggs.every((egg) => {
+    const x = egg.x / 1000 - from.x;
+    const z = egg.z / 1000 - from.z;
+    const dx = want.x - from.x;
+    const dz = want.z - from.z;
+    const t = Math.max(
+      0,
+      Math.min(1, (x * dx + z * dz) / Math.max(1e-6, dx * dx + dz * dz)),
+    );
+    return Math.hypot(x - dx * t, z - dz * t) > 0.85;
+  });
+function shakeShot(s: number, hero: Vector3, yaw: number): void {
+  const place = (round: number, out: number, up: number): Vector3 =>
+    to.set(
+      hero.x + Math.sin(yaw + round) * out,
+      hero.y + up,
+      hero.z - Math.cos(yaw + round) * out,
+    );
+  from.set(hero.x, hero.y + 0.9, hero.z);
+  const side =
+    sides.find(
+      (round) =>
+        inView(place(round, 2.4, 1)) &&
+        inView(place(round + Math.sign(round) * 0.3, 2.2, 1)),
+    ) ?? sides[0];
+  if (s < 1.15) {
+    eye.copy(place(side, 1.5 - 0.2 * (s / 1.15), 0.72));
+    look.set(hero.x, hero.y + 0.62, hero.z);
+  } else if (s < shakeTalksAt) {
+    const t = ease((s - 1.15) / (shakeTalksAt - 1.15));
+    // Its head stays in the corner of the picture, looking where we look.
+    eye.copy(place(side + Math.sign(side) * 0.5, 1.75, 0.38));
+    look.copy(place(side + Math.PI, 1.6, 1 + 2.3 * t));
+  } else {
+    const t = ease((s - shakeTalksAt) / 2.6);
+    eye.copy(
+      place(side + Math.sign(side) * 0.25 * t, 2.35 - 0.6 * t, 0.95 - 0.12 * t),
+    );
+    look.set(hero.x, hero.y + 0.62, hero.z);
   }
 }
 
@@ -140,7 +195,9 @@ export function momentAim(
     endingShot(s, hero);
     return { ...aimer, blend: ease(s / 1.2) };
   }
-  if (state.moment === 0) return null;
+  // What it reads is seen through its own eyes (`eyes.ts`).
+  const kind = momentNames[state.moment];
+  if (state.moment === 0 || kind === "read" || kind === "scroll") return null;
   const total = lengthOf(state.moment);
   const s = (state.tick - state.momentAt + alpha) / ticksPerSecond;
   // Each moment cuts in; the flute's and the call's, filmed close to the dragon, cut back too, and the others ease back to the dragon.

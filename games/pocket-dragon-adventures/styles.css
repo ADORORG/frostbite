@@ -1,12 +1,14 @@
 @import "@frostbite/game-sdk/audio/panel.css";
 @import "@frostbite/game-sdk/badges.css";
 @import "@frostbite/game-sdk/phone.css";
+@import "./liquid.css";
 @import "./overlay.css";
 @import "./opening.css";
 @import "./opening-motion.css";
 @import "./lobby.css";
 @import "./hud-extra.css";
 @import "./relics.css";
+@import "./speech.css";
 
 /* The Depths' colours: deep teal stone, torch gold, the dragon's orange, and the neon of the eggs. */
 :root {
@@ -97,6 +99,8 @@ h2 {
   position: relative;
   min-block-size: 0;
   overflow: hidden;
+  /* What lies over it is laid out by its own shape, not the window's. */
+  container: stage / size;
   border: 0.1875rem solid var(--edge);
   border-radius: 0.75rem;
   background: linear-gradient(#071516, #10282a);
@@ -132,23 +136,9 @@ button {
   /* A label may change ("Start quest", "Go again"); the width does not, so the button beside it stays put. */
   min-inline-size: 6.5rem;
   padding: 0.5rem 1rem;
-  border: 0.125rem solid var(--gold);
-  border-radius: 0.5rem;
-  background: var(--stone);
   color: inherit;
   font: inherit;
   cursor: pointer;
-  box-shadow: 0 0.25rem 0 #6b4a12;
-  transition:
-    transform 80ms ease,
-    box-shadow 80ms ease;
-}
-button:hover:not(:disabled) {
-  background: #1b3a3d;
-}
-button:active:not(:disabled) {
-  transform: translateY(0.25rem);
-  box-shadow: none;
 }
 button:focus-visible {
   outline: 0.1875rem solid var(--neon);
@@ -191,12 +181,6 @@ button[hidden] {
   color: var(--gold);
   font-size: 0.8rem;
   white-space: nowrap;
-}
-/* On a phone the page shows the screen and the thumb buttons; the buttons under the screen and the lists make way (`phone.css`). */
-@media (prefers-reduced-motion: reduce) {
-  button {
-    transition: none;
-  }
 }
 /* The code-only quests are for automated players alone: kept off the screen, out of screen readers and off the Tab key. */
 .agent-quests {

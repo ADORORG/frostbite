@@ -89,13 +89,9 @@
   align-items: center;
   gap: 0.35em;
   inline-size: max-content;
-  padding: 0.15em 0.6em 0.15em 0.3em;
-  border: 0.1rem solid rgb(255 207 106 / 0.6);
-  border-radius: 0.5em;
-  background: rgb(20 12 6 / 0.65);
+  min-inline-size: 0;
+  padding: 0.15em 0.8em 0.15em 0.5em;
   color: #fff;
-  font: inherit;
-  cursor: pointer;
 }
 .pack-toggle:focus-visible {
   outline: 0.15rem solid var(--gold);
@@ -169,7 +165,7 @@
 .overlay.cinema::after {
   inset-block-end: 0;
 }
-.overlay.cinema > :not(.toast, .moment) {
+.overlay.cinema > :not(.toast, .moment, .speech, .skip) {
   visibility: hidden;
 }
 @keyframes cinema-in {

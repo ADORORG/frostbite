@@ -10,6 +10,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { eggs, vines } from "../../rules/level.ts";
 import { bytesOf } from "../dragons/load.ts";
+import { beckoning } from "../fx/beckon.ts";
 import props from "./data/props.json" with { type: "json" };
 import type { Depths } from "./depths.ts";
 
@@ -52,12 +53,25 @@ export function loadProps(): Promise<PropModels> {
 const isStandard = (material: Material): material is MeshStandardMaterial =>
   material instanceof MeshStandardMaterial;
 
+// Those the dragon can use or burn: they glow as it comes near (see `fx/beckon.ts`).
+const beckons: ReadonlySet<PropName> = new Set([
+  "Brazier",
+  "RuneStone",
+  "Altar",
+  "Vines",
+]);
+
 // A copy of a model, its stone turned to the Depths' stone (tinted by the model's colours) and every part casting shadows.
-function copyOf(model: Object3D, stone: MeshStandardMaterial): Object3D {
+function copyOf(
+  model: Object3D,
+  stone: MeshStandardMaterial,
+  glows: boolean,
+): Object3D {
   const made = model.clone(true);
   made.position.set(0, 0, 0);
   const tinted = stone.clone();
   tinted.vertexColors = true;
+  if (glows) beckoning(tinted);
   made.traverse((part) => {
     if (!(part instanceof Mesh) || Array.isArray(part.material)) return;
     const material: Material = part.material;
@@ -66,6 +80,7 @@ function copyOf(model: Object3D, stone: MeshStandardMaterial): Object3D {
     if (material.name === "DP_Stone") part.material = tinted;
     else if (isStandard(material)) {
       const own = material.clone();
+      if (glows) beckoning(own);
       own.side = material.name === "DP_Leaf" ? DoubleSide : FrontSide;
       // The Depths keep their reflections low, so bare metal would show black: the iron is lit more like forged, oiled iron.
       if (material.name === "DP_Iron") {
@@ -90,7 +105,7 @@ export function dressDepths(depths: Depths, models: PropModels): number {
   const add = (name: PropName, into: Object3D): Object3D | null => {
     const model = models.get(name);
     if (model === undefined) return null;
-    const made = copyOf(model, stone);
+    const made = copyOf(model, stone, beckons.has(name));
     into.add(made);
     placed += 1;
     return made;

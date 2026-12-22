@@ -2,7 +2,6 @@ import {
   AdditiveBlending,
   CircleGeometry,
   Color,
-  DodecahedronGeometry,
   Euler,
   Group,
   InstancedMesh,
@@ -17,8 +16,10 @@ import { novaReach, rockWarning } from "../../rules/constants.ts";
 import { exitLine } from "../../rules/level.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
+import { rockShape } from "../fx/rocks.ts";
 import type { Kit } from "./kit.ts";
 import { rubbleSpots } from "./rubble.ts";
+import { overGround } from "./relief.ts";
 
 // The Depths coming down: each rock that will fall in the Fire Run shows first as a red warning ring and a darkening shadow on the floor,
 // then drops from the roof in its last moment and lands in a burst of dust, staying where it fell. Where the collapse has reached, the
@@ -51,7 +52,7 @@ const red = new Color("#ff2a10");
 export function createCollapse(kit: Kit): Collapse {
   const group = new Group();
   group.name = "collapse";
-  const rock = new DodecahedronGeometry(1, 0);
+  const rock = rockShape(1, 4, 0.6);
   const falling = new InstancedMesh(rock, kit.darkStone, 16);
   const landed = new InstancedMesh(rock, kit.darkStone, 40);
   const rain = new InstancedMesh(rock, kit.stone, 24);
@@ -117,7 +118,7 @@ export function createCollapse(kit: Kit): Collapse {
         seen.set(key, { lands: dropping.lands, x: dropping.x, z: dropping.z });
         const left = Math.max(0, dropping.lands - now);
         const near = 1 - left / rockWarning;
-        spot.set(metres(dropping.x), 0.03, metres(dropping.z));
+        spot.set(metres(dropping.x), overGround + 0.01, metres(dropping.z));
         rings.setMatrixAt(
           i,
           matrix.compose(
@@ -131,7 +132,7 @@ export function createCollapse(kit: Kit): Collapse {
         shadows.setMatrixAt(
           i,
           matrix.compose(
-            spot.setY(0.02),
+            spot.setY(overGround),
             turn.identity(),
             size.setScalar(0.25 + 0.75 * near),
           ),

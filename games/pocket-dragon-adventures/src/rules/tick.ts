@@ -13,7 +13,7 @@ import { fireRun, lasers, rocksLand } from "./harm.ts";
 import { moveDragon, unstick } from "./move.ts";
 import { flyMaxOf, powersTick } from "./powers.ts";
 import { bananasTick, makeBunch } from "./bananas.ts";
-import { inMoment, startMoments } from "./moments.ts";
+import { inMoment, readScroll, startMoments } from "./moments.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
 import { gatherRelics, relicsTick } from "./relics.ts";
 import { gatherSatchel } from "./satchel.ts";
@@ -85,7 +85,7 @@ export function stepTick(state: PlayState): PlayState {
   next = powersTick(next);
   next = gather(next);
   next = gatherPlasma(next);
-  next = gatherScrolls(next);
+  next = readScroll(next, gatherScrolls(next));
   next = gatherSatchel(relicsTick(gatherRelics(next)));
   next = bananasTick(next, inMoment(next));
   next = novaTick(next);

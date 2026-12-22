@@ -10,12 +10,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import type { Box } from "../../rules/geometry.ts";
 import { type RoomId, roomIds, rooms } from "../../rules/level.ts";
-import type { Surfacing } from "./stone.ts";
+import { spans, type Surfacing, surfacing } from "./stone.ts";
+import { straining } from "./strain.ts";
 import { ceilingBox, flat, ribsOf } from "./vaults.ts";
+import { reliefWall } from "./walling.ts";
 
-// The halls of the Forgotten Depths, built from the rules' floor plan: a flagstone floor for every room, walls wherever a room's edge does
-// not open onto another room, a header over each doorway where a lower room opens out of a taller one, a dark ceiling, and stone ribs
-// arching across every hall and corridor every few metres on pilasters, so the halls read as vaulted. Everything of one stone is merged.
+// The halls of the Forgotten Depths, built from the rules' floor plan: a floor of dirt, moss and half-buried rock for every room, walls of
+// split stone wherever a room's edge does not open onto another room, a header over each doorway where a lower room opens out of a taller
+// one, a dark ceiling, and stone ribs arching across every hall and corridor every few metres on pilasters, so the halls read as vaulted.
+// The walls and the ground are really shaped (`walling.ts`, `relief.ts`), not flat with a picture on them.
 export const heights: Readonly<Record<RoomId, number>> = {
   beamHall: 6.5,
   beamNook: 3,
@@ -36,9 +39,7 @@ export const heights: Readonly<Record<RoomId, number>> = {
   westChamber: 5,
 };
 
-export const tile = 3;
-const metres = (mm: number): number => mm / 1000;
-
+export const tile = spans.wall;
 // A flat quad from four corners (x, y, z in metres), its uv in metres over the tile size.
 export function quad(
   corners: readonly (readonly [number, number, number])[],
@@ -90,35 +91,6 @@ function runsAlong(
     else runs.push({ from: i / steps, opening, to: (i + 1) / steps });
   }
   return runs;
-}
-
-// A wall piece facing into the room, from height `bottom` to `top`, along an edge between two points (millimetres).
-function wallPiece(
-  a: readonly [number, number],
-  b: readonly [number, number],
-  bottom: number,
-  top: number,
-): BufferGeometry {
-  const ax = metres(a[0]);
-  const az = metres(a[1]);
-  const bx = metres(b[0]);
-  const bz = metres(b[1]);
-  const along = Math.hypot(bx - ax, bz - az);
-  const u0 = (ax + az) / tile;
-  return quad(
-    [
-      [ax, bottom, az],
-      [bx, bottom, bz],
-      [bx, top, bz],
-      [ax, top, az],
-    ],
-    [
-      [u0, bottom / tile],
-      [u0 + along / tile, bottom / tile],
-      [u0 + along / tile, top / tile],
-      [u0, top / tile],
-    ],
-  );
 }
 
 // One straight stretch of a room's edge: from `a` to `b` (millimetres), the way out of the room, and the room it opens onto (null for wall).
@@ -176,61 +148,60 @@ export function stretchesOf(id: RoomId): Stretch[] {
   return stretches;
 }
 
-function wallsOf(id: RoomId, pieces: BufferGeometry[]): void {
+function wallsOf(id: RoomId, step: number, pieces: BufferGeometry[]): void {
   const height = heights[id];
-  for (const stretch of stretchesOf(id)) {
+  for (const { a, b, opening, out } of stretchesOf(id)) {
     const bottom =
-      stretch.opening === null
-        ? 0
-        : Math.min(height, heights[stretch.opening] || height);
+      opening === null ? 0 : Math.min(height, heights[opening] || height);
     if (bottom < height)
-      pieces.push(wallPiece(stretch.a, stretch.b, bottom, height));
+      pieces.push(reliefWall({ a, b, bottom, out, top: height }, step));
   }
 }
 
-export function buildHalls(walls: Surfacing, floors: Surfacing): Group {
+const stone = (look: Surfacing): MeshStandardMaterial =>
+  straining(new MeshStandardMaterial({ ...look }));
+
+// `detail` says how finely the rock is really shaped (its pictures carry the rest). Each room is its own meshes, so only those in the
+// picture are drawn.
+export function buildHalls(detail: number): Group {
   const group = new Group();
   group.name = "halls";
-  const wallPieces: BufferGeometry[] = [];
-  const floorPieces: BufferGeometry[] = [];
-  const ceilingPieces: BufferGeometry[] = [];
-  const ribPieces: BufferGeometry[] = [];
-  roomIds.forEach((id, index) => {
-    if (id === "outside") return;
-    floorPieces.push(reliefFloor(rooms[id], index * 0.0009, tile));
-    wallsOf(id, wallPieces);
-    ceilingPieces.push(flat(ceilingBox(id), heights[id], false));
-    ribsOf(id, ribPieces);
-  });
-  const stone = (surfacing: Surfacing): MeshStandardMaterial =>
-    new MeshStandardMaterial({
-      map: surfacing.map,
-      normalMap: surfacing.normalMap,
-      roughnessMap: surfacing.roughnessMap,
-    });
-  const merged = (
+  const step = detail >= 2 ? 0.25 : detail >= 1 ? 0.32 : 0.5;
+  const walls = stone(surfacing("wall"));
+  const floors = stone(surfacing("floor"));
+  const ceilings = stone(surfacing("wall"));
+  ceilings.color.set("#6a716d");
+  const add = (
     pieces: BufferGeometry[],
     material: MeshStandardMaterial,
     name: string,
-  ): Mesh => {
-    const geometry = mergeGeometries(
-      pieces.map((piece) =>
-        piece.index === null ? piece : piece.toNonIndexed(),
-      ),
-      false,
+  ): void => {
+    const mesh = new Mesh(
+      mergeGeometries(pieces, false) ?? new BufferGeometry(),
+      material,
     );
-    const mesh = new Mesh(geometry ?? new BufferGeometry(), material);
     mesh.name = name;
     mesh.receiveShadow = true;
-    return mesh;
+    group.add(mesh);
   };
-  const ceiling = stone(walls);
-  ceiling.color.set("#5b6461");
-  group.add(
-    merged(wallPieces, stone(walls), "walls"),
-    merged(floorPieces, stone(floors), "floors"),
-    merged(ceilingPieces, ceiling, "ceilings"),
-    merged(ribPieces, stone(walls), "ribs"),
-  );
+  roomIds.forEach((id, index) => {
+    if (id === "outside") return;
+    const pieces: BufferGeometry[] = [];
+    wallsOf(id, step, pieces);
+    ribsOf(id, pieces);
+    add(pieces, walls, "walls");
+    add(
+      [
+        reliefFloor(
+          rooms[id],
+          index * 0.0009,
+          detail >= 2 ? 0.16 : detail >= 1 ? 0.25 : 0.5,
+        ),
+      ],
+      floors,
+      "floors",
+    );
+    add([flat(ceilingBox(id), heights[id], false)], ceilings, "ceilings");
+  });
   return group;
 }

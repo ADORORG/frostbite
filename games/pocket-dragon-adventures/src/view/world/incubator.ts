@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
   CylinderGeometry,
   Group,
   Mesh,
@@ -8,66 +9,107 @@ import {
   TorusGeometry,
 } from "three";
 
+import { faced } from "./faced.ts";
 import { type Kit, solid } from "./kit.ts";
+import { surfacing } from "./stone.ts";
 
-// The savanna's own things: the flat-topped trees, and the old incubator the eggs are hatched in (a metal drum, red below, with a glass
-// dome, a tube of green light with a black pipe, a little screen and its knobs).
-export function tree(kit: Kit, leaves: MeshStandardMaterial): Group {
-  const group = new Group();
-  group.add(
-    solid(
-      [
-        new CylinderGeometry(0.16, 0.32, 4.2, 8).translate(0, 2.1, 0),
-        new CylinderGeometry(0.08, 0.14, 2, 6)
-          .rotateZ(0.7)
-          .translate(0.7, 3.6, 0),
-      ],
-      kit.wood,
-    ),
-  );
-  const canopy = [0, 1, 2, 3, 4].map((i) =>
-    new SphereGeometry(1.6, 10, 6)
-      .scale(1.5, 0.34, 1.2)
-      .translate(
-        Math.cos(i * 1.3) * 1.4,
-        4.4 + (i % 2) * 0.3,
-        Math.sin(i * 1.3) * 1.1,
-      ),
-  );
-  group.add(solid(canopy, leaves));
-  return group;
-}
+// The old incubator the eggs are hatched in: a metal drum banded and riveted, red below, dented and scuffed, on three stout feet, with a
+// glass dome, coils warming under its grate, a tube of green light with a black pipe, a little screen, its knobs and a dial.
+const scuffed = (colour: string, metal: number, rough: number) => {
+  const made = new MeshStandardMaterial({
+    color: colour,
+    metalness: metal,
+    normalMap: surfacing("rock").normalMap,
+    roughness: rough,
+    roughnessMap: surfacing("floor").roughnessMap,
+  });
+  made.normalScale.setScalar(0.22);
+  return made;
+};
 
 export function incubatorDrum(kit: Kit): {
   readonly group: Group;
   readonly dome: Mesh;
 } {
   const group = new Group();
-  const metal = new MeshStandardMaterial({
-    color: "#8b9094",
-    metalness: 0.6,
-    roughness: 0.55,
-  });
-  const red = new MeshStandardMaterial({
-    color: "#b5302a",
-    metalness: 0.3,
-    roughness: 0.6,
-  });
+  const metal = scuffed("#a4a9ab", 0.45, 0.5);
+  const red = scuffed("#b8342c", 0.25, 0.55);
+  const brass = scuffed("#d9a84a", 0.55, 0.4);
+  const around = (count: number, radius: number, y: number, size: number) =>
+    Array.from({ length: count }, (_, k) => {
+      const a = (k / count) * Math.PI * 2;
+      return new SphereGeometry(size, 6, 5).translate(
+        Math.cos(a) * radius,
+        y,
+        Math.sin(a) * radius,
+      );
+    });
+  const drum = (
+    top: number,
+    bottom: number,
+    high: number,
+    y: number,
+  ): BufferGeometry =>
+    faced(new CylinderGeometry(top, bottom, high, 40).translate(0, y, 0), 1.6);
   group.add(
     solid(
       [
-        new CylinderGeometry(0.62, 0.66, 0.42, 28).translate(0, 0.55, 0),
-        new CylinderGeometry(0.7, 0.7, 0.08, 28).translate(0, 0.8, 0),
+        drum(0.62, 0.65, 0.4, 0.56),
+        drum(0.72, 0.7, 0.05, 0.815),
+        drum(0.69, 0.66, 0.05, 0.765),
+        // The upright seams its plates are joined by.
+        ...[0, 1, 2, 3, 4, 5].map((k) =>
+          new BoxGeometry(0.03, 0.38, 0.02)
+            .translate(0, 0.56, 0.645)
+            .rotateY((k / 6) * Math.PI * 2 + 0.5),
+        ),
       ],
       metal,
     ),
-  );
-  group.add(
     solid(
-      [new CylinderGeometry(0.66, 0.68, 0.34, 28).translate(0, 0.17, 0)],
+      [
+        drum(0.66, 0.68, 0.27, 0.2),
+        ...[0, 1, 2].map((k) =>
+          new CylinderGeometry(0.09, 0.13, 0.12, 10)
+            .translate(0.56, 0.05, 0)
+            .rotateY((k / 3) * Math.PI * 2 + 0.3),
+        ),
+      ],
       red,
     ),
+    solid(
+      [
+        new TorusGeometry(0.672, 0.018, 6, 48)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0.345, 0),
+        new TorusGeometry(0.69, 0.016, 6, 48)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0.08, 0),
+        new TorusGeometry(0.6, 0.02, 6, 48)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0.86, 0),
+        ...around(22, 0.655, 0.4, 0.013),
+        ...around(22, 0.632, 0.72, 0.013),
+        // The dial beside the screen.
+        new CylinderGeometry(0.075, 0.075, 0.03, 20)
+          .rotateX(Math.PI / 2)
+          .translate(-0.18, 0.6, 0.62),
+      ],
+      brass,
+    ),
   );
+  const coils = new Mesh(
+    new TorusGeometry(0.22, 0.02, 6, 32).rotateX(Math.PI / 2),
+    new MeshStandardMaterial({
+      color: "#2a0d06",
+      emissive: "#ff5a1c",
+      emissiveIntensity: 1.6,
+    }),
+  );
+  coils.position.y = 0.862;
+  const outer = coils.clone();
+  outer.scale.set(1.5, 1, 1.5);
+  group.add(coils, outer);
   const grate = solid(
     [
       new TorusGeometry(0.42, 0.03, 6, 28)

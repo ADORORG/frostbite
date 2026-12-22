@@ -44,21 +44,21 @@ export function sceneShot(s: number, hero: Vector3): boolean {
 }
 
 // Moves the camera (already placed by the rig for play) to the scene's shot, or partway back from the scene's last shot while it pulls
-// back to the dragon; leaves it alone otherwise.
+// back to the dragon; leaves it alone otherwise. True while a scene has it.
 export function aimCutscene(
   camera: PerspectiveCamera,
   state: PlayState,
   alpha: number,
   hero: Vector3,
-): void {
-  aimMoment(camera, state, alpha, hero);
+): boolean {
+  const filmed = aimMoment(camera, state, alpha, hero);
   spotHero(camera, hero);
-  if (state.phase !== "escape") return;
+  if (state.phase !== "escape") return filmed;
   const s = (state.tick - state.escapeAt + alpha) / ticksPerSecond;
   let blend = 1;
   if (!sceneShot(s, hero)) {
     const back = (s - sceneSeconds) / pullSeconds;
-    if (back >= 1) return;
+    if (back >= 1) return filmed;
     sceneShot(sceneSeconds - 0.001, hero);
     blend = 1 - ease(back);
   }
@@ -69,4 +69,5 @@ export function aimCutscene(
   const shake = s < sceneSeconds ? 0.02 : 0;
   camera.position.y += Math.sin(s * 37) * shake;
   camera.position.x += Math.sin(s * 29 + 1) * shake;
+  return true;
 }

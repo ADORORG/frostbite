@@ -14,6 +14,7 @@ import {
 
 import { type RoomId, vines } from "../../rules/level.ts";
 import { heights, stretchesOf } from "./halls.ts";
+import { ivyLeaf } from "./ivy.ts";
 
 // The green that has crept into the Depths: curtains of hanging vines across three doorways (fire burns them away), ivy trailing down the
 // walls from the high places, and ferns at the foot of the walls. Every leaf is one instance of one small leaf, so thousands cost one draw.
@@ -26,22 +27,30 @@ export interface Greenery {
 
 const metres = (mm: number): number => mm / 1000;
 
-// A pointed leaf, 1 long and 0.6 wide, along +y from its stalk.
-function leafShape(): BufferGeometry {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new Float32BufferAttribute(
-      [0, 0, 0, 0.3, 0.45, 0.04, 0, 1, 0, -0.3, 0.45, 0.04],
-      3,
-    ),
-  );
-  geometry.setAttribute(
-    "normal",
-    new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3),
-  );
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-  return geometry;
+// A fern's frond, 1 long: a stalk arching up and over, with leaflets in pairs down both sides, longest near its foot.
+function frondShape(): BufferGeometry {
+  const points: number[] = [];
+  const stalk = (t: number): Vector3 =>
+    new Vector3(0, t * (1 - 0.22 * t * t), -0.42 * t * t);
+  const pairs = 13;
+  for (let k = 0; k < pairs; k += 1) {
+    const t = 0.1 + (k / pairs) * 0.88;
+    const at = stalk(t);
+    const on = stalk(Math.min(1, t + 0.05));
+    const reach = 0.27 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.8)) + 0.02;
+    for (const side of [1, -1]) {
+      const tip = at
+        .clone()
+        .lerp(on, 1.6)
+        .add(new Vector3(side * reach, 0.05, -0.05 - reach * 0.25));
+      const [a, b] = side > 0 ? [at, on] : [on, at];
+      points.push(a.x, a.y, a.z, tip.x, tip.y, tip.z, b.x, b.y, b.z);
+    }
+  }
+  const frond = new BufferGeometry();
+  frond.setAttribute("position", new Float32BufferAttribute(points, 3));
+  frond.computeVertexNormals();
+  return frond;
 }
 
 // A repeatable random number from 0 to 1.
@@ -58,12 +67,13 @@ const greens = [
 ];
 
 function leaves(
+  shape: BufferGeometry,
   placements: readonly Matrix4[],
   material: MeshStandardMaterial,
   seed: number,
 ): InstancedMesh {
   const mesh = new InstancedMesh(
-    leafShape(),
+    shape,
     material,
     Math.max(1, placements.length),
   );
@@ -161,7 +171,7 @@ export function buildGreenery(amount: number): Greenery {
         placements,
       );
     }
-    const curtain = leaves(placements, material, index * 1000);
+    const curtain = leaves(ivyLeaf(), placements, material, index * 1000);
     curtains.push(curtain);
     curtainAt.push(middle.setY(1.6));
     group.add(curtain);
@@ -225,6 +235,9 @@ export function buildGreenery(amount: number): Greenery {
       }
     }
   }
-  group.add(leaves(ivy, material, 7), leaves(ferns, material, 9));
+  group.add(
+    leaves(ivyLeaf(), ivy, material, 7),
+    leaves(frondShape(), ferns, material, 9),
+  );
   return { curtainAt, curtains, group };
 }

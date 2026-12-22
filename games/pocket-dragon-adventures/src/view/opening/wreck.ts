@@ -13,7 +13,7 @@ import {
   topples,
 } from "./hazards.ts";
 import { flameColour, haloColour, hotColour, type Painter } from "./painter.ts";
-import { shotStarts } from "./story.ts";
+import { lastShotEnds, shotStarts } from "./story.ts";
 import { buildThicket } from "./thicket.ts";
 
 // The hazards as things: each tree toppling on its splintered stump and lying where it falls, the log across the last run, the boughs, the
@@ -69,17 +69,28 @@ export function buildWreck(burnt: Burnt): Wreck {
   const rolling = boulders.map((boulder, k) => {
     const rock = solid(
       burnt.piece(
-        k === boulders.length - 1 || k % 2 === 1 ? "BoulderA" : "BoulderB",
+        boulder.burst !== undefined || k % 2 === 1 ? "BoulderA" : "BoulderB",
       ),
       burnt.rock,
       group,
     );
+    if (boulder.radius > 1) {
+      // Its picture stays the size it is on the others.
+      const uv = rock.geometry.getAttribute("uv");
+      for (let i = 0; i < uv.count; i += 1)
+        uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 2.6);
+    }
     rock.scale.setScalar(boulder.radius / 0.47);
     return rock;
   });
-  const pieces = burnt.shards.map((shard) =>
-    solid(shard.geometry, burnt.rock, group),
-  );
+  const bursts = boulders
+    .filter((boulder) => boulder.burst !== undefined)
+    .map((boulder) => ({
+      boulder,
+      pieces: burnt.shards.map((shard) =>
+        solid(shard.geometry, burnt.rock, group),
+      ),
+    }));
   const thicket = buildThicket(burnt);
   group.add(thicket.group);
   const flames = (
@@ -124,7 +135,7 @@ export function buildWreck(burnt: Burnt): Wreck {
           );
       });
       // Only where the last shot runs: it would stand in the way of the others.
-      lying.visible = story >= shotStarts[3];
+      lying.visible = story >= shotStarts[3] && story < lastShotEnds;
       if (lying.visible) flames(lying, 0.95, 0.8, time, painter);
       boughs.forEach((bough, k) => {
         const mesh = dropping[k];
@@ -157,46 +168,78 @@ export function buildWreck(burnt: Burnt): Wreck {
             (boulder.speed.length() / boulder.radius) *
             0.62,
         );
-        painter.put(rock.position, boulder.radius * 4.6, haloColour, 0.3, 0);
-        // Fire streaming off behind it.
-        for (let j = 0; j < 9; j += 1) {
+        const big = boulder.radius > 1;
+        painter.put(
+          rock.position,
+          boulder.radius * (big ? 3.2 : 4.6),
+          haloColour,
+          0.3,
+          0,
+        );
+        // Fire streaming off behind it; and off the whole top of the great one.
+        for (let j = 0; j < (big ? 16 : 9); j += 1) {
           const back = boulderAt(boulder, story - 0.02 - j * 0.024);
-          back.x += 0.16 * Math.sin(time * 17 + j * 2.4);
+          if (big) {
+            const a = j * 2.4 + story * 2.6;
+            back.x += boulder.radius * 0.95 * Math.cos(a);
+            back.y += boulder.radius * (0.35 + 0.65 * Math.abs(Math.sin(a)));
+            back.z -= boulder.radius * 0.5;
+          } else back.x += 0.16 * Math.sin(time * 17 + j * 2.4);
           back.y += 0.12 + j * 0.035;
           painter.put(
             back,
-            boulder.radius * (2.1 - j * 0.15),
+            big
+              ? 1.5 + 0.4 * Math.sin(j * 3.1)
+              : boulder.radius * (2.1 - j * 0.15),
             flameColour,
-            0.85 - j * 0.075,
+            big ? 0.6 : 0.85 - j * 0.075,
             1,
           );
         }
       });
-      const last = boulders[boulders.length - 1];
-      const flown = story - (last?.burst ?? 0);
-      pieces.forEach((piece, k) => {
-        piece.visible = flown >= 0 && flown < 1;
-        const shard = burnt.shards[k];
-        if (!piece.visible || shard === undefined || last === undefined) return;
-        const from = boulderAt(last, last.burst ?? last.at);
-        // Out from its middle every way, most of them on past the camera.
-        axis.copy(shard.at).normalize();
-        piece.position
-          .copy(from)
-          .addScaledVector(shard.at, last.radius / 0.5)
-          .addScaledVector(axis, flown * (3.4 + (k % 3) * 1.1));
-        piece.position.z += flown * (2.2 + (k % 4) * 0.9);
-        piece.position.y +=
-          flown * (1.6 + (k % 2)) - (gravity / 2) * flown * flown;
-        piece.scale.setScalar(last.radius / 0.5);
-        piece.quaternion.setFromAxisAngle(
-          spot.set(axis.y, axis.z, axis.x).normalize(),
-          flown * (7 + (k % 5) * 1.6),
-        );
-        painter.put(piece.position, 0.85, haloColour, 0.4 * (1 - flown), 0);
-        spot.copy(piece.position).setY(piece.position.y + 0.1);
-        painter.put(spot, 0.55, flameColour, 0.8 * (1 - flown), 1);
-      });
+      for (const { boulder, pieces } of bursts) {
+        const at = boulder.burst ?? boulder.at;
+        const flown = story - at;
+        const from = boulderAt(boulder, at);
+        const grown = boulder.radius / 0.5;
+        const big = boulder.radius > 1;
+        pieces.forEach((piece, k) => {
+          piece.visible = flown >= 0 && flown < (big ? 1.9 : 1);
+          const shard = burnt.shards[k];
+          if (!piece.visible || shard === undefined) return;
+          // Out from its middle every way, most of them on past the camera (which is ahead of the fliers, and behind the last run).
+          axis.copy(shard.at).normalize();
+          piece.position
+            .copy(from)
+            .addScaledVector(shard.at, grown)
+            .addScaledVector(
+              axis,
+              flown * (big ? 5 : 3.4) + flown * (k % 3) * 1.1,
+            );
+          piece.position.z += flown * (2.2 + (k % 4) * 0.9) * (big ? -1.3 : 1);
+          piece.position.y +=
+            flown * (1.6 + (k % 2)) * (big ? 1.9 : 1) -
+            (gravity / 2) * flown * flown;
+          // The great one's pieces come down and lie where they fall.
+          if (big) piece.position.y = Math.max(0.25, piece.position.y);
+          const small = big ? 1 - 0.45 * Math.min(1, flown * 3) : 1;
+          piece.scale.setScalar(grown * small);
+          piece.quaternion.setFromAxisAngle(
+            spot.set(axis.y, axis.z, axis.x).normalize(),
+            flown * (big ? 3.4 : 7 + (k % 5) * 1.6),
+          );
+          const heat = Math.max(0, 1 - flown);
+          painter.put(
+            piece.position,
+            0.85 * (big ? 2 : 1),
+            haloColour,
+            0.4 * heat,
+            0,
+          );
+          spot.copy(piece.position).setY(piece.position.y + 0.1);
+          painter.put(spot, 0.55 * (big ? 2.2 : 1), flameColour, 0.8 * heat, 1);
+        });
+      }
       thicket.update(story, time, painter);
     },
   };

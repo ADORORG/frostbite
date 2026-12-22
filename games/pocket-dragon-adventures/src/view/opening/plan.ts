@@ -3,11 +3,13 @@ import { Vector3 } from "three";
 import { ease } from "../beast/stance.ts";
 import type { Over } from "../cast/runner.ts";
 import type { DragonId } from "../dragons/catalog.ts";
+import { blinkyAt } from "./blinky.ts";
 import { dodges } from "./dodges.ts";
 import { log, topples } from "./hazards.ts";
 import { movesAt } from "./moves.ts";
+import { hidden, type Placed } from "./placed.ts";
 import { portalZ } from "./set.ts";
-import { type Shot, shotAt, shotStarts } from "./story.ts";
+import { shotAt, shotStarts } from "./story.ts";
 
 // Where each dragon is through the opening, shot by shot, in story time. Four cuts:
 // 1. Close on the tiger's sleeping eyes, pulling out to four dragons asleep in a burning clearing. A burning tree cracks, leans and comes
@@ -16,41 +18,24 @@ import { type Shot, shotAt, shotStarts } from "./story.ts";
 //    were about to be, and a burning boulder comes bounding across all four.
 // 3. Four fliers blast through a thicket of burning thorns into a rockslide, diving, climbing and rolling between the boulders, until the
 //    lava dragon blows the last one apart in their faces.
-// 4. Every dragon streams down the path, over a burning log, a last tree coming down at their heels, and into the portal.
+// 4. Every dragon streams down the path, over a burning log, a last tree coming down at their heels, for the portal; and a boulder as big
+//    as a house comes bounding out of the trees at the very mouth of it. Blinky swoops in and blows it to bits, and the last of them leap
+//    through the pieces.
+// 5. Blinky, left behind, meets the title, and then whoever is watching (`blinky.ts`).
 // Each has a line it would hold if nothing came at it (`lineAt`) and the dodges laid over it. Everything is fixed (no randomness), so the
 // opening is the same every time.
 export const vinesBurstAt = 6.76;
 export const vinesZ = 0.9;
 export const leapSeconds = 0.55;
 const leapZ = portalZ - 2.3;
+// When the great boulder first looms over those still running.
+const looms = 10.35;
 const pace = { fly: 2.9, run: 3.4, sprint: 5.2 } as const;
 
 export const castOf: Readonly<Record<1 | 2 | 3, readonly DragonId[]>> = {
   1: ["tiger", "pinky", "panda", "ghost"],
   2: ["lightning", "speed", "light", "shadow"],
   3: ["lava", "acid", "space", "water"],
-};
-
-export interface Placed {
-  readonly at: Vector3;
-  readonly heading: number;
-  readonly over: Over;
-  // Its size against its full size (it shrinks into the portal), and whether it is in the picture.
-  readonly scale: number;
-  readonly shown: boolean;
-  // How brightly the portal flares as it goes through (0 to 1), and whether it is breathing fire.
-  readonly flare: number;
-  readonly breathing: boolean;
-}
-
-const hidden: Placed = {
-  at: new Vector3(0, -50, 0),
-  breathing: false,
-  flare: 0,
-  heading: 0,
-  over: {},
-  scale: 1,
-  shown: false,
 };
 
 const beds = [
@@ -195,20 +180,27 @@ function sprint(slot: number, story: number, flyer: boolean): Placed {
               hop,
               pitch: 0.45 * Math.cos(Math.PI * hop),
             }
-          : { fly: flyer ? 1 : 0, fright: 0.8 },
+          : {
+              // Cowering from what is coming down on them.
+              duck: 0.55 * ease((story - looms) / 0.3),
+              fly: flyer ? 1 : 0,
+              fright: 0.8 + 0.2 * ease((story - looms) / 0.3),
+            },
     scale: 1 - ease((leap - 0.7) / 0.3),
     shown: leap < 1,
   };
 }
 
-// Where a dragon is at `story`: `index` is its place in the cast (its slot in the last shot), `flyer` whether it flies there.
+// Where a dragon is at `story`: `index` is its place in the cast without Blinky (its slot in the last run), `flyer` whether it flies there.
 export function placeAt(
   id: DragonId,
   index: number,
   flyer: boolean,
   story: number,
 ): Placed {
-  const shot: Shot = shotAt(story);
+  if (id === "blinky") return blinkyAt(story);
+  const shot = shotAt(story);
+  if (shot === 5) return hidden;
   if (shot === 4) return sprint(index, story, flyer);
   const slot = castOf[shot].indexOf(id);
   return slot < 0 ? hidden : placeIn(shot, slot, story);

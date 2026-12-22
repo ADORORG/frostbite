@@ -69,7 +69,7 @@ export function ribsOf(id: RoomId, pieces: BufferGeometry[]): void {
     const middle = metres(
       alongX ? (room.z0 + room.z1) / 2 : (room.x0 + room.x1) / 2,
     );
-    const rib = new TorusGeometry(radius, 0.16, 6, 20, Math.PI).scale(
+    const rib = new TorusGeometry(radius, 0.16, 8, 24, Math.PI).scale(
       1,
       rise / radius,
       1.4,
@@ -77,6 +77,14 @@ export function ribsOf(id: RoomId, pieces: BufferGeometry[]): void {
     rib.translate(0, height - rise, 0);
     if (alongX) rib.rotateY(Math.PI / 2).translate(t, 0, middle);
     else rib.translate(middle, 0, t);
+    // The rock's picture at its true size along the arch and round it.
+    const uv = rib.getAttribute("uv");
+    for (let k = 0; k < uv.count; k += 1)
+      uv.setXY(
+        k,
+        (uv.getX(k) * Math.PI * radius) / tile + t * 0.37,
+        (uv.getY(k) * 1.2) / tile,
+      );
     pieces.push(rib);
   }
 }

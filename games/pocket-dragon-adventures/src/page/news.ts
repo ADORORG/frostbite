@@ -1,4 +1,5 @@
 import { type Ground, groundAt, stepped } from "../ground.ts";
+import { aftershock } from "../quakes.ts";
 import { novaCost } from "../rules/constants.ts";
 import { bananaCount, bananasBlasted } from "../rules/bananas.ts";
 import { crossingBraziers } from "../rules/level.ts";
@@ -29,6 +30,7 @@ export type News =
       readonly skill: SkillName;
       readonly level: number;
     }
+  | { readonly kind: "aftershock" }
   | { readonly kind: "plasma" }
   | { readonly kind: "hatched" };
 
@@ -58,6 +60,7 @@ export function newsOf(before: PlayState, after: PlayState): readonly News[] {
     (moment !== momentOf(before) || after.momentAt !== before.momentAt)
   )
     news.push({ kind: "moment", moment });
+  if (aftershock(before, after) !== null) news.push({ kind: "aftershock" });
   if (gained(before.broken, after.broken)) news.push({ kind: "wall" });
   const blasted = bananasBlasted(after);
   if (blasted > bananasBlasted(before)) {

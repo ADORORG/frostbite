@@ -14,7 +14,7 @@ import {
 import { noise, smooth } from "../paint.ts";
 import { seeded } from "../seeded.ts";
 import type { Burnt } from "./burnt.ts";
-import { topples } from "./hazards.ts";
+import { inItsWay, topples } from "./hazards.ts";
 import { buildPortal } from "./portal.ts";
 import { buildSky } from "./sky.ts";
 
@@ -106,12 +106,15 @@ export function buildOpeningSet(burnt: Burnt, detail: number): OpeningSet {
           random() * 0.13,
         ),
       );
+    // None in the way the great boulder comes.
+    const there = !inItsWay(x, z);
     place.compose(
       spot.set(x, groundAt(x, z) - 0.05, z),
       turn,
-      size.set(stout, tall, stout),
+      there ? size.set(stout, tall, stout) : size.setScalar(0),
     );
     trees.setMatrixAt(i, place);
+    if (!there) continue;
     // Six flames a tree, licking along its limbs and its top.
     burnt.flames.forEach((flame, k) => {
       if ((k + i) % 3 !== 0) return;

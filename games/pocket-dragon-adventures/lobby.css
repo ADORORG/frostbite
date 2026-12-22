@@ -1,13 +1,11 @@
-/* The carousel's card over the ring of dragons (to the right on a wide screen, along the bottom on a narrow one), the arrows that turn the
-   ring, the flash of the portal's light, and the backpack, honor and purse beside the dragon's face. */
+/* The carousel's card, a pane of clear glass in the top right corner (low and wide along the foot of a phone held upright), so the dragon
+   chosen and the portal always stand clear of it; the arrows that turn the ring, either side of that dragon's feet; the flash of the
+   portal's light; and the backpack, honor and purse beside the dragon's face. */
 .lobby {
   grid-area: 1 / 1;
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  padding: 2%;
+  padding: 0;
   font-size: clamp(0.66rem, 1.6vw, 0.95rem);
   pointer-events: none;
 }
@@ -19,32 +17,50 @@
 }
 .lobby-arrow {
   pointer-events: auto;
-  inline-size: 2.4em;
-  block-size: 2.4em;
-  border: 0.125rem solid var(--gold);
-  border-radius: 50%;
-  background: rgb(6 18 20 / 0.7);
-  color: var(--gold);
-  font-size: 1.4em;
+  position: absolute;
+  inset-block-end: 5%;
+  /* The chosen dragon sits a third of the way across. */
+  inset-inline-start: calc(31% - 6.4rem);
+  inline-size: 3.1rem;
+  min-inline-size: 0;
+  block-size: 3.1rem;
+  padding: 0;
+  color: #fff;
+  font-size: 1.7rem;
   line-height: 1;
-  cursor: pointer;
+}
+.lobby-arrow:last-of-type {
+  inset-inline-start: calc(31% + 3.3rem);
 }
 .lobby-card {
   pointer-events: auto;
-  justify-self: end;
-  align-self: center;
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-end: 2%;
+  box-sizing: border-box;
   display: grid;
-  gap: 0.35em;
-  inline-size: min(19em, 46%);
-  max-block-size: 96%;
+  gap: 0.4em;
+  inline-size: min(20em, 36%);
+  max-block-size: 94%;
   overflow-y: auto;
-  margin-inline-end: 0.6em;
-  padding: 0.9em 1em;
-  border: 0.125rem solid var(--edge);
-  border-radius: 0.8em;
-  background: rgb(6 18 20 / 0.82);
+  scrollbar-width: none;
+  padding: 0.95em 1.05em;
+  border: 0.0625rem solid rgb(255 255 255 / 0.26);
+  border-radius: 1.5em;
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.16),
+    rgb(10 16 20 / 0.3) 38%,
+    rgb(10 16 20 / 0.42)
+  );
+  box-shadow:
+    inset 0 0.08rem 0.02rem rgb(255 255 255 / 0.5),
+    inset 0 0 1.6rem rgb(255 255 255 / 0.05),
+    0 0.8rem 2.2rem rgb(0 0 0 / 0.42);
+  -webkit-backdrop-filter: blur(0.7rem) saturate(1.6);
+  backdrop-filter: blur(0.7rem) saturate(1.6);
   color: var(--cream);
-  text-shadow: 0 0.0625rem 0.2rem rgb(0 0 0 / 0.8);
+  text-shadow: 0 0.0625rem 0.25rem rgb(0 0 0 / 0.85);
 }
 .lobby-count {
   margin: 0;
@@ -96,65 +112,60 @@
   display: none;
 }
 .lobby-outfits button {
-  overflow: hidden;
+  min-height: 2.25rem;
+  min-inline-size: 0;
   padding: 0.2em 0.3em;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border: 0.0625rem solid var(--edge);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--cream);
-  font: inherit;
-  font-size: 0.78em;
-  cursor: pointer;
+  color: #fff;
+  font-size: 0.8em;
+}
+@media (pointer: coarse) {
+  .lobby-outfits button {
+    min-height: 2.6rem;
+  }
 }
 .lobby-outfits button[aria-checked="true"] {
-  border-color: var(--gold);
-  background: rgb(255 207 106 / 0.18);
-  color: var(--gold);
+  --glass: 255 207 106;
+  border-color: rgb(255 207 106 / 0.95);
+  color: #ffe7ad;
+  font-weight: 700;
 }
 .lobby-choose {
+  margin-block-start: 0.2em;
   padding: 0.5em;
-  border: 0;
-  border-radius: 0.5em;
-  background: linear-gradient(90deg, var(--orange), var(--gold));
-  color: #1a0e06;
-  font: inherit;
+  font-size: 1.05em;
   font-weight: 800;
   letter-spacing: 0.04em;
-  cursor: pointer;
 }
 .lobby-hint {
   margin: 0;
   color: var(--mist);
   font-size: 0.78em;
 }
-@media (max-aspect-ratio: 4 / 3) {
-  .lobby-card {
-    align-self: end;
-    justify-self: center;
-    inline-size: min(22em, 100%);
-    margin: 0;
-  }
-  .lobby {
-    grid-template-columns: auto 1fr auto;
-    align-items: end;
+/* Held on its side, a phone's own icons have the corner: the card starts below them. */
+@media (pointer: coarse) {
+  @container stage (min-aspect-ratio: 4 / 5) {
+    .lobby-card {
+      inset-block-start: 3.5rem;
+      max-block-size: calc(100% - 4rem);
+    }
   }
 }
 /* On a phone held upright the card is low and wide, so the chosen dragon stands clear above it, with the arrows either side of it. */
-@media (max-aspect-ratio: 4 / 5) {
+@container stage (max-aspect-ratio: 4 / 5) {
   .lobby-card {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    position: relative;
-    inline-size: 100%;
+    inset-block: auto 1%;
+    inset-inline: 2%;
+    inline-size: auto;
+    max-block-size: 54%;
     gap: 0.25em;
-    padding: 0.6em 0.8em;
+    padding: 0.7em 0.9em;
   }
   .lobby-count {
     position: absolute;
     inset-block-start: 0.9em;
-    inset-inline-end: 1em;
+    inset-inline-end: 1.2em;
   }
   .lobby-name {
     font-size: 1.4em;
@@ -167,15 +178,11 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .lobby-arrow {
-    grid-row: 1;
-    align-self: start;
-    margin-block-start: 30vh;
-  }
-  .lobby-arrow:first-of-type {
-    grid-column: 1;
+    inset-block: 27% auto;
+    inset-inline-start: 2%;
   }
   .lobby-arrow:last-of-type {
-    grid-column: 3;
+    inset-inline: auto 2%;
   }
 }
 /* The portal's light: it floods the screen with firelight as the chosen dragon goes through, and fades as the run begins. */

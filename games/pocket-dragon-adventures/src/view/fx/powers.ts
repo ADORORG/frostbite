@@ -10,6 +10,7 @@ import type { Hero } from "../hero.ts";
 import type { Lamp } from "../lights.ts";
 import type { Glows } from "./glow.ts";
 import { type Particles, sprays } from "./particles.ts";
+import { overGround } from "../world/relief.ts";
 
 // The dragon's powers drawn: a ring of light turning round whatever it has locked on to (tighter and brighter as the blast charges); the
 // charge gathering as a white-hot ball at its mouth with sparks spiralling in; the bolt itself, a fireball trailing flame from its mouth
@@ -112,7 +113,7 @@ export function createPowers(): Powers {
           spot.copy(mouth).sub(push.clone().multiplyScalar(0.3)),
           push,
           sprays.spark,
-          0.04,
+          overGround,
         );
       }
       // The bolt in flight, and its burst.
@@ -176,7 +177,7 @@ export function createPowers(): Powers {
           const a = seconds * 2 + (k / 12) * Math.PI * 2;
           push.set(
             point.x / 1000 + Math.cos(a) * 0.45,
-            0.06,
+            overGround,
             point.z / 1000 + Math.sin(a) * 0.45,
           );
           put(push, 0.08, leapColour, 0.9, 0);

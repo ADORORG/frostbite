@@ -65,14 +65,14 @@ export const impacts: readonly Impact[] = [
         at: [boulderAt(boulder, story).setY(0.1)],
         dust: 2,
         flash: 1.8,
-        jolt: 0.045,
+        jolt: boulder.radius > 1 ? 0.09 : 0.045,
         story,
         throwOut: 2.6,
         throwUp: 2.8,
       }),
     ),
   ),
-  // The thicket bursting, and the last boulder blown apart.
+  // The thicket bursting, and the boulders blown apart.
   {
     at: [-1.4, -0.7, 0, 0.7, 1.4].map((x) => new Vector3(x, 1.25, vinesZ)),
     dust: 1,
@@ -88,12 +88,12 @@ export const impacts: readonly Impact[] = [
       : [
           {
             at: [boulderAt(boulder, boulder.burst)],
-            dust: 6,
-            flash: 3.2,
-            jolt: 0.12,
+            dust: boulder.radius > 1 ? 16 : 6,
+            flash: boulder.radius > 1 ? 7 : 3.2,
+            jolt: boulder.radius > 1 ? 0.2 : 0.12,
             story: boulder.burst,
-            throwOut: 6,
-            throwUp: 2,
+            throwOut: boulder.radius > 1 ? 9 : 6,
+            throwUp: boulder.radius > 1 ? 5 : 2,
           },
         ],
   ),
@@ -122,7 +122,10 @@ export function createImpacts(): ImpactPlayer {
         const since = story - impact.story;
         if (since < 0) break;
         if (impact.story > last) {
-          const sparks = Math.max(4, Math.round(22 / impact.at.length));
+          const sparks = Math.max(
+            4,
+            Math.round((impact.flash > 5 ? 60 : 22) / impact.at.length),
+          );
           for (const at of impact.at) {
             for (let k = 0; k < sparks; k += 1) {
               const round = k * 2.399;

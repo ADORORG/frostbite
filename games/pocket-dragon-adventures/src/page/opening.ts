@@ -1,12 +1,13 @@
 import { byInput } from "@frostbite/game-sdk/touch";
 
+import { beats } from "../view/opening/blinky.ts";
 import { openingSeconds, titleAt } from "../view/opening/opening.ts";
 import { element } from "./elements.ts";
 import { createStorm } from "./storm.ts";
 
 // The opening as the page plays it: once, when the game is first opened, the three-dimensional opening runs (the dragon fleeing the fire
 // and leaping into the portal), then the title slams in, bold and shining, over a flash of white, lightning strikes and the subtitle
-// burns in with flame and embers (`storm.ts`), and then the first-screen card. Any key,
+// burns in with flame and embers (`storm.ts`), Blinky plays with it and comes up to the screen, and then the first-screen card. Any key,
 // click or tap skips straight to the title, and again past it; it never plays where motion is to be kept down, or where there is no
 // three-dimensional view.
 export interface OpeningShow {
@@ -18,6 +19,14 @@ export interface OpeningShow {
   pending(): boolean;
   // Skips ahead; true if the opening was playing or has only just stopped (so the key or tap that skipped it does nothing else).
   skip(time: number): boolean;
+}
+
+// What Blinky is doing to the title, `q` seconds after it came in: it rocks each time he hits it, and makes room as he comes up to the
+// screen.
+export function actAt(q: number): "" | "swat-1" | "swat-2" | "glass" {
+  if (q >= beats.trot) return "glass";
+  if (q >= beats.swats[1]) return "swat-2";
+  return q >= beats.swats[0] ? "swat-1" : "";
 }
 
 // How long after a skip a second press still counts as the same one.
@@ -60,6 +69,7 @@ export function createOpeningShow(reduced: boolean): OpeningShow {
       }
       setStage(t >= titleAt ? "title" : "run");
       if (t >= titleAt) storm.draw(t - titleAt);
+      shown.dataset.act = actAt(t - titleAt);
       return t;
     },
     begin(time) {

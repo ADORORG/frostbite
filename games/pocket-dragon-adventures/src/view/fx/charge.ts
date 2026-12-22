@@ -20,6 +20,7 @@ import { blastFull } from "../../rules/constants.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { halo } from "../world/relics.ts";
 import { type Particles, sprays } from "./particles.ts";
+import { overGround } from "../world/relief.ts";
 
 // The charged blast as it gathers, so it reads as power being pulled in rather than sparks circling: a white-hot core at the dragon's
 // mouth that swells and stutters; a bubble round it whose rim bends the light (bright at its edge, clear in its middle) and shrinks as
@@ -154,10 +155,10 @@ export function createCharge(): Charge {
       if (key !== boltKey) {
         if (bolt === null && boltKey !== "") {
           shockAt = seconds;
-          shock.position.y = 0.05;
+          shock.position.y = overGround;
         } else if (bolt !== null) {
           flash = 1;
-          shock.position.set(bolt.x / 1000, 0.05, bolt.z / 1000);
+          shock.position.set(bolt.x / 1000, overGround, bolt.z / 1000);
         }
         boltKey = key;
       }

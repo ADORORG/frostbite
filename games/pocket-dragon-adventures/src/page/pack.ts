@@ -2,6 +2,7 @@ import { has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import {
   bestComboWord,
+  clues,
   packWords,
   scrollClues,
   skillWords,
@@ -14,7 +15,8 @@ import { countsOf, honorOf, purseOf, takings, type Counts } from "./tally.ts";
 
 // The dragon's backpack, its honor and its $DUN purse, beside its face in the corner. The backpack folds away to one button (I, or a tap)
 // and opens to show what it carries (eggs, shards, potions, the glyphs it has read, the braziers it has lit, the secret walls it has
-// broken) and every clue scroll it has found, word for word. Honor counts its good deeds; the purse is a tally kept only in the game (no
+// broken) and every rune stone and clue scroll it has read, word for word. Left alone for six seconds it folds itself away again, down to
+// its icon, until something new goes into it. Honor counts its good deeds; the purse is a tally kept only in the game (no
 // wallet, no chain, nothing that can be spent or sent anywhere). Every bit of honor and $DUN that comes in pops up over the corner, rises
 // and fades away. All of it is worked out from the run's state, so a replay shows the same. The amounts are drafts for the owner.
 export interface Pack {
@@ -37,6 +39,8 @@ export {
 // How long a popup stays (it rises and fades over this), and how far apart popups that come together start.
 export const txMs = 2_600;
 const staggerMs = 260;
+// How long the backpack stays open, or its name beside its icon, with nobody looking through it.
+export const foldMs = 6_000;
 
 export function createPack(): Pack {
   const slots = {
@@ -72,13 +76,29 @@ export function createPack(): Pack {
   let cluesShown = "";
   let nextAt = 0;
   const live: { item: HTMLElement; until: number }[] = [];
+  // When it was last opened, looked through, or had something put in it, on the page's clock (NaN: this very frame).
+  let usedAt = Number.NaN;
+  const open = (now: boolean): void => {
+    box.dataset.open = String(now);
+    panel.hidden = !now;
+    button.setAttribute("aria-expanded", String(now));
+  };
+  const use = (): void => {
+    usedAt = Number.NaN;
+    box.dataset.slim = "false";
+    // The line that runs down along its foot starts again.
+    panel.classList.remove("counting");
+    void panel.offsetWidth;
+    panel.classList.add("counting");
+  };
   const toggle = (): void => {
-    const open = box.dataset.open !== "true";
-    box.dataset.open = String(open);
-    panel.hidden = !open;
-    button.setAttribute("aria-expanded", String(open));
+    open(box.dataset.open !== "true");
+    use();
   };
   button.addEventListener("click", toggle);
+  // Looking through it keeps it open.
+  for (const kind of ["pointerdown", "pointermove", "wheel", "scroll"])
+    panel.addEventListener(kind, use, { passive: true });
   document.addEventListener("keydown", (event) => {
     const typing =
       event.target instanceof HTMLInputElement ||
@@ -90,6 +110,12 @@ export function createPack(): Pack {
       const now = countsOf(state);
       shelf.show(state);
       flyers.show(state, time);
+      // Left alone, it folds itself away, down to its icon.
+      if (Number.isNaN(usedAt)) usedAt = time;
+      if (time - usedAt >= foldMs && box.dataset.slim !== "true") {
+        open(false);
+        box.dataset.slim = "true";
+      }
       if (state.tick < lastTick || last === null) {
         for (const popup of live) popup.item.remove();
         live.length = 0;
@@ -103,6 +129,7 @@ export function createPack(): Pack {
           item.style.animationDelay = `${String(Math.round(start - time))}ms`;
           popups.append(item);
           live.push({ item, until: start + txMs });
+          if (box.dataset.open !== "true") use();
         }
       for (let i = live.length - 1; i >= 0; i -= 1) {
         const popup = live[i];
@@ -138,8 +165,12 @@ export function createPack(): Pack {
           }),
         );
       }
-      const found = scrollClues.filter((_, index) => has(state.scrolls, index));
-      const key = String(state.scrolls);
+      // What the stones said, and then the scrolls.
+      const found = [
+        ...clues.filter((_, index) => has(state.read, index)),
+        ...scrollClues.filter((_, index) => has(state.scrolls, index)),
+      ];
+      const key = `${String(state.read)}.${String(state.scrolls)}`;
       if (key !== cluesShown) {
         cluesShown = key;
         clueList.replaceChildren(

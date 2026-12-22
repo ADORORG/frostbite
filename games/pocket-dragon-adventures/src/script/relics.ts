@@ -44,7 +44,8 @@ export const relicPack = {
   resting: "resting",
 } as const;
 
-export const momentWords: Readonly<Record<Exclude<Moment, "none">, string>> = {
+// The caption under each moment; those where something is read or said out loud have none.
+export const momentWords: Readonly<Partial<Record<Moment, string>>> = {
   call: "A dragon answers the flute",
   fires: "The Crossing burns: the shrine awakens",
   flute: "The Dragon Flute is whole",

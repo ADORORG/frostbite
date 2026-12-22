@@ -1,6 +1,8 @@
 import { Group, Matrix4, Quaternion, Vector3 } from "three";
 
+import { inMoment } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
+import { createStartled, startleOf } from "./startle.ts";
 import { acted } from "./beast/acts.ts";
 import { antic, anticTurn } from "./beast/antics.ts";
 import { gaitStance, strideRate } from "./beast/gait.ts";
@@ -127,6 +129,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   let lookYaw = 0;
   const weight = createWeight();
   const resting = createIdlePlayer(4111);
+  const startled = createStartled();
   return {
     at,
     choice: () => wanted,
@@ -200,7 +203,11 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       });
       const idle = idling.update(
         dt,
-        doing.action === "none" && gait < 0.08 && view.live && !state.ended,
+        doing.action === "none" &&
+          gait < 0.08 &&
+          view.live &&
+          !state.ended &&
+          !inMoment(state),
       );
       const target = lookTarget(state);
       const wanted =
@@ -229,6 +236,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       if (doing.action === "hop")
         stance.lift += Math.sin(Math.PI * Math.min(1, doing.t)) * 0.3;
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
+      startled(stance, startleOf(state, alpha), time, dt, view.toward);
       weight.apply(stance, gait, dt);
       group.position.copy(at);
       group.position.y += heightAt(at.x, at.z);

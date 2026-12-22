@@ -12,7 +12,9 @@ import {
 
 import { runeStones } from "../../rules/level.ts";
 import { has } from "../../rules/state.ts";
+import { readMoment } from "../../rules/moments.ts";
 import type { PlayState } from "../../rules/types.ts";
+import { readingNow } from "../reading.ts";
 
 // A holographic codex over each glyph statue: an open book of light hovering above the stone, turning slowly and bobbing, its pages
 // written with lines of glyphs and swept by scan lines, a faint cone of light holding it up from the stone. Unread, it glows the cyan of
@@ -123,6 +125,9 @@ export function createCodex(): Codex {
         const target = has(state.read, index) ? 1 : 0;
         book.read += (target - book.read) * 0.05;
         const open = 0.55 + 0.5 * book.read;
+        // While its page hangs before the dragon's eyes, the book itself is out of the way.
+        book.holder.visible =
+          readingNow(state) === null || state.moment !== readMoment + index;
         book.holder.position.y =
           hover + 0.06 * Math.sin(seconds * 1.6 + index * 2.1);
         book.holder.rotation.y = seconds * 0.45 + index * 2;

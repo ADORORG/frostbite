@@ -6,9 +6,11 @@ import { countOf } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { scoreOf } from "../rules/score.ts";
 import { inScene } from "../rules/guide.ts";
-import { inMoment } from "../rules/moments.ts";
+import { inMoment, mayCut } from "../rules/moments.ts";
 import { createCue } from "./cue.ts";
 import { element } from "./elements.ts";
+import { readingNow } from "../view/reading.ts";
+import { skipWords, stability } from "../script/speech.ts";
 import { drawMinimap } from "./minimap.ts";
 import { promptOf, questOf } from "./quest.ts";
 
@@ -20,11 +22,15 @@ import { promptOf, questOf } from "./quest.ts";
 export interface Hud {
   show(state: PlayState, best: number, time: number): void;
   toast(text: string, time: number): void;
-  clue(text: string, time: number): void;
+  // Shows a clue; one the dragon reads itself (which takes it `after` milliseconds) stays only a little after.
+  clue(text: string, time: number, after?: number): void;
 }
 
 const toastMs = 2_200;
 const clueMs = 6_500;
+const clueStays = 2_600;
+// How long the picture takes to open again once it has read.
+const wakingMs = 420;
 
 export function createHud(): Hud {
   const eggs = element("eggs", "strong");
@@ -49,6 +55,8 @@ export function createHud(): Hud {
   const toast = element("toast", "p");
   const clue = element("clue", "p");
   const danger = element("danger", "p");
+  const hold = element("hold", "p");
+  const skip = element("skip", "p");
   const map = element("minimap", "canvas");
   const cue = createCue();
   const mapContext = map.getContext("2d");
@@ -60,12 +68,14 @@ export function createHud(): Hud {
   };
   let toastUntil = 0;
   let clueUntil = 0;
+  let wasReading = false;
+  let wakingUntil = 0;
   let stepsShown = "";
   return {
-    clue(text, time) {
+    clue(text, time, after = 0) {
       write(clue, text);
       clue.hidden = false;
-      clueUntil = time + clueMs;
+      clueUntil = time + (after > 0 ? after + clueStays : clueMs);
     },
     show(state, best, time) {
       write(eggs, `${String(countOf(state.eggs))}/3`);
@@ -130,6 +140,14 @@ export function createHud(): Hud {
       const reach = promptOf(state);
       write(prompt, reach === null ? "" : `${byInput("E", "Tap")} · ${reach}`);
       prompt.hidden = reach === null;
+      // How the Depths hold, once they have begun not to: another crack across the word for each egg.
+      const shaken = countOf(state.eggs);
+      if (hold.dataset.level !== String(shaken)) {
+        hold.dataset.level = String(shaken);
+        hold.textContent = stability[shaken] ?? "";
+      }
+      hold.hidden =
+        shaken === 0 || state.phase === "out" || state.phase === "hatching";
       toast.hidden = time > toastUntil;
       clue.hidden = time > clueUntil;
       cue.show(state);
@@ -139,6 +157,23 @@ export function createHud(): Hud {
         inScene(state) || inMoment(state) || state.phase === "hatching",
       );
       danger.parentElement?.classList.toggle("seeing", state.vision > 0);
+      // Reading, the picture opens and closes like the dragon's own eyes.
+      const reading = readingNow(state);
+      const over = danger.parentElement;
+      if (over !== null && (reading !== null) !== wasReading) {
+        wasReading = reading !== null;
+        over.classList.toggle("reading", wasReading);
+        if (reading !== null)
+          over.style.setProperty(
+            "--reads",
+            `${String(reading.reading.seconds)}s`,
+          );
+        else wakingUntil = time + wakingMs;
+      }
+      over?.classList.toggle("waking", time < wakingUntil);
+      const cut = mayCut(state);
+      if (cut) write(skip, byInput(skipWords[0], skipWords[1]));
+      skip.hidden = !cut;
       const near = state.phase === "escape" && state.front - state.x < 4_000;
       danger.hidden = !near;
       if (mapContext !== null) drawMinimap(mapContext, state, map.width);

@@ -109,3 +109,47 @@
     opacity: 0;
   }
 }
+@keyframes opening-swat {
+  0% {
+    rotate: 0deg;
+  }
+  18% {
+    rotate: calc(var(--hit) * -7deg);
+    translate: calc(var(--hit) * 0.18em) -0.12em;
+  }
+  42% {
+    rotate: calc(var(--hit) * 4.5deg);
+    translate: calc(var(--hit) * -0.08em) 0.04em;
+  }
+  66% {
+    rotate: calc(var(--hit) * -2.4deg);
+  }
+  84% {
+    rotate: calc(var(--hit) * 1deg);
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes opening-swat-back {
+  0% {
+    rotate: 0deg;
+  }
+  18% {
+    rotate: calc(var(--hit) * -7deg);
+    translate: calc(var(--hit) * 0.18em) -0.12em;
+  }
+  42% {
+    rotate: calc(var(--hit) * 4.5deg);
+    translate: calc(var(--hit) * -0.08em) 0.04em;
+  }
+  66% {
+    rotate: calc(var(--hit) * -2.4deg);
+  }
+  84% {
+    rotate: calc(var(--hit) * 1deg);
+  }
+  100% {
+    rotate: 0deg;
+  }
+}

@@ -45,7 +45,7 @@ import type { PlayState } from "./types.ts";
 // - `hop`: hop up on its wings (again in the air, once it has learnt to; a long leap in dragon vision);
 // - `blast` `{ tick, on }`: start charging (1) or let go of (0) the charged blast;
 // - `vision`: dragon vision;
-// - `act`: reach for the nearest thing (an egg, a rune stone, the shrine's nest, the incubator);
+// - `act`: reach for the nearest thing (an egg, a rune stone, the shrine's nest, the incubator), or cut short the moment that began;
 // - `drink`: drink a potion;
 // - `call`: play the Dragon Flute, once all four of its pieces are found, to call another dragon down to help;
 // - `end`: close the run as it stands.

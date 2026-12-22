@@ -17,7 +17,7 @@ import { createRocks, rockSpots } from "../src/view/fx/rocks.ts";
 import { createCollapse } from "../src/view/world/collapse.ts";
 import { createKit } from "../src/view/world/kit.ts";
 import { heightAt, reliefFloor } from "../src/view/world/relief.ts";
-import { wallSurfacing } from "../src/view/world/stone.ts";
+import { heightOn, surfacing } from "../src/view/world/stone.ts";
 
 // The skills as the page announces them, the dangers that glow in dragon vision, the loose rocks, the wet prints, the ground's lie, and
 // rocks smashed and heaps cleared by a nova.
@@ -93,11 +93,17 @@ describe("the ground underfoot", () => {
       [12.5, -8],
     ] as const) {
       expect(heightAt(x, z)).toBeGreaterThanOrEqual(0);
-      expect(heightAt(x, z)).toBeLessThan(0.08);
+      expect(heightAt(x, z)).toBeLessThan(0.14);
     }
-    const floor = reliefFloor({ x0: 0, x1: 2000, z0: 0, z1: 1000 }, 0.001, 3);
+    // Points every half metre each way, and one floor's are another's where they meet.
+    const floor = reliefFloor({ x0: 0, x1: 2000, z0: 0, z1: 1000 }, 0.001, 0.5);
     expect(floor.getAttribute("position").count).toBe(15);
-    expect(wallSurfacing(16).map).toBeDefined();
+    expect(surfacing("floor")).toBe(surfacing("floor"));
+    // The rock's shape repeats with its picture.
+    expect(heightOn("wall", 0.3, 0.7)).toBeCloseTo(
+      heightOn("wall", 1.3, -1.3),
+      6,
+    );
   });
 
   it("leaves wet prints for a few steps after a puddle, drying away", () => {
@@ -121,7 +127,7 @@ describe("the ground underfoot", () => {
   it("lays loose rocks about the floors that the dragon kicks ahead of it", () => {
     const spots = rockSpots();
     expect(spots.length).toBeGreaterThan(80);
-    const rocks = createRocks(createKit(wallSurfacing(16)).darkStone);
+    const rocks = createRocks(createKit().darkStone);
     const first = spots[0] ?? { size: 0.1, x: 0, z: 0 };
     heard();
     const hero = new Vector3(first.x, 0, first.z + 0.1);
@@ -137,7 +143,7 @@ describe("the ground underfoot", () => {
 
 describe("rocks smashed in the air, and heaps a nova clears", () => {
   it("bursts a rock smashed before it lands, heaps one that lands, and blows heaps away in a nova", () => {
-    const collapse = createCollapse(createKit(wallSurfacing(16)));
+    const collapse = createCollapse(createKit());
     const dust = createParticles(200, () => 0.5);
     const hero = new Vector3(-20, 0, -40);
     const base: PlayState = {

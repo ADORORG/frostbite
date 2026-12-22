@@ -9,7 +9,8 @@ import { closeLids } from "../beast/life.ts";
 import type { OutfitId } from "../beast/outfit.ts";
 import { applyStance, blinkAt } from "../beast/pose.ts";
 import { type BeastRig, buildBeast } from "../beast/rig.ts";
-import { blendInto } from "../beast/stance.ts";
+import { blendInto, type Stance } from "../beast/stance.ts";
+import { stickOut } from "../beast/tongue.ts";
 import { createWeight } from "../beast/weight.ts";
 import type { DragonId } from "../dragons/catalog.ts";
 import type { ClipName, DragonModel } from "../dragons/load.ts";
@@ -39,6 +40,9 @@ export interface Over {
   readonly asleep?: number;
   // Sitting idle: the official loop with one of the others over it (in place of a single clip).
   readonly idle?: IdleNow;
+  // A stance of its own, over all of that; and its tongue: how far out (0 to 1), and which way it bends (-1 down, 1 up).
+  readonly pose?: { readonly stance: Stance; readonly weight: number };
+  readonly tongue?: { readonly out: number; readonly bend: number };
 }
 
 export interface Runner {
@@ -139,6 +143,8 @@ export function createRunner(
           fright * (0.5 + 0.2 * Math.sin(time * 11 + offset)),
         );
       }
+      if (over.pose !== undefined)
+        blendInto(stance, over.pose.stance, over.pose.weight);
       weight.apply(
         stance,
         over.hop !== undefined || over.roll !== undefined || fly > 0
@@ -167,6 +173,8 @@ export function createRunner(
         layClip(rig, over.clip, over.clipTime ?? 0, over.clipWeight ?? 1);
       resting.apply(rig, over.idle ?? null, dt);
       if (over.asleep !== undefined) closeLids(rig, over.asleep);
+      if (over.tongue !== undefined)
+        stickOut(rig, over.tongue.out, over.tongue.bend);
     },
   };
 }

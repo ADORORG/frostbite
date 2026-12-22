@@ -67,6 +67,9 @@ export interface Style {
   readonly only?: readonly string[];
 }
 
+// The girls among the dragons: the only ones to wear a bow, or a bandana tied in one. (Pinky, until the owner names others.)
+export const girls: readonly string[] = ["pinky"];
+
 export const styles: Readonly<Record<OutfitId, Style>> = {
   apocalypse: {
     button: "#3a3a30",
@@ -136,7 +139,7 @@ export const styles: Readonly<Record<OutfitId, Style>> = {
     knot: false,
     name: "Bow",
     neck: "bow",
-    only: ["pinky"],
+    only: girls,
     shirt: null,
   },
   cowboy: {

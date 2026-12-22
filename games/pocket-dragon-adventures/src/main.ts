@@ -25,15 +25,18 @@ import { attachGuard, lockedNote } from "./page/guard.ts";
 import { joinHands } from "./page/hands.ts";
 import { createHud } from "./page/hud.ts";
 import { createOpeningShow } from "./page/opening.ts";
+import { attachLiquid } from "./page/liquid.ts";
 import type { News } from "./page/news.ts";
 import { type Play, startPlay } from "./page/run.ts";
 import { createPack } from "./page/pack.ts";
 import { createScreen } from "./page/screen.ts";
+import { createSpeech } from "./page/speech.ts";
 import { ticksPerSecond } from "./rules/constants.ts";
 import { scoreOf } from "./rules/score.ts";
 import { startRun } from "./rules/state.ts";
 import type { PlayState } from "./rules/types.ts";
 import { resultOf } from "./screen/result.ts";
+import { readingMs } from "./view/reading.ts";
 
 // The page of the game: the Forgotten Depths in three dimensions (or, where there is no WebGL 2, a flat map), the quest's tracker and bars
 // over them, the player's hands, and the platform asked to remember. It saves nothing itself and asks nothing of the network. The rules,
@@ -76,7 +79,11 @@ const sound = setUpSound({
 const running = (): boolean => phase === "running" && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 const hud = createHud();
-const screen = createScreen(hud, createPack());
+const screen = createScreen(
+  hud,
+  createPack(),
+  createSpeech((effect) => sound.sfx(effect)),
+);
 // Anything that takes one of the hidden code-only quests is shut out: the run stops, nothing more is earned or sent.
 const guard = attachGuard(() => {
   current = null;
@@ -104,7 +111,8 @@ function hear(news: News): void {
   const effect = soundOf(news);
   if (effect !== null) sound.sfx(effect);
   const words = wordsOf(news);
-  if (words.clue !== undefined) hud.clue(words.clue, now());
+  if (words.clue !== undefined)
+    hud.clue(words.clue, now(), readingMs(shownState()));
   if (words.toast !== undefined) hud.toast(words.toast, now());
 }
 
@@ -252,6 +260,7 @@ const hands: Hands = joinHands({
   start,
 });
 
+attachLiquid(document);
 attachKeyboard(hands);
 // Any key, click or tap skips the opening (without also starting a run).
 window.addEventListener("keydown", () => void opening.skip(now()));

@@ -53,8 +53,20 @@ export function soundOf(news: News): EffectName | null {
     case "bunch":
     case "satchel":
       return "coins";
+    case "aftershock":
+      return "aftershock";
     case "moment":
-      return news.moment === "call" ? "call" : "charged";
+      switch (news.moment) {
+        case "call":
+          return "call";
+        case "shake":
+          return "quake";
+        case "read":
+        case "scroll":
+          return null;
+        default:
+          return "charged";
+      }
     case "step":
       return news.ground === "water"
         ? "splash"
@@ -93,6 +105,7 @@ export function wordsOf(news: News): {
         toast: `${skillWords[news.skill]} ${skillUp}: ${String(news.level)}`,
       };
     case "step":
+    case "aftershock":
     case "plasma":
     case "hatched":
       return {};

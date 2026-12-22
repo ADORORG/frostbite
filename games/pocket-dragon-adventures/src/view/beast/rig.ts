@@ -21,7 +21,7 @@ import type { DragonModel, Look } from "../dragons/load.ts";
 import { type BoneName, boneNames, official } from "../dragons/rig-map.ts";
 import { blinkLids, type Lid } from "./clips.ts";
 import { createHolo, type HoloUniforms, withHolo } from "./holo.ts";
-import { dressDragon, type Outfit, type OutfitId } from "./outfit.ts";
+import { dressDragon, girls, type Outfit, type OutfitId } from "./outfit.ts";
 
 export { type BoneName, boneNames } from "../dragons/rig-map.ts";
 
@@ -84,6 +84,9 @@ function materialOf(
     side: look?.double === true && !gel ? DoubleSide : FrontSide,
     transparent: gel || look?.blend === true,
   });
+  // The parts with no picture of their own (the tongue) keep the model's colour.
+  if ((look?.map ?? null) === null && given instanceof MeshStandardMaterial)
+    material.color.copy(given.color);
   if (gel) {
     material.color.copy(given.color);
     material.emissive.copy(given.color).multiplyScalar(0.12);
@@ -133,7 +136,9 @@ export function buildBeast(
   }
   const body = bones.body.getWorldPosition(new Vector3());
   const outfit =
-    dress === "bare" ? null : dressDragon(meshes, bones, dress, holo);
+    dress === "bare"
+      ? null
+      : dressDragon(meshes, bones, dress, holo, girls.includes(id));
   return {
     blink: blinkLids(found),
     bones,

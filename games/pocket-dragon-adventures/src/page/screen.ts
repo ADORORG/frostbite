@@ -5,11 +5,13 @@ import { isTouchScreen } from "@frostbite/game-sdk/touch";
 import type { PlayState } from "../rules/types.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
-import type { Choice } from "../view/hero.ts";
+import { dragonOf } from "../view/dragons/catalog.ts";
+import { type Choice, firstChoice } from "../view/hero.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { element } from "./elements.ts";
 import type { Hud } from "./hud.ts";
 import type { Pack } from "./pack.ts";
+import type { Speech } from "./speech.ts";
 import { type Ground, north } from "./steer.ts";
 
 // The screen and everything over it: the Forgotten Depths in three dimensions (made once the platform has answered, since making them
@@ -43,7 +45,7 @@ export interface Screen {
   readonly choose: (choice: Choice) => void;
 }
 
-export function createScreen(hud: Hud, pack: Pack): Screen {
+export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
   const screen = element("screen", "canvas");
   const world = element("world", "canvas");
   const layer = createGuideLayer(screen);
@@ -52,6 +54,7 @@ export function createScreen(hud: Hud, pack: Pack): Screen {
   let depth: DepthView | null = null;
   let flat: CanvasRenderingContext2D | null = null;
   let face: ImageData | null = null;
+  speech.speaker(dragonOf(firstChoice.dragon).name);
   return {
     build() {
       depth = createDepthView(
@@ -79,10 +82,14 @@ export function createScreen(hud: Hud, pack: Pack): Screen {
       if (next !== face && showPortrait(next)) face = next;
       hud.show(frame.state, frame.best, frame.time);
       pack.show(frame.state, frame.time);
+      if (frame.running) speech.show(frame.state, frame.time);
       layer.show(frame.card);
     },
     forward: () => depth?.forward() ?? north,
-    choose: (choice) => depth?.choose(choice),
+    choose(choice) {
+      depth?.choose(choice);
+      speech.speaker(dragonOf(choice.dragon).name);
+    },
     lobbyReady: () => depth?.lobbyReady() ?? false,
     openingReady: () => depth?.openingReady() ?? false,
   };

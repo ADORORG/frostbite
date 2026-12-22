@@ -13,7 +13,14 @@ import {
 import { distanceSquared, type Point, within } from "./geometry.ts";
 import { collapseStart } from "./escape.ts";
 import { eggs, incubator, potions, runeStones, shards } from "./level.ts";
-import { has } from "./state.ts";
+import {
+  cutMoment,
+  inMoment,
+  mayCut,
+  readMoment,
+  shakeMoment,
+} from "./moments.ts";
+import { countOf, has } from "./state.ts";
 import type { PlayState } from "./types.ts";
 import { shrineOpen } from "./world.ts";
 
@@ -68,18 +75,32 @@ export function reachable(state: PlayState): Reachable | null {
 }
 
 export function act(state: PlayState): Stepped<PlayState> {
+  if (inMoment(state))
+    return mayCut(state)
+      ? { ok: true, state: cutMoment(state) }
+      : refuse("the Depths are holding still");
   const thing = reachable(state);
   if (thing === null) return refuse("nothing to reach for here");
   switch (thing.kind) {
     case "egg":
       return {
         ok: true,
-        state: { ...state, eggs: state.eggs | (1 << thing.index) },
+        state: {
+          ...state,
+          eggs: state.eggs | (1 << thing.index),
+          moment: shakeMoment + Math.min(1, countOf(state.eggs)),
+          momentAt: state.tick,
+        },
       };
     case "rune":
       return {
         ok: true,
-        state: { ...state, read: state.read | (1 << thing.index) },
+        state: {
+          ...state,
+          moment: readMoment + thing.index,
+          momentAt: state.tick,
+          read: state.read | (1 << thing.index),
+        },
       };
     case "nest":
       // The Heart Egg is lifted from its nest, and the shrine starts to come down.

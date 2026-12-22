@@ -28,10 +28,16 @@ import { type HoloUniforms, withHolo } from "./holo.ts";
 import { addGold } from "./jewellery.ts";
 import { frontOf, hang, type OutfitId, styles } from "./wardrobe.ts";
 
-export { type OutfitId, outfitIds, outfitsFor, styles } from "./wardrobe.ts";
+export {
+  girls,
+  type OutfitId,
+  outfitIds,
+  outfitsFor,
+  styles,
+} from "./wardrobe.ts";
 
-// What a dragon wears. The tiger's own outfit ("street"): a peach bandana with white sparkles round its forehead, knotted on top with two
-// tails that flutter; a pale shirt with sparkles, done up with one button at the collar and open below it, its front and hem lifting in
+// What a dragon wears. The tiger's own outfit ("street"): a peach bandana with white sparkles round its forehead (on the girls,
+// tied on top in a bow with two tails that flutter); a pale shirt with sparkles, done up with one button at the collar and open below it, its front and hem lifting in
 // the wind as the dragon runs; a gold chain round its neck with a diamond medallion that swings; and gold bracelets on its front legs.
 // The other outfits (see `wardrobe.ts`) cut the shirt other ways (done up, or a whole costume), cover the head other ways (a ninja's hood
 // with a slit for the eyes, a banana's peel round the face) and add hats, glasses, a gas mask, a tie, a kerchief or Pinky's bow
@@ -73,6 +79,8 @@ export function dressDragon(
   bones: Readonly<Record<BoneName, Bone>>,
   id: OutfitId,
   holo: HoloUniforms,
+  // Whether its bandana is tied in a bow (the girls' only).
+  bowed = false,
 ): Outfit {
   const style = styles[id];
   const body = meshes.reduce<SkinnedMesh | null>(
@@ -166,7 +174,7 @@ export function dressDragon(
       geometries.push(band);
       materials.push(material);
     }
-    if (band !== null && style.knot) {
+    if (band !== null && style.knot && bowed) {
       // The knot high on the dragon's right, and its two tails (cloth with no edges cut, since it is not cut from the skin).
       const knotCloth = clothMaterial(style.headLook, weather, holo);
       materials.push(knotCloth);

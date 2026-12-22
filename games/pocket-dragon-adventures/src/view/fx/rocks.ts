@@ -1,6 +1,7 @@
 import {
+  type BufferGeometry,
   Color,
-  DodecahedronGeometry,
+  IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
   type MeshStandardMaterial,
@@ -13,6 +14,7 @@ import { roomIds, rooms } from "../../rules/level.ts";
 import { fixedSolids, standable } from "../../rules/world.ts";
 import { ask } from "../../heard.ts";
 import { inside } from "../camera.ts";
+import { faced } from "../world/faced.ts";
 import { heightAt } from "../world/relief.ts";
 
 // Loose rocks lying about the Depths' floors, which the dragon kicks as it runs into them: they skip ahead of it, bounce off the walls,
@@ -60,20 +62,46 @@ export function rockSpots(): readonly { x: number; z: number; size: number }[] {
   return spots;
 }
 
-export function createRocks(stone: MeshStandardMaterial): Rocks {
-  const spots = rockSpots();
-  const shape = new DodecahedronGeometry(1, 1);
+// A broken stone: a ball cut by a dozen flat faces, so it has edges and corners like split rock and no holes.
+export function rockShape(
+  radius: number,
+  seed = 1,
+  unit = 1,
+  // Finer for the ones seen close: 1 is eighty faces, 2 three hundred and twenty.
+  detail = 1,
+): BufferGeometry {
+  const shape = new IcosahedronGeometry(1, detail);
   const position = shape.getAttribute("position");
+  const cuts = Array.from({ length: 12 }, (_, k) => {
+    const y = 1 - ((k + 0.5) / 12) * 2;
+    const a = k * 2.399 + random(seed + k) * 1.2;
+    const r = Math.sqrt(1 - y * y);
+    return {
+      deep: 0.62 + 0.3 * random(seed * 3 + k * 1.7),
+      way: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r),
+    };
+  });
+  const point = new Vector3();
   for (let i = 0; i < position.count; i += 1) {
-    const k = 0.8 + 0.35 * random(i * 3.1);
+    point.fromBufferAttribute(position, i);
+    for (const { deep, way } of cuts) {
+      const past = point.dot(way) - deep;
+      if (past > 0) point.addScaledVector(way, -past);
+    }
     position.setXYZ(
       i,
-      position.getX(i) * k,
-      position.getY(i) * k * 0.75,
-      position.getZ(i) * k,
+      point.x * radius,
+      point.y * radius * 0.8,
+      point.z * radius,
     );
   }
   shape.computeVertexNormals();
+  return faced(shape, unit);
+}
+
+export function createRocks(stone: MeshStandardMaterial): Rocks {
+  const spots = rockSpots();
+  const shape = rockShape(1, 1, 0.2);
   const material = stone.clone();
   material.color = new Color("#8a857b");
   const mesh = new InstancedMesh(shape, material, Math.max(1, spots.length));

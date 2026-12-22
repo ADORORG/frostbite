@@ -13,12 +13,11 @@ import { createKit, type Kit } from "./kit.ts";
 import { buildOutside, type Outside } from "./outside.ts";
 import { buildProps, type Props } from "./props.ts";
 import { buildShrine, type Shrine } from "./shrine.ts";
-import { floorSurfacing, wallSurfacing } from "./stone.ts";
 import { buildTorches, type Torches } from "./torches.ts";
 import { buildTerrain } from "./terrain.ts";
 import { createTremor, type Tremor } from "./tremor.ts";
 
-// The whole of the Forgotten Depths, made once: the halls and corridors of carved stone, their furniture (braziers, rune stones, egg
+// The whole of the Forgotten Depths, made once: the halls and corridors of rough stone, their furniture (braziers, rune stones, egg
 // pedestals, pillars, shards and potions), the shrine and its nest, the gates and laser runes, the Fire Run, the torches, the green that
 // has crept in, the shafts of daylight, the collapse, the way out onto the savanna and the beam of light the dragon arrives in; the
 // holographic codex books over the glyph statues, and the stones that come down as each egg is lifted.
@@ -44,10 +43,7 @@ export interface Depths {
 export function buildDepths(quality: Quality): Depths {
   const group = new Group();
   group.name = "depths";
-  const surface = quality.detail >= 1 ? 512 : 256;
-  const walls = wallSurfacing(surface);
-  const floors = floorSurfacing(surface);
-  const kit = createKit(walls);
+  const kit = createKit();
   const eggSize = quality.detail >= 1 ? 256 : 128;
   const props = buildProps(kit, eggSize);
   const shrine = buildShrine(kit, eggSize);
@@ -55,7 +51,7 @@ export function buildDepths(quality: Quality): Depths {
   const fireRun = buildFireRun(kit);
   const torches = buildTorches(kit);
   const greenery = buildGreenery(quality.amount);
-  const outside = buildOutside(kit, quality.amount);
+  const outside = buildOutside(kit, quality.amount, quality.detail);
   const shafts = buildShafts();
   const collapse = createCollapse(kit);
   const codex = createCodex();
@@ -69,7 +65,7 @@ export function buildDepths(quality: Quality): Depths {
     0,
   );
   group.add(
-    buildHalls(walls, floors),
+    buildHalls(quality.detail),
     props.group,
     shrine.group,
     gates.group,

@@ -1,6 +1,7 @@
 import { Group, Vector3 } from "three";
 
 import type { PlayState } from "../rules/types.ts";
+import { createBeacons } from "./beacons.ts";
 import { breatheFrom, breatheTo } from "./beast/bold.ts";
 import { breathe } from "./framing.ts";
 import { createButterfly } from "./fx/butterfly.ts";
@@ -22,7 +23,7 @@ import { buildSecrets } from "./world/secrets.ts";
 
 // The parts of the Depths that answer the dragon beyond the quest itself: the cracked walls and clue scrolls, the escape's guide on the
 // ground and the dangers that glow in dragon vision, the puddles, pebbles and loose rocks underfoot, its idles' butterfly and fire, and
-// the jolt of a hit; the thirteen relics and the dragon the flute calls; the shrine's seal, the banana bunch and the satchel of $DUN; and
+// the jolt of a hit; the glow on whatever can be used or broken; the thirteen relics and the dragon the flute calls; the shrine's seal, the banana bunch and the satchel of $DUN; and
 // the charged blast gathering.
 export interface Extras {
   readonly group: Group;
@@ -47,7 +48,8 @@ export function createExtras(depths: Depths, detail: number): Extras {
   const secrets = buildSecrets(stone);
   const ground = buildGround(stone);
   const butterfly = createButterfly();
-  const glows = createGlows(200);
+  const glows = createGlows(240);
+  const beacons = createBeacons();
   const rocks = createRocks(stone);
   const relics = buildRelics();
   const helper = createHelper(detail);
@@ -90,7 +92,10 @@ export function createExtras(depths: Depths, detail: number): Extras {
       satchel.update(state, time);
       ground.update(state, previous, time, dt, dust);
       const guided = drawGuide(state, time, glows);
-      glows.clearFrom(guided + drawDangers(state, time, glows, guided));
+      const told = guided + drawDangers(state, time, glows, guided);
+      glows.clearFrom(
+        told + beacons.update(state, hero.at, time, dt, glows, told),
+      );
       rocks.update(hero.at, hero.yaw(), hero.speed(), dt);
       relics.update(state, time);
       helper.update(state, time, dt, hero, fire);

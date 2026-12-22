@@ -1,21 +1,22 @@
-import {
-  BoxGeometry,
-  BufferGeometry,
-  CatmullRomCurve3,
-  PlaneGeometry,
-  Quaternion,
-  TubeGeometry,
-  Vector3,
-} from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { BoxGeometry, BufferGeometry, Quaternion, Vector3 } from "three";
 
 import { crackedWalls } from "../../rules/secrets.ts";
+import { faced } from "./faced.ts";
 
-// How a cracked wall is built: heavy blocks laid in staggered courses filling its box from the floor up, and a jagged glowing crack up
-// its middle on both faces.
+// What a weak wall comes down as: heavy pieces of split rock in rough courses filling its place from the floor up, none of a size. Until
+// then it is the hall's own wall with a fault in it (`fault.ts`), and these wait behind it.
 const rowHeight = 0.375;
 const rows = 8;
 const blockLength = 0.6;
+// How thick it is, and how far into the nook behind the hall's own wall it stands (metres).
+const thick = 0.5;
+const setBack = 0.24;
+// Which way (x, z) each wall's pieces fly when it breaks: into its nook, away from where it was hit.
+export const into: readonly (readonly [number, number])[] = [
+  [-1, 0],
+  [0, 1],
+  [1, 0],
+];
 
 export interface Block {
   readonly home: Vector3;
@@ -40,19 +41,25 @@ export function blocksOf(wall: number): Block[] {
   if (box === undefined) return [];
   const alongX = box.x1 - box.x0 > box.z1 - box.z0;
   const length = metres(alongX ? box.x1 - box.x0 : box.z1 - box.z0);
-  const thick = metres(alongX ? box.z1 - box.z0 : box.x1 - box.x0);
+  const [ix, iz] = into[wall] ?? [0, 0];
   const blocks: Block[] = [];
   for (let row = 0; row < rows; row += 1) {
     const offset = row % 2 === 0 ? 0 : blockLength / 2;
     for (let from = -offset; from < length; from += blockLength) {
-      const start = Math.max(0, from);
-      const end = Math.min(length, from + blockLength);
+      const uneven = (at: number): number =>
+        at <= 0 || at >= length
+          ? at
+          : at + (random(at * 7 + row * 3 + wall) - 0.5) * 0.26;
+      const start = Math.max(0, uneven(from));
+      const end = Math.min(length, uneven(from + blockLength));
       if (end - start < 0.05) continue;
       const middle = (start + end) / 2;
       const home = new Vector3(
-        alongX ? metres(box.x0) + middle : metres(box.x0 + box.x1) / 2,
+        (alongX ? metres(box.x0) + middle : metres(box.x0 + box.x1) / 2) +
+          ix * setBack,
         row * rowHeight + rowHeight / 2,
-        alongX ? metres(box.z0 + box.z1) / 2 : metres(box.z0) + middle,
+        (alongX ? metres(box.z0 + box.z1) / 2 : metres(box.z0) + middle) +
+          iz * setBack,
       );
       const size = alongX
         ? new Vector3(end - start - 0.02, rowHeight - 0.02, thick)
@@ -72,91 +79,33 @@ export function blocksOf(wall: number): Block[] {
   return blocks;
 }
 
-// A jagged crack up the middle of a wall, on both faces, glowing.
-export function crackOf(wall: number): BufferGeometry {
-  const box = crackedWalls[wall];
-  const parts: BufferGeometry[] = [];
-  if (box === undefined) return new BufferGeometry();
-  const alongX = box.x1 - box.x0 > box.z1 - box.z0;
-  const centre = new Vector3(
-    metres(box.x0 + box.x1) / 2,
-    0,
-    metres(box.z0 + box.z1) / 2,
-  );
-  const half = metres(alongX ? box.z1 - box.z0 : box.x1 - box.x0) / 2 + 0.01;
-  let along = 0;
-  for (let k = 0; k < 7; k += 1) {
-    const next = along + (random(wall * 9 + k) - 0.5) * 0.5;
-    const y0 = 0.1 + k * 0.38;
-    const dy = 0.38;
-    const run = next - along;
-    const piece = new BoxGeometry(0.035, Math.hypot(dy, run), 0.035);
-    // Tilted so its top runs on by `run` along the wall.
-    if (alongX) piece.rotateZ(-Math.atan2(run, dy));
-    else piece.rotateX(Math.atan2(run, dy));
-    for (const side of [-1, 1]) {
-      const placed = piece.clone();
-      placed.translate(
-        centre.x + (alongX ? (along + next) / 2 : side * half),
-        y0 + dy / 2,
-        centre.z + (alongX ? side * half : (along + next) / 2),
+// One piece of the wall, a metre each way before it is sized: split rock, all flat broken faces, its corners gone.
+export function blockShape(): BufferGeometry {
+  const shape = new BoxGeometry(1, 1, 1, 4, 3, 3);
+  const at = shape.getAttribute("position");
+  const point = new Vector3();
+  for (let i = 0; i < at.count; i += 1) {
+    point.fromBufferAttribute(at, i);
+    const key = (k: number): number =>
+      random(
+        Math.round(point.x * 40) * 3.1 +
+          Math.round(point.y * 40) * 7.7 +
+          Math.round(point.z * 40) * 1.3 +
+          k * 19,
       );
-      parts.push(placed);
-    }
-    along = next;
+    const [a, b, c] = [key(0), key(1), key(2)];
+    const sides = [point.x, point.y, point.z].filter(
+      (side) => Math.abs(side) > 0.49,
+    ).length;
+    // Where two or three faces meet, the corner is knocked back.
+    point.multiplyScalar(1 - (sides - 1) * (0.03 + 0.12 * a));
+    point.x += (b - 0.5) * 0.11;
+    point.y += (c - 0.5) * 0.12;
+    point.z += (a - 0.5) * 0.11;
+    at.setXYZ(i, point.x, point.y, point.z);
   }
-  return mergeGeometries(parts) ?? new BufferGeometry();
-}
-
-// A glowing vine grown over a cracked wall, on both faces: a stem wandering along the wall and down through the crack, with leaves along
-// it. Its glow says the wall is weak.
-export function vineOf(wall: number): BufferGeometry {
-  const box = crackedWalls[wall];
-  if (box === undefined) return new BufferGeometry();
-  const alongX = box.x1 - box.x0 > box.z1 - box.z0;
-  const length = (alongX ? box.x1 - box.x0 : box.z1 - box.z0) / 1000;
-  const half = (alongX ? box.z1 - box.z0 : box.x1 - box.x0) / 2000 + 0.035;
-  const cx = (box.x0 + box.x1) / 2000;
-  const cz = (box.z0 + box.z1) / 2000;
-  const parts: BufferGeometry[] = [];
-  const place = (along: number, y: number, side: number): Vector3 =>
-    alongX
-      ? new Vector3(cx - length / 2 + along, y, cz + side * half)
-      : new Vector3(cx + side * half, y, cz - length / 2 + along);
-  for (const side of [-1, 1]) {
-    const paths = [
-      Array.from({ length: 6 }, (_, k) =>
-        place(
-          0.1 + (k / 5) * (length - 0.2),
-          2.3 + 0.35 * Math.sin(k * 1.3 + wall + side) + 0.1 * random(k + wall),
-          side,
-        ),
-      ),
-      Array.from({ length: 5 }, (_, k) =>
-        place(
-          length / 2 + 0.25 * Math.sin(k * 1.7 + wall),
-          2.45 - k * 0.55,
-          side,
-        ),
-      ),
-    ];
-    for (const path of paths) {
-      const curve = new CatmullRomCurve3(path);
-      parts.push(new TubeGeometry(curve, 48, 0.034, 6, false));
-      for (let k = 1; k < 14; k += 1) {
-        const at = curve.getPoint(k / 14);
-        const size = 0.1 + random(k * 3 + wall) * 0.07;
-        const leaf = new PlaneGeometry(size, size * 1.6)
-          .rotateZ(random(k + side) * Math.PI)
-          .rotateY(alongX ? 0 : Math.PI / 2)
-          .translate(at.x, at.y, at.z);
-        parts.push(leaf.toNonIndexed());
-      }
-    }
-  }
-  return (
-    mergeGeometries(
-      parts.map((part) => (part.index === null ? part : part.toNonIndexed())),
-    ) ?? new BufferGeometry()
-  );
+  // Not joined at its edges, so every face catches the light by itself.
+  const split = faced(shape, 0.5);
+  split.computeVertexNormals();
+  return split;
 }

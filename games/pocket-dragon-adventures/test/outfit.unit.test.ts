@@ -19,7 +19,12 @@ import {
   restMatrix,
 } from "../src/view/beast/cloth.ts";
 import { createHolo } from "../src/view/beast/holo.ts";
-import { outfitIds, outfitsFor, styles } from "../src/view/beast/outfit.ts";
+import {
+  girls,
+  outfitIds,
+  outfitsFor,
+  styles,
+} from "../src/view/beast/outfit.ts";
 import { buildBeast } from "../src/view/beast/rig.ts";
 import { frontOf } from "../src/view/beast/wardrobe.ts";
 import { type DragonModel, loadDragon } from "../src/view/dragons/load.ts";
@@ -27,7 +32,7 @@ import { createParticles } from "../src/view/fx/particles.ts";
 import { createCodex } from "../src/view/world/codex.ts";
 import { createTremor } from "../src/view/world/tremor.ts";
 
-// What the dragons wear, cut from their own skins so it fits each one: the shirt with its one button, the bandana and its knot, the gold
+// What the dragons wear, cut from their own skins so it fits each one: the shirt with its one button, the bandana (tied in a bow on the girls), the gold
 // chain and medallion and the bracelets, and the wind in them. And two things of the Depths drawn round them: the holographic codex books
 // over the glyph statues, and the stones that come down as each egg is lifted.
 const programOf = (): WebGLProgramParametersWithUniforms =>
@@ -61,12 +66,21 @@ describe("the outfits", () => {
     const names: string[] = [];
     rig.root.traverse((part) => names.push(part.name));
     expect(names.filter((name) => name === "Cloth")).toHaveLength(2);
-    let pieces = 0;
-    rig.root.traverse((part) => {
-      if (part instanceof Mesh && !(part instanceof SkinnedMesh)) pieces += 1;
-    });
-    // The knot's lobes and tails, the button, the medallion's rim and stone, the chain and the two bracelets.
-    expect(pieces).toBeGreaterThanOrEqual(9);
+    const piecesOf = (root: typeof rig.root): number => {
+      let pieces = 0;
+      root.traverse((part) => {
+        if (part instanceof Mesh && !(part instanceof SkinnedMesh)) pieces += 1;
+      });
+      return pieces;
+    };
+    // The button, the medallion's rim and stone, the chain and the two bracelets.
+    const plain = piecesOf(rig.root);
+    expect(plain).toBeGreaterThanOrEqual(5);
+    // Only the girls' bandana is tied in a bow: two lobes and two tails more.
+    expect(girls).toEqual(["pinky"]);
+    const bowed = buildBeast(tiger, "pinky", "hero", 0, "street");
+    expect(piecesOf(bowed.root)).toBe(plain + 4);
+    bowed.dispose();
     rig.dispose();
     let after = 0;
     rig.root.traverse((part) => {
@@ -170,7 +184,7 @@ describe("the Depths round the dragon", () => {
         dust,
       );
     expect(last).toBe(0);
-    expect(tremor.mesh.count).toBe(28);
+    expect(tremor.mesh.count).toBe(46);
     expect(tremor.update(start, 1 / 30, at, dust)).toBe(0);
   });
 });

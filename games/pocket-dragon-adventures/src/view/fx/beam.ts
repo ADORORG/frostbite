@@ -22,6 +22,7 @@ import {
   moteVertex,
   plainVertex,
 } from "./beam-shaders.ts";
+import { overGround } from "../world/relief.ts";
 
 // The dragon beams in like a shower of light: a rain of thin cyan streaks pours down from far above onto a glowing disc ringed with
 // dashes, a soft column of light stands round it, and hundreds of little square motes of light gather about where the dragon will be,
@@ -117,7 +118,9 @@ export function createBeam(detail: number): Beam {
     }),
   );
   const disc = new Mesh(
-    new PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2).translate(0, 0.015, 0),
+    new PlaneGeometry(2.2, 2.2)
+      .rotateX(-Math.PI / 2)
+      .translate(0, overGround, 0),
     new ShaderMaterial({
       ...additive,
       fragmentShader: discFragment,

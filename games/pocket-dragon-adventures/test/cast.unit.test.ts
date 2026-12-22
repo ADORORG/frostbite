@@ -20,6 +20,7 @@ import {
   type CastModel,
   castFor,
   createOpening,
+  openingSeconds,
   titleAt,
 } from "../src/view/opening/opening.ts";
 import { type Burnt, loadBurnt } from "../src/view/opening/burnt.ts";
@@ -55,11 +56,12 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("the opening's plan", () => {
-  it("plays four cuts: sleepers thrown awake, a race through the blaze, a blast through vines and rubble, and all through the portal", () => {
+  it("plays five cuts: sleepers thrown awake, a race through the blaze, a blast through vines and rubble, all through the portal, and Blinky", () => {
     expect(shotAt(0)).toBe(1);
     expect(shotAt(shotStarts[1])).toBe(2);
     expect(shotAt(shotStarts[2] + 0.1)).toBe(3);
     expect(shotAt(shotStarts[3])).toBe(4);
+    expect(shotAt(lastShotEnds)).toBe(5);
     expect(pictureAt(lastShotEnds)).toBeLessThan(titleAt + 0.5);
     // The sleepers: asleep, then surprised, then leaping away.
     const asleep = placeAt("tiger", 0, false, 0.5);
@@ -77,9 +79,9 @@ describe("the opening's plan", () => {
     );
     expect(blasting.every((where) => where.breathing)).toBe(true);
     expect(placeAt("lava", 0, true, 6.2).breathing).toBe(false);
-    // The last cut: every dragon goes through, the last before the title.
-    for (let slot = 0; slot < dragons.length; slot += 1) {
-      const gone = placeAt("tiger", slot, slot % 2 === 0, lastShotEnds);
+    // The last run: every dragon but Blinky goes through, the last before the title.
+    for (let slot = 0; slot < dragons.length - 1; slot += 1) {
+      const gone = placeAt("tiger", slot, slot % 2 === 0, lastShotEnds - 0.01);
       expect(gone.shown).toBe(false);
       expect(gone.at.z).toBeCloseTo(portalZ + 0.3, 5);
     }
@@ -91,7 +93,8 @@ describe("the opening's plan", () => {
     );
     expect(leaping.scale).toBeLessThan(1);
     expect(leaping.flare).toBeGreaterThan(0);
-    expect(castFor(0)).toHaveLength(12);
+    expect(placeAt("tiger", 0, false, lastShotEnds + 1).shown).toBe(false);
+    expect(castFor(0)).toHaveLength(13);
     expect(castFor(2)).toHaveLength(dragons.length);
   });
 });
@@ -126,7 +129,7 @@ describe("the cast on the stage", () => {
     const fire = createParticles(200);
     const dust = createParticles(100);
     const lamps: Lamp[] = [];
-    for (let t = 0; t <= 14; t += 0.35) {
+    for (let t = 0; t <= openingSeconds; t += 0.35) {
       lamps.length = 0;
       camera.aspect = t < 7 ? 0.5 : 1.8;
       const shown = opening.frame(t, 0.4, camera, glows, fire, dust, lamps);
@@ -163,7 +166,7 @@ describe("the cast on the stage", () => {
       });
     }
     expect(painter.count()).toBeGreaterThan(100);
-    expect(boulders.filter((one) => one.burst !== undefined)).toHaveLength(1);
+    expect(boulders.filter((one) => one.burst !== undefined)).toHaveLength(2);
   });
 
   it("turns the carousel to the choice, dresses it, and sends it into the portal's light", () => {

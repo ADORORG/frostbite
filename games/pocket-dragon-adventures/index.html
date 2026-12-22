@@ -93,6 +93,7 @@
             <div class="quest">
               <p id="quest-title" class="quest-title"></p>
               <ul id="quest-steps" class="quest-steps"></ul>
+              <p id="hold" class="hold" data-level="0" hidden></p>
             </div>
           </div>
           <p id="danger" class="danger" hidden>
@@ -101,6 +102,25 @@
           <p id="toast" class="toast" aria-live="polite" hidden></p>
           <p id="clue" class="clue" aria-live="polite" hidden></p>
           <p id="prompt" class="prompt" hidden></p>
+          <div id="speech" class="speech" data-mood="calm" hidden>
+            <canvas
+              id="speech-face"
+              class="speech-face"
+              width="112"
+              height="112"
+              aria-hidden="true"
+            ></canvas>
+            <p class="speech-line">
+              <strong id="speech-name" class="speech-name"></strong>
+              <span id="speech-words" aria-hidden="true"></span>
+              <span
+                id="speech-heard"
+                class="speech-heard"
+                aria-live="polite"
+              ></span>
+            </p>
+          </div>
+          <p id="skip" class="skip" hidden></p>
           <div id="cue" class="cue" data-cue="run" hidden>
             <span id="cue-key" class="cue-key"></span>
             <span id="cue-word" class="cue-word"></span>
@@ -190,7 +210,7 @@
                 ></span>
               </div>
             </div>
-            <div id="pack" class="pack" data-open="false">
+            <div id="pack" class="pack" data-open="false" data-slim="false">
               <button
                 id="pack-toggle"
                 class="pack-toggle"
@@ -199,7 +219,8 @@
                 aria-controls="pack-panel"
                 title="Backpack (I)"
               >
-                <span class="pack-icon" aria-hidden="true"></span>Backpack
+                <span class="pack-icon" aria-hidden="true"></span
+                ><span class="pack-word">Backpack</span>
               </button>
               <div id="pack-panel" class="pack-panel" hidden>
                 <p class="pack-row">

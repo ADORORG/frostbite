@@ -18,6 +18,7 @@ import {
 } from "three";
 
 import { groundAt, puddles, stepped } from "../../ground.ts";
+import { faced } from "../world/faced.ts";
 import { heightAt } from "../world/relief.ts";
 import { createPrints } from "./prints.ts";
 import type { PlayState } from "../../rules/types.ts";
@@ -85,12 +86,12 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
   // Still, dark water with a slow shiver across it, and edges as ragged as the stones it lies on.
   const water = new Standard({
     color: "#1b262d",
-    envMapIntensity: 4,
-    metalness: 0.15,
+    envMapIntensity: 0.55,
+    metalness: 0,
     normalMap: shiver(),
     normalScale: new Vector2(0.25, 0.25),
     opacity: 0.8,
-    roughness: 0.03,
+    roughness: 0.3,
     transparent: true,
   });
   for (const [index, puddle] of puddles.entries()) {
@@ -130,7 +131,7 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
   const pebbleMaterial = stone.clone();
   pebbleMaterial.color = new Color("#6e6a63");
   const mesh = new InstancedMesh(
-    new DodecahedronGeometry(1, 0),
+    faced(new DodecahedronGeometry(1, 0), 0.1),
     pebbleMaterial,
     pebbleCount,
   );
@@ -165,7 +166,7 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
           0,
           state.z / 1000 - Math.cos(facing) * 0.35,
         );
-        foot.y = heightAt(foot.x, foot.z) + 0.026;
+        foot.y = heightAt(foot.x, foot.z) + 0.02;
         prints.step(foot, facing, kind === "water");
         if (kind === "water") {
           const ripple = ripples[nextRipple % rippleCount];
@@ -247,7 +248,7 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
         mesh.setMatrixAt(index, matrix);
       });
       mesh.instanceMatrix.needsUpdate = true;
-      water.roughness = 0.06 + 0.02 * Math.sin(time);
+      water.roughness = 0.3 + 0.03 * Math.sin(time);
     },
   };
 }
