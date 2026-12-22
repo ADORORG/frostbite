@@ -13,6 +13,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { bytesOf } from "../dragons/load.ts";
 import baked from "../world/data/treasures.json" with { type: "json" };
+import { loadHoard } from "./hoard.ts";
 import { fluteLook, lookNamed } from "./looks.ts";
 
 // The treasures of the Depths, all modelled in Blender: the gems, the relics, the four pieces of the Dragon Flute, and the hoard of $DUN.
@@ -106,8 +107,11 @@ export function loadTreasures(): Promise<Treasures> {
   loading ??= Promise.all([
     readModels(baked.jewels, lookNamed),
     readModels(baked.flute.glb, () => fluteLook()),
-  ]).then(([jewels, flute]) => {
-    const all = new Map([...jewels, ...flute]);
+    loadHoard(),
+  ]).then(([jewels, flute, hoard]) => {
+    const coin = new Group();
+    coin.add(hoard.coin);
+    const all = new Map([...jewels, ...flute, ["Coin", coin] as const]);
     const find = (name: TreasureName): Group => {
       const found = all.get(name);
       if (found === undefined) throw new Error(`there is no ${name}`);

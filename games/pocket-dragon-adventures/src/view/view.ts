@@ -53,11 +53,10 @@ export function createDepthView(
   const beam = createBeam(stage.quality.detail);
   const podBeam = createBeam(stage.quality.detail);
   const spawnAt = new Vector3(spawn.x / 1000, 0, spawn.z / 1000);
-  const bubble = createBubble(depths.eggSize);
+  const bubble = createBubble();
   const hatch = createHatch(
     depths.outside.pad,
     depths.outside.incubator.dome,
-    depths.eggSize,
     stage.quality.detail,
   );
   const glows = createGlows(

@@ -13,6 +13,7 @@ import type { PlayState } from "../../rules/types.ts";
 import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import { rockShape } from "../fx/rocks.ts";
+import { loadHoard } from "../treasures/hoard.ts";
 import { metres, setDown } from "../lair/build.ts";
 import type { Kit } from "../world/kit.ts";
 import { potionFlask } from "../world/props.ts";
@@ -30,7 +31,6 @@ export interface Gifts {
 }
 
 const models = {
-  chest: "GiftChest",
   life: "GiftHeart",
   plasma: "GiftWell",
   star: "GiftFlame",
@@ -44,6 +44,16 @@ export const giftColours = {
 } as const;
 const spot = new Vector3();
 const push = new Vector3();
+
+function modelOf(kind: (typeof gifts)[number]["kind"], kit: Kit): Group {
+  if (kind === "potion") return potionFlask(kit);
+  if (kind !== "chest") return setDown(models[kind], null);
+  const chest = new Group();
+  void loadHoard().then((hoard) => {
+    chest.add(hoard.chest());
+  });
+  return chest;
+}
 
 export function buildGifts(kit: Kit): Gifts {
   const group = new Group();
@@ -62,8 +72,7 @@ export function buildGifts(kit: Kit): Gifts {
       }),
     );
     ring.position.set(metres(where.x), 0.06, metres(where.z));
-    const model =
-      kind === "potion" ? potionFlask(kit) : setDown(models[kind], null);
+    const model = modelOf(kind, kit);
     model.position.set(metres(where.x), 0.55, metres(where.z));
     model.scale.setScalar(kind === "potion" ? 1.5 : 1);
     group.add(stand, ring, model);

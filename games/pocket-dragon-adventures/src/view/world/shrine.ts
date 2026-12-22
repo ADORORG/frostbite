@@ -1,14 +1,11 @@
-import {
-  BoxGeometry,
-  Group,
-  Mesh,
-  OctahedronGeometry,
-  TorusGeometry,
-  Vector3,
-} from "three";
+import { BoxGeometry, Group, Mesh, TorusGeometry, Vector3 } from "three";
 
 import { eggs, rooms } from "../../rules/level.ts";
 import { paintByUv, smooth } from "../paint.ts";
+import { readModels } from "../treasures/load.ts";
+import { bakedLook } from "./baked.ts";
+import { crystals } from "./crystals.ts";
+import woven from "./data/nest.json" with { type: "json" };
 import { eggMaterial, eggShape, neon } from "./eggs.ts";
 import { type Kit, solid } from "./kit.ts";
 
@@ -50,7 +47,7 @@ function archRunes(): ReturnType<typeof paintByUv> {
   });
 }
 
-export function buildShrine(kit: Kit, eggSize: number): Shrine {
+export function buildShrine(kit: Kit): Shrine {
   const group = new Group();
   group.name = "shrine";
   const nest = eggs[2];
@@ -68,14 +65,19 @@ export function buildShrine(kit: Kit, eggSize: number): Shrine {
     );
   });
   group.add(solid(steps, kit.stone));
-  // The nest: a ring of woven twigs.
-  const twigs = [0, 1, 2, 3].map((layer) =>
-    new TorusGeometry(0.72 - layer * 0.06, 0.09, 6, 22)
-      .rotateX(Math.PI / 2)
-      .rotateY(layer * 0.7)
-      .translate(cx, 0.86 + layer * 0.05, cz),
-  );
-  group.add(solid(twigs, kit.wood));
+  // The nest, woven in Blender of hundreds of old twigs, with straw and down in it.
+  const nestLook = bakedLook(woven);
+  void readModels(woven.model, () => nestLook).then((models) => {
+    const ring = models.get("Nest");
+    if (ring === undefined) return;
+    ring.position.set(cx, 0.76, cz);
+    ring.scale.set(0.78, 0.56, 0.78);
+    ring.traverse((part) => {
+      part.castShadow = true;
+      part.receiveShadow = true;
+    });
+    group.add(ring);
+  });
   const shape = eggShape();
   const nestEggs: Mesh[] = [];
   const placed: readonly (readonly [number, number, number, number])[] = [
@@ -88,31 +90,36 @@ export function buildShrine(kit: Kit, eggSize: number): Shrine {
     [0.05, 0.42, 0.36, 2],
   ];
   placed.forEach(([dx, dz, size, colour], index) => {
-    const egg = new Mesh(
-      shape,
-      eggMaterial(neon[colour] ?? [1, 1, 1], index + 9, eggSize),
-    );
+    const egg = new Mesh(shape, eggMaterial(neon[colour] ?? [1, 1, 1]));
     egg.scale.setScalar(size);
     egg.position.set(cx + dx, 0.82, cz + dz);
     egg.rotation.set(dz * 0.4, index, -dx * 0.4);
     group.add(egg);
     nestEggs.push(egg);
   });
-  const heart = new Mesh(
-    shape,
-    eggMaterial(neon[0] ?? [1, 0.3, 0.7], 21, eggSize),
-  );
+  const heart = new Mesh(shape, eggMaterial(neon[0] ?? [1, 0.3, 0.7]));
   heart.scale.setScalar(0.52);
   heart.position.set(cx, 0.84, cz);
   heart.castShadow = true;
   group.add(heart);
-  const shards = [-0.8, -0.65, 0.7, 0.85, -0.3, 0.35].map((dx, index) =>
-    new OctahedronGeometry(0.16 + (index % 3) * 0.05, 0)
-      .scale(0.5, 2.2, 0.5)
-      .rotateZ(dx * 0.6)
-      .translate(cx + dx, 0.95, cz + (index % 2 === 0 ? -0.5 : 0.45)),
+  group.add(
+    crystals(
+      (
+        [
+          [-0.8, -0.72, 0.62],
+          [0.82, -0.7, 0.78],
+          [-0.8, 0.74, 0.46],
+          [0.79, 0.76, 0.56],
+          [0.05, -0.86, 0.74],
+        ] as const
+      ).map(([dx, dz, tall]) => ({
+        at: new Vector3(cx + dx, 0.76, cz + dz),
+        lean: [dx * 0.3, dz * 0.3],
+        tall,
+      })),
+      [0.3, 0.62, 0.86],
+    ),
   );
-  group.add(solid(shards, kit.crystal, false));
   // The rune arch on the north wall, round the nest: two piers and the round head, its face carved with glowing letters.
   const piers = [-1, 1].map((side) =>
     new BoxGeometry(0.7, 4.2, 0.6).translate(cx + side * 2.6, 2.1, wall + 0.3),

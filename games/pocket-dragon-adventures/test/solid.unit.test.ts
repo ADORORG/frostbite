@@ -67,7 +67,7 @@ describe("the acid pits", () => {
 });
 
 describe("the lock", () => {
-  it("takes the pump before a guard a little nearer, and from well off to its side", () => {
+  it("takes the pump before a guard a little nearer, a little off to its side, and only when it is aimed at", () => {
     const pump = pumps[0] ?? { x: 0, z: 0 };
     const guard = {
       gone: -1,
@@ -81,7 +81,9 @@ describe("the lock", () => {
       inLair(2, { guards: [guard] }, { facing: way, x: pump.x + x, z: pump.z });
     expect(lockOn(facing(12))?.where).toEqual(pump);
     expect(lockOn(facing(12))?.wide).toBeGreaterThan(1_000);
-    expect(lockOn(facing(15, 4_000))?.where).toEqual(pump);
+    expect(lockOn(facing(13, 4_000))?.where).toEqual(pump);
+    // Turned away from it, nothing is locked on to: it has to be aimed at.
+    expect(lockOn(facing(15, 4_000))).toBeNull();
     expect(lockOn(facing(4))).toBeNull();
   });
 });

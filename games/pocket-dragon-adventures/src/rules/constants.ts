@@ -114,7 +114,8 @@ export const blastCost = 8;
 export const blastFull = 45;
 export const blastLeast = 6;
 export const blastReach = 9_000;
-export const blastCone = 500;
+// The dragon has to aim: only what it faces is locked on to (a cone of about twenty-eight degrees to either side; wider for big things).
+export const blastCone = 880;
 export const boltStep = 450;
 export const blastNear = 700;
 export const blastFar = 2_600;

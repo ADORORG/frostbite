@@ -52,7 +52,7 @@ export interface Bubble {
 // The order the eggs are found in the Depths, and their colours: violet in the west chamber, cyan in the sanctum, and the heart egg.
 export const eggColours = [neon[3], neon[1], neon[0]] as const;
 
-export function createBubble(eggSize: number): Bubble {
+export function createBubble(): Bubble {
   const group = new Group();
   group.name = "bubble";
   const uniforms = { fade: { value: 1 }, time: { value: 0 } };
@@ -67,12 +67,9 @@ export function createBubble(eggSize: number): Bubble {
   const film = new Mesh(new SphereGeometry(0.27, 32, 20), material);
   film.renderOrder = 11;
   group.add(film);
-  const shape = eggShape(20).translate(0, -0.5, 0);
-  const inside = eggColours.map((colour, index) => {
-    const egg = new Mesh(
-      shape,
-      eggMaterial(colour ?? [1, 1, 1], index + 31, eggSize),
-    );
+  const shape = eggShape(28).translate(0, -0.5, 0);
+  const inside = eggColours.map((colour) => {
+    const egg = new Mesh(shape, eggMaterial(colour ?? [1, 1, 1]));
     egg.scale.setScalar(0.16);
     group.add(egg);
     return egg;

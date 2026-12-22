@@ -10,6 +10,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import type { Box } from "../../rules/geometry.ts";
 import { type RoomId, roomIds, rooms } from "../../rules/level.ts";
+import { vaultSpot } from "../../rules/places.ts";
+import { caveHalf } from "../loft/cave.ts";
 import { holed } from "./holes.ts";
 import { spans, type Surfacing, surfacing } from "./stone.ts";
 import { straining } from "./strain.ts";
@@ -159,6 +161,19 @@ function wallsOf(id: RoomId, step: number, pieces: BufferGeometry[]): void {
   }
 }
 
+// A ceiling with the square left out that the Crossing's broken stones fill (`loft/cave.ts`).
+function roundHole(box: Box): Box[] {
+  const half = caveHalf * 1000;
+  const [x0, x1] = [vaultSpot.x - half, vaultSpot.x + half];
+  const [z0, z1] = [vaultSpot.z - half, vaultSpot.z + half];
+  return [
+    { ...box, x1: x0 },
+    { ...box, x0: x1 },
+    { x0, x1, z0: box.z0, z1: z0 },
+    { x0, x1, z0: z1, z1: box.z1 },
+  ];
+}
+
 const stone = (look: Surfacing): MeshStandardMaterial =>
   straining(new MeshStandardMaterial({ ...look }));
 
@@ -202,7 +217,13 @@ export function buildHalls(detail: number): Group {
       floors,
       "floors",
     );
-    add([flat(ceilingBox(id), heights[id], false)], ceilings, "ceilings");
+    add(
+      (id === "crossing" ? roundHole(ceilingBox(id)) : [ceilingBox(id)]).map(
+        (box) => flat(box, heights[id], false),
+      ),
+      ceilings,
+      "ceilings",
+    );
   });
   return group;
 }

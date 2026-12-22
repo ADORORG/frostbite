@@ -1,10 +1,8 @@
 import {
   type BufferGeometry,
   Group,
-  LatheGeometry,
   Mesh,
   type MeshPhysicalMaterial,
-  Vector2,
   Vector3,
 } from "three";
 
@@ -15,7 +13,7 @@ import { applyStance, blinkAt } from "./beast/pose.ts";
 import { type BeastRig, buildBeast } from "./beast/rig.ts";
 import type { DragonId } from "./dragons/catalog.ts";
 import { type DragonModel, loadDragon } from "./dragons/load.ts";
-import { eggMaterial } from "./world/eggs.ts";
+import { eggMaterial, eggShape } from "./world/eggs.ts";
 import { createHolo, type HoloUniforms, withHolo } from "./beast/holo.ts";
 import { type Particles, sprays } from "./fx/particles.ts";
 
@@ -32,27 +30,10 @@ export interface Hatch {
 }
 
 // Half an egg's shell, height 1 at full size, cut round its middle with a zigzag edge: the bottom (`top` false) or the cap.
-export function shellHalf(top: boolean, segments = 24): BufferGeometry {
-  const profile: Vector2[] = [];
-  const rows = 12;
-  for (let i = 0; i <= rows; i += 1) {
-    const t = top ? 0.55 + (0.45 * i) / rows : (0.55 * i) / rows;
-    const radius =
-      0.37 * Math.pow(Math.sin(Math.PI * t), 0.82) * (1.08 - 0.22 * t);
-    profile.push(new Vector2(Math.max(0.0005, radius), t));
-  }
-  const geometry = new LatheGeometry(profile, segments);
-  const position = geometry.getAttribute("position");
-  // The cut: every other vertex on the edge row raised or lowered a little, for a broken edge.
-  const edgeRow = top ? 0 : rows;
-  for (let i = 0; i < position.count; i += 1) {
-    if (i % (rows + 1) !== edgeRow) continue;
-    const around = Math.floor(i / (rows + 1));
-    position.setY(i, position.getY(i) + (around % 2 === 0 ? 0.05 : -0.04));
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
+export const shellHalf = (top: boolean, segments = 24): BufferGeometry =>
+  eggShape(segments, top ? 0.55 : 0, top ? 1 : 0.55, (row, rows, around) =>
+    row === (top ? 0 : rows) ? (around % 2 === 0 ? 0.05 : -0.04) : 0,
+  );
 
 interface Egg {
   readonly group: Group;
@@ -133,12 +114,7 @@ const smooth = (t: number): number => {
   return u * u * (3 - 2 * u);
 };
 
-export function createHatch(
-  pad: Vector3,
-  dome: Mesh,
-  eggSize: number,
-  detail: number,
-): Hatch {
+export function createHatch(pad: Vector3, dome: Mesh, detail: number): Hatch {
   const group = new Group();
   group.name = "hatch";
   // What hatches from each egg: the violet egg a Space dragon, the cyan egg a Water dragon, the Heart Egg Pinky.
@@ -149,10 +125,7 @@ export function createHatch(
   const domeRest = dome.position.y;
   const eggs: Egg[] = eggColours.map((colour, index) => {
     const holo = createHolo();
-    const material = withHolo(
-      eggMaterial(colour ?? [1, 1, 1], index + 41, eggSize),
-      holo,
-    );
+    const material = withHolo(eggMaterial(colour ?? [1, 1, 1]), holo);
     const holder = new Group();
     const base = new Mesh(bottom, material);
     const top = new Mesh(cap, material);

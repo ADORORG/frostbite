@@ -39,16 +39,14 @@ export interface Depths {
   readonly pits: Pits;
   readonly beam: Shaft;
   // The size of the eggs' painted shells, in pixels.
-  readonly eggSize: number;
 }
 
 export function buildDepths(quality: Quality): Depths {
   const group = new Group();
   group.name = "depths";
   const kit = createKit();
-  const eggSize = quality.detail >= 1 ? 256 : 128;
-  const props = buildProps(kit, eggSize);
-  const shrine = buildShrine(kit, eggSize);
+  const props = buildProps(kit);
+  const shrine = buildShrine(kit);
   const gates = buildGates(kit);
   const fireRun = buildFireRun(kit);
   const torches = buildTorches(kit);
@@ -88,7 +86,6 @@ export function buildDepths(quality: Quality): Depths {
     beam,
     codex,
     collapse,
-    eggSize,
     fireRun,
     gates,
     greenery,

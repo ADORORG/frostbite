@@ -15,6 +15,7 @@ import { element } from "./elements.ts";
 import { readingNow } from "../view/reading.ts";
 import { skipWords, stability } from "../script/speech.ts";
 import { drawMinimap } from "./minimap.ts";
+import { writeWithCaps } from "./keycaps.ts";
 import { promptOf, questOf } from "./quest.ts";
 
 // Everything over the picture and in the bar above it, as page elements so the words stay sharp: the readouts (eggs, shards, score,
@@ -55,6 +56,7 @@ export function createHud(): Hud {
   const questTitle = element("quest-title", "p");
   const questSteps = element("quest-steps", "ul");
   const prompt = element("prompt", "p");
+  let prompted = "";
   const toast = element("toast", "p");
   const clue = element("clue", "p");
   const danger = element("danger", "p");
@@ -143,7 +145,9 @@ export function createHud(): Hud {
         );
       }
       const reach = promptOf(state);
-      write(prompt, reach === null ? "" : `${byInput("E", "Tap")} · ${reach}`);
+      const asked = reach === null ? "" : `${byInput("E", "Tap")} · ${reach}`;
+      if (asked !== prompted) writeWithCaps(prompt, asked);
+      prompted = asked;
       prompt.hidden = reach === null;
       // How the Depths hold, once they have begun not to: another crack across the word for each egg.
       const shaken = countOf(state.eggs);

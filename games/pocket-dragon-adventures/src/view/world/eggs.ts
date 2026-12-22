@@ -1,15 +1,19 @@
 import {
+  BufferGeometry,
   Color,
-  type DataTexture,
-  LatheGeometry,
+  Float32BufferAttribute,
   MeshPhysicalMaterial,
-  Vector2,
+  type Texture,
 } from "three";
 
-import { mix, noise, paintByUv, type Rgb, smooth } from "../paint.ts";
+import type { Rgb } from "../paint.ts";
+import baked from "./data/eggs.json" with { type: "json" };
+import { pictured } from "./stone.ts";
 
-// The rare neon eggs: smooth eggs of dark glass with glowing neon swirls and spirals running over them, each its own colour (pink, cyan,
-// green, violet, blue). The swirls are their light, so they glow in the dark and bloom.
+// The rare neon eggs, a thousand years old: dark shells carved and gilded by whoever laid them down here, split by hairline cracks, and lit
+// from inside, each in its own colour (pink, cyan, green, violet, blue). Three were sculpted in Blender and baked onto the plain shape made
+// here: one of dragon scales with a gold collar of runes, one of cut stone with spirals and bands of gold, and the Heart Egg, held in vines
+// of gold round a great cut heart.
 export const neon: readonly Rgb[] = [
   [1, 0.31, 0.72],
   [0.25, 0.91, 1],
@@ -17,79 +21,130 @@ export const neon: readonly Rgb[] = [
   [0.64, 0.36, 1],
   [0.31, 0.55, 1],
 ];
+type Shell = keyof typeof baked;
+// Which shell each of the colours has.
+const shells: readonly Shell[] = [
+  "heart",
+  "runes",
+  "scales",
+  "scales",
+  "runes",
+];
 
-// An egg of height 1 standing on its base: wider below its middle, rounder at the bottom, a little pointed at the top.
-export function eggShape(segments = 24): LatheGeometry {
-  const profile: Vector2[] = [];
-  const rows = 18;
-  for (let i = 0; i <= rows; i += 1) {
-    const t = i / rows;
-    const radius =
-      0.37 * Math.pow(Math.sin(Math.PI * t), 0.82) * (1.08 - 0.22 * t);
-    profile.push(new Vector2(Math.max(0.0005, radius), t));
-  }
-  return new LatheGeometry(profile, segments);
-}
-
-// The glowing pattern: swirling bands running round and up the shell, and two spirals, in the egg's own colour.
-function pattern(
-  seed: number,
-  size: number,
-): { readonly glow: DataTexture; readonly shell: DataTexture } {
-  const spirals = [
-    [0.2 + seed * 0.13, 0.55],
-    [0.68 + seed * 0.07, 0.32],
-  ] as const;
-  const lines = (u: number, v: number): number => {
-    const swirl = Math.sin(
-      (u * 3 + v * 2.2 + noise(u * 4 + seed, v * 4, seed) * 0.9) * Math.PI * 2,
+// How wide an egg of height 1 is at a height: widest below its middle, round at the bottom, a little pointed at the top.
+const acrossAt = (t: number): number =>
+  Math.max(
+    5e-4,
+    0.372 *
+      Math.pow(Math.max(0, 4 * t * (1 - t)), 0.5 + 0.12 * t * t) *
+      (1.13 - 0.26 * t),
+  );
+// How far along its side, from bottom to top, each height is (0 to 1): the pictures are laid along the side, so nothing in them is stretched.
+const fine = 200;
+const sides = (() => {
+  const along = [0];
+  for (let k = 1; k <= fine; k += 1)
+    along.push(
+      (along[k - 1] ?? 0) +
+        Math.hypot(acrossAt(k / fine) - acrossAt((k - 1) / fine), 1 / fine),
     );
-    let line = 1 - smooth(0.05, 0.16, Math.abs(swirl));
-    for (const [cu, cv] of spirals) {
-      const du = ((u - cu + 1.5) % 1) - 0.5;
-      const dv = (v - cv) * 0.55;
-      const r = Math.hypot(du, dv);
-      if (r > 0.16) continue;
-      const turn = Math.atan2(dv, du) / (Math.PI * 2);
-      const ring = (r / 0.03 - turn + 10) % 1;
-      line = Math.max(
-        line,
-        (1 - smooth(0.12, 0.26, Math.abs(ring - 0.5))) *
-          (1 - smooth(0.12, 0.16, r)),
-      );
+  const all = along[fine] ?? 1;
+  return along.map((far) => far / all);
+})();
+const heightAt = (share: number): number => {
+  let k = sides.findIndex((far) => far >= share);
+  if (k <= 0) return k === 0 ? 0 : 1;
+  const [a, b] = [sides[k - 1] ?? 0, sides[k] ?? 1];
+  k -= 1;
+  return (k + (share - a) / Math.max(1e-9, b - a)) / fine;
+};
+
+// An egg of height 1 standing on its base, or the part of one between two shares of the way up its side; `edge` moves the points of a row
+// (0 at the bottom of the part, `rows` at its top) up or down, for a broken shell.
+export function eggShape(
+  segments = 36,
+  from = 0,
+  to = 1,
+  edge: (row: number, rows: number, around: number) => number = () => 0,
+): BufferGeometry {
+  const rows = Math.max(6, Math.round(segments * 0.66 * (to - from)));
+  const position: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  for (let j = 0; j <= rows; j += 1) {
+    const share = from + ((to - from) * j) / rows;
+    const y = heightAt(share);
+    const r = acrossAt(y);
+    for (let k = 0; k <= segments; k += 1) {
+      const a = (k / segments) * Math.PI * 2;
+      const lift = edge(j, rows, k % segments);
+      position.push(Math.sin(a) * r, y + lift, Math.cos(a) * r);
+      uv.push(1 - k / segments, 1 - share);
+      if (j === rows || k === segments) continue;
+      const at = j * (segments + 1) + k;
+      const up = at + segments + 1;
+      index.push(at, at + 1, up, at + 1, up + 1, up);
     }
-    return line;
-  };
-  const glow = paintByUv(size, size, (u, v) => {
-    const line = lines(u, v);
-    const grey = 0.18 + line * 0.82;
-    return [grey, grey, grey];
-  });
-  const shell = paintByUv(size, size, (u, v) => {
-    const deep: Rgb = [0.05, 0.04, 0.09];
-    return mix(
-      deep,
-      [0.16, 0.14, 0.22],
-      noise(u * 6, v * 6, seed) * 0.6 + lines(u, v) * 0.2,
-    );
-  });
-  return { glow, shell };
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new Float32BufferAttribute(position, 3));
+  shape.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  shape.setIndex(index);
+  shape.computeVertexNormals();
+  // Joined up where the picture's two edges meet.
+  const normal = shape.getAttribute("normal");
+  for (let j = 0; j <= rows; j += 1) {
+    const [a, b] = [j * (segments + 1), j * (segments + 1) + segments];
+    const [x, y, z] = [
+      normal.getX(a) + normal.getX(b),
+      normal.getY(a) + normal.getY(b),
+      normal.getZ(a) + normal.getZ(b),
+    ];
+    const long = Math.hypot(x, y, z) || 1;
+    normal.setXYZ(a, x / long, y / long, z / long);
+    normal.setXYZ(b, x / long, y / long, z / long);
+  }
+  return shape;
 }
 
-export function eggMaterial(
-  colour: Rgb,
-  seed: number,
-  size = 256,
-): MeshPhysicalMaterial {
-  const { glow, shell } = pattern(seed, size);
+interface Pictures {
+  readonly glow: Texture;
+  readonly map: Texture;
+  readonly normal: Texture;
+  readonly orm: Texture;
+}
+const read = new Map<Shell, Pictures>();
+function picturesOf(shell: Shell): Pictures {
+  const known = read.get(shell);
+  if (known !== undefined) return known;
+  const { glow, map, normal, orm } = baked[shell];
+  const pictures = {
+    glow: pictured(glow, true),
+    map: pictured(map, true),
+    normal: pictured(normal, false),
+    orm: pictured(orm, false),
+  };
+  read.set(shell, pictures);
+  return pictures;
+}
+
+export function eggMaterial(colour: Rgb): MeshPhysicalMaterial {
+  const { glow, map, normal, orm } = picturesOf(
+    shells[neon.indexOf(colour)] ?? "scales",
+  );
   return new MeshPhysicalMaterial({
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.28,
     emissive: new Color().setRGB(colour[0], colour[1], colour[2], "srgb"),
     emissiveIntensity: 2.4,
     emissiveMap: glow,
-    map: shell,
-    metalness: 0.1,
-    roughness: 0.25,
+    // The Depths keep their reflections low; the gold on the shells wants more of them.
+    envMapIntensity: 2.4,
+    map,
+    metalness: 0.8,
+    metalnessMap: orm,
+    normalMap: normal,
+    roughness: 1,
+    roughnessMap: orm,
   });
 }

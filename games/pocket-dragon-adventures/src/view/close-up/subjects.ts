@@ -34,7 +34,7 @@ export const closeLooks: Readonly<Record<Find, Look>> = {
   bell: { glow: "#ffcf6a", tilt: 0.35 },
   body: { glow: "#ffcf6a", tilt: 0.5 },
   chart: { glow: "#8fa8ff", tilt: 0.3 },
-  egg0: { glow: "#ff5ac8", size: 0.92, tilt: 0.12 },
+  egg0: { glow: "#a45cff", size: 0.92, tilt: 0.12 },
   egg1: { glow: "#4ae8ff", size: 0.92, tilt: -0.12 },
   ember: { glow: "#ff8a3a", tilt: 0.25 },
   feather: { glow: "#a8fbff", tilt: 0.3 },
@@ -95,7 +95,7 @@ async function shapeOf(find: Find): Promise<Object3D | null> {
       const which = find === "egg0" ? 0 : 1;
       return new Mesh(
         eggShape(64),
-        eggMaterial(neon[which] ?? [1, 1, 1], which + 2, 512),
+        eggMaterial(neon[which === 0 ? 3 : 1] ?? [1, 1, 1]),
       );
     }
     case "flute":

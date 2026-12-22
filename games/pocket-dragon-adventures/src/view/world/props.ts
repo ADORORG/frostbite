@@ -99,7 +99,7 @@ export function potionFlask(kit: Kit): Group {
   return flask;
 }
 
-export function buildProps(kit: Kit, eggSize: number): Props {
+export function buildProps(kit: Kit): Props {
   const group = new Group();
   group.name = "props";
   const coals: Mesh[] = [];
@@ -139,7 +139,7 @@ export function buildProps(kit: Kit, eggSize: number): Props {
     const colour = neon[index === 0 ? 3 : 1] ?? [1, 1, 1];
     const egg = new Mesh(
       eggShape().scale(0.42, 0.44, 0.42),
-      eggMaterial(colour, index + 2, eggSize),
+      eggMaterial(colour),
     );
     egg.position.set(metres(point.x), 1.0, metres(point.z));
     egg.castShadow = true;

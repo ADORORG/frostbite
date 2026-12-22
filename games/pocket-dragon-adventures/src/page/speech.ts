@@ -16,6 +16,7 @@ import {
 import { inScene } from "../rules/guide.ts";
 import { readingNow, wordsRead } from "../view/reading.ts";
 import { element } from "./elements.ts";
+import { writeWithCaps } from "./keycaps.ts";
 import { hintOrder, meets } from "./talk/meets.ts";
 import { createRemarks } from "./talk/remarks.ts";
 import { drawDefu } from "./talk/defu-face.ts";
@@ -190,7 +191,7 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
       );
       if (spoken !== letters) {
         letters = spoken;
-        words.textContent = line.text.slice(0, spoken);
+        writeWithCaps(words, line.text, spoken);
       }
       // A syllable every three letters or so, as long as there are words.
       const syllable = Math.floor(spoken / 3);

@@ -1,8 +1,7 @@
 import {
   Euler,
-  Float32BufferAttribute,
   Mesh,
-  PlaneGeometry,
+  RingGeometry,
   Group,
   InstancedMesh,
   Matrix4,
@@ -91,19 +90,21 @@ export function heap(
     coins.setMatrixAt(k, matrix.compose(spot, turn, size.setScalar(1.35)));
   }
   // The mound itself, packed too deep to see into.
-  const under = new PlaneGeometry(2.5, 2.5, 30, 30).rotateX(-Math.PI / 2);
+  const under = new RingGeometry(0.001, 1.24, 40, 14).rotateX(-Math.PI / 2);
   const top_ = under.getAttribute("position");
-  const paint = new Float32Array(top_.count * 4);
   for (let i = 0; i < top_.count; i += 1) {
     const px = top_.getX(i);
     const pz = top_.getZ(i);
     const r = Math.hypot(px, pz);
     top_.setY(i, hill(r, Math.atan2(pz, px)) - 0.035 + 0.02 * wild(i));
-    paint.set([0.13, 0.07, 0.015, 0], i * 4);
   }
-  under.setAttribute("color", new Float32BufferAttribute(paint, 4));
   under.computeVertexNormals();
-  all.add(coins, new Mesh(under, gold), treasures.copy("Pot"));
+  const deep = new MeshStandardMaterial({
+    color: "#6a430f",
+    metalness: 0.7,
+    roughness: 0.7,
+  });
+  all.add(coins, new Mesh(under, deep), treasures.copy("Pot"));
   // What else lies in it: a crown, goblets, gems.
   const lie = (
     name: Parameters<Treasures["copy"]>[0],

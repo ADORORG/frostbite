@@ -33,6 +33,7 @@ import { alive, blastBananas } from "./bananas.ts";
 import { burnables, scorch } from "./fire.ts";
 import {
   distanceSquared,
+  headings,
   headingTo,
   inCone,
   type Point,
@@ -69,8 +70,10 @@ export interface Lock {
 }
 
 // Something big is locked on to from further off to its side and from further away, and before anything small a little nearer: standing
-// before a pump, the dragon means the pump, not the banana that runs past it.
-const wideCone = 200;
+// before a pump, the dragon means the pump, not the banana that runs past it. Of the rest it is the one it faces most nearly: how far
+// off its line a thing stands counts for `aimed` times how far away it is.
+const wideCone = 760;
+const aimed = 8;
 
 export function lockOn(state: PlayState): Lock | null {
   let best: Lock | null = null;
@@ -80,8 +83,13 @@ export function lockOn(state: PlayState): Lock | null {
     const cone = wide > 0 ? wideCone : blastCone;
     if (!inCone(state, state.facing, lock.where, blastReach + wide, cone))
       return;
+    const [hx, hz] = headings[state.facing] ?? [0, 0];
+    const beside = Math.trunc(
+      ((lock.where.x - state.x) * hz - (lock.where.z - state.z) * hx) / 1000,
+    );
     const far = Math.trunc(
-      distanceSquared(state, lock.where) / (wide > 0 ? 4 : 1),
+      (distanceSquared(state, lock.where) + aimed * beside * beside) /
+        (wide > 0 ? 4 : 1),
     );
     if (far < nearest) [best, nearest] = [lock, far];
   };

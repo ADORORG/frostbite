@@ -13,6 +13,7 @@ import {
 
 import { loft, loftHole, loftTree } from "../../rules/places.ts";
 import type { PlayState } from "../../rules/types.ts";
+import { butterflyModel } from "../fx/butterfly.ts";
 import type { Glows } from "../fx/glow.ts";
 import type { Particles } from "../fx/particles.ts";
 import { rockShape } from "../fx/rocks.ts";
@@ -22,9 +23,11 @@ import type { Lamp } from "../lights.ts";
 import { dressed } from "../treasures/looks.ts";
 import { tuftShape } from "../world/acacias.ts";
 import { createKit } from "../world/kit.ts";
+import { surfacing } from "../world/stone.ts";
 import { cloud, turf } from "./garden-looks.ts";
 import { buildGifts, giftColours } from "./gifts.ts";
-import { brokenHole } from "./hole.ts";
+import { caveEdge } from "./cave.ts";
+import { farBelow } from "./hole.ts";
 import { buildTree } from "./tree.ts";
 import { chance, hangingVines } from "./vines.ts";
 
@@ -45,6 +48,13 @@ export interface Garden {
 
 const middle = { x: 0, z: metres(loft.z0 + loft.z1) / 2 };
 const radius = 10.6;
+// The broken flags of the hole show where the turf has fallen in round them.
+const holeSize = 0.82;
+const holeInTurf = `
+{
+  vec2 h = vOwn.xz - vec2(${metres(loftHole.x).toFixed(3)}, ${(metres(loftHole.z) - middle.z).toFixed(3)});
+  if (length(h) < 1.36 + 0.34 * (wave_(h * 2.7 + 3.0) - 0.5) + 0.10 * (wave_(h * 11.0) - 0.5)) discard;
+}`;
 const matrix = new Matrix4();
 const turn = new Quaternion();
 const up = new Vector3(0, 1, 0);
@@ -59,7 +69,12 @@ export function buildGarden(amount: number): Garden {
   const kit = createKit();
   const top = new Mesh(
     new CircleGeometry(radius, 72).rotateX(-Math.PI / 2),
-    dressed(new MeshStandardMaterial(), turf, {}, groundNoise),
+    dressed(
+      new MeshStandardMaterial(),
+      `${holeInTurf}${turf}`,
+      {},
+      groundNoise,
+    ),
   );
   top.position.copy(at);
   top.receiveShadow = true;
@@ -168,26 +183,21 @@ export function buildGarden(amount: number): Garden {
   group.add(blades);
   // The hole the vines go down through, its rim of broken flags.
   const holeAt = new Vector3(metres(loftHole.x), 0.02, metres(loftHole.z));
-  const vines = hangingVines(3.4, 0.55, 7, 41);
-  vines.position.copy(holeAt).setY(0.55);
-  vines.scale.set(1.15, 1, 1.15);
-  group.add(brokenHole(1.15, 1.3, "depths", holeAt), vines);
-  const rim = new InstancedMesh(rockShape(1, 9, 0.5, 1), kit.stone, 20);
-  for (let k = 0; k < 20; k += 1) {
-    const a = (k / 20) * Math.PI * 2;
-    const r = 1.02 + 0.2 * chance(k + 3);
-    turn.setFromAxisAngle(up, k * 1.7);
-    rim.setMatrixAt(
-      k,
-      matrix.compose(
-        spot.set(holeAt.x + Math.cos(a) * r, 0.03, holeAt.z + Math.sin(a) * r),
-        turn,
-        size.setScalar(0.1 + 0.13 * chance(k + 8)),
-      ),
-    );
+  const vines = hangingVines(5.7, 0.5, 8, 41, 2.3);
+  vines.position.copy(holeAt).setY(0);
+  const broken = caveEdge(
+    new MeshStandardMaterial({ ...surfacing("wall"), color: "#9aa0a8" }),
+  );
+  broken.rotation.x = Math.PI;
+  broken.scale.setScalar(holeSize);
+  broken.position.copy(holeAt).setY(-0.03);
+  group.add(broken, farBelow(holeAt), vines);
+  // Butterflies about the tree.
+  const fliers = [0, 1, 2].map(() => butterflyModel());
+  for (const { group: one } of fliers) {
+    one.scale.setScalar(0.17);
+    group.add(one);
   }
-  rim.castShadow = true;
-  group.add(rim);
   const given = buildGifts(kit);
   group.add(given.group);
   const moonLamp: Lamp = {
@@ -251,6 +261,24 @@ export function buildGarden(amount: number): Garden {
         );
         glow += 1;
       }
+      fliers.forEach(({ beat, group: one }, k) => {
+        const a = time * (0.42 + 0.09 * k) + k * 2.1;
+        const r = 2.3 + 0.8 * Math.sin(time * 0.31 + k * 2);
+        spot.set(
+          metres(loftTree.x) + Math.cos(a) * r,
+          1.5 +
+            0.5 * k +
+            0.35 * Math.sin(time * 1.3 + k) +
+            0.06 * Math.sin(time * 6 + k),
+          metres(loftTree.z) + Math.sin(a) * r,
+        );
+        one.rotation.y = Math.atan2(
+          spot.x - one.position.x,
+          spot.z - one.position.z,
+        );
+        one.position.copy(spot);
+        beat(time, k + 1);
+      });
       glow = given.update(state, time, glows, glow, fire);
       vines.rotation.z = 0.01 * Math.sin(time * 0.8);
       return glow;

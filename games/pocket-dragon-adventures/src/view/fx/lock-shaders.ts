@@ -44,6 +44,8 @@ void main() {
   float blaze = snap * snap * (exp(-r * 2.2) * 1.4 + exp(-pow((r - 1.25 + snap * 0.7) / 0.05, 2.0)));
   float beat = 0.82 + 0.18 * sin(clock * (4.0 + 22.0 * charge));
   float power = (claw * (0.95 + 0.35 * charge) + spur * 0.8 + ring * (0.5 + 0.45 * charge) + tongue * 0.55) * beat + heat + blaze * 0.7;
+  // Only aimed at, it is a hint; it burns once the charge is on it.
+  power *= mix(0.62, 1.0, smoothstep(0.0, 0.2, charge));
   vec3 tint = mix(colour, vec3(1.0, 0.36, 0.07), clamp(tongue * 0.9 + heat * 3.0 + ring * 0.45, 0.0, 0.85));
   gl_FragColor = vec4(tint * power * shown, 1.0);
 }`;
