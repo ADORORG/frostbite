@@ -8,7 +8,8 @@ import {
 } from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { createRunner, shutLids } from "../src/view/cast/runner.ts";
+import { closeLids } from "../src/view/beast/life.ts";
+import { createRunner } from "../src/view/cast/runner.ts";
 import { dragons } from "../src/view/dragons/catalog.ts";
 import { loadDragon } from "../src/view/dragons/load.ts";
 import { createGlows } from "../src/view/fx/glow.ts";
@@ -114,7 +115,7 @@ describe("the cast on the stage", () => {
     }
     expect(runner.speed()).toBeGreaterThan(1);
     runner.step(at, 0, 1 / 30, 2, { asleep: 1, clip: "Pose_Sit" });
-    shutLids(runner.rig, 0);
+    closeLids(runner.rig, 0);
     runner.dispose();
   });
 

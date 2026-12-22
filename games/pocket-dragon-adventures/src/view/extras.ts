@@ -1,7 +1,7 @@
 import { Group, Vector3 } from "three";
 
 import type { PlayState } from "../rules/types.ts";
-import { breatheFrom, breatheTo } from "./beast/antics.ts";
+import { breatheFrom, breatheTo } from "./beast/bold.ts";
 import { breathe } from "./framing.ts";
 import { createButterfly } from "./fx/butterfly.ts";
 import { createGlows } from "./fx/glow.ts";

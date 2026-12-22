@@ -35,7 +35,7 @@ export const portalFragment = /* glsl */ `
     vec2 p = vUv * 2.0 - 1.0;
     float r = length(p);
     float a = atan(p.y, p.x);
-    float body = smoothstep(1.0, 0.9, r);
+    float body = 1.0 - smoothstep(0.9, 1.0, r);
     float slow = whirl(a, r, 5.0, 0.9, 2.2);
     float fast = whirl(a, r, 7.5, 1.5, 3.4);
     float threads = pow(smoothstep(0.46, 0.9, fast), 2.4);
@@ -71,7 +71,7 @@ export const wreathFragment = /* glsl */ `
       float far = float(k) / 7.0;
       vec2 from = p - vec2((sway * 0.42 + lick * 0.2) * far, far * (0.46 + 0.44 * portalNoise(vec2(p.x * 2.2 + 3.0, time * 0.7))));
       from *= 1.0 - far * 0.05;
-      float ring = smoothstep(0.11 * (1.15 - far * 0.75), 0.0, abs(length(from) - 1.03));
+      float ring = 1.0 - smoothstep(0.0, 0.11 * (1.15 - far * 0.75), abs(length(from) - 1.03));
       fire += ring * (1.0 - far) * 0.42;
       back = max(back, ring * (1.0 - far));
     }
@@ -99,10 +99,11 @@ export const hedgeFragment = /* glsl */ `
     float up = vUv.y;
     float tongues = along(vUv.x + 0.0012 * sin(time * 3.0 + up * 5.0), time * 0.9, 5.0);
     float clumps = along(vUv.x, time * 0.25, 1.3);
-    float tall = 0.16 + 0.95 * clumps * clumps + 0.5 * (tongues - 0.4);
+// Never no height at all: a flame of none would fill the whole band.
+    float tall = max(0.07, 0.16 + 0.95 * clumps * clumps + 0.5 * (tongues - 0.4));
     float torn = along(vUv.x + 0.004 * (tongues - 0.5) * up, up * 1.6 - time * 1.9, 8.0);
     float wisps = along(vUv.x - 0.003 * (torn - 0.5), up * 3.1 - time * 2.7, 17.0);
-    float fire = smoothstep(tall, tall * 0.05, up + (torn - 0.5) * 0.5 + (wisps - 0.5) * 0.24) * smoothstep(0.0, 0.1, up);
+    float fire = (1.0 - smoothstep(tall * 0.05, tall, up + (torn - 0.5) * 0.5 + (wisps - 0.5) * 0.24)) * smoothstep(0.0, 0.1, up);
     // Darker hollows drifting up through it, so it is never one flat sheet.
     fire *= 0.35 + 0.95 * smoothstep(0.2, 0.75, torn * 0.6 + wisps * 0.5);
     vec3 colour = mix(vec3(0.34, 0.030, 0.003), vec3(0.86, 0.21, 0.022), smoothstep(0.08, 0.6, fire));

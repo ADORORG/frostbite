@@ -35,9 +35,9 @@ export interface Idling {
 
 export const idleAfter = 1.6;
 // How long sitting down takes, how long the loop plays between the others, and how long easing into and out of one takes.
-export const sitSeconds = 0.5;
+export const sitSeconds = 0.9;
 export const idleGap = 2;
-export const idleEase = 0.25;
+export const idleEase = 0.45;
 // What plays over the loop, in turn: an official clip or one of the dragon's antics. The quieter official idles (looking about,
 // grooming, a deep breath) are left out.
 export type Turn = { readonly clip: ClipName } | { readonly antic: Antic };
@@ -60,11 +60,11 @@ export const overNames: readonly ClipName[] = idleClipNames.filter((name) =>
 const lengthOf = (turn: Turn): number =>
   "clip" in turn ? clipSeconds(turn.clip) : anticSeconds[turn.antic];
 // How long an antic takes to get up into, and to sit back from.
-const anticEase = 0.35;
+const anticEase = 0.55;
 
 const smooth = (t: number): number => {
   const x = Math.max(0, Math.min(1, t));
-  return x * x * (3 - 2 * x);
+  return x * x * x * (x * (x * 6 - 15) + 10);
 };
 
 export function createIdling(): Idling {

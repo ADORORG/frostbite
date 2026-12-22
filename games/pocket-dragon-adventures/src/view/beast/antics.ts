@@ -1,100 +1,25 @@
 import type { Vector3 } from "three";
 
-import { ease, neutral, pawFL, pawFR, type Stance } from "./stance.ts";
+import { breathe, growl, play } from "./bold.ts";
+import { arrive, frontPaws, hump, wave } from "./shapes.ts";
+import { ease, neutral, type Stance } from "./stance.ts";
 
-// The dragon's own idles, played between the official ones while it waits: it drops into a play bow and bounces, growls low with its
-// ears back, rears up and breathes fire at the vault, chases a butterfly round its head and swats at it, makes its cutest face, and
-// spins round after its own tail. Each is a stance at its time t (0 to 1); the idling clock eases it in and out.
+// The dragon's own idles, played between the official ones while it waits: it drops into a play bow, wiggles and bounces, growls low
+// with its ears back, rears up and breathes fire at the vault, chases a butterfly round its head and bats at it, makes its cutest face,
+// and spins round after its own tail till it is dizzy. Each is a stance at its time t (0 to 1), told as a body tells it: a wind-up the
+// other way first, the move with its parts coming one after another, a little too far, and a settling back; the idling clock eases it in
+// and out, and the dragon's follow-through (`flow.ts`) carries it on from there.
 export type Antic =
   "play" | "growl" | "breathe" | "butterfly" | "cute" | "chase";
 
 export const anticSeconds: Readonly<Record<Antic, number>> = {
-  breathe: 2.6,
-  butterfly: 4,
-  chase: 3,
-  cute: 2.4,
-  growl: 2,
-  play: 2.4,
+  breathe: 3.1,
+  butterfly: 4.6,
+  chase: 4,
+  cute: 3.4,
+  growl: 2.8,
+  play: 3.4,
 };
-
-// When, in the breathe idle, the fire comes out (as a share of its time).
-export const breatheFrom = 0.32;
-export const breatheTo = 0.74;
-
-const wave = (t: number, times: number): number =>
-  Math.sin(t * Math.PI * 2 * times);
-
-function frontPaws(s: Stance, set: (paw: Stance["paws"][number]) => void) {
-  for (const index of [pawFL, pawFR]) {
-    const paw = s.paws[index];
-    if (paw !== undefined) set(paw);
-  }
-}
-
-function play(t: number): Stance {
-  const s = neutral();
-  const bow = ease(t / 0.15);
-  const bounce = Math.max(0, wave(t, 4)) * ease((t - 0.25) / 0.1);
-  s.rear = -0.32 * bow;
-  s.sink = 0.03 * bow;
-  s.arch = 0.35 * bow;
-  s.neck = 0.25 * bow;
-  s.head = 0.2;
-  s.jaw = 0.35;
-  s.ears = 1;
-  s.lids = -0.4;
-  s.tailLift = 0.7;
-  s.tailSwing = 0.7 * wave(t, 6);
-  s.lift = 0.07 * bounce;
-  s.wings = 0.3 + 0.3 * bounce;
-  frontPaws(s, (paw) => {
-    paw.free = bounce;
-    paw.y = 0.04 * bounce;
-    paw.z = 0.06 * bow;
-  });
-  return s;
-}
-
-function growl(t: number, time: number): Stance {
-  const s = neutral();
-  const low = ease(t / 0.2);
-  const shudder = Math.sin(time * 47) * 0.04;
-  s.sink = 0.05 * low;
-  s.rear = -0.1 * low;
-  s.neck = -0.35 * low;
-  s.head = 0.22 * low;
-  s.jaw = (0.4 + shudder * 2) * low;
-  s.lids = 0.45 * low;
-  s.ears = -1 * low;
-  s.shift = shudder * low;
-  s.tailLift = 0.5 * low;
-  s.tailSwing = 0.15 * wave(t, 3);
-  s.wings = 0.45 * low;
-  return s;
-}
-
-function breathe(t: number): Stance {
-  const s = neutral();
-  const up = ease(t / 0.25);
-  const open = ease((t - breatheFrom + 0.06) / 0.06);
-  const shut = 1 - ease((t - breatheTo) / 0.1);
-  s.rear = 0.42 * up;
-  s.neck = 0.55 * up;
-  s.head = 0.6 * up;
-  s.breath = t < breatheFrom ? up : -1 * open;
-  s.jaw = open * shut;
-  s.wings = 0.9 * up;
-  s.flap = 0.25 * up * wave(t, 3);
-  s.tailLift = 0.4 * up;
-  s.ears = -0.6 * up;
-  s.lids = 0.3 * open * shut;
-  frontPaws(s, (paw) => {
-    paw.free = up;
-    paw.z = 0.08 * up;
-    paw.y = -0.05 * up;
-  });
-  return s;
-}
 
 // Where the butterfly flutters, round the dragon's head (in the dragon's own frame, metres of the model, before the hero's size).
 export function butterflyAt(t: number, out: Vector3): Vector3 {
@@ -105,75 +30,136 @@ export function butterflyAt(t: number, out: Vector3): Vector3 {
   );
 }
 
+// When it bats at the butterfly: with its right paw, with its left, then up on its haunches with both.
+const bats = [
+  { from: 0.3, long: 0.13, paws: [0, 1] },
+  { from: 0.5, long: 0.13, paws: [1, 0] },
+  { from: 0.7, long: 0.18, paws: [1, 0.85] },
+] as const;
+
 function butterfly(t: number): Stance {
   const s = neutral();
-  // The head follows it; twice the dragon rears up and swats at it with both paws.
-  s.headYaw = 0.75 * wave(t, 1.5);
-  s.head = 0.35 + 0.15 * wave(t, 3.5);
-  s.neck = 0.25;
-  s.ears = 1;
-  s.lids = -0.5;
-  s.jaw = 0.2;
-  s.tailSwing = 0.4 * wave(t, 2);
-  s.tailLift = 0.4;
-  const swat = Math.max(
-    Math.max(0, Math.sin(((t - 0.45) / 0.15) * Math.PI)) * (t > 0.45 ? 1 : 0),
-    Math.max(0, Math.sin(((t - 0.72) / 0.15) * Math.PI)) * (t > 0.72 ? 1 : 0),
-  );
-  s.rear = 0.65 * swat;
-  s.wings = 0.3 + 0.5 * swat;
-  frontPaws(s, (paw) => {
-    paw.free = swat;
-    paw.y = 0.06 * swat;
-    paw.z = 0.14 * swat;
-    paw.pitch = 0.8 * swat;
+  const on = ease(t / 0.12) * (1 - ease((t - 0.92) / 0.08));
+  // Its head follows the butterfly a little late, its shoulders later; its weight goes to that side.
+  const seen = wave(t - 0.012, 1.5);
+  const behind = wave(t - 0.05, 1.5);
+  const bob = wave(t - 0.01, 3.5);
+  let crouch = 0;
+  let swat = 0;
+  const reached = [0, 0];
+  for (const bat of bats) {
+    crouch += hump(t, bat.from - 0.09, bat.from + 0.035);
+    const now = hump(t, bat.from, bat.from + bat.long);
+    swat = Math.max(swat, now);
+    bat.paws.forEach((share, side) => {
+      reached[side] = Math.max(reached[side] ?? 0, share * now);
+    });
+  }
+  s.headYaw = 0.75 * seen * on;
+  s.head = (0.35 + 0.15 * bob) * on - 0.12 * crouch;
+  s.headRoll = -0.14 * behind * on;
+  s.neck = 0.25 * on - 0.2 * crouch + 0.2 * swat;
+  s.twist = 0.2 * behind * on;
+  s.lean = -0.06 * behind * on;
+  s.shift = 0.012 * behind * on;
+  s.ears = on - 0.6 * swat;
+  s.lids = -0.5 * on;
+  s.jaw = 0.12 * on + 0.35 * swat;
+  s.sink = 0.028 * crouch;
+  s.rear = 0.6 * swat - 0.08 * crouch;
+  s.tailSwing = (0.45 * wave(t - 0.08, 2) + 0.5 * crouch * wave(t, 9)) * on;
+  s.tailLift = 0.4 * on;
+  s.wings = 0.25 * on + 0.6 * swat;
+  s.flap = 0.3 * swat * wave(t, 12);
+  frontPaws(s, (paw, side) => {
+    const now = reached[side] ?? 0;
+    // The one that stays down still lifts with the body as it rears.
+    paw.free = Math.max(now, swat > 0.35 ? (swat - 0.35) / 0.65 : 0);
+    paw.y = 0.09 * now;
+    paw.z = 0.15 * now;
+    paw.x = -0.03 * now;
+    paw.pitch = 0.9 * now;
   });
   return s;
 }
 
 function cute(t: number): Stance {
   const s = neutral();
-  const on = ease(t / 0.2);
-  s.rear = 0.75 * on;
-  s.sink = 0.04 * on;
-  s.neck = -0.2 * on;
-  s.head = 0.15 * on;
-  s.headRoll = 0.38 * on * (0.8 + 0.2 * wave(t, 1));
-  s.lids = -0.9 * on;
-  s.ears = 1;
+  const down = ease((t - 0.88) / 0.12);
+  const on = arrive(t, 0.05, 0.24) * (1 - down);
+  // Its head tips one way, thinks about it, and tips the other; its paws knead the air.
+  const tip = arrive(t, 0.14, 0.18) - 2 * arrive(t, 0.5, 0.18);
+  const sway = wave(t, 1.6);
+  s.rear = 0.75 * on - 0.12 * hump(t, 0, 0.14);
+  s.sink = 0.04 * on + 0.008 * wave(t, 3) * on;
+  s.lean = 0.035 * sway * on;
+  // Its face stays turned to whoever is watching, however far back it sits up.
+  s.neck = -0.4 * on + 0.03 * wave(t, 3) * on;
+  s.head = -0.22 * on;
+  s.headRoll = 0.36 * tip * (1 - down);
+  s.headYaw = -0.12 * tip * (1 - down);
+  s.lids = -0.9 * on + 1.5 * hump(t, 0.4, 0.5) + 1.5 * hump(t, 0.76, 0.84);
+  s.ears = 0.85 * on + 0.25 * wave(t, 3) * on;
   s.jaw = 0.12 * on;
-  s.tailSwing = 0.5 * wave(t, 4);
-  s.tailCurl = 0.6;
-  frontPaws(s, (paw) => {
-    paw.free = on;
-    paw.z = 0.05 * on;
-    paw.y = -0.02 * on;
+  s.tailSwing = 0.55 * wave(t, 3.4) * on;
+  s.tailCurl = 0.6 * on;
+  s.wings = 0.12 * on + 0.08 * wave(t, 1.6) * on;
+  frontPaws(s, (paw, side) => {
+    const knead = side === 0 ? wave(t, 3) : -wave(t, 3);
+    paw.free = Math.max(0, Math.min(1, on));
+    paw.z = (0.05 + 0.012 * knead) * on;
+    paw.y = (-0.02 + 0.02 * knead) * on;
     paw.x = -0.03 * on;
+    paw.pitch = (0.3 + 0.25 * knead) * on;
   });
   return s;
 }
+
+// When its spin after its tail begins and ends; after that it is dizzy.
+const spinFrom = 0.1;
+const spinTo = 0.76;
 
 function chase(t: number, time: number): Stance {
   const s = neutral();
-  // Its turning round is the whole dragon's (`anticTurn`); here it leans into the turn and looks back at its tail.
-  s.lean = 0.3 * Math.sin(Math.PI * t);
-  s.headYaw = -0.7 * Math.sin(Math.PI * t);
-  s.neck = -0.1;
-  s.ears = 0.6;
-  s.jaw = 0.3;
-  s.tailSwing = 0.9 * Math.sin(Math.PI * t);
-  s.tailLift = 0.5;
+  // It spots its tail, crouches, and goes round after it (its turning round is the whole dragon's, `anticTurn`), leaning in; stops, and
+  // sways on its paws till its head stops going round.
+  const spot = hump(t, 0, 0.16);
+  const run = ease((t - 0.06) / 0.14) * (1 - ease((t - 0.7) / 0.1));
+  const since = Math.max(0, t - spinTo);
+  const dizzy = since > 0 ? Math.exp(-since * 9) * ease(since / 0.03) : 0;
+  const reel = Math.sin(since * 46);
+  const reelLate = Math.sin(since * 46 - 1.1);
+  s.lean = 0.3 * run - 0.1 * dizzy * reelLate;
+  s.sink = 0.03 * spot + 0.02 * run;
+  s.shift = 0.03 * dizzy * reelLate;
+  s.headYaw = -0.8 * Math.max(run, spot) + 0.15 * dizzy * reel;
+  s.headRoll = 0.12 * run + 0.42 * dizzy * reel;
+  s.twist = -0.3 * run;
+  s.neck = -0.1 * run - 0.12 * dizzy;
+  s.head = 0.12 * dizzy * reelLate;
+  s.ears = 0.6 * run + 0.5 * spot - 0.7 * dizzy;
+  s.jaw = 0.32 * run + 0.25 * dizzy;
+  s.lids = -0.3 * run + 0.55 * dizzy;
+  s.tailSwing = 0.95 * run + 0.4 * dizzy * reel;
+  s.tailLift = 0.5 * run;
+  s.wings = 0.35 * run + 0.4 * dizzy;
   s.paws.forEach((paw, index) => {
     const step = Math.max(0, Math.sin(time * 18 + (index * Math.PI) / 2));
-    paw.free = step * Math.sin(Math.PI * t);
-    paw.y = 0.04 * step * Math.sin(Math.PI * t);
+    paw.free = step * run;
+    paw.y = 0.045 * step * run;
+    // Its paws spread to stop it falling over.
+    paw.x = 0.022 * dizzy;
   });
   return s;
 }
 
-// How far round the whole dragon has turned in an antic (radians): two turns after its tail, fastest in the middle; none for the rest.
+// How far round the whole dragon has turned in an antic (radians): two turns after its tail, fastest in the middle, a touch too far and
+// back; none for the rest.
 export const anticTurn = (name: Antic, t: number): number =>
-  name === "chase" ? ease(t) * Math.PI * 4 : 0;
+  name === "chase"
+    ? ease((t - spinFrom) / (spinTo - spinFrom)) * Math.PI * 4 +
+      0.22 * hump(t, spinTo - 0.03, spinTo + 0.12)
+    : 0;
 
 export function antic(name: Antic, t: number, time: number): Stance {
   switch (name) {

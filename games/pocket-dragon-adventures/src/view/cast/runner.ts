@@ -4,6 +4,8 @@ import { antic, anticTurn } from "../beast/antics.ts";
 import { acted } from "../beast/acts.ts";
 import { layClip } from "../beast/clips.ts";
 import { gaitStance, strideRate } from "../beast/gait.ts";
+import { createIdlePlayer } from "../beast/idle.ts";
+import { closeLids } from "../beast/life.ts";
 import type { OutfitId } from "../beast/outfit.ts";
 import { applyStance, blinkAt } from "../beast/pose.ts";
 import { type BeastRig, buildBeast } from "../beast/rig.ts";
@@ -61,14 +63,6 @@ const lift = new Vector3();
 const wrap = (angle: number): number =>
   ((((angle + Math.PI) % tau) + tau) % tau) - Math.PI;
 
-// Shuts the lids by `amount` (0 open, 1 shut), whatever the pose put them at.
-export function shutLids(rig: BeastRig, amount: number): void {
-  for (const lid of rig.blink) {
-    lid.bone.quaternion.slerpQuaternions(lid.open, lid.shut, amount);
-    lid.bone.position.lerpVectors(lid.openAt, lid.shutAt, amount);
-  }
-}
-
 export function createRunner(
   model: DragonModel,
   id: DragonId,
@@ -79,6 +73,8 @@ export function createRunner(
   const rig = buildBeast(model, id, "cast", detail, dress);
   rig.root.scale.setScalar(scale);
   const weight = createWeight();
+  // Each lives by its own clock.
+  const resting = createIdlePlayer(id.length * 977 + id.charCodeAt(0) * 31);
   const last = new Vector3();
   // Each blinks in its own time.
   const offset = id.length * 1.37 + id.charCodeAt(0) * 0.11;
@@ -169,18 +165,8 @@ export function createRunner(
       applyStance(rig, stance, time);
       if (over.clip !== undefined)
         layClip(rig, over.clip, over.clipTime ?? 0, over.clipWeight ?? 1);
-      const idle = over.idle;
-      if (idle !== undefined) {
-        layClip(rig, "Sit_Idle", idle.base, idle.weight);
-        if (idle.over !== null)
-          layClip(
-            rig,
-            idle.over.name,
-            idle.over.time,
-            idle.over.weight * idle.weight,
-          );
-      }
-      if (over.asleep !== undefined) shutLids(rig, over.asleep);
+      resting.apply(rig, over.idle ?? null, dt);
+      if (over.asleep !== undefined) closeLids(rig, over.asleep);
     },
   };
 }

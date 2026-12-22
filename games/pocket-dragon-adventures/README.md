@@ -10,15 +10,18 @@ the tundra, the volcano and the other species locations (sixteen in all) are mad
 ## How a run goes
 
 The first time the game opens, a short opening plays in four cuts: close on the tiger's sleeping eyes, pulling out to four dragons
-asleep in a burning forest, thrown awake as a burning tree crashes beside them; four more charging out of the fire straight at the
-camera; four more blasting through a curtain of burning vines and a wall of rubble; then all seventeen racing down the path, the camera
-tracking beside them and swinging round behind as they leap one by one into the portal ahead. The title slams in, forked lightning
+asleep in a burning forest, thrown clear at the last moment as a burning tree comes down on them; four more charging at the camera,
+leaping, ducking and rolling as another tree, falling boughs and a bounding boulder come at them; four fliers blasting through a burning
+thicket of thorns into a rockslide, banking round the boulders until the lava dragon blows the last one apart; then every one of them
+racing down the path, over a log and a tree that lands in their midst, the camera tracking beside them and swinging round behind as they
+leap one by one into the portal ahead. Every hazard is aimed at a dragon (`src/view/opening/hazards.ts`) and would hit it if it did not
+dodge (`dodges.ts`; `test/dodges.unit.test.ts` holds the two together), and the picture slows for the nearest misses (`story.ts`). The title slams in, forked lightning
 strikes at it, and the subtitle scorches in with flame and rising embers (any key or a tap skips it; it never plays where motion is kept down). Then the **carousel**: the
-dragons sit round a dais with the portal in its middle, each sitting in the official idle loop with the bigger official idles (surprised,
+dragons sit round a dais of scorched stone ringed with low living flames, a burning portal in its middle, each sitting in the official idle loop with the bigger official idles (surprised,
 a yawn, a scratch, a sneeze) taking turns with its own antics (a play bow, a growl, breathing fire, chasing a butterfly, its cutest face,
 chasing its tail); left and right (arrows, keys or a swipe) turn the ring, up and down change the outfit, and a card shows each dragon's name,
 what it is about and its four stats. The wardrobe: street, explorer (glasses), royal (crown), night (ninja hood), banana, farmer,
-cowboy, suit, astronaut, apocalypse (gas mask), pajamas and bare, and a bow for Pinky alone. Choose, and that dragon gets up, turns round, runs and leaps into the portal; the light floods the screen
+cowboy, suit, astronaut, apocalypse (gas mask), pajamas and bare, and a bow for Pinky alone. Choose, and that dragon gets up, turns round, runs and leaps into the portal; firelight floods the screen
 and it beams into the Forgotten Depths, a dungeon of torchlit stone, in the chosen outfit, hunting three rare neon eggs. After a run,
 the Dragons button goes back to the carousel. Which dragon leads is only how it looks: every dragon plays by the same rules.
 
@@ -85,6 +88,14 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   recessed panels and capstones, the egg altars, and curtains of thick twisted vines heavy with leaves (`src/view/world/dress.ts`, the
   model packed in `src/view/world/data/props.json`). They replace the simple shapes once loaded and keep their jobs: the portcullis
   rises, the coals glow, the curtains burn away.
+- **The burning forest**: the trees, stumps, boulders and their shards, and the thorns of the opening and the carousel are modelled in
+  Blender by a script, with bark, rock and scorched earth textures made in Python (both kept outside this repository), and packed in
+  `src/view/opening/data/burnt.json`. Their cracks smoulder in the shader (`burnt.ts`); the portal's flames, the hedge of fire and the
+  whirlpool are shaders too (`portal-shader.ts`), kept low enough to look into.
+- **Idles that breathe**: over the official sitting loop each dragon draws breath, shifts its weight, looks about (eyes, then head, then
+  shoulders), flicks an ear, shuffles its wings, waves its tail and blinks by a clock of its own (`src/view/beast/life.ts`); every joint
+  follows through on a spring of its own (`flow.ts`) while its paws stay planted (`plant.ts`); and its antics wind up, overlap and settle
+  (`antics.ts`, `bold.ts`). `test/idle.unit.test.ts` fails if anything snaps, freezes or slides.
 - **Thirteen relics** lie about the Depths, three of them behind cracked walls, each picked up by walking over it (and each flies to
   the backpack, where all thirteen are listed with what they do). Four are the pieces of the **Dragon Flute**: whole, it is played with
   Z (or a tap on it) to call another Pocket Dragon down, grown and a strong flier, never the one being played; it dives in, breathes a

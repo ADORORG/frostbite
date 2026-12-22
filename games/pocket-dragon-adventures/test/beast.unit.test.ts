@@ -106,7 +106,7 @@ describe("the official models", () => {
     expect(officialClips()).toBe(clips);
     for (const name of idleClipNames)
       expect(clipSeconds(name)).toBeGreaterThan(1);
-    expect(clips.get("Jump")?.tracks.length).toBeGreaterThan(50);
+    expect(clips.get("Pose_Sit")?.tracks.length).toBeGreaterThan(50);
   });
 });
 
@@ -182,13 +182,13 @@ describe("a dragon", () => {
         .length;
     applyStance(rig, neutral(), 0);
     const posed = snap();
-    layClip(rig, "Sit_Look_Around_A", 1.2, 0);
+    layClip(rig, "Sit_Surprised", 1.2, 0);
     expect(moved(posed)).toBe(0);
-    layClip(rig, "Sit_Look_Around_A", 1.2, 1);
+    layClip(rig, "Sit_Surprised", 1.2, 1);
     const sat = snap();
     expect(moved(posed)).toBeGreaterThan(20);
     applyStance(rig, neutral(), 0);
-    layClip(rig, "Sit_Look_Around_A", 1.2, 0.5);
+    layClip(rig, "Sit_Surprised", 1.2, 0.5);
     expect(moved(posed)).toBeGreaterThan(10);
     expect(moved(sat)).toBeGreaterThan(10);
     // The upper lids shut by the official blink's turn and slide, and the brows come down with them.

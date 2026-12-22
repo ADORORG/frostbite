@@ -135,7 +135,9 @@ export function layClip(
     )
       return;
     bone.position.lerpVectors(position, bone.position, weight);
-    bone.quaternion.slerpQuaternions(quaternion, bone.quaternion, weight);
+    // Back from the clip toward the pose. (`slerpQuaternions` must not be given the quaternion it writes to: it copies its first over it
+    // before it reads its second, and the clip is lost.)
+    bone.quaternion.slerp(quaternion, 1 - weight);
     bone.scale.lerpVectors(scale, bone.scale, weight);
   });
 }

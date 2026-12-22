@@ -12,7 +12,7 @@ import { ease } from "../beast/stance.ts";
 import type { Burnt } from "./burnt.ts";
 import { flameColour, haloColour, type Painter } from "./painter.ts";
 import { vinesBurstAt, vinesZ } from "./plan.ts";
-import { seeded } from "./set.ts";
+import { seeded } from "../seeded.ts";
 import { shotStarts } from "./story.ts";
 
 // The thicket across the third shot's path: thorny vines as thick as an arm hanging from a fallen bough and clawing up from the ground,

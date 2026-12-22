@@ -104,21 +104,17 @@ export function loadDragon(id: DragonId): Promise<DragonModel> {
   return made;
 }
 
-// The official clips, built once: the nine idles (sitting and looking about, surprised, grooming, sneezing, yawning, scratching and
-// breathing), the jump, and the sitting and standing poses.
+// The official clips the game plays, built once: the sitting idle, the bigger idles that play over it (surprised, a sneeze, a yawn, a
+// scratch), and the sitting and standing poses.
 export const idleClipNames = [
   "Sit_Idle",
-  "Sit_Look_Around_A",
-  "Sit_Look_Around_B",
   "Sit_Surprised",
-  "Sit_Groom",
   "Sit_Sneeze",
   "Yawn",
   "Scratch",
-  "Breath",
 ] as const;
 export type ClipName =
-  (typeof idleClipNames)[number] | "Jump" | "Pose_Sit" | "Pose_Stand";
+  (typeof idleClipNames)[number] | "Pose_Sit" | "Pose_Stand";
 
 const decode = (base64: string): ArrayBuffer => bytesOf(base64);
 let built: ReadonlyMap<string, AnimationClip> | null = null;

@@ -4,7 +4,7 @@ import type { PlayState } from "../rules/types.ts";
 import { acted } from "./beast/acts.ts";
 import { antic, anticTurn } from "./beast/antics.ts";
 import { gaitStance, strideRate } from "./beast/gait.ts";
-import { layClip } from "./beast/clips.ts";
+import { createIdlePlayer } from "./beast/idle.ts";
 import type { OutfitId } from "./beast/outfit.ts";
 import { applyStance, blinkAt } from "./beast/pose.ts";
 import { type BeastRig, buildBeast } from "./beast/rig.ts";
@@ -126,6 +126,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   let fire = 1;
   let lookYaw = 0;
   const weight = createWeight();
+  const resting = createIdlePlayer(4111);
   return {
     at,
     choice: () => wanted,
@@ -241,16 +242,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       group.rotation.set(0, Math.PI - yaw + spun, 0);
       if (rig !== null) {
         applyStance(rig, stance, time);
-        if (idle !== null) {
-          layClip(rig, "Sit_Idle", idle.base, idle.weight);
-          if (idle.over !== null)
-            layClip(
-              rig,
-              idle.over.name,
-              idle.over.time,
-              idle.over.weight * idle.weight,
-            );
-        }
+        resting.apply(rig, idle, dt);
         rig.outfit?.update(time, Math.min(1, speed / 3));
       }
     },

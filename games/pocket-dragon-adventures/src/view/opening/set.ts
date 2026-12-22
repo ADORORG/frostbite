@@ -12,6 +12,7 @@ import {
 } from "three";
 
 import { noise, smooth } from "../paint.ts";
+import { seeded } from "../seeded.ts";
 import type { Burnt } from "./burnt.ts";
 import { topples } from "./hazards.ts";
 import { buildPortal } from "./portal.ts";
@@ -32,18 +33,6 @@ export interface OpeningSet {
   readonly portalFlare: { value: number };
   readonly skyTime: { value: number };
   readonly dispose: () => void;
-}
-
-// A small seeded random number source, so the forest grows the same way every time.
-export function seeded(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 // The path runs along z, from the far end of the forest (negative) to the portal.

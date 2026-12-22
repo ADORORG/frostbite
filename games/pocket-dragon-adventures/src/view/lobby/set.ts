@@ -16,7 +16,7 @@ import {
 import type { Burnt } from "../opening/burnt.ts";
 import { buildPortal, type Portal } from "../opening/portal.ts";
 import { hedgeFragment, portalVertex } from "../opening/portal-shader.ts";
-import { seeded } from "../opening/set.ts";
+import { seeded } from "../seeded.ts";
 import { buildSky } from "../opening/sky.ts";
 import { noise, smooth } from "../paint.ts";
 
@@ -36,8 +36,12 @@ export interface LobbySet {
 export const ringRadius = 3;
 export const daisRadius = ringRadius + 0.95;
 const hedgeTall = 0.5;
-const stoneCount = 11;
-const treeCount = 13;
+const stoneCount = 9;
+const treeCount = 12;
+// Stones and trees stand all round but for the front, where the camera is.
+const clearing = 0.85;
+const round = (i: number, count: number): number =>
+  clearing + ((i + 0.5) / count) * (Math.PI - clearing) * 2;
 
 // A piece coloured and warmed for the burnt materials: `heat` is how brightly the cracks at a place smoulder.
 function scorch(
@@ -73,7 +77,7 @@ export function buildLobbySet(burnt: Burnt): LobbySet {
     stoneCount,
   );
   for (let i = 0; i < stoneCount; i += 1) {
-    const a = (i / stoneCount) * Math.PI * 2 + 0.15;
+    const a = round(i, stoneCount);
     const r = ringRadius + 3 + random() * 0.9;
     const tall = 1.5 + random() * 1.5;
     at.set(Math.sin(a) * r, tall * 0.42, Math.cos(a) * r);
@@ -93,7 +97,7 @@ export function buildLobbySet(burnt: Burnt): LobbySet {
   }
   const trees = new InstancedMesh(burnt.piece("Grown"), burnt.bark, treeCount);
   for (let i = 0; i < treeCount; i += 1) {
-    const a = (i / treeCount) * Math.PI * 2 + 0.4 + (random() - 0.5) * 0.2;
+    const a = round(i, treeCount) + (random() - 0.5) * 0.2;
     const r = ringRadius + 5 + random() * 3;
     const tall = 0.8 + random() * 0.4;
     at.set(Math.sin(a) * r, -0.05, Math.cos(a) * r);

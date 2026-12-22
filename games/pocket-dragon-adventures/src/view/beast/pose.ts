@@ -166,7 +166,7 @@ function trunk(rig: BeastRig, s: Stance, time: number): void {
 }
 
 // The breath swells the belly a little and the ribs more; everything hung from the chest (neck, front legs, wings) keeps its own size.
-function breathe(rig: BeastRig, breath: number): void {
+export function breathe(rig: BeastRig, breath: number): void {
   if (breath === 0) return;
   const b = rig.bones;
   const belly = 1 + 0.016 * breath;
