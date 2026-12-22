@@ -6,6 +6,7 @@ import { crossingBraziers } from "../rules/level.ts";
 import { type Moment, momentOf } from "../rules/moments.ts";
 import { plasmaLeft } from "../rules/plasma.ts";
 import { sprung } from "../rules/snare.ts";
+import { mayFeel, skillsOf } from "../rules/strength.ts";
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { cryptLit, shrineOpen } from "../rules/world.ts";
@@ -59,7 +60,11 @@ export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   }));
   if (after.combos > before.combos)
     news.push({ chain: after.lastChain, kind: "combo" });
-  for (const skill of skillNames) {
+  // Where it stops to feel a skill grow, that says it.
+  const felt =
+    mayFeel(after) &&
+    skillsOf(after).some((level, k) => level > (skillsOf(before)[k] ?? 0));
+  for (const skill of felt ? [] : skillNames) {
     const level = skillLevel(after, skill);
     if (level > skillLevel(before, skill))
       news.push({ kind: "skill", level, skill });

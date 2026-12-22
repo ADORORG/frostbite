@@ -184,11 +184,14 @@
   :root body main .bar {
     display: none;
   }
-  :root body main[data-phase="running"] #note,
+  :root body main:is([data-phase="running"], [data-phase="after"]) #note,
   :root body main[data-phase="ready"] #note {
     display: none;
   }
-  :root body main:not([data-phase="running"]) > .touch-buttons {
+  :root
+    body
+    main:not([data-phase="running"], [data-phase="after"])
+    > .touch-buttons {
     display: none;
   }
   main[data-phase="running"] .thumb-pad[data-hint="true"] {

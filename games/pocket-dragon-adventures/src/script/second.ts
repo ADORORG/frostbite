@@ -128,8 +128,11 @@ export const sceneLines = {
   spill: [
     [1.1, defu("urgent", "My eggs! Get away from my rocket!")],
     [4.3, say("calm", "Look! They're hatching. All of them!")],
-    [8.9, say("urgent", "WHOA! They turned into ONE GIANT DRAGON!")],
-    [12.3, defu("worried", "This isn't over, little dragon! I'll be back!")],
+    [8.9, say("urgent", "WHOA! They turned into ONE ANCIENT DRAGON!")],
+    [12.9, defu("worried", "It's huge! It's looking right at me!")],
+    [15.1, defu("urgent", "Ghost! Acid! Get me out of here!")],
+    [19.3, defu("worried", "My bag! My codex! My TEDDY! Oh no!")],
+    [23.9, say("calm", "It's bowing. To US. Whoa.")],
   ],
   vault: [
     [0.4, say("worried", "Uh oh. Something's moving up there!")],

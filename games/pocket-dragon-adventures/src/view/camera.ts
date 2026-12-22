@@ -14,6 +14,7 @@ export { gates, inside, propBetween, pulledIn } from "./camera-room.ts";
 // head, walking out from it so it can never end up in the room beyond a wall.
 export type Shot =
   | "arrive"
+  | "beside"
   | "follow"
   | "idle"
   | "nest"
@@ -53,6 +54,8 @@ export interface Framing {
 export const framings: Readonly<Record<Shot, Framing>> = {
   arrive: { ahead: 0, out: 2.6, round: Math.PI - 0.25, up: 1.05 },
   collapse: { ahead: 2.5, out: 4.3, round: 0, up: 1.3 },
+  // Beside something as big as a house, from far enough back to see it.
+  beside: { ahead: 1.4, out: 5.6, round: 0, up: 1 },
   follow: { ahead: 1.2, out: 2.6, round: 0, up: 1.42 },
   idle: { ahead: 0, out: 2.05, round: Math.PI - 0.55, up: 1.02 },
   hatch: { ahead: 0, out: 3.4, round: 0, up: 1.5 },
@@ -150,9 +153,11 @@ export function createCameraRig(): CameraRig {
         at.y +
           (shot === "faint"
             ? 0.3
-            : shot === "idle" || shot === "arrive"
-              ? 0.62
-              : 0.72),
+            : shot === "beside"
+              ? 2.35
+              : shot === "idle" || shot === "arrive"
+                ? 0.62
+                : 0.72),
         at.z - Math.cos(lag) * ahead,
       );
       // Everything is measured out from the dragon's head, which is always inside the halls. Where a wall would put the camera on top of

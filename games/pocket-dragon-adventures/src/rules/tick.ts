@@ -18,7 +18,7 @@ import { moveDragon, unstick } from "./move.ts";
 import { pitfall } from "./pits.ts";
 import { flyMaxOf, powersTick } from "./powers.ts";
 import { bananasTick, makeBunch } from "./bananas.ts";
-import { inMoment, isReading, readScroll, startMoments } from "./moments.ts";
+import { inMoment, isPondering, readScroll, startMoments } from "./moments.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
 import { gatherRelics, relicsTick } from "./relics.ts";
 import { gatherSatchel } from "./satchel.ts";
@@ -97,7 +97,7 @@ export function stepTick(state: PlayState): PlayState {
     (guidedSlow(state) && tick % 2 === 1);
   let next: PlayState = {
     ...state,
-    pondered: state.pondered + (isReading(state) ? 1 : 0),
+    pondered: state.pondered + (isPondering(state) ? 1 : 0),
     tick,
     world: slowed ? state.world : state.world + 1,
   };

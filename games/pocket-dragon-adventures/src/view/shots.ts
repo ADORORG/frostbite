@@ -1,6 +1,7 @@
 import { eggs, nestSize, rooms } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
 import { shrineReady } from "../rules/world.ts";
+import { inEncore } from "../encore.ts";
 import type { Shot } from "./camera.ts";
 
 // Which shot the camera takes for the moment, and how far out of the Depths the dragon is.
@@ -15,6 +16,7 @@ export function shotFor(
   running: boolean,
   idling = false,
 ): Shot {
+  if (inEncore(state)) return "beside";
   const nest = eggs[2];
   if (!running && state.tick === 0) return "arrive";
   if (running && state.phase === "explore" && state.tick < 72) return "arrive";

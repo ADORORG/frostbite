@@ -19,7 +19,7 @@ import { element } from "./elements.ts";
 import { writeWithCaps } from "./keycaps.ts";
 import { hintOrder, meets } from "./talk/meets.ts";
 import { createRemarks } from "./talk/remarks.ts";
-import { drawDefu } from "./talk/defu-face.ts";
+import { drawFace, speakers } from "./talk/faces.ts";
 import { sceneLine } from "./talk/second.ts";
 
 // The dragon speaks: its face, its name and its words in a bubble low on the screen, coming out a letter at a time in its own growling
@@ -29,6 +29,10 @@ import { sceneLine } from "./talk/second.ts";
 // says comes from the run's state, so a replay says it again.
 export interface Speech {
   show(state: PlayState, time: number): void;
+  // After the end: only what it is given to say.
+  tell(line: Line | null, time: number): void;
+  // Says no more.
+  quiet(): void;
   // Whose voice it is.
   speaker(name: string): void;
 }
@@ -100,7 +104,6 @@ const sceneSaying = (before: PlayState, after: PlayState) => {
 };
 const calmVoice = ["voiceA", "voiceC", "voiceB"] as const;
 const fearVoice = ["cryA", "cryC", "cryB"] as const;
-const defuVoice = ["defuA", "defuC", "defuB"] as const;
 
 export function createSpeech(voice: (effect: EffectName) => void): Speech {
   const box = element("speech", "div");
@@ -134,16 +137,43 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
     // Read out whole by a screen reader, once; the letters appearing are only for the eye.
     heard.textContent = line.text;
     words.textContent = "";
-    if (next.who === "defu") voice("defu");
+    if (next.who !== undefined) voice(speakers[next.who].begins);
     else if (next.mood === "urgent") voice("roar");
     const portrait = document.getElementById("portrait");
     const pen = face.getContext("2d");
     box.dataset.who = next.who ?? "dragon";
-    name.textContent = next.who === "defu" ? "Defu" : dragon;
-    if (next.who === "defu") {
-      if (pen !== null) drawDefu(pen, face.width);
+    name.textContent =
+      next.who === undefined ? dragon : speakers[next.who].name;
+    if (next.who !== undefined) {
+      if (pen !== null) drawFace(pen, face.width, next.who);
     } else if (portrait instanceof HTMLCanvasElement && pen !== null)
       pen.drawImage(portrait, 0, 0, face.width, face.height);
+  };
+  const waits: Line[] = [];
+  // Lets the words out as far as they have come, a syllable at a time, and is done with them once they have stood long enough.
+  const utter = (time: number): void => {
+    if (line === null) return;
+    const total = line.text.length;
+    const { pace, stay } = manner[line.mood];
+    const spoken = Math.min(total, Math.floor(((time - since) / 1000) * pace));
+    if (spoken !== letters) {
+      letters = spoken;
+      writeWithCaps(words, line.text, spoken);
+    }
+    // A syllable every three letters or so, as long as there are words.
+    const syllable = Math.floor(spoken / 3);
+    if (syllable > voiced && spoken < total) {
+      voiced = syllable;
+      const letter = line.text.charCodeAt(spoken) % 3;
+      const voices =
+        line.who !== undefined
+          ? speakers[line.who].voice
+          : line.mood === "calm"
+            ? calmVoice
+            : fearVoice;
+      voice(voices[letter] ?? "voiceA");
+    }
+    if (time - since > total * (1000 / pace + stay) + stayMs) hush();
   };
   return {
     show(state, time) {
@@ -182,31 +212,19 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
         said.add(next.key);
         say(next.line, time);
       } else if (remark !== null) say(remark.line, time, remark.light);
-      if (line === null) return;
-      const total = line.text.length;
-      const { pace, stay } = manner[line.mood];
-      const spoken = Math.min(
-        total,
-        Math.floor(((time - since) / 1000) * pace),
-      );
-      if (spoken !== letters) {
-        letters = spoken;
-        writeWithCaps(words, line.text, spoken);
+      utter(time);
+    },
+    tell(next, time) {
+      if (next !== null) waits.push(next);
+      if (line === null) {
+        const first = waits.shift();
+        if (first !== undefined) say(first, time);
       }
-      // A syllable every three letters or so, as long as there are words.
-      const syllable = Math.floor(spoken / 3);
-      if (syllable > voiced && spoken < total) {
-        voiced = syllable;
-        const letter = line.text.charCodeAt(spoken) % 3;
-        const voices =
-          line.who === "defu"
-            ? defuVoice
-            : line.mood === "calm"
-              ? calmVoice
-              : fearVoice;
-        voice(voices[letter] ?? "voiceA");
-      }
-      if (time - since > total * (1000 / pace + stay) + stayMs) hush();
+      utter(time);
+    },
+    quiet() {
+      waits.length = 0;
+      if (line !== null) hush();
     },
     speaker(who) {
       dragon = who;

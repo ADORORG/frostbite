@@ -8,8 +8,10 @@ import { createGuards } from "./guards.ts";
 import { buildHall } from "./hall.ts";
 import { buildKeys } from "./keys.ts";
 import { buildLoaders } from "./loaders.ts";
+import { createRescue } from "./rescue.ts";
 import { buildRocket } from "./rocket.ts";
 import { buildSilo } from "./silo.ts";
+import { createSurprises } from "./surprises.ts";
 import { buildTopFloor } from "./top-floor.ts";
 import { buildTower } from "./tower.ts";
 
@@ -19,14 +21,16 @@ export function buildParts(group: Group, detail: number) {
   const made = {
     defu,
     fight: createFight(),
-    giant: createGiant(detail),
+    giant: createGiant(),
     grounds: buildGrounds(detail),
     guards: createGuards(detail),
     hall: buildHall(),
     keys: buildKeys(),
     loaders: buildLoaders(),
+    rescue: createRescue(detail),
     rocket: buildRocket(),
     silo: buildSilo(),
+    surprises: createSurprises(),
     top: buildTopFloor(),
     tower: buildTower(),
   };
@@ -39,8 +43,10 @@ export function buildParts(group: Group, detail: number) {
     made.hall.group,
     ...made.keys,
     made.loaders.group,
+    made.rescue.group,
     made.rocket.group,
     made.silo.group,
+    made.surprises.group,
     made.top.group,
     made.tower.group,
   );

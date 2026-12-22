@@ -4,12 +4,14 @@ import { beamPhase, waveReach } from "../../rules/defu.ts";
 import { defuMoment, spillMoment } from "../../rules/moments.ts";
 import type { Lair, PlayState } from "../../rules/types.ts";
 import type { Hero } from "../hero.ts";
+import { inEncore } from "../../encore.ts";
+import { balconyAt, giantBeats } from "./giant-beats.ts";
+import { carried } from "./rescue.ts";
 import { defuActs, defuBeats, readsAt, seenAt } from "./cinema.ts";
-import { balconyAt } from "./climb-film.ts";
 import type { Defu, Mood } from "./defu.ts";
 
 // Where Defu is and what she is doing on any frame: reading high in her tower and seeing the dragon has got away; on the balcony by her
-// rocket, turned to the dragon, stamping, burning, giving orders; and away over the wall at the last.
+// rocket, turned to the dragon, stamping, burning, giving orders; and, at the last, afraid, and carried off over the wall (`rescue.ts`).
 const chest = new Vector3();
 
 export function direct(
@@ -26,7 +28,8 @@ export function direct(
 ): void {
   const { dt, hero, state, time } = draw;
   const { moment } = state;
-  defu.group.visible = lair.stage === 3 || (film && moment === defuMoment);
+  defu.group.visible =
+    (lair.stage === 3 && !inEncore(state)) || (film && moment === defuMoment);
   if (!defu.group.visible) return;
   const acts = film ? defuActs(state, s) : null;
   if (moment === defuMoment && film) {
@@ -51,8 +54,8 @@ export function direct(
   const phase = beamPhase(lair, state.world);
   const mood: Mood =
     acts?.mood ??
-    (state.ended && lair.spilled
-      ? "fleeing"
+    (lair.spilled
+      ? "carried"
       : wave === 0
         ? "stamping"
         : phase === "burning"
@@ -68,11 +71,15 @@ export function direct(
     moment === spillMoment && film ? undefined : chest,
   );
   if (moment === spillMoment) {
-    // Off she goes, over the wall.
-    const gone = Math.max(0, s - 12.2);
-    defu.group.position.x -= gone * gone * 1.6;
-    defu.group.position.y += gone * gone * 2.4;
-    defu.group.position.z -= gone * gone * 2;
-    defu.group.visible = gone < 2.6;
-  }
+    // Afraid; and then away, hung between two of her own dragons, kicking.
+    defu.group.position.copy(carried(s, time, chest));
+    const up = Math.max(0, s - giantBeats.taken);
+    if (up > 0) {
+      const kick = Math.exp(-up * 0.25);
+      defu.group.rotation.y = 0.5 * Math.sin(up * 1.3) * kick;
+      defu.group.rotation.z = 0.16 * Math.sin(up * 5.2) * kick;
+      defu.group.rotation.x = 0.12 * Math.sin(up * 6.7 + 1) * kick;
+    } else defu.group.rotation.set(0, 0.3, 0);
+    defu.group.visible = !inEncore(state) && s < giantBeats.gone;
+  } else defu.group.rotation.set(0, defu.group.rotation.y, 0);
 }

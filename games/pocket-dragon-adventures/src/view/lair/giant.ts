@@ -1,31 +1,26 @@
-import {
-  Color,
-  Group,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  Quaternion,
-  Vector3,
-} from "three";
+import { Color, Group, Matrix4, Quaternion, Vector3 } from "three";
 
 import { rocket } from "../../rules/places.ts";
-import { createRunner, type Runner } from "../cast/runner.ts";
-import { neutral } from "../beast/stance.ts";
-import { loadDragon } from "../dragons/load.ts";
+import { createElder, type Elder } from "../elder/elder.ts";
+import { idleElder, mixPose, roarPose } from "../elder/poses.ts";
+import type { Scene } from "../../encore.ts";
+import { createElderLight } from "../elder/light.ts";
+import { createMinding } from "../elder/minding.ts";
 import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import type { Lamp } from "../lights.ts";
 import { neon } from "../world/eggs.ts";
-import { giantAt, giantBeats } from "./giant-beats.ts";
+import { facesDefu, facesHero, giantAt, giantBeats } from "./giant-beats.ts";
 import { eggPile } from "./rocket.ts";
 import { metres } from "./build.ts";
 
 // How it ends: the rocket cracks, and every egg in it comes tumbling out over the floor; they rock, and burst into light; the lights rise,
-// circle, faster and faster, and run together into one enormous dragon (the official Light dragon, grown, every neon the eggs had running
-// over it), which spreads its wings, looks down at Defu, and roars.
+// circle, faster and faster, and run together into one: the ancient dragon (`elder/`), older than the Depths, every neon the eggs had running
+// in the breaks in its hide, which opens its wings, looks down at Defu, and roars.
 export { giantAt, giantBeats } from "./giant-beats.ts";
 
 export interface Giant {
+  readonly elder: Elder;
   readonly group: Group;
   prepare(): void;
   hide(): void;
@@ -34,16 +29,16 @@ export interface Giant {
     s: number,
     time: number,
     dt: number,
-    toward: Vector3,
     glows: Glows,
     from: number,
     lamps: Lamp[],
     fire: Particles,
+    // After the end: what it is about, and the little one at its feet.
+    after?: { readonly hero: Vector3; readonly scene: Scene },
   ): { readonly glows: number; readonly shake: number };
 }
 
 const count = 26;
-const grown = 9.5;
 const chance = (k: number): number => {
   const v = Math.sin(k * 45.1 + 9.7) * 43758.5453;
   return v - Math.floor(v);
@@ -61,14 +56,14 @@ const turn = new Quaternion();
 const matrix = new Matrix4();
 const axis = new Vector3();
 
-export function createGiant(detail: number): Giant {
+export function createGiant(): Giant {
   const group = new Group();
   group.visible = false;
   const eggs = eggPile(count);
   group.add(eggs);
-  let runner: Runner | null = null;
-  let materials: MeshStandardMaterial[] = [];
-  let asked = false;
+  const elder = createElder();
+  const minding = createMinding();
+  group.add(elder.group);
   const lamp = {
     at: new Vector3(),
     colour: white.clone(),
@@ -76,13 +71,6 @@ export function createGiant(detail: number): Giant {
     power: 0,
     reach: 24,
   };
-  const circling = [0, 1, 3].map((k) => ({
-    at: new Vector3(),
-    colour: colours[k] ?? white,
-    flicker: 0.1,
-    power: 26,
-    reach: 9,
-  }));
   // Where each egg rolls to: spread in a fan before the rocket.
   const rests = Array.from({ length: count }, (_, k) => {
     const a = -1.2 + 2.4 * chance(k);
@@ -94,30 +82,18 @@ export function createGiant(detail: number): Giant {
     );
   });
   let last = -1;
+  const light = createElderLight(elder);
   return {
+    elder,
     group,
     hide() {
       group.visible = false;
       last = -1;
     },
-    prepare() {
-      if (asked) return;
-      asked = true;
-      void loadDragon("light").then((model) => {
-        runner = createRunner(model, "light", Math.max(1, detail), grown);
-        runner.rig.root.visible = false;
-        group.add(runner.rig.root);
-        materials = [];
-        runner.rig.root.traverse((part) => {
-          if (
-            part instanceof Mesh &&
-            part.material instanceof MeshStandardMaterial
-          )
-            materials.push(part.material);
-        });
-      });
+    prepare: () => {
+      elder.prepare();
     },
-    update(s, time, dt, toward, glows, from, lamps, fire) {
+    update(s, time, dt, glows, from, lamps, fire, after) {
       group.visible = true;
       let glow = from;
       let shake = s < 1.2 ? 0.09 * (1 - s / 1.2) : 0;
@@ -209,89 +185,50 @@ export function createGiant(detail: number): Giant {
         lamps.push(lamp);
         if (made > -0.1 && made < 0.7) shake += 0.12 * (1 - made / 0.7);
       }
-      if (runner !== null) {
-        runner.rig.root.visible = made > -0.15;
-        if (runner.rig.root.visible) {
-          const roar =
-            ease((s - giantBeats.roar) / 0.35) *
-            (1 - ease((s - giantBeats.roar - 2.2) / 0.5));
-          const pose = neutral();
-          pose.wings = 0.9 - 0.35 * ease((s - giantBeats.settle) / 1);
-          pose.flap = 0.35 * Math.sin(time * 3.2);
-          pose.neck = 0.5 - 0.75 * roar;
-          pose.head = 0.15 * roar + 0.05 * Math.sin(time * 1.4);
-          pose.jaw = 0.12 + 0.88 * roar;
-          pose.ears = -0.5 * roar;
-          pose.tailLift = 0.4;
-          pose.tailSwing = 0.5 * Math.sin(time * 1.2);
-          const heading = Math.atan2(
-            toward.x - giantAt.x,
-            toward.z - giantAt.z,
-          );
-          runner.step(giantAt, heading, dt, time * 0.55, {
-            pose: { stance: pose, weight: 0.92 },
-          });
-          runner.rig.root.scale.setScalar(
-            grown * (0.25 + 0.75 * ease((made + 0.15) / 0.8)),
-          );
-          for (const [k, material] of materials.entries()) {
-            const c =
-              colours[Math.floor(time * 0.8 + k) % colours.length] ?? white;
-            material.emissive.lerp(c, 1 - Math.exp(-dt * 2.4));
-            // Pearl, with the colour running in it.
-            material.color.copy(white).lerp(material.emissive, 0.5);
-            material.emissiveIntensity =
-              0.07 +
-              0.05 * Math.sin(time * 2) +
-              1.2 * Math.exp(-Math.max(0, made) * 1.6);
-          }
-          // Every neon the eggs had goes over it, from lights that circle it.
-          circling.forEach((one, k) => {
-            const a = time * 0.8 + (k / circling.length) * Math.PI * 2;
-            one.at.set(
-              giantAt.x + Math.cos(a) * 4.2,
-              2.4 + 1.6 * Math.sin(time * 0.9 + k * 2),
-              giantAt.z + Math.sin(a) * 4.2,
-            );
-            lamps.unshift(one);
-          });
-          shake += 0.07 * roar;
-          if (roar > 0.3) {
-            push.set(Math.sin(heading), -0.05, Math.cos(heading));
-            for (let k = 0; k < 5; k += 1) {
-              const t = (time * 2.2 + k * 0.2) % 1;
-              spot
-                .copy(giantAt)
-                .setY(3.6)
-                .addScaledVector(push, 2.6 + t * 4);
-              glows.set(
-                glow,
-                spot,
-                1 + 3 * t,
-                colours[k % colours.length] ?? white,
-                0.5 * roar * (1 - t),
-                1,
+      const old = elder.ready() && made > -0.15;
+      elder.group.visible = old;
+      if (old) {
+        const turned = ease((s - giantBeats.turns) / 0.01);
+        elder.group.position.copy(giantAt);
+        elder.group.rotation.y = turned > 0.5 ? facesHero : facesDefu;
+        elder.clock.time.value = time;
+        // All light at first; it cools to hide and horn, from the claws up.
+        elder.clock.heat.value = 1 - ease((made - 0.2) / 2.1);
+        elder.clock.light.value =
+          1 + 1.6 * Math.exp(-Math.max(0, made - 1) * 0.8);
+        elder.group.scale.setScalar(0.35 + 0.65 * ease((made + 0.15) / 0.7));
+        const pose = idleElder(time);
+        // It comes up out of a crouch, its wings opening as it takes its first breath.
+        pose.bow = 0.5 * (1 - ease(made / 1.1));
+        pose.wings = 0.12 + 0.8 * ease(made / 0.9) * (1 - ease((made - 2) / 2));
+        const long = giantBeats.scared - giantBeats.roar;
+        const roared = (s - giantBeats.roar) / long;
+        const roaring = roared > 0 && roared < 1.1;
+        if (roaring)
+          mixPose(pose, roarPose(Math.min(1, roared), time), ease(roared * 9));
+        const bows = ease((s - giantBeats.bows) / 2);
+        pose.bow = Math.max(pose.bow, 0.86 * bows);
+        pose.lids = Math.max(pose.lids, 0.55 * bows);
+        const mind =
+          after === undefined
+            ? null
+            : minding.update(
+                after.scene,
+                time,
+                dt,
+                giantAt,
+                facesHero,
+                after.hero,
               );
-              glow += 1;
-            }
-          }
-          for (let k = 0; k < 6; k += 1) {
-            const a = time * 0.7 + k;
-            glows.set(
-              glow,
-              spot.set(
-                giantAt.x + Math.cos(a) * 2.6,
-                1 + ((time * 0.5 + k * 0.4) % 1) * 4,
-                giantAt.z + Math.sin(a) * 2.6,
-              ),
-              0.5,
-              colours[k % colours.length] ?? white,
-              0.6,
-              0,
-            );
-            glow += 1;
-          }
-        }
+        elder.pose(mind?.pose ?? pose, dt);
+        if (made > 0) glow = light.haloed(time, glows, glow, lamps);
+        const roar =
+          mind?.fire ??
+          (roaring
+            ? ease((roared - 0.25) / 0.07) * (1 - ease((roared - 0.8) / 0.2))
+            : 0);
+        shake += mind?.shake ?? 0.1 * roar;
+        if (roar > 0.05) glow = light.breathed(roar, time, glows, glow, fire);
       }
       last = s;
       return { glows: glow, shake };

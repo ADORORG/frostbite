@@ -164,13 +164,13 @@ export function createDepthView(
         dt,
         previous: frame.previous,
         running: frame.running,
+        scene: frame.scene ?? null,
         state,
         time: seconds,
       };
-      const gone = away.is(state);
       for (const { group } of [depths, bubble, hatch, beam, podBeam])
-        group.visible = !gone;
-      if (gone) {
+        group.visible = !away.is(state);
+      if (away.is(state)) {
         const lens = away.show(moving);
         showHolo(hero, 99, seconds);
         stage.lens(lens);
@@ -233,9 +233,8 @@ export function createDepthView(
         dust,
       );
       const beside = away.beside(moving, steady + motes + powered.glows);
-      const lit = beside.glows;
-      const flying = fire.update(dt, glows, lit);
-      glows.clearFrom(lit + flying);
+      const lit = beside.glows + fire.update(dt, glows, beside.glows);
+      glows.clearFrom(lit);
       glows.commit(seconds);
       smoke.clearFrom(dust.update(dt, smoke, 0));
       smoke.commit(seconds);
@@ -247,6 +246,7 @@ export function createDepthView(
         depths.pits.lamp,
         plasma.lamp,
         powers.lamp,
+        extras.lamp,
         coreLamp,
       );
       lighting.update(

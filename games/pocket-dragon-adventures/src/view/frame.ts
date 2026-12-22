@@ -1,3 +1,4 @@
+import type { Scene } from "../encore.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { CloseUp } from "./close-up/close-up.ts";
 import type { Choice } from "./hero.ts";
@@ -22,6 +23,8 @@ export interface DepthFrame {
   };
   // A find held up close, in place of everything else.
   readonly close?: CloseUp;
+  // What the ancient dragon is about, once a run is won and over.
+  readonly scene?: Scene | null;
 }
 
 export interface DepthView {

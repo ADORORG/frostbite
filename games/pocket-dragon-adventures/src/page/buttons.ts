@@ -6,8 +6,9 @@ import { element } from "./elements.ts";
 // The buttons under the screen, for a mouse and for a keyboard's Tab: Start (Go again after a run), Pause, Fire (held, it breathes), Hop,
 // Roll, Nova, Act, Drink and End run (which sends the run as it stands). None of them ever leaves its place: a button not on offer is greyed out,
 // and Start is only made invisible while a run goes. The page's main is marked `running` during a run, so a touch screen shows its thumb
-// buttons only then (`styles.css`). `ending` is the end of a run playing out (the hatching, or the dragon sitting down) before the card.
-export type Phase = "ending" | "over" | "ready" | "running";
+// buttons only then (`styles.css`). `ending` is the end of a run playing out (the hatching, or the dragon sitting down) before the card; `after`
+// is what comes after the end of the second quest, with the ancient dragon and the credits.
+export type Phase = "after" | "ending" | "over" | "ready" | "running";
 
 export interface Buttons {
   readonly show: (phase: Phase) => void;
@@ -41,7 +42,7 @@ export function attachButtons(hands: Hands): Buttons {
   });
   return {
     show(phase) {
-      const going = phase === "running";
+      const going = phase === "running" || phase === "after";
       start.hidden = going;
       pause.disabled = !going;
       fire.disabled = !going;
@@ -56,6 +57,11 @@ export function attachButtons(hands: Hands): Buttons {
 // The line under the screen for each phase: how to begin, and, in a run, how to play.
 export function noteFor(phase: Phase): string {
   if (phase === "over" || phase === "ending") return "";
+  if (phase === "after")
+    return byInput(
+      "The quest is done. Stay as long as you like, or press Enter to choose a new dragon.",
+      "The quest is done. Stay as long as you like, or choose a new dragon.",
+    );
   if (phase === "running")
     return byInput(
       "Arrows walk and Shift runs. F breathes fire, Space hops, C rolls, X unleashes a plasma nova, E reaches and Q drinks a potion.",

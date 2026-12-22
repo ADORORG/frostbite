@@ -35,7 +35,13 @@ describe("skills and combos on the page", () => {
     };
     const news = newsOf(start, after);
     expect(news).toContainEqual({ chain: 4, kind: "combo" });
-    expect(news.filter((item) => item.kind === "skill")).toHaveLength(4);
+    // Where there is time to stop and feel it, the scene says so and not a line of words; where there is none, the words do.
+    expect(news.filter((item) => item.kind === "skill")).toHaveLength(0);
+    const told = newsOf(
+      { ...start, phase: "escape" },
+      { ...after, phase: "escape" },
+    );
+    expect(told.filter((item) => item.kind === "skill")).toHaveLength(4);
     expect(wordsOf({ chain: 4, kind: "combo" })).toEqual({
       toast: `${comboWord} x4!`,
     });

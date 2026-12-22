@@ -1,0 +1,192 @@
+/* After the end: the credits going up the right of the picture over a soft shade, how many of Defu's surprises are found and the two ways on
+   in the top left corner, and what there is to do with the ancient dragon at the bottom. The readouts of the quest are away meanwhile. */
+main[data-phase="after"] .overlay > :not(.speech, .thumb-pad) {
+  display: none;
+}
+.after {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--cream);
+  font-size: clamp(0.66rem, 1.7vw, 1rem);
+  text-shadow: 0 0.0625rem 0.3rem rgb(0 0 0 / 0.95);
+  animation: after-in 1.6s ease-out both;
+}
+.after[hidden],
+.after [hidden] {
+  display: none;
+}
+@keyframes after-in {
+  from {
+    opacity: 0;
+  }
+}
+.after-corner {
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-start: 2%;
+  display: grid;
+  gap: 0.6em;
+  justify-items: start;
+}
+.after-found {
+  padding: 0.25em 0.9em;
+  border-radius: 999px;
+  background: rgb(8 12 14 / 0.62);
+  color: var(--gold);
+  font-weight: 700;
+}
+.after-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.after-buttons button {
+  pointer-events: auto;
+  min-inline-size: 0;
+  text-shadow: none;
+}
+.credits {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(25em, 38%);
+  padding-inline: 1.4em 1.8em;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: linear-gradient(90deg, transparent, rgb(4 6 9 / 0.72) 34%);
+  mask-image: linear-gradient(transparent, #000 14% 82%, transparent);
+}
+.credits-roll {
+  text-align: center;
+  line-height: 1.5;
+}
+.credits-roll.rolling {
+  animation: credits-up 64s linear infinite;
+}
+@keyframes credits-up {
+  from {
+    transform: translateY(92cqh);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+.credits-roll .end {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2.6em;
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--gold);
+}
+.credits-roll .game {
+  margin-block-start: 0.6em;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35em;
+  font-weight: 700;
+}
+.credits-roll .quest {
+  color: var(--orange);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.credits-roll .head {
+  margin-block: 2.6em 0.7em;
+  color: var(--mist);
+  font-size: 0.86em;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.credits-roll dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3em 1em;
+  margin: 0;
+}
+.credits-roll dt {
+  color: var(--mist);
+  text-align: end;
+}
+.credits-roll dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.credits-roll .thanks {
+  margin-block: 0.35em;
+}
+.credits-roll .last {
+  margin-block: 3em 1em;
+  color: var(--gold);
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.after-hint {
+  position: absolute;
+  inset-block-end: 5%;
+  inset-inline: 0;
+  inline-size: max-content;
+  max-inline-size: 58%;
+  margin-inline: auto;
+  padding: 0.45em 1.1em;
+  border-radius: 999px;
+  background: rgb(8 12 14 / 0.66);
+  text-align: center;
+}
+/* On a touch screen the thumb buttons have the right corner: the credits stop above them, and the words to press go between the thumbs. */
+@media (pointer: coarse) {
+  .credits {
+    inset-block: 17% 41%;
+  }
+}
+@container stage (max-aspect-ratio: 4 / 5) {
+  .credits {
+    inset-block: 16% auto;
+    block-size: 30%;
+    inline-size: 100%;
+    background: linear-gradient(
+      transparent,
+      rgb(4 6 9 / 0.5) 30% 70%,
+      transparent
+    );
+  }
+  .after-hint {
+    inset-block-end: 24%;
+    max-inline-size: 90%;
+  }
+}
+/* Standing still for whoever asks for less motion: the credits are a page to scroll. */
+@media (prefers-reduced-motion: reduce) {
+  .after,
+  .credits-roll.rolling {
+    animation: none;
+  }
+  .credits {
+    overflow-y: auto;
+    padding-block: 4em;
+    pointer-events: auto;
+  }
+}
+/* What is said goes to the left, so nobody stands behind the words. */
+main[data-phase="after"] .overlay > .speech {
+  inset-block: auto 16%;
+  inset-inline: 2% auto;
+  margin-inline: 0;
+  inline-size: min(25em, 40%);
+  font-size: 0.94em;
+}
+@container stage (max-aspect-ratio: 4 / 5) {
+  main[data-phase="after"] .overlay > .speech {
+    inset-block-end: 31%;
+    inline-size: 94%;
+    inset-inline-start: 3%;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  main[data-phase="after"] .overlay > .speech {
+    inset-block: 33% auto;
+  }
+}

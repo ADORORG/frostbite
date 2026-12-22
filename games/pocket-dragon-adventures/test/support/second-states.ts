@@ -1,4 +1,5 @@
 import { act } from "../../src/rules/act.ts";
+import { spillMoment } from "../../src/rules/moments.ts";
 import { startChase } from "../../src/rules/chase.ts";
 import { burnables } from "../../src/rules/fire.ts";
 import type { Point } from "../../src/rules/geometry.ts";
@@ -52,4 +53,18 @@ export const standing = (point: Point): Partial<PlayState> => ({
 export const burnableAt = (where: Point): number =>
   burnables.findIndex(
     (one) => one.where.x === where.x && one.where.z === where.z,
+  );
+// The run won: every core out, the rocket cracked, its last film played.
+export const won = (): PlayState =>
+  inLair(
+    3,
+    { cores: 0b111, spilled: true },
+    {
+      cause: "hatched",
+      ended: true,
+      moment: spillMoment,
+      momentAt: 100,
+      x: 0,
+      z: -157_000,
+    },
   );

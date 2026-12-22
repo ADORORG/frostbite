@@ -94,6 +94,8 @@ export function soundOf(news: News): EffectName | null {
           return "call";
         case "shake":
           return "quake";
+        case "power":
+          return "surge";
         case "read":
         case "scroll":
         case "ring":

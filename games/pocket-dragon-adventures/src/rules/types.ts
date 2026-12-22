@@ -241,7 +241,10 @@ export interface PlayState {
   // The moment playing (see moments.ts), the tick it began, and the moments already played (bits).
   readonly moment: number;
   readonly momentAt: number;
-  // Ticks spent reading, which the run's time leaves out.
+  // How far each skill had come when the dragon last felt it grow, and which it was (`strength.ts`).
+  readonly felt: readonly number[];
+  readonly grew: number;
+  // Ticks spent reading (or feeling a skill grow), which the run's time leaves out.
   readonly pondered: number;
   readonly played: number;
   // The banana bunch (empty until the seal burns open), and whether the satchel of $DUN in the shrine is picked up.

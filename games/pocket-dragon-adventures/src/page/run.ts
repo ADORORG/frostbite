@@ -2,7 +2,12 @@ import type { RunRecord } from "@frostbite/game-sdk/run-record";
 
 import type { QuestId } from "../rules/quests.ts";
 import type { PlayState } from "../rules/types.ts";
-import { createRunSession, type InputType } from "../session.ts";
+import { createEncore, type Scene } from "../encore.ts";
+import {
+  createRunSession,
+  type InputType,
+  type RunSession,
+} from "../session.ts";
 import { type News, newsOf } from "./news.ts";
 import { type Ground, wayFor } from "./steer.ts";
 
@@ -26,6 +31,8 @@ export interface Play {
   // The state before the last ticks, to ease between.
   readonly previous: () => PlayState;
   readonly record: () => RunRecord;
+  // What the ancient dragon is about, after the end (null in a run).
+  readonly scene: () => Scene | null;
   readonly state: () => PlayState;
   readonly steer: (
     push: { readonly x: number; readonly y: number } | null,
@@ -34,6 +41,9 @@ export interface Play {
   ) => void;
   readonly tick: (ticks: number) => void;
 }
+
+// What the player's hands move: a run, or what comes after one.
+type Steps = Pick<RunSession, "input" | "state" | "tick">;
 
 export interface PlayOptions {
   readonly onEarned?: (milestone: string) => void;
@@ -52,12 +62,34 @@ export function startPlay(options: PlayOptions): Play {
     ...(options.quest === undefined ? {} : { quest: options.quest }),
     seed: options.seed,
   });
+  return {
+    ...playOn(session, options.onNews),
+    record: () => session.record(),
+    scene: () => null,
+  };
+}
+
+// On after the end, from the run that was won: nothing of it is recorded.
+export function startEncore(won: Play, onNews?: (news: News) => void): Play {
+  const encore = createEncore(won.state());
+  return {
+    ...playOn(encore, onNews),
+    act: encore.act,
+    record: won.record,
+    scene: encore.scene,
+  };
+}
+
+function playOn(
+  session: Steps,
+  onNews?: (news: News) => void,
+): Omit<Play, "record" | "scene"> {
   let wanted = -1;
   let fast = false;
   let turnedAt = -turnTicks;
   let before = session.state();
   const hear = (from: PlayState): void => {
-    for (const news of newsOf(from, session.state())) options.onNews?.(news);
+    for (const news of newsOf(from, session.state())) onNews?.(news);
   };
   const input = (
     type: InputType,
@@ -96,7 +128,6 @@ export function startPlay(options: PlayOptions): Play {
       if (session.state().flapping !== on) input("fly", { on: on ? 1 : 0 });
     },
     previous: () => before,
-    record: () => session.record(),
     roll: () => input("roll"),
     state: () => session.state(),
     steer(push, forward, hurry = false) {

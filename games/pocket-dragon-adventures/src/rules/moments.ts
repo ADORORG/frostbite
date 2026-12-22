@@ -5,6 +5,7 @@ import { crossingBraziers, cryptBraziers, shrineGate } from "./level.ts";
 import { fluteWhole } from "./relics.ts";
 import { countOf } from "./state.ts";
 import type { PlayState } from "./types.ts";
+import { grownSkill, skillsOf } from "./strength.ts";
 import { shrineReady } from "./world.ts";
 
 // The moments the Depths stop for, each played once (but the flute's call, every time): all four Crossing braziers burning; the crypt's
@@ -14,7 +15,7 @@ import { shrineReady } from "./world.ts";
 // words take a nine-year-old, and then for as long as the player likes (within reason); a clue scroll read the same way as it is picked
 // up; and the Depths shaking as each of the two wandering eggs is lifted, the second worse than the first, while the dragon says what it
 // means. After each of those the Depths show the gate's relic core, far off, as another of its rings grinds round into place. While one plays, the world and the dragon hold still and nothing hurts, as in the escape's opening scene, so the page can
-// show it. Those the dragon begins may be cut short by reaching again.
+// show it. And each time one of the dragon's skills grows (`strength.ts`) the power goes through it. Those the dragon begins, and that one, may be cut short by reaching.
 export type Moment =
   | "none"
   | "fires"
@@ -36,7 +37,8 @@ export type Moment =
   | "spill"
   | "kart"
   | "arrive"
-  | "riddle";
+  | "riddle"
+  | "power";
 export const momentNames: readonly Moment[] = [
   "none",
   "fires",
@@ -73,6 +75,7 @@ export const momentNames: readonly Moment[] = [
   "riddle",
   "riddle",
   "riddle",
+  "power",
 ];
 // Reading: ticks before the first word, for each word (about ninety-five a minute), and the longest the words wait to be let go of.
 export const readLead = 36;
@@ -91,8 +94,9 @@ export const momentTicks: readonly number[] = [
   ...reads.slice(3, 9),
   ...[138, 138],
   ...reads.slice(9, 10),
-  ...[225, 90, 345, 96, 285, 285, 510, 180, 270],
+  ...[225, 90, 345, 96, 285, 285, 780, 180, 270],
   ...reads.slice(10),
+  150,
 ];
 export const callMoment = 4;
 // The first of the three stones' moments, and the first of the two eggs'.
@@ -118,6 +122,8 @@ export const spillMoment = 26;
 export const kartMoment = 27;
 export const arriveMoment = 28;
 export const riddleMoment = 29;
+// A skill grown: the power of it going through the dragon.
+export const powerMoment = 35;
 // How long one of those plays before it may be cut short: a reading long enough that a hurried tap does not lose it.
 const leastTicks = 18;
 const leastRead = 45;
@@ -138,6 +144,9 @@ export const wordsOfMoment = (moment: number): number | null =>
           : null;
 export const isReading = (state: PlayState): boolean =>
   inMoment(state) && wordsOfMoment(state.moment) !== null;
+// Whether the run's time waits for it: as it reads, and as it feels a skill grow.
+export const isPondering = (state: PlayState): boolean =>
+  isReading(state) || (state.moment === powerMoment && inMoment(state));
 // Whether everything there is to read has been, and the page waits for the player.
 export const allRead = (state: PlayState): boolean =>
   isReading(state) &&
@@ -203,14 +212,20 @@ const inscriptionDue = (state: PlayState): boolean =>
 
 // Starts the first moment that is due and has not yet played, unless one is playing or the eggs are hatching.
 export function startMoments(state: PlayState): PlayState {
-  if (
-    state.phase === "hatching" ||
-    state.phase === "lair" ||
-    state.phase === "chase" ||
-    inMoment(state) ||
-    inScene(state)
-  )
+  if (state.phase === "hatching" || inMoment(state) || inScene(state))
     return state;
+  const grew = grownSkill(state);
+  if (grew >= 0)
+    return {
+      ...state,
+      felt: state.felt.map((level, k) =>
+        k === grew ? (skillsOf(state)[k] ?? level) : level,
+      ),
+      grew,
+      moment: powerMoment,
+      momentAt: state.tick,
+    };
+  if (state.phase === "lair" || state.phase === "chase") return state;
   const ring = dueRing(state);
   const due =
     ring >= 0

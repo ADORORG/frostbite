@@ -1,3 +1,6 @@
+import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
+
+import type { Chooser } from "./chooser.ts";
 import type { Hands } from "./controls.ts";
 import type { Play } from "./run.ts";
 import type { Ground } from "./steer.ts";
@@ -49,3 +52,17 @@ export function joinHands(to: HandsTo): Hands {
     },
   };
 }
+
+// The same for a finger. A tap starts a run only once Start has been on offer for a moment, so the tap that ends a run does not begin the next;
+// and in the carousel, a tap to either side brings that side's dragon round, and a tap on the one in front chooses it.
+export const tappedHands = (
+  hands: Hands,
+  chooser: Pick<Chooser, "turn">,
+  offeredFor: () => number,
+): Hands => ({
+  ...hands,
+  start: (across = 0.5) => {
+    if (chooser.turn(across)) return;
+    if (offeredFor() >= restartDelayMs) hands.start();
+  },
+});

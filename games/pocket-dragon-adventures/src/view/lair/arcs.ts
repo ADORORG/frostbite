@@ -22,7 +22,12 @@ export interface Arc {
 
 const steps = 18;
 
-export function arcs(all: readonly Arc[], colour = "0.45, 0.72, 1.0"): Mesh {
+export function arcs(
+  all: readonly Arc[],
+  colour = "0.45, 0.72, 1.0",
+  // How thick they are against the machines' own.
+  thick = 1,
+): Mesh {
   const at: number[] = [];
   const to: number[] = [];
   const own: number[] = [];
@@ -103,7 +108,7 @@ void main() {
   vec4 on = modelViewMatrix * vec4(next, 1.0);
   vec2 run = on.xy - eye.xy;
   run = length(run) > 1e-5 ? normalize(run) : vec2(1.0, 0.0);
-  float thick = (vFork > 0.5 ? 0.03 : 0.055) * (vLit > 0.0 ? 1.0 : 0.0) * (1.0 - 0.5 * t * vFork);
+  float thick = ${thick.toFixed(2)} * (vFork > 0.5 ? 0.03 : 0.055) * (vLit > 0.0 ? 1.0 : 0.0) * (1.0 - 0.5 * t * vFork);
   eye.xy += vec2(-run.y, run.x) * own.y * thick * (1.0 + 0.03 * -eye.z);
   vAcross = own.y;
   gl_Position = projectionMatrix * eye;

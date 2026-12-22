@@ -13,6 +13,7 @@ import {
 import { blastFull } from "../../rules/constants.ts";
 import { firstTrap, firstVine } from "../../rules/fire.ts";
 import { type Lock, lockOn } from "../../rules/powers.ts";
+import { inMoment } from "../../rules/moments.ts";
 import type { PlayState } from "../../rules/types.ts";
 import {
   arcFragment,
@@ -134,7 +135,7 @@ export function createLock(): LockView {
   return {
     group,
     update(state, mouth, seconds, dt, fire) {
-      const lock = state.ended || state.moment > 0 ? null : lockOn(state);
+      const lock = state.ended || inMoment(state) ? null : lockOn(state);
       struck = Math.max(0, struck - dt * 2.6);
       if (lock === null) {
         shared.shown.value = Math.max(0, shared.shown.value - dt * 6);

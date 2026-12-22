@@ -4,13 +4,16 @@ import { exitRubble } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createCameraRig, gates } from "./camera.ts";
 import { aimCutscene } from "./cutscene.ts";
+import type { Scene } from "../encore.ts";
 import { eye, filmLair, look } from "./lair/cinema.ts";
+import { aimAloft } from "./lair/aloft.ts";
 import { spotHero } from "../spot.ts";
 import { readThroughEyes } from "./eyes.ts";
 import type { Page } from "./fx/page.ts";
 import type { Hero } from "./hero.ts";
 import { createLens } from "./lens.ts";
 import { shotFor } from "./shots.ts";
+import { createSurgeShot } from "./surge-shot.ts";
 
 // The camera on each frame: the rig that follows the dragon, then whatever takes over from it (the dragon's own eyes as it reads, the
 // Depths' moments, the escape's opening), shaken by everything that shakes.
@@ -34,12 +37,15 @@ export interface Filming {
     // In the sky garden or the Lair; and seconds since the run ended there.
     away?: boolean,
     after?: number,
+    // After the end, what the ancient dragon is about.
+    scene?: Scene | null,
   ): boolean;
 }
 
 export function createFilming(page: Page): Filming {
   const rig = createCameraRig();
   const lens = createLens();
+  const surge = createSurgeShot();
   const centre = new Vector3();
   const seen = new Vector3();
   const turn = new PerspectiveCamera();
@@ -59,6 +65,7 @@ export function createFilming(page: Page): Filming {
       glance,
       away = false,
       after = 0,
+      scene = null,
     ) {
       const shot = shotFor(state, running, hero.still() > 2.2);
       const focus =
@@ -104,6 +111,14 @@ export function createFilming(page: Page): Filming {
         readThroughEyes(camera, page, state, alpha, hero.at, hero.yaw(), time)
       )
         return true;
+      if (surge.film(camera, state, alpha, hero.at, hero.yaw(), gates(state))) {
+        spotHero(camera, hero.at);
+        camera.position.x += Math.sin(time * 61) * shake;
+        camera.position.y += Math.sin(time * 47) * shake;
+        camera.rotateZ(Math.sin(time * 39) * shake * 0.5);
+        return false;
+      }
+      if (scene?.mood === "lift") aimAloft(camera, scene, hero.at, time);
       if (filmLair(state, alpha, hero.at, after)) {
         camera.position.copy(eye);
         camera.lookAt(look);

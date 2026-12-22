@@ -2,7 +2,9 @@ import type { Card } from "@frostbite/game-sdk/guide";
 import { createGuideLayer } from "@frostbite/game-sdk/guide-layer";
 import { isTouchScreen } from "@frostbite/game-sdk/touch";
 
+import type { Scene } from "../encore.ts";
 import type { PlayState } from "../rules/types.ts";
+import type { Line } from "../script/speech.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
@@ -32,6 +34,9 @@ export interface ScreenFrame {
   readonly opening?: number;
   // A find held up close.
   readonly close?: CloseUp;
+  // After the end: what the ancient dragon is about, and what has just been said.
+  readonly scene?: Scene | null;
+  readonly saying?: Line | null;
   // The carousel, while the player chooses.
   readonly lobby?: { readonly choice: Choice; readonly chosen: number | null };
 }
@@ -40,6 +45,8 @@ export interface Screen {
   // Makes the three-dimensional view; false where it cannot be made.
   readonly build: () => boolean;
   readonly draw: (frame: ScreenFrame) => void;
+  // The run is won: the readouts are left as it left them, clear of the last scene, for as long as the ancient dragon is company.
+  readonly rest: (state: PlayState, best: number, time: number) => void;
   // The way the camera looks, for steering by the screen.
   readonly forward: () => Ground;
   // Whether the opening can be played, and whether the carousel can.
@@ -77,6 +84,7 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
           alpha: frame.alpha,
           previous: frame.previous,
           running: frame.running,
+          scene: frame.scene ?? null,
           state: frame.state,
           time: frame.time,
           ...(frame.opening === undefined ? {} : { opening: frame.opening }),
@@ -89,13 +97,20 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
       if (next !== face && showPortrait(next)) face = next;
       // While something is held up, the readouts, the backpack and the dragon's words wait behind it.
       if (frame.close !== undefined) return;
+      layer.show(frame.card);
+      if (frame.scene !== undefined && frame.scene !== null) {
+        speech.tell(frame.saying ?? null, frame.time);
+        return;
+      }
       hud.show(frame.state, frame.best, frame.time, depth?.forward() ?? north);
       pack.show(frame.state, frame.time);
       // (A run that is over has nothing more to say: the bubble goes.)
       if (frame.running || frame.state.ended)
         speech.show(frame.state, frame.time);
-      layer.show(frame.card);
+      else speech.quiet();
     },
+    rest: (state, best, time) =>
+      hud.show({ ...state, moment: 0 }, best, time, north),
     forward: () => depth?.forward() ?? north,
     choose(choice) {
       depth?.choose(choice);

@@ -2,6 +2,7 @@ import { Color, Vector3 } from "three";
 
 import { ticksPerSecond } from "../rules/constants.ts";
 import { arriveMoment } from "../rules/moments.ts";
+import type { Scene } from "../encore.ts";
 import type { PlayState } from "../rules/types.ts";
 import { spotHero } from "../spot.ts";
 import type { Extras } from "./extras.ts";
@@ -12,6 +13,7 @@ import type { Particles } from "./fx/particles.ts";
 import { novaSince, type PlasmaView } from "./fx/plasma.ts";
 import type { Powers } from "./fx/powers.ts";
 import type { Hero } from "./hero.ts";
+import { giantAt } from "./lair/giant-beats.ts";
 import { createLairView, type LairView } from "./lair/lair.ts";
 import type { KeyLight, Lamp, Lighting } from "./lights.ts";
 import { buildGarden, type Garden } from "./loft/garden.ts";
@@ -48,6 +50,7 @@ export interface AwayFrame {
   readonly running: boolean;
   readonly dt: number;
   readonly time: number;
+  readonly scene: Scene | null;
 }
 export interface Away {
   // Whether the dragon is somewhere else than the Depths and the savanna.
@@ -67,6 +70,7 @@ export interface Away {
 }
 
 const still = new Vector3();
+const sky = new Vector3(giantAt.x + 1.5, 8.4, giantAt.z + 2);
 
 export function createAway(parts: AwayParts): Away {
   const { dust, extras, fire, glows, hero, lamps, lighting, stage } = parts;
@@ -123,6 +127,7 @@ export function createAway(parts: AwayParts): Away {
         glows,
         hero,
         lamps,
+        scene: frame.scene,
         state,
         time,
       });
@@ -195,6 +200,7 @@ export function createAway(parts: AwayParts): Away {
           hero,
           lamps,
           state,
+          scene: frame.scene,
           time,
         });
         glow = drawn.glows;
@@ -248,7 +254,7 @@ export function createAway(parts: AwayParts): Away {
       glows.commit(time);
       parts.smoke.clearFrom(dust.update(dt, parts.smoke, 0));
       parts.smoke.commit(time);
-      for (const lamp of [parts.plasma.lamp, parts.powers.lamp])
+      for (const lamp of [parts.plasma.lamp, parts.powers.lamp, extras.lamp])
         if (lamp.power > 0.01) lamps.unshift(lamp);
       let lens = 55;
       if (place === "road" && road !== null && pose !== null) {
@@ -273,9 +279,11 @@ export function createAway(parts: AwayParts): Away {
         dt,
         time,
         shake,
-        null,
+        // Up after the ancient dragon's fire.
+        frame.scene?.mood === "fire" ? sky : null,
         true,
         state.ended ? time - endedAt : 0,
+        frame.scene,
       );
       hero.group.visible = !reading;
       return lens;

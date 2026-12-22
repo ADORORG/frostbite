@@ -1,16 +1,10 @@
-import {
-  type Material,
-  Mesh,
-  type Object3D,
-  type Scene,
-  ShaderLib,
-  type WebGLRenderer,
-} from "three";
+import type { Scene } from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { launchMoment, momentTicks } from "../src/rules/moments.ts";
 import type { PlayState } from "../src/rules/types.ts";
 import { lairPlan, wholePlan } from "./support/plan.ts";
+import { compile } from "./support/shaders.ts";
 import { timelineOf } from "./support/timeline.ts";
 
 // The second quest in three dimensions, from Defu reading her codex to the giant dragon, and the secret garden: every place is made, drawn
@@ -75,34 +69,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   made.renders = 0;
 });
-
-const compile = (root: Object3D): number => {
-  const seen = new Set<Material>();
-  root.traverse((part) => {
-    if (!(part instanceof Mesh)) return;
-    const materials: readonly Material[] = Array.isArray(part.material)
-      ? part.material
-      : [part.material];
-    for (const material of materials) seen.add(material);
-  });
-  let changed = 0;
-  for (const material of seen) {
-    const program = {
-      fragmentShader: ShaderLib.physical.fragmentShader,
-      uniforms: {},
-      vertexShader: ShaderLib.physical.vertexShader,
-    };
-    material.onBeforeCompile(program as never, {} as WebGLRenderer);
-    if (program.fragmentShader === ShaderLib.physical.fragmentShader) continue;
-    changed += 1;
-    // Nothing it meant to find was missing, and every brace it opened it closed.
-    expect(program.fragmentShader).toContain("#include <opaque_fragment>");
-    expect(program.fragmentShader.split("{").length).toBe(
-      program.fragmentShader.split("}").length,
-    );
-  }
-  return changed;
-};
 
 describe("the second quest in three dimensions", () => {
   it("is drawn from the codex to the giant dragon, every place of it", async () => {

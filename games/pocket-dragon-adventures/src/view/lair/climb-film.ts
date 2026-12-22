@@ -1,9 +1,10 @@
 import { Vector3 } from "three";
 
-import { defuAt, lifts, rocket } from "../../rules/places.ts";
+import { lifts, rocket } from "../../rules/places.ts";
 import { metres } from "./build.ts";
-import { giantAt, giantBeats } from "./giant.ts";
+import { balconyAt, giantAt, giantBeats } from "./giant-beats.ts";
 import { storey } from "./lift.ts";
+import { carried } from "./rescue.ts";
 
 // The films inside the Lair, as places for the camera: riding the lift up past the rocket; Defu at the top; the rocket going up through the
 // roof; and how it ends. (`cinema.ts` says when each plays.)
@@ -14,13 +15,6 @@ const ease = (t: number): number => {
   return u * u * (3 - 2 * u);
 };
 const [rx, rz] = [metres(rocket.x), metres(rocket.z)];
-// Her place on the balcony by the rocket.
-export const balconyAt = new Vector3(
-  metres(defuAt.x) - 0.1,
-  1.46,
-  metres(defuAt.z) - 0.4,
-);
-
 // Riding up, `low` metres below the floor to come: from beside the disc, the rocket going by behind the dragon.
 export function liftShot(s: number, low: number, hero: Vector3): void {
   const back = hero.z < metres(lifts[1]?.z ?? 0) ? -1 : 1;
@@ -82,35 +76,55 @@ export function launchShot(s: number): void {
   }
 }
 
-export function spillShot(s: number): void {
+export function spillShot(s: number, time = s): void {
   const [gx, gz] = [giantAt.x, giantAt.z];
+  const [bx, bz] = [balconyAt.x, balconyAt.z];
+  const beats = giantBeats;
   if (s < 2) {
     eye.set(rx - 6.5 + 0.5 * s, 1.5, rz + 9.5);
     look.set(rx, 4.2 - 0.7 * s, rz + 2);
-  } else if (s < 5.9) {
-    const t = ease((s - 2) / 3.9);
-    eye.set(rx - 8 + 1.4 * t, 0.75 + 0.5 * t, rz + 12.6);
-    look.set(rx - 0.4, 0.5 + 0.9 * t, rz + 6.4);
-  } else if (s < giantBeats.roar) {
-    const t = ease((s - 5.9) / 3);
-    eye.set(gx - 5.4 - 1.8 * t, 1.4 + 0.5 * t, gz + 7.6);
-    look.set(gx - 0.4, 2.6 + 0.7 * t, gz);
-  } else if (s < 12.3) {
-    // Past its shoulder at her.
-    const t = ease((s - giantBeats.roar) / 2);
-    eye.set(gx + 5.6, 4.8 - 0.4 * t, gz + 5.6);
-    look.set(balconyAt.x + 2, 2.9, balconyAt.z + 2);
-  } else if (s < 14.6) {
-    const t = ease((s - 12.3) / 2.2);
-    eye.set(balconyAt.x + 2.9, 2.5, balconyAt.z + 4.8);
-    look.set(balconyAt.x - 2 * t, 2.9 + 4 * t * t, balconyAt.z - 2.4 * t);
+  } else if (s < 5.8) {
+    const t = ease((s - 2) / 3.8);
+    eye.set(rx - 4 + 1.4 * t, 0.75 + 0.5 * t, rz + 13);
+    look.set(rx - 0.8, 0.5 + 0.9 * t, rz + 6.4);
+  } else if (s < beats.roar + 0.4) {
+    // Low on the floor before it as it is made, and it goes up, and up.
+    const t = ease((s - beats.gather) / (beats.roar - beats.gather));
+    eye.set(gx + 0.6 + 0.8 * t, 0.9 + 0.2 * t, gz - 10.6 + 0.8 * t);
+    look.set(gx + 0.2, 2.6 + 1.5 * t, gz);
+  } else if (s < beats.roar + 2) {
+    // Under its jaw as it lets go.
+    const t = (s - beats.roar - 0.4) / 1.6;
+    eye.set(gx + 3.3 - 0.4 * t, 3.6, gz - 6.6 - 0.3 * t);
+    look.set(gx - 0.2, 6.1 - 0.4 * t, gz - 2);
+  } else if (s < beats.scared) {
+    // Over its shoulder, down at her, with all of it going by.
+    const t = (s - beats.roar - 2) / 1.2;
+    eye.set(gx + 3.6, 7.4 - 0.3 * t, gz + 2.6 - 0.5 * t);
+    look.set(bx + 1.2, 3, bz);
+  } else if (s < beats.calls) {
+    // Close on her face.
+    const t = ease((s - beats.scared) / 2.2);
+    eye.set(bx - 0.08 - 0.12 * t, 3.4, bz + 0.62 - 0.14 * t);
+    look.set(bx - 0.33, 3.33, bz - 0.25);
+  } else if (s < beats.taken + 0.5) {
+    // From below, the sky over her, and what comes down out of it.
+    const t = ease((s - beats.calls) / (beats.taken - beats.calls));
+    eye.set(bx + 2.5 - 0.3 * t, 2.1, bz + 3.7 - 0.4 * t);
+    look.set(bx - 0.3, 4 + 1.7 * t, bz - 0.4);
+  } else if (s < beats.floor) {
+    carried(s, time, look);
+    eye.set(bx + 4.4, 1.3, bz + 6.2);
+    look.set(look.x * 0.75 + bx * 0.25, 3.4 + (look.y - 1.46) * 0.8, look.z);
+  } else if (s < beats.turns) {
+    // Down on the floor among what she had.
+    const t = ease((s - beats.floor) / (beats.turns - beats.floor));
+    eye.set(bx + 2.2 + 0.5 * t, 0.5, bz + 7.2 - 0.3 * t);
+    look.set(bx + 6.4, 0.55, bz + 1.6);
   } else {
-    const round = 0.05 * (s - 14.6);
-    eye.set(
-      gx - 8.4 * Math.cos(round) + 1.2,
-      2.4,
-      gz + 7.4 + 5 * Math.sin(round),
-    );
-    look.set(gx - 1, 2.7, gz + 0.6);
+    // And round to it, as it looks down, and bows its head to you.
+    const t = ease((s - beats.turns) / 2.4);
+    eye.set(gx + 5.4 - 0.3 * t, 1.4 - 0.1 * t, gz + 7.4 - 0.4 * t);
+    look.set(gx + 2 * t + 0.4, 5.4 - 3.1 * t, gz + 2.6 * t);
   }
 }

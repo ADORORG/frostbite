@@ -189,11 +189,13 @@ export function defuActs(
     case launchMoment:
       return { mood: "laughing", speaking: false };
     case spillMoment:
-      return s < giantBeats.gather
+      return s < giantBeats.scared
         ? { mood: "shocked", speaking: s > 1 && s < 3.4 }
-        : s < 11.6
-          ? { mood: "shocked", speaking: false }
-          : { mood: "fleeing", speaking: s < 14 };
+        : s < giantBeats.calls
+          ? { mood: "scared", speaking: s < giantBeats.scared + 2 }
+          : s < giantBeats.taken
+            ? { mood: "calling", speaking: s < giantBeats.calls + 2 }
+            : { mood: "carried", speaking: s < giantBeats.floor };
     default:
       return null;
   }

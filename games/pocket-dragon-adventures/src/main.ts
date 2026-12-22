@@ -1,18 +1,10 @@
-import { setUpSound } from "@frostbite/game-sdk/audio/setup";
-import {
-  finishRun,
-  freshProgress,
-  withSound,
-  type Progress,
-} from "@frostbite/game-sdk/best-progress";
 import { createGameClient } from "@frostbite/game-sdk/client";
 import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
 import { type PlatformPlay, sendRun } from "@frostbite/game-sdk/play";
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
-import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
-import { effects, track } from "./audio.ts";
 import { heard } from "./heard.ts";
+import { createAfter } from "./page/after.ts";
 import { attachBadges, holdBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
@@ -22,12 +14,13 @@ import { joinPlatform } from "./page/connect.ts";
 import { createExaminer } from "./page/examine.ts";
 import { createFirstScreen } from "./page/first-screen.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
-import { joinHands } from "./page/hands.ts";
+import { joinHands, tappedHands } from "./page/hands.ts";
 import { createHearing } from "./page/hear.ts";
 import { createHud } from "./page/hud.ts";
+import { createKeeping } from "./page/keeping.ts";
 import { createOpeningShow, skipOnTouch } from "./page/opening.ts";
 import { attachLiquid } from "./page/liquid.ts";
-import { type Play, startPlay } from "./page/run.ts";
+import { type Play, startEncore, startPlay } from "./page/run.ts";
 import { createPack } from "./page/pack.ts";
 import { createScreen } from "./page/screen.ts";
 import { createSounding } from "./page/sounding.ts";
@@ -50,7 +43,6 @@ const badges = attachBadges();
 const now = (): number => performance.now();
 
 let play: PlatformPlay | null = null;
-let progress: Progress = freshProgress;
 let current: Play | null = null;
 let phase: Phase = "ready";
 let newBest = false;
@@ -63,21 +55,12 @@ let endingUntil = 0;
 const waiting = startRun(1);
 
 const pause = createPause();
-const saveProgress = (): void =>
-  void client.progress.save({ best: progress.best, sound: progress.sound });
-const sound = setUpSound({
-  container: element("sound", "div"),
-  effects,
-  pause,
-  save: (settings) => {
-    progress = withSound(progress, settings);
-    saveProgress();
-  },
-  track,
-});
+const keeping = createKeeping(client, pause);
+const { sound } = keeping;
 
 const sounding = createSounding((effect) => sound.sfx(effect));
-const running = (): boolean => phase === "running" && current !== null;
+const running = (): boolean =>
+  (phase === "running" || phase === "after") && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 const hud = createHud();
 const hear = createHearing((effect) => sound.sfx(effect), sounding, hud, now);
@@ -106,7 +89,23 @@ const chooser = attachChooser(
   () => start(),
   (choice) => screen.choose(choice),
   () => {
-    if (phase === "over") setPhase("ready");
+    if (phase === "after") leave();
+    else if (phase === "over") setPhase("ready");
+  },
+);
+// After the end: back to the dragons, or round again with the same one.
+const leave = (): void => {
+  loop.stop();
+  sound.music(false);
+  current = null;
+  setPhase("ready");
+};
+const after = createAfter(
+  (effect) => sound.sfx(effect),
+  leave,
+  () => {
+    loop.stop();
+    void begin();
   },
 );
 const opening = createOpeningShow();
@@ -117,6 +116,7 @@ function setPhase(next: Phase): void {
   main.dataset.phase = next;
   buttons.show(next);
   chooser.phase(next);
+  if (next !== "after") after.end();
   if (next !== "running") offeredSince = now();
   note.textContent = noteFor(next);
 }
@@ -139,15 +139,18 @@ const animate = (): void => {
     time,
   );
   const close = screen.deep() ? examiner.frame(state, time, active()) : null;
+  const scene = current?.scene() ?? null;
   screen.draw({
     ...(close === null ? {} : { close }),
     alpha: running()
       ? Math.min(1, ((time - tickedAt) * ticksPerSecond) / 1000)
       : 1,
-    best: progress.best,
-    card: phase === "over" ? resultOf(state, progress.best, newBest) : before,
+    best: keeping.best(),
+    card: phase === "over" ? resultOf(state, keeping.best(), newBest) : before,
     previous: current?.previous() ?? state,
     running: running() || phase === "ending",
+    saying: scene === null ? null : after.show(scene),
+    scene,
     state,
     time,
     ...(intro === null ? {} : { opening: intro }),
@@ -173,7 +176,7 @@ const loop = createRunLoop({
     if (ticks > 0) tickedAt = now();
     if (!run.state().ended) return true;
     void finish(run);
-    return false;
+    return running();
   },
   page: document,
   pause,
@@ -182,17 +185,19 @@ const loop = createRunLoop({
 
 async function finish(run: Play): Promise<void> {
   if (pause.paused()) pause.set(false);
-  sound.music(false);
   const state = run.state();
-  const done = finishRun(progress, scoreOf(state));
-  progress = done.progress;
-  newBest = done.newBest;
-  // The hatchlings get a moment to look about before the card; a dragon that fainted, a shorter one.
-  endingUntil =
-    now() +
-    (state.cause === "hatched" ? 3_500 : state.cause === "left" ? 0 : 1_500);
-  setPhase("ending");
-  saveProgress();
+  newBest = keeping.finish(scoreOf(state));
+  // The quest done, the dragon stays with the ancient one while the credits go by. Otherwise there is a moment before the card.
+  if (state.cause === "hatched" && screen.deep()) {
+    screen.rest(state, keeping.best(), now());
+    current = startEncore(run, hear);
+    after.begin(state, keeping.best(), newBest, chooser.name());
+    setPhase("after");
+  } else {
+    sound.music(false);
+    endingUntil = now() + (state.cause === "left" ? 0 : 1_500);
+    setPhase("ending");
+  }
   element("start", "button").textContent = "Go again";
   if (!guard.locked()) await sendRun(play, runId, run.record());
 }
@@ -231,6 +236,10 @@ function start(): void {
     endingUntil = 0;
     return;
   }
+  if (phase === "after") {
+    leave();
+    return;
+  }
   if (phase === "running" || buttons.start.disabled || guard.locked()) return;
   // In the carousel, choosing sends the dragon into the portal first; the run begins once it is through.
   if (chooser.press(now(), phase)) return;
@@ -243,6 +252,7 @@ const hands: Hands = joinHands({
   current: () => current,
   end: () => {
     const run = current;
+    if (phase === "after") leave();
     if (!running() || run === null) return;
     run.end();
     loop.stop();
@@ -260,21 +270,16 @@ attachLiquid(document);
 attachKeyboard(hands);
 skipOnTouch(opening, now);
 const buttons = attachButtons(hands);
-// A tap starts a run only once Start has been on offer for a moment, so the tap that ends a run does not begin the next.
-const touched: Hands = {
-  ...hands,
-  start: (across = 0.5) => {
-    // In the carousel, a tap to either side brings that side's dragon round; a tap on the one in front chooses it.
-    if (chooser.turn(across)) return;
-    if (now() - offeredSince >= restartDelayMs) start();
-  },
-};
-attachTouch(element("screen", "canvas"), main, touched);
+attachTouch(
+  element("screen", "canvas"),
+  main,
+  tappedHands(hands, chooser, () => now() - offeredSince),
+);
 
 async function connect(): Promise<void> {
   const joined = await joinPlatform(client, badges);
-  ({ play, progress, titles } = joined);
-  sound.apply(progress.sound);
+  ({ play, titles } = joined);
+  keeping.join(joined.progress);
   status.textContent = joined.message;
   buttons.start.disabled = guard.locked();
   setPhase(phase);

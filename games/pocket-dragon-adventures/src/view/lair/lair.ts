@@ -10,6 +10,7 @@ import {
 } from "../../rules/moments.ts";
 import { allKeys } from "../../rules/lair.ts";
 import { lairGate } from "../../rules/places.ts";
+import { inEncore, type Scene } from "../../encore.ts";
 import type { PlayState } from "../../rules/types.ts";
 import type { Glows } from "../fx/glow.ts";
 import type { Particles } from "../fx/particles.ts";
@@ -20,7 +21,8 @@ import { direct } from "./acting.ts";
 import { createBrood } from "./brood.ts";
 import { metres } from "./build.ts";
 import { momentSeconds } from "./cinema.ts";
-import { balconyAt, rocketGoes } from "./climb-film.ts";
+import { rocketGoes } from "./climb-film.ts";
+import { finish } from "./ending.ts";
 import { layKeys } from "./keys.ts";
 import { ridden } from "./lift.ts";
 import { createShip, flyOver } from "./ship.ts";
@@ -43,6 +45,8 @@ export interface LairDraw {
   readonly lamps: Lamp[];
   readonly fire: Particles;
   readonly dust: Particles;
+  // What the ancient dragon is about, once the run is won and over.
+  readonly scene: Scene | null;
 }
 export interface LairView {
   readonly group: Group;
@@ -129,7 +133,11 @@ export function createLairView(detail: number): LairView {
       parts ??= buildParts(group, detail);
       const now = parts;
       now.guards.prepare();
-      now.giant.prepare();
+      if (lair.stage > 1) {
+        now.giant.prepare();
+        now.rescue.prepare();
+        now.surprises.prepare();
+      }
       brood.prepare();
       now.tower.prepare(hero.choice().dragon);
       const film = inMoment(state) || state.ended;
@@ -225,16 +233,25 @@ export function createLairView(detail: number): LairView {
         glow = guarded(glow);
       }
       direct(now.defu, draw, lair, film, s);
-      now.fight.group.visible = stage === 3 && !film;
-      const spilling = state.moment === spillMoment && lair.spilled;
+      const encore = inEncore(state);
+      now.fight.group.visible = stage === 3 && !film && !encore;
+      const spilling = state.moment === spillMoment && lair.spilled && !encore;
       const going =
         film && state.moment === launchMoment
           ? rocketGoes(s)
           : { high: 0, thrust: 0 };
       if (stage !== 0)
-        glow = tower(now, draw, lair, stage, going, spilling ? s : -1, glow);
+        glow = tower(
+          now,
+          draw,
+          lair,
+          stage,
+          going,
+          encore ? 99 : spilling ? s : -1,
+          glow,
+        );
       shake += going.thrust * 0.05 * Math.exp(-going.high * 0.03);
-      if (stage === 3 && !film) {
+      if (stage === 3 && !film && !encore) {
         const fought = now.fight.update(
           lair,
           state.world + alpha,
@@ -248,20 +265,14 @@ export function createLairView(detail: number): LairView {
         glow = fought.glows;
         shake += fought.shake;
       }
-      if (spilling) {
-        const end = now.giant.update(
-          s,
-          time,
-          dt,
-          balconyAt,
-          glows,
-          glow,
-          lamps,
-          fire,
-        );
-        glow = end.glows;
-        shake += end.shake;
-      } else now.giant.hide();
+      const end = finish(
+        now,
+        draw,
+        spilling ? s : encore ? Infinity : -1,
+        glow,
+      );
+      glow = end.glows;
+      shake += end.shake;
       if (inTower || ridden(state, alpha) !== null) brood.hide();
       else brood.update(state, hero, time, dt, 0);
       return { glows: glow, shake };

@@ -156,6 +156,15 @@
           </div>
           <ol id="txs" class="txs" aria-label="Honor and $DUN coming in"></ol>
           <p id="moment" class="moment" aria-live="polite" hidden></p>
+          <div id="grown" class="grown" aria-live="polite" hidden>
+            <strong id="grown-name"></strong>
+            <span
+              id="grown-marks"
+              class="grown-marks"
+              aria-hidden="true"
+            ></span>
+            <span id="grown-now"></span>
+          </div>
           <div id="flyers" class="flyers" aria-hidden="true"></div>
           <div
             id="thumb-pad"
@@ -311,6 +320,24 @@
             ><strong id="flute-word">0/4</strong>
           </p>
         </div>
+        <section
+          id="after"
+          class="after"
+          aria-label="The credits, and the ancient dragon"
+          hidden
+        >
+          <div class="after-corner">
+            <p id="after-found" class="after-found" aria-live="polite"></p>
+            <p class="after-buttons">
+              <button id="after-again" type="button"></button>
+              <button id="after-dragon" type="button"></button>
+            </p>
+          </div>
+          <div class="credits">
+            <div id="credits-roll" class="credits-roll"></div>
+          </div>
+          <p id="after-hint" class="after-hint" aria-live="polite" hidden></p>
+        </section>
         <div
           id="examine"
           class="examine"

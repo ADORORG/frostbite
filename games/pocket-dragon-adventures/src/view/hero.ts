@@ -5,6 +5,8 @@ import { inMoment } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createStartled, startleOf } from "./startle.ts";
 import { acted } from "./beast/acts.ts";
+import { surged } from "./beast/surge.ts";
+import { surgeAt } from "./fx/surge.ts";
 import { antic, anticTurn, atCamera } from "./beast/antics.ts";
 import { gaitStance, strideRate } from "./beast/gait.ts";
 import { createIdlePlayer } from "./beast/idle.ts";
@@ -240,6 +242,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
           antic(idle.antic.name, idle.antic.t, time),
           idle.antic.weight,
         );
+      surged(stance, surgeAt(state, alpha), time);
       if (doing.action === "hop")
         stance.lift += Math.sin(Math.PI * Math.min(1, doing.t)) * 0.3;
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));

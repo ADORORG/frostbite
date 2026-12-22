@@ -53,6 +53,15 @@ function afterMoment(ended: Moment, state: PlayState): Happening | null {
         : { key: "coreFirst", line: events.coreFirst };
     case "seal":
       return { breaksIn: true, key: "coreWoke", line: events.coreWoke };
+    case "power":
+      return {
+        key: `grown${String(state.grew)}`,
+        light: true,
+        line:
+          [events.grownWings, events.grownSpeed, events.grownSight][
+            state.grew
+          ] ?? events.grownWings,
+      };
     case "call":
       return { key: `helper${String(state.calls)}`, line: events.helper };
     case "inscription":

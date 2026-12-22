@@ -11,6 +11,7 @@ import { createCue } from "./cue.ts";
 import { createLifeWarning } from "./life.ts";
 import { createGauges } from "./gauges.ts";
 import { type Ground, north } from "./steer.ts";
+import { createGrown } from "./grown.ts";
 import { element } from "./elements.ts";
 import { readingNow } from "../view/reading.ts";
 import { skipWords, stability } from "../script/speech.ts";
@@ -66,6 +67,7 @@ export function createHud(): Hud {
   const cue = createCue();
   const warnOfLife = createLifeWarning();
   const gauges = createGauges();
+  const grown = createGrown();
   const mapContext = map.getContext("2d");
   const shown = new Map<HTMLElement, string>();
   const write = (into: HTMLElement, text: string): void => {
@@ -164,6 +166,7 @@ export function createHud(): Hud {
       cue.show(state, forward);
       warnOfLife(state);
       gauges(state);
+      grown(state);
       // Bars across the picture while the escape's opening scene plays.
       danger.parentElement?.classList.toggle(
         "cinema",

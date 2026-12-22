@@ -3,6 +3,7 @@ import {
   tone,
   type Effect,
 } from "@frostbite/game-sdk/audio/effects";
+import { elders } from "./sound/elder.ts";
 import { fires } from "./sound/fires.ts";
 import { grounds, hoard } from "./sound/grounds.ts";
 import { roads } from "./sound/road.ts";
@@ -74,6 +75,7 @@ export const track: Track = {
 };
 
 export const effects = {
+  ...elders,
   ...fires,
   ...grounds,
   ...hoard,
@@ -176,6 +178,20 @@ export const effects = {
     tone("noise", 0, 0, 1.1, 0.26),
     tone("sine", 50, 34, 1.1, 0.34),
     tone("noise", 0, 0, 0.07, 0.24, 0.4),
+  ],
+  // A skill growing: a hum that climbs as it gathers, a crack, a roar, and a chord that hangs in the air till it comes down.
+  surge: [
+    tone("sawtooth", 46, 180, 1.8, 0.16),
+    tone("sine", 90, 720, 1.8, 0.2),
+    tone("triangle", 180, 1440, 1.75, 0.07, 0.05),
+    tone("noise", 0, 0, 1.6, 0.1, 0.2),
+    tone("noise", 0, 0, 0.5, 0.42, 1.8),
+    tone("sine", 70, 38, 1, 0.5, 1.8),
+    tone("sawtooth", 170, 460, 0.3, 0.2, 1.84),
+    tone("sawtooth", 460, 190, 1, 0.17, 2.12),
+    tone("sine", 587, 587, 1.7, 0.12, 1.86),
+    tone("sine", 880, 880, 1.7, 0.1, 1.9),
+    tone("sine", 1175, 1175, 1.7, 0.09, 1.94),
   ],
   start: commonEffects.start,
 } as const satisfies Record<string, Effect>;

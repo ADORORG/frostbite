@@ -12,6 +12,7 @@ import {
 import { readModels } from "../treasures/load.ts";
 import { dressed } from "../treasures/looks.ts";
 import { bakedLook, type Pictures } from "./baked.ts";
+import drops from "./data/drops.json" with { type: "json" };
 import road from "./data/road.json" with { type: "json" };
 import works from "./data/works.json" with { type: "json" };
 import machines from "./data/yard.json" with { type: "json" };
@@ -19,9 +20,10 @@ import machines from "./data/yard.json" with { type: "json" };
 // What Defu's works are made of. Surfaces that repeat, each made from one map of its heights, so its rust, its dirt and its bumps agree: the
 // Lair's bolted walls and tread-plate decks, the iron scales on its outside, the black crust over the acid, basalt, and the painted
 // plates of her rocket. And its machines, modelled in Blender: the rocket's engine and fins, the fuel tanks, the clamps, the coils and the
-// gantry. And her canyon road: old asphalt, desert dirt and beds of sandstone, with what stands and lies along it.
+// gantry. And her canyon road: old asphalt, desert dirt and beds of sandstone, with what stands and lies along it; and what falls
+// out of Defu's sleeves.
 const tiles = { ...works, ...road.tiles };
-const yard = { ...machines, ...road.things };
+const yard = { ...machines, ...road.things, ...drops };
 export type Surface = keyof typeof tiles;
 // How many metres one picture covers, across and up.
 export const surfaceSpan: Readonly<Record<Surface, readonly [number, number]>> =
@@ -51,7 +53,9 @@ export function surfaced(
 export type Machine = keyof typeof yard;
 // The light those that have any give off.
 const glows: Readonly<Partial<Record<Machine, string>>> = {
+  codex: "#5cffd8",
   crate: "#ffd45a",
+  mirror: "#1fe28a",
   plate: "#ff3a1a",
   tank: "#ff7a1c",
 };
@@ -121,14 +125,19 @@ export function warmWorks(): void {
     "boulder",
     "cactus",
     "clamp",
+    "codex",
     "coil",
     "crate",
     "engine",
     "fin",
     "gantry",
     "jaw",
+    "mirror",
+    "plans",
     "plate",
+    "sack",
     "tank",
+    "teddy",
   ] as const) {
     machineLook(name);
     void machineShape(name);

@@ -64,6 +64,8 @@ export function startRun(seed: number): PlayState {
     calls: 0,
     moment: 0,
     momentAt: 0,
+    felt: [0, 0, 0],
+    grew: 0,
     pondered: 0,
     played: 0,
     bananas: [],

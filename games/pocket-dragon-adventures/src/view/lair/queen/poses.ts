@@ -47,7 +47,10 @@ export type Mood =
   | "raging"
   | "stamping"
   | "laughing"
-  | "fleeing";
+  | "fleeing"
+  | "scared"
+  | "calling"
+  | "carried";
 
 const atHip: ArmPose = {
   curl: 0.42,
@@ -170,6 +173,85 @@ export const moods: Readonly<Record<Mood, Bearing>> = {
       upper: [0.38, -0.88, 0.28],
     },
     tilt: 0.12,
+    twist: 0,
+  },
+  // Both hands up by her face, drawn in on herself.
+  scared: {
+    ...calm,
+    face: { browUp: 1, oo: 0.35, open: 0.42, smile: -0.4, wide: 1 },
+    fury: 0,
+    lean: -0.14,
+    left: {
+      curl: 0.8,
+      fore: [-0.42, 0.86, 0.3],
+      hand: [-0.3, 0.92, 0.1],
+      palm: [-0.85, -0.1, 0.4],
+      point: 0,
+      spread: 0.3,
+      upper: [0.34, -0.8, 0.52],
+    },
+    nod: -0.16,
+    right: {
+      curl: 0.7,
+      fore: [-0.5, 0.82, 0.36],
+      hand: [-0.4, 0.88, 0.14],
+      palm: [-0.8, -0.1, 0.5],
+      point: 0,
+      spread: 0.34,
+      upper: [0.3, -0.78, 0.56],
+    },
+    sway: 0.02,
+    tilt: 0.05,
+    twist: 0.1,
+  },
+  // One arm thrown up, shouting at the sky.
+  calling: {
+    ...calm,
+    face: { browUp: 0.95, open: 0.8, wide: 0.85 },
+    fury: 0,
+    lean: -0.05,
+    left: { ...claw, fore: [-0.3, 0.8, 0.5], upper: [0.5, -0.7, 0.5] },
+    nod: -0.42,
+    right: {
+      curl: 0.12,
+      fore: [0.12, 1, 0.1],
+      hand: [0.05, 1, 0.05],
+      palm: [-0.2, 0.1, 1],
+      point: 0,
+      spread: 0.5,
+      upper: [0.45, 0.86, 0.22],
+    },
+    sway: 0.04,
+    tilt: -0.08,
+  },
+  // Hung by both wrists.
+  carried: {
+    ...calm,
+    face: { browDown: 0.35, browUp: 0.3, ee: 0.3, open: 0.65, wide: 0.5 },
+    fury: 0,
+    lean: 0.08,
+    left: {
+      curl: 0.5,
+      fore: [0.1, 1, 0.04],
+      hand: [0.02, 1, 0],
+      palm: [-0.6, 0, 0.8],
+      point: 0,
+      spread: 0.2,
+      upper: [0.3, 0.95, 0.06],
+    },
+    lift: 0.3,
+    nod: 0.16,
+    right: {
+      curl: 0.5,
+      fore: [0.1, 1, 0.04],
+      hand: [0.02, 1, 0],
+      palm: [-0.6, 0, 0.8],
+      point: 0,
+      spread: 0.2,
+      upper: [0.3, 0.95, 0.06],
+    },
+    sway: 0,
+    tilt: 0,
     twist: 0,
   },
   shocked: {
