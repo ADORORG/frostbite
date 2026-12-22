@@ -15,7 +15,8 @@ import type { IdleNow } from "../idling.ts";
 
 // One dragon of the cast (those running in the opening and those in the carousel's ring): told where to be and which way to face each frame, it measures
 // how fast it went and runs, trots or walks to match, on four legs, with the same weight and breath as the hero. On top it can play one of
-// the official clips (waking, yawning, the idles), hop, fly with its wings beating, or sleep with its lids shut.
+// the official clips (waking, yawning, the idles), hop, fly with its wings beating, duck, tumble, bank and pitch, look frightened, or
+// sleep with its lids shut.
 export interface Over {
   readonly clip?: ClipName;
   readonly clipTime?: number;
@@ -24,6 +25,14 @@ export interface Over {
   readonly hop?: number;
   // How much it flies (0 on the ground, 1 wings wide and beating).
   readonly fly?: number;
+  // How far through a tumble, rolled up and turning over (0 to 1); and how flat to the ground it ducks (0 to 1).
+  readonly roll?: number;
+  readonly duck?: number;
+  // Tipped nose up (+) or down, and banked over to its right (+) or left, about its middle (radians).
+  readonly pitch?: number;
+  readonly bank?: number;
+  // How frightened it looks (0 to 1): eyes wide, ears back, mouth open.
+  readonly fright?: number;
   // How far its lids are shut (in place of blinking).
   readonly asleep?: number;
   // Sitting idle: the official loop with one of the others over it (in place of a single clip).
@@ -46,6 +55,9 @@ export interface Runner {
 }
 
 const tau = Math.PI * 2;
+// Its middle over the ground, for turning about (against its size).
+const middle = 0.23;
+const lift = new Vector3();
 const wrap = (angle: number): number =>
   ((((angle + Math.PI) % tau) + tau) % tau) - Math.PI;
 
@@ -96,6 +108,17 @@ export function createRunner(
       );
       if (over.hop !== undefined)
         blendInto(stance, acted("hop", over.hop, time).stance, 1);
+      if (over.roll !== undefined) {
+        const rolled = acted("roll", over.roll, time);
+        blendInto(stance, rolled.stance, rolled.weight);
+      }
+      const duck = over.duck ?? 0;
+      if (duck > 0) {
+        stance.sink += 0.13 * duck;
+        stance.neck -= 0.55 * duck;
+        stance.head += 0.25 * duck;
+        stance.tailLift -= 0.4 * duck;
+      }
       const fly = over.fly ?? 0;
       if (fly > 0) {
         stance.wings = fly;
@@ -107,13 +130,42 @@ export function createRunner(
           antic(over.idle.antic.name, over.idle.antic.t, time),
           over.idle.antic.weight,
         );
-      stance.lids = Math.max(stance.lids, blinkAt(time + offset));
-      weight.apply(stance, over.hop !== undefined || fly > 0 ? 0 : speed, dt);
+      const fright = over.fright ?? 0;
+      stance.lids = Math.max(
+        stance.lids,
+        blinkAt(time + offset) * (1 - fright),
+      );
+      if (fright > 0) {
+        stance.lids = Math.min(stance.lids, -0.75 * fright);
+        stance.ears -= 0.9 * fright;
+        stance.jaw = Math.max(
+          stance.jaw,
+          fright * (0.5 + 0.2 * Math.sin(time * 11 + offset)),
+        );
+      }
+      weight.apply(
+        stance,
+        over.hop !== undefined || over.roll !== undefined || fly > 0
+          ? 0
+          : speed,
+        dt,
+      );
       rig.root.position.copy(at);
       const spun = over.idle?.antic
         ? anticTurn(over.idle.antic.name, over.idle.antic.t)
         : 0;
-      rig.root.rotation.set(0, heading + spun, 0);
+      // Nose up is a turn back about its left-to-right line; a bank to its right (its -x, facing +z) turns it clockwise seen from behind.
+      rig.root.rotation.set(
+        -(over.pitch ?? 0),
+        heading + spun,
+        over.bank ?? 0,
+        "YXZ",
+      );
+      if (over.pitch !== undefined || over.bank !== undefined) {
+        const up = middle * scale;
+        lift.set(0, up, 0).applyQuaternion(rig.root.quaternion);
+        rig.root.position.sub(lift).y += up;
+      }
       applyStance(rig, stance, time);
       if (over.clip !== undefined)
         layClip(rig, over.clip, over.clipTime ?? 0, over.clipWeight ?? 1);

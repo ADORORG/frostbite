@@ -1,6 +1,7 @@
 import { dragons } from "./dragons/catalog.ts";
 import { loadDragon } from "./dragons/load.ts";
 import { createLobby, type Lobby, type LobbyChoice } from "./lobby/lobby.ts";
+import { type Burnt, loadBurnt } from "./opening/burnt.ts";
 import {
   type CastModel,
   castFor,
@@ -53,18 +54,20 @@ export function createScenes(parts: OpeningParts, detail: number): Scenes {
     }
     shown = null;
   };
-  void Promise.all(
-    dragons.map(async (dragon) => ({
+  void Promise.all([
+    loadBurnt(),
+    ...dragons.map(async (dragon) => ({
       dragon,
       model: await loadDragon(dragon.id),
     })),
-  ).then((models: CastModel[]) => {
+  ]).then(([burnt, ...models]: [Burnt, ...CastModel[]]) => {
     const cast = new Set(castFor(detail).map((dragon) => dragon.id));
     opening = createOpening(
       models.filter((entry) => cast.has(entry.dragon.id)),
+      burnt,
       detail,
     );
-    lobby = createLobby(models, detail);
+    lobby = createLobby(models, burnt, detail);
     opening.group.visible = false;
     lobby.group.visible = false;
     parts.stage.scene.add(opening.group, lobby.group);

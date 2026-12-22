@@ -141,16 +141,16 @@
     align-items: end;
   }
 }
-/* The portal's light: it floods the screen white as the chosen dragon goes through, and fades as the run begins. */
+/* The portal's light: it floods the screen with firelight as the chosen dragon goes through, and fades as the run begins. */
 .flash {
   grid-area: 1 / 1;
   z-index: 3;
   margin: 0;
   background: radial-gradient(
     circle at 50% 45%,
-    #ffffff 35%,
-    #c9fbff 75%,
-    #7ff4ff
+    #ffdca6 20%,
+    #e2853a 62%,
+    #6b230a
   );
   opacity: 0;
   pointer-events: none;

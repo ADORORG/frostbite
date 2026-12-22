@@ -53,9 +53,11 @@ const fragment = /* glsl */ `
     } else {
       float t = time * 2.6 + vSeed * 17.0;
       float n = noise(vec2(p.x * 2.5, p.y * 2.0 - t)) * 0.6 + noise(vec2(p.x * 5.0, p.y * 4.0 - t * 1.7)) * 0.4;
-      float width = (1.0 - (p.y + 1.0) * 0.5) * 0.9 + 0.1;
+      // A teardrop: narrow at its foot, widest a third of the way up, drawn out to a point.
+      float foot = smoothstep(-1.0, -0.35, p.y);
+      float width = ((1.0 - (p.y + 1.0) * 0.5) * 0.9 + 0.1) * (0.22 + 0.78 * foot);
       float body = smoothstep(width, width * 0.2, abs(p.x + (n - 0.5) * 0.5 * (p.y + 1.0)));
-      float height = smoothstep(1.0, -0.2, p.y + n * 0.7) * smoothstep(-1.0, -0.75, p.y);
+      float height = smoothstep(1.0, -0.2, p.y + n * 0.7) * smoothstep(-1.0, -0.5, p.y);
       a = body * height;
       vec3 hot = mix(vTint.rgb, vec3(1.0, 0.8, 0.42), smoothstep(0.6, 1.0, a) * 0.5 * (1.0 - (p.y + 1.0) * 0.4));
       gl_FragColor = vec4(hot * a * vTint.a, 1.0);

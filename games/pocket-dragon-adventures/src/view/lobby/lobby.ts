@@ -8,6 +8,7 @@ import type { Glows } from "../fx/glow.ts";
 import { sitFloor } from "../hero.ts";
 import { createIdling, type Idling } from "../idling.ts";
 import type { Lamp } from "../lights.ts";
+import type { Burnt } from "../opening/burnt.ts";
 import type { CastModel } from "../opening/opening.ts";
 import { buildLobbySet, ringRadius } from "./set.ts";
 
@@ -45,8 +46,8 @@ const castScale = 1.5;
 const tau = Math.PI * 2;
 const wrap = (angle: number): number =>
   ((((angle + Math.PI) % tau) + tau) % tau) - Math.PI;
-const moteColour = new Color("#7ff4ff");
-const runeColour = new Color("#58eaff");
+const emberColour = new Color("#ff9a3c");
+const flameColour = new Color("#f2701c");
 const spot = new Vector3();
 const out = new Vector3();
 
@@ -61,9 +62,10 @@ const daisTop = 0.12;
 
 export function createLobby(
   models: readonly CastModel[],
+  burnt: Burnt,
   detail: number,
 ): Lobby {
-  const set = buildLobbySet();
+  const set = buildLobbySet(burnt);
   set.group.position.copy(base);
   const seats: Seat[] = models.map((entry, i) => {
     const runner = createRunner(
@@ -81,10 +83,10 @@ export function createLobby(
   const count = Math.max(1, seats.length);
   const portalLamp = {
     at: set.portalAt.clone().add(base),
-    colour: new Color("#7ff4ff"),
-    flicker: 0.4,
-    power: 10,
-    reach: 9,
+    colour: new Color("#ff9a4a"),
+    flicker: 0.8,
+    power: 5,
+    reach: 8,
   };
   const keyLamp = {
     at: new Vector3(0, 3.2, ringRadius + 2).add(base),
@@ -182,26 +184,42 @@ export function createLobby(
           .add(base),
       );
       focus.set(0, 0, ringRadius).add(base);
-      // Motes rising round the portal; the runes pulsing.
+      // The fires, each leaping and guttering in its own time, and embers winding up round the portal.
       let written = 0;
-      for (let m = 0; m < 26; m += 1) {
-        const a = (m / 26) * tau + t * 0.25;
-        const rise = (t * 0.35 + m * 0.137) % 1;
-        spot.set(
-          Math.cos(a) * (1 + rise * 0.6),
-          0.2 + rise * 2.4,
-          Math.sin(a) * (1 + rise * 0.6),
-        );
-        glows.set(written, spot.add(base), 0.08, moteColour, 1 - rise, 0);
-        written += 1;
-      }
-      for (const rune of set.runes) {
+      set.flames.forEach((flame, i) => {
+        const leap =
+          0.8 +
+          0.18 * Math.sin(t * 5.1 + i * 1.9) +
+          0.12 * Math.sin(t * 9.7 + i);
+        const size = flame.size * leap;
         glows.set(
           written,
-          spot.copy(rune).add(base),
+          spot
+            .copy(flame.at)
+            .setY(flame.at.y + size * 0.44)
+            .add(base),
+          size,
+          flameColour,
           0.5,
-          runeColour,
-          0.35 + 0.15 * Math.sin(t * 2 + rune.x),
+          1,
+        );
+        written += 1;
+      });
+      for (let m = 0; m < 26; m += 1) {
+        const rise = (t * 0.16 + m * 0.137) % 1;
+        const a = (m / 26) * tau + t * 0.25 + rise;
+        spot.set(
+          Math.cos(a) * (1.1 + rise * 0.7),
+          0.2 + rise * 2.9,
+          Math.sin(a) * (1.1 + rise * 0.7),
+        );
+        const glint = 0.6 + 0.4 * Math.sin(t * 6 + m * 2.3);
+        glows.set(
+          written,
+          spot.add(base),
+          0.035 + 0.02 * glint,
+          emberColour,
+          1.1 * glint * (1 - rise),
           0,
         );
         written += 1;
@@ -210,8 +228,10 @@ export function createLobby(
         chosen === null ? 0 : ease((chosen - 1.15) / (throughAt - 1.15));
       set.portal.time.value = t;
       set.portal.flare.value = light;
-      set.glow.emissiveIntensity = 1.4 + 0.3 * Math.sin(t * 2);
-      portalLamp.power = 10 + light * 30;
+      set.burn(t);
+      burnt.clock.value = t;
+      burnt.heat.value = 0.7;
+      portalLamp.power = 5 + light * 10;
       lamps.push(portalLamp, keyLamp);
       return { glows: written, lens: 42, light };
     },

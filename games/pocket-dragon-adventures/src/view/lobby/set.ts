@@ -1,119 +1,186 @@
 import {
-  BoxGeometry,
-  type BufferGeometry,
-  CircleGeometry,
-  Color,
+  AdditiveBlending,
   CylinderGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
-  MeshStandardMaterial,
-  TorusGeometry,
+  PlaneGeometry,
+  Quaternion,
+  ShaderMaterial,
   Vector3,
 } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { seeded } from "../opening/set.ts";
+import type { Burnt } from "../opening/burnt.ts";
 import { buildPortal, type Portal } from "../opening/portal.ts";
+import { hedgeFragment, portalVertex } from "../opening/portal-shader.ts";
+import { seeded } from "../opening/set.ts";
+import { buildSky } from "../opening/sky.ts";
+import { noise, smooth } from "../paint.ts";
 
-// The carousel's set: a round dais of old stone in a dark glade, a portal standing in its middle, a ring of light round its edge where the
-// dragons sit, and standing stones beyond with runes glowing in them. The ring the dragons sit on is `ringRadius` from the portal.
+// The carousel's set: a round dais of scorched stone in a dark glade, a burning portal standing in its middle, and a low hedge of flames
+// round its edge beyond the dragons; standing stones about it with fires at their feet, and burnt trees beyond, all of the opening's own
+// wood, rock and earth (`burnt.ts`). The ring the dragons sit on is `ringRadius` from the portal.
 export interface LobbySet {
   readonly group: Group;
   readonly portal: Portal;
   readonly portalAt: Vector3;
-  // Where the runes glow (for motes and lamps), in the set's own frame.
-  readonly runes: readonly Vector3[];
-  readonly glow: MeshStandardMaterial;
+  // Where flames stand (their feet, in the set's own frame) and how big each is.
+  readonly flames: readonly { readonly at: Vector3; readonly size: number }[];
+  readonly burn: (t: number) => void;
   readonly dispose: () => void;
 }
 
 export const ringRadius = 3;
+export const daisRadius = ringRadius + 0.95;
+const hedgeTall = 0.5;
+const stoneCount = 11;
+const treeCount = 13;
 
-export function buildLobbySet(): LobbySet {
+// A piece coloured and warmed for the burnt materials: `heat` is how brightly the cracks at a place smoulder.
+function scorch(
+  shape: PlaneGeometry | CylinderGeometry,
+  heat: (x: number, z: number) => number,
+): typeof shape {
+  const at = shape.getAttribute("position");
+  const uv = shape.getAttribute("uv");
+  const colours = new Float32Array(at.count * 4);
+  for (let i = 0; i < at.count; i += 1) {
+    const x = at.getX(i);
+    const z = at.getZ(i);
+    uv.setXY(i, (x + at.getY(i)) / 2.4, z / 2.4);
+    const tone = 0.7 + 0.5 * noise(x * 0.9 + 30, z * 0.9 + 30, 4);
+    colours.set([tone, tone, tone, heat(x, z)], i * 4);
+  }
+  shape.setAttribute("color", new Float32BufferAttribute(colours, 4));
+  return shape;
+}
+
+export function buildLobbySet(burnt: Burnt): LobbySet {
   const group = new Group();
   const random = seeded(9);
-  const stones: BufferGeometry[] = [];
-  const marks: BufferGeometry[] = [];
-  const runes: Vector3[] = [];
-  for (let i = 0; i < 11; i += 1) {
-    const a = (i / 11) * Math.PI * 2 + 0.15;
-    const r = ringRadius + 3.2 + random() * 0.8;
-    const tall = 1.4 + random() * 1.2;
-    const at = new Vector3(Math.sin(a) * r, 0, Math.cos(a) * r);
-    stones.push(
-      new BoxGeometry(0.55, tall, 0.32)
-        .translate(0, tall / 2, 0)
-        .rotateY(a + (random() - 0.5) * 0.3)
-        .translate(at.x, 0, at.z),
-    );
-    const rune = at
-      .clone()
-      .setY(tall * 0.62)
-      .multiplyScalar(1);
-    rune.x -= Math.sin(a) * 0.17;
-    rune.z -= Math.cos(a) * 0.17;
-    marks.push(
-      new BoxGeometry(0.16, 0.24, 0.02)
-        .rotateY(a)
-        .translate(rune.x, rune.y, rune.z),
-    );
-    runes.push(rune);
+  const flames: { at: Vector3; size: number }[] = [];
+  const place = new Matrix4();
+  const turn = new Quaternion();
+  const up = new Vector3(0, 1, 0);
+  const at = new Vector3();
+  const size = new Vector3();
+  const stones = new InstancedMesh(
+    burnt.piece("BoulderB"),
+    burnt.rock,
+    stoneCount,
+  );
+  for (let i = 0; i < stoneCount; i += 1) {
+    const a = (i / stoneCount) * Math.PI * 2 + 0.15;
+    const r = ringRadius + 3 + random() * 0.9;
+    const tall = 1.5 + random() * 1.5;
+    at.set(Math.sin(a) * r, tall * 0.42, Math.cos(a) * r);
+    turn.setFromAxisAngle(up, a + (random() - 0.5) * 0.7);
+    size.set(0.75 + random() * 0.4, tall, 0.55);
+    stones.setMatrixAt(i, place.compose(at, turn, size));
+    // A fire at the foot of each, on the side toward the ring.
+    for (let k = 0; k < 2; k += 1)
+      flames.push({
+        at: new Vector3(
+          Math.sin(a + (k - 0.5) * 0.12) * (r - 0.5),
+          0,
+          Math.cos(a + (k - 0.5) * 0.12) * (r - 0.5),
+        ),
+        size: 0.45 + random() * 0.35,
+      });
   }
-  const rock = new MeshStandardMaterial({ color: "#2a2b2f", roughness: 0.92 });
-  const moss = new MeshStandardMaterial({ color: "#121c1a", roughness: 1 });
-  const glow = new MeshStandardMaterial({
-    color: "#0d2a30",
-    emissive: new Color("#58eaff"),
-    emissiveIntensity: 1.6,
-    roughness: 0.4,
-  });
+  const trees = new InstancedMesh(burnt.piece("Grown"), burnt.bark, treeCount);
+  for (let i = 0; i < treeCount; i += 1) {
+    const a = (i / treeCount) * Math.PI * 2 + 0.4 + (random() - 0.5) * 0.2;
+    const r = ringRadius + 5 + random() * 3;
+    const tall = 0.8 + random() * 0.4;
+    at.set(Math.sin(a) * r, -0.05, Math.cos(a) * r);
+    turn.setFromAxisAngle(up, random() * 6);
+    trees.setMatrixAt(
+      i,
+      place.compose(at, turn, size.set(tall * 1.1, tall, tall * 1.1)),
+    );
+    burnt.flames.forEach((flame, k) => {
+      if ((k + i) % 6 !== 0) return;
+      flames.push({
+        at: flame.at.clone().applyMatrix4(place),
+        size: flame.size * 1.3,
+      });
+    });
+  }
+  // The hedge of flames round the dais's edge: one band of living fire, there and back round it.
+  const time = { value: 0 };
+  const hedge = new Mesh(
+    new CylinderGeometry(
+      daisRadius - 0.06,
+      daisRadius - 0.06,
+      hedgeTall,
+      96,
+      1,
+      true,
+    ).translate(0, 0.1 + hedgeTall / 2, 0),
+    new ShaderMaterial({
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fragmentShader: hedgeFragment,
+      side: DoubleSide,
+      transparent: true,
+      uniforms: { span: { value: Math.PI * 2 * daisRadius }, time },
+      vertexShader: portalVertex,
+    }),
+  );
+  const sky = buildSky(0.3);
+  group.add(hedge, sky.mesh);
   const parts = [
-    new Mesh(new CircleGeometry(30, 48).rotateX(-Math.PI / 2), moss),
     new Mesh(
-      new CylinderGeometry(
-        ringRadius + 0.9,
-        ringRadius + 1.05,
-        0.12,
-        64,
-      ).translate(0, 0.06, 0),
-      rock,
-    ),
-    new Mesh(mergeGeometries(stones), rock),
-    new Mesh(mergeGeometries(marks), glow),
-    new Mesh(
-      new TorusGeometry(ringRadius + 0.75, 0.025, 6, 96)
-        .rotateX(Math.PI / 2)
-        .translate(0, 0.13, 0),
-      glow,
+      scorch(
+        new PlaneGeometry(40, 40, 30, 30).rotateX(-Math.PI / 2),
+        (x, z) => 0.5 * noise(x * 0.5 + 40, z * 0.5 + 40, 6),
+      ),
+      burnt.earth,
     ),
     new Mesh(
-      new TorusGeometry(1.05, 0.02, 6, 64)
-        .rotateX(Math.PI / 2)
-        .translate(0, 0.13, 0),
-      glow,
+      scorch(
+        new CylinderGeometry(
+          daisRadius,
+          daisRadius + 0.14,
+          0.12,
+          72,
+          1,
+        ).translate(0, 0.06, 0),
+        // Hottest at the rim and in the middle, under the portal; cool where the dragons sit.
+        (x, z) => 0.18 + 0.8 * smooth(3.4, 3.95, Math.hypot(x, z)),
+      ),
+      burnt.earth,
     ),
+    stones,
+    trees,
   ];
   for (const part of parts) {
     part.receiveShadow = true;
+    part.frustumCulled = false;
     group.add(part);
   }
-  const portalAt = new Vector3(0, 1.3, 0);
-  const portal = buildPortal(group, portalAt, 0, 1.15);
+  const portalAt = new Vector3(0, 1.36, 0);
+  const portal = buildPortal(group, portalAt, burnt.rock, 0, 1.15);
   return {
+    // Moves the hedge and the sky on to `t` seconds.
+    burn: (t) => {
+      time.value = t;
+      sky.time.value = t;
+    },
     dispose: () => {
+      // The burnt pieces and their materials are the opening's kit, shared; what was made here is let go.
       group.traverse((part) => {
-        if (!(part instanceof Mesh)) return;
-        part.geometry.dispose();
-        const materials = Array.isArray(part.material)
-          ? part.material
-          : [part.material];
-        for (const material of materials) material.dispose();
+        if (part instanceof InstancedMesh) part.dispose();
+        else if (part instanceof Mesh) part.geometry.dispose();
       });
     },
-    glow,
+    flames,
     group,
     portal,
     portalAt,
-    runes,
   };
 }

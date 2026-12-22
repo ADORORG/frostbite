@@ -53,7 +53,7 @@ export function rehangBones(scene: Object3D): void {
 }
 
 // A texture from image data, or null where there is no image to draw it with (as in the tests).
-async function textureOf(
+export async function textureOf(
   data: string | undefined,
   colour: boolean,
 ): Promise<Texture | null> {

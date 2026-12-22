@@ -1,70 +1,68 @@
 import { Color, Vector3 } from "three";
 
-import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
-import type { OpeningSet } from "./set.ts";
+import { flameColour, haloColour, type Painter } from "./painter.ts";
+import { type OpeningSet, portalColour } from "./set.ts";
 
 // The opening's fire, drawn as glows: the flames on the trees flickering, a wall of fire sweeping down the path behind the action, burning
-// branches dropping through the second shot, and motes of light swirling into the portal; with embers streaming off the flames and smoke
-// rolling up. `base` is where the set stands in the world.
-const flameColour = new Color("#ff8a2a");
-const haloColour = new Color("#ff5a14");
+// leaves falling through the air, and motes of light swirling into the portal; with embers streaming off the flames and smoke rolling up.
+// `base` is where the set stands in the world.
 const wallColour = new Color("#ffb04a");
-const portalColour = new Color("#7ff4ff");
 const spot = new Vector3();
 const push = new Vector3();
 
 export function drawBlaze(
   set: OpeningSet,
+  painter: Painter,
   base: Vector3,
   t: number,
   wallZ: number,
   fury: number,
-  glows: Glows,
   fire: Particles,
   dust: Particles,
-): number {
-  let count = 0;
-  const put = (
-    at: Vector3,
-    size: number,
-    colour: Color,
-    power: number,
-    kind: 0 | 1,
-  ): void => {
-    glows.set(count, push.copy(at).add(base), size, colour, power, kind);
-    count += 1;
-  };
+): void {
+  const { put } = painter;
   set.flames.forEach((flame, i) => {
-    const flicker = 0.8 + 0.2 * Math.sin(t * 7 + i * 1.3);
+    // Each flame leaps and gutters in its own time, standing on its foot.
+    const leap =
+      0.72 +
+      0.2 * Math.sin(t * 6.3 + i * 1.3) +
+      0.16 * Math.sin(t * 11 + i * 2.9);
+    const size = flame.size * (1.25 + fury * 0.45) * leap;
     put(
-      flame.at,
-      flame.size * (1.5 + fury * 0.5) * flicker,
+      spot.copy(flame.at).setY(flame.at.y + size * 0.46),
+      size,
       flameColour,
-      0.8,
+      0.85,
       1,
     );
-    if (i % 3 === 0) put(flame.at, flame.size * 2.4, haloColour, 0.16, 0);
   });
-  for (let k = 0; k < 19; k += 1) {
-    const x = -7.2 + k * 0.8 + Math.sin(k * 7.1) * 0.3;
-    const tall = 1.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 4.3 + k * 1.7));
-    const across = wallZ + Math.sin(k * 2.3) * 0.7;
-    put(spot.set(x, tall * 0.42, across), tall, wallColour, 0.85, 1);
-    if (k % 3 === 0) put(spot.set(x, 1, across), 3, haloColour, 0.18, 0);
+  for (let k = 0; k < 30; k += 1) {
+    const x = -8.7 + k * 0.6 + Math.sin(k * 7.1) * 0.3;
+    const tall =
+      1.2 +
+      0.8 * (0.5 + 0.5 * Math.sin(t * 4.3 + k * 1.7)) +
+      0.7 * (0.5 + 0.5 * Math.sin(k * 5.3));
+    const across = wallZ + Math.sin(k * 2.3) * 0.8;
+    put(spot.set(x, tall * 0.47, across), tall, wallColour, 0.75, 1);
+    if (k % 5 === 0) put(spot.set(x, 0.9, across), 3.4, haloColour, 0.1, 0);
   }
-  // Burning branches dropping through the blaze.
-  for (let k = 0; k < Math.round(6 * fury); k += 1) {
-    const fall = (t * 0.9 + k * 0.37) % 1;
+  // Burning leaves tumbling down through the air.
+  for (let k = 0; k < 16; k += 1) {
+    const fall = (t * (0.16 + (k % 4) * 0.03) + k * 0.37) % 1;
     put(
-      spot.set(Math.sin(k * 3.1) * 2.2, 4.5 - fall * 4.4, -4 + ((k * 1.9) % 6)),
-      0.35,
+      spot.set(
+        Math.sin(k * 3.1) * 2.6 + 0.35 * Math.sin(t * 2.2 + k),
+        4.6 - fall * 4.6,
+        wallZ + 2.6 + ((k * 1.9) % 8) + 0.3 * Math.cos(t * 1.7 + k),
+      ),
+      0.05 + 0.02 * Math.sin(t * 9 + k),
       flameColour,
-      1,
-      1,
+      1.6,
+      0,
     );
   }
-  for (let k = 0; k < 22; k += 1) {
+  for (let k = 0; k < (set.gate.visible ? 22 : 0); k += 1) {
     const a = t * 1.8 + (k / 22) * Math.PI * 2;
     const r = 1.9 - ((t * 0.6 + k * 0.37) % 1) * 1.5;
     spot.set(
@@ -72,7 +70,7 @@ export function drawBlaze(
       set.portal.y + Math.sin(a) * r,
       set.portal.z - 0.05,
     );
-    put(spot, 0.12, portalColour, 1.1, 0);
+    put(spot, 0.06, portalColour, 1.1, 0);
   }
   for (let k = 0; k < 3 + Math.round(4 * fury); k += 1) {
     const flame = set.flames[(Math.floor(t * 60) * 5 + k) % set.flames.length];
@@ -101,5 +99,4 @@ export function drawBlaze(
         0.5,
       );
   }
-  return count;
 }

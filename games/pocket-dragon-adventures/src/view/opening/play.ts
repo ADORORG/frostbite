@@ -35,10 +35,10 @@ export const smoky: Mood = {
 };
 
 export const glade: Mood = {
-  air: new Color("#06141a"),
-  density: 0.035,
-  sky: "#6fb8d8",
-  skyPower: 0.7,
+  air: new Color("#0a0b10"),
+  density: 0.05,
+  sky: "#8fa6c0",
+  skyPower: 0.62,
 };
 
 // Draws a scene whose frame has already been set up (camera, glows from 0, lamps) with `shown` glows written.

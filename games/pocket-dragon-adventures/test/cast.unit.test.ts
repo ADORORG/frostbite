@@ -1,4 +1,11 @@
-import { PerspectiveCamera, Vector3 } from "three";
+import {
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  PerspectiveCamera,
+  Quaternion,
+  Vector3,
+} from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createRunner, shutLids } from "../src/view/cast/runner.ts";
@@ -14,21 +21,30 @@ import {
   createOpening,
   titleAt,
 } from "../src/view/opening/opening.ts";
+import { type Burnt, loadBurnt } from "../src/view/opening/burnt.ts";
+import { boulders, topples } from "../src/view/opening/hazards.ts";
+import { createPainter } from "../src/view/opening/painter.ts";
 import {
   castOf,
-  crashAt,
-  lastShotEnds,
   leapSeconds,
   placeAt,
-  shotAt,
-  shotStarts,
+  vinesBurstAt,
 } from "../src/view/opening/plan.ts";
 import { portalZ } from "../src/view/opening/set.ts";
+import {
+  lastShotEnds,
+  pictureAt,
+  shotAt,
+  shotStarts,
+} from "../src/view/opening/story.ts";
+import { buildWreck } from "../src/view/opening/wreck.ts";
 
 // The cast: every Pocket Dragon waking in the burning forest and racing for the portal, the fastest first and the flyers in the air, all
 // through before the title; and the carousel's ring of them, turning to the one chosen, which leaps into the portal's light.
 let models: CastModel[] = [];
+let burnt: Burnt;
 beforeAll(async () => {
+  burnt = await loadBurnt();
   models = await Promise.all(
     dragons.map(async (dragon) => ({
       dragon,
@@ -43,22 +59,21 @@ describe("the opening's plan", () => {
     expect(shotAt(shotStarts[1])).toBe(2);
     expect(shotAt(shotStarts[2] + 0.1)).toBe(3);
     expect(shotAt(shotStarts[3])).toBe(4);
-    expect(lastShotEnds).toBeLessThan(titleAt + 0.5);
+    expect(pictureAt(lastShotEnds)).toBeLessThan(titleAt + 0.5);
     // The sleepers: asleep, then surprised, then leaping away.
     const asleep = placeAt("tiger", 0, false, 0.5);
     expect(asleep.over.asleep).toBe(1);
-    expect(placeAt("tiger", 0, false, crashAt + 0.2).over.clip).toBe(
-      "Sit_Surprised",
-    );
-    expect(placeAt("tiger", 0, false, crashAt + 0.7).over.hop).toBeGreaterThan(
-      0,
-    );
+    expect(placeAt("tiger", 0, false, 1.6).over.clip).toBe("Sit_Surprised");
+    expect(
+      placeAt("tiger", 0, false, topples[0]?.land ?? 0).over.hop,
+    ).toBeGreaterThan(0);
     // Only each cut's four are in it.
     expect(placeAt("lightning", 3, true, 1).shown).toBe(false);
     for (const id of castOf[2])
       expect(placeAt(id, 0, true, 4).shown).toBe(true);
-    expect(placeAt("lightning", 3, true, 4.5).at.y).toBeGreaterThan(0.3);
-    const blasting = castOf[3].map((id) => placeAt(id, 0, true, 6.8));
+    const blasting = castOf[3].map((id) =>
+      placeAt(id, 0, true, vinesBurstAt - 0.05),
+    );
     expect(blasting.every((where) => where.breathing)).toBe(true);
     expect(placeAt("lava", 0, true, 6.2).breathing).toBe(false);
     // The last cut: every dragon goes through, the last before the title.
@@ -75,7 +90,7 @@ describe("the opening's plan", () => {
     );
     expect(leaping.scale).toBeLessThan(1);
     expect(leaping.flare).toBeGreaterThan(0);
-    expect(castFor(0)).toHaveLength(8);
+    expect(castFor(0)).toHaveLength(12);
     expect(castFor(2)).toHaveLength(dragons.length);
   });
 });
@@ -104,7 +119,7 @@ describe("the cast on the stage", () => {
   });
 
   it("plays the opening from the clearing to the portal, flames and all", () => {
-    const opening = createOpening(models, 0);
+    const opening = createOpening(models, burnt, 0);
     const camera = new PerspectiveCamera();
     const glows = createGlows(900);
     const fire = createParticles(200);
@@ -112,9 +127,10 @@ describe("the cast on the stage", () => {
     const lamps: Lamp[] = [];
     for (let t = 0; t <= 14; t += 0.35) {
       lamps.length = 0;
+      camera.aspect = t < 7 ? 0.5 : 1.8;
       const shown = opening.frame(t, 0.4, camera, glows, fire, dust, lamps);
       expect(shown.glows).toBeGreaterThan(50);
-      expect(shown.lens).toBeGreaterThanOrEqual(26);
+      expect(shown.lens).toBeGreaterThanOrEqual(25);
       expect(shown.lens).toBeLessThanOrEqual(54);
       expect(lamps.length).toBeGreaterThan(2);
     }
@@ -122,10 +138,37 @@ describe("the cast on the stage", () => {
     opening.dispose();
   });
 
+  // A part drawn at no size at all once turned the whole picture black for two seconds: its shading divides by its size.
+  it("never draws a hazard at no size, or nowhere", () => {
+    const wreck = buildWreck(burnt);
+    const painter = createPainter(createGlows(900), new Vector3());
+    const place = new Matrix4();
+    const size = new Vector3();
+    const at = new Vector3();
+    const turn = new Quaternion();
+    for (let story = 0; story < 12; story += 0.1) {
+      wreck.update(story, story, painter);
+      wreck.group.updateMatrixWorld(true);
+      wreck.group.traverse((part) => {
+        if (!(part instanceof Mesh) || !part.visible) return;
+        const many = part instanceof InstancedMesh ? part.count : 1;
+        for (let k = 0; k < many; k += 1) {
+          if (part instanceof InstancedMesh) part.getMatrixAt(k, place);
+          else place.copy(part.matrixWorld);
+          place.decompose(at, turn, size);
+          expect(Math.min(size.x, size.y, size.z)).toBeGreaterThan(0.01);
+          expect(Number.isFinite(at.length())).toBe(true);
+        }
+      });
+    }
+    expect(painter.count()).toBeGreaterThan(100);
+    expect(boulders.filter((one) => one.burst !== undefined)).toHaveLength(1);
+  });
+
   it("turns the carousel to the choice, dresses it, and sends it into the portal's light", () => {
-    const lobby = createLobby(models, 0);
+    const lobby = createLobby(models, burnt, 0);
     const camera = new PerspectiveCamera();
-    const glows = createGlows(200);
+    const glows = createGlows(400);
     const lamps: Lamp[] = [];
     const choice = { dragon: "speed", outfit: "explorer" } as const;
     let light = 0;

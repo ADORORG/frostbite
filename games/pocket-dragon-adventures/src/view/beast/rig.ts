@@ -7,6 +7,7 @@ import {
   Group as Holder,
   type Material,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   type Object3D,
   Quaternion,
@@ -61,23 +62,33 @@ export interface BeastRig {
 // The official dragons stand about half a metre tall; the stances were measured for one about three quarters of a metre tall.
 const stanceSize = 0.66;
 
+// Of clear gel with its bones showing through it, as the official Acid is: seen through, tinted with the model's own colour.
+const clearness = 0.42;
+
 function materialOf(
   mesh: Mesh,
   look: Look | undefined,
   holo: HoloUniforms,
 ): Material {
-  const name = Array.isArray(mesh.material) ? "" : mesh.material.name;
+  const given = Array.isArray(mesh.material) ? undefined : mesh.material;
+  const name = given?.name ?? "";
   const eye = /iris/iu.test(name);
+  const gel = given instanceof MeshPhysicalMaterial && given.transmission > 0;
   const material = new MeshStandardMaterial({
     depthWrite: look?.blend !== true,
     map: look?.map ?? null,
     metalness: 0,
     name,
     normalMap: look?.normalMap ?? null,
-    roughness: eye ? 0.22 : look?.blend === true ? 0.05 : 0.82,
-    side: look?.double === true ? DoubleSide : FrontSide,
-    transparent: look?.blend === true,
+    roughness: eye ? 0.22 : gel || look?.blend === true ? 0.05 : 0.82,
+    side: look?.double === true && !gel ? DoubleSide : FrontSide,
+    transparent: gel || look?.blend === true,
   });
+  if (gel) {
+    material.color.copy(given.color);
+    material.emissive.copy(given.color).multiplyScalar(0.12);
+    material.opacity = clearness;
+  }
   return withHolo(material, holo);
 }
 
