@@ -1,5 +1,4 @@
 import {
-  BufferAttribute,
   CapsuleGeometry,
   Color,
   CylinderGeometry,
@@ -18,13 +17,21 @@ import { ticksPerSecond } from "../../rules/constants.ts";
 import type { PlayState } from "../../rules/types.ts";
 import type { Hero } from "../hero.ts";
 import { heightAt } from "../world/relief.ts";
+import {
+  armsAt,
+  bodyShape,
+  eyesAt,
+  legsAt,
+  pupilsAt,
+  yellow,
+} from "./banana-shape.ts";
 import { type Particles, sprays } from "./particles.ts";
 
-// The banana bunch drawn: sixteen little creatures shaped like bananas (an original design), each a curved, tapering body, yellow with a
-// green stalk on top and a brown tip, big eyes that look at the dragon, stubby arms and two little legs. They wait jittering behind the
-// gate, scamper out with their legs whirring and their arms flailing, and lean into their running. Caught by fire, a banana is flung up
-// spinning, scorched dark, and goes up in a puff of smoke and cinders. Those that run off as the Depths fall shrink away. Instanced, so the
-// whole bunch is five draws.
+// The banana bunch drawn: sixteen little creatures shaped like bananas (an original design), each an exaggerated crescent of a body,
+// ridged, yellow going green to a stalk with a brown tip, big eyes that look at the dragon, stubby arms and two little legs. They wait
+// jittering behind the gate, scamper out with legs whirring and arms flailing, leaning into their running. Caught by fire, a banana is
+// flung up spinning, scorched dark, and goes up in a puff of smoke and cinders; those that run off as the Depths fall shrink away.
+// Instanced, so the whole bunch is five draws.
 export interface BananaBunch {
   readonly group: Group;
   update(
@@ -38,31 +45,7 @@ export interface BananaBunch {
 }
 
 const scale = 1.75;
-const yellow = new Color("#ffd83a");
 const charred = new Color("#2a1a10");
-
-// The body: a capsule bent back and tapered toward its ends, coloured by height.
-function bodyShape(): CapsuleGeometry {
-  const shape = new CapsuleGeometry(0.075, 0.3, 6, 14);
-  const position = shape.getAttribute("position");
-  const colours = new Float32Array(position.count * 3);
-  const stalk = new Color("#6e7a2a");
-  const tip = new Color("#4a3216");
-  const paint = new Color();
-  for (let i = 0; i < position.count; i += 1) {
-    const t = position.getY(i) / 0.225;
-    const taper = 1 - 0.38 * t * t;
-    position.setX(i, position.getX(i) * taper);
-    position.setZ(i, position.getZ(i) * taper - 0.11 * t * t);
-    paint.copy(yellow);
-    if (t > 0.82) paint.lerp(stalk, Math.min(1, (t - 0.82) / 0.12));
-    if (t < -0.86) paint.lerp(tip, Math.min(1, (-t - 0.86) / 0.1));
-    paint.toArray(colours, i * 3);
-  }
-  shape.setAttribute("color", new BufferAttribute(colours, 3));
-  shape.computeVertexNormals();
-  return shape;
-}
 
 const part = (
   geometry: CylinderGeometry | SphereGeometry | CapsuleGeometry,
@@ -214,11 +197,14 @@ export function createBananaBunch(): BananaBunch {
         const bob = running
           ? Math.abs(Math.sin(own.stride)) * 0.05
           : Math.abs(Math.sin(time * 7 + index)) * 0.02;
-        turn.setFromEuler(tilt.set(running ? 0.18 : 0, own.yaw, spin, "YXZ"));
+        // Its front (+z) turned to its heading, which runs clockwise from north (-z).
+        turn.setFromEuler(
+          tilt.set(running ? 0.18 : 0, Math.PI - own.yaw, spin, "YXZ"),
+        );
         base.compose(
           spot.set(
             own.at.x,
-            own.at.y + lift + bob + 0.32 * scale * shrink,
+            own.at.y + lift + bob + 0.3 * scale * shrink,
             own.at.z,
           ),
           turn,
@@ -226,28 +212,22 @@ export function createBananaBunch(): BananaBunch {
         );
         // Its body, then its eyes, pupils, legs and arms about it.
         bodies.setMatrixAt(index, base);
-        for (const side of [-1, 1]) {
-          const pair = index * 2 + (side > 0 ? 1 : 0);
-          put(eyes, pair, side * 0.034, 0.075, 0.052);
-          put(pupils, pair, side * 0.034, 0.075, 0.078);
-          put(
-            legs,
-            pair,
-            side * 0.032,
-            -0.21,
-            0.0,
-            Math.sin(own.stride + (side > 0 ? Math.PI : 0)) *
-              (running ? 0.8 : 0.15),
-          );
+        for (const [k, side] of [-1, 1].entries()) {
+          const at = index * 2 + k;
+          const [eye, pupil] = [eyesAt[k] ?? spot, pupilsAt[k] ?? spot];
+          const [leg, arm] = [legsAt[k] ?? spot, armsAt[k] ?? spot];
+          put(eyes, at, eye.x, eye.y, eye.z);
+          put(pupils, at, pupil.x, pupil.y, pupil.z);
+          const swing = Math.sin(own.stride + (side > 0 ? Math.PI : 0));
+          put(legs, at, leg.x, leg.y, leg.z, swing * (running ? 0.8 : 0.15));
+          const flail = Math.sin(own.stride * 1.3 + (side > 0 ? 0 : Math.PI));
           put(
             arms,
-            pair,
-            side * 0.07,
-            -0.01,
-            0.01,
-            Math.sin(own.stride * 1.3 + (side > 0 ? 0 : Math.PI)) *
-              (running ? 1.2 : 0.3) -
-              0.3,
+            at,
+            arm.x,
+            arm.y,
+            arm.z,
+            flail * (running ? 1.2 : 0.3) - 0.3,
           );
         }
       }
