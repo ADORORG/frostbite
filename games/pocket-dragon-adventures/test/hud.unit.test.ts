@@ -94,10 +94,10 @@ describe("the readouts over the picture", () => {
     hud.show(startRun(1), 0, 2_000);
     expect(byId("toast").hidden).toBe(false);
     expect(byId("clue").hidden).toBe(false);
-    hud.show(startRun(1), 0, 4_000);
+    hud.show(startRun(1), 0, 6_500);
     expect(byId("toast").hidden).toBe(true);
     expect(byId("clue").hidden).toBe(false);
-    hud.show(startRun(1), 0, 9_000);
+    hud.show(startRun(1), 0, 11_000);
     expect(byId("clue").hidden).toBe(true);
   });
 });

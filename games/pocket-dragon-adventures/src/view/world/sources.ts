@@ -89,7 +89,7 @@ export function createSources(depths: Depths): Sources {
     ),
   );
   const breathLamp = source(new Vector3(), blaze, 7, 1);
-  const tubeLamp = source(outside.tubeGlow.clone(), green, 3, 0.2);
+  const tubeLamp = source(outside.tubeGlow.clone(), green, 1.6, 0.2);
   const all = [
     ...torchLamps,
     ...brazierLamps,
@@ -169,8 +169,8 @@ export function createSources(depths: Depths): Sources {
       });
       breathLamp.power = breath === null ? 0 : 4.5 + Math.sin(time * 31) * 1.2;
       if (breath !== null) breathLamp.at.copy(breath);
-      tubeLamp.power = hero.x < -55 ? 2.5 : 0;
-      if (hero.x < -55) put(outside.tubeGlow, 0.6, green, 0.8, 0);
+      tubeLamp.power = hero.x < -55 ? 1.1 : 0;
+      if (hero.x < -55) put(outside.tubeGlow, 1.5, green, 0.13, 0);
       // Dust turning in the daylight shafts, and the arrival beam's sparkle.
       depths.shafts.forEach((shaft, index) => {
         const top = shaft.mesh.position;

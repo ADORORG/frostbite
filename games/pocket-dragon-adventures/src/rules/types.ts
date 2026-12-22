@@ -96,6 +96,13 @@ export interface PlayState {
   readonly caught: number;
   readonly scratched: boolean;
   readonly scorched: boolean;
+  // Ticks left before it has clawed its way out of where the floor fell away (0 when it is not down there), and how often it fell.
+  readonly falling: number;
+  readonly falls: number;
+  // The sanctum's snare: when it springs on the world's clock (-1 before), whether its gate has been smashed, and whether the dragon got clear.
+  readonly snareAt: number;
+  readonly gateBlown: boolean;
+  readonly unsnared: boolean;
   // The ticks the dragon got out of the Depths and put the eggs in the incubator (-1 before).
   readonly outAt: number;
   readonly hatchAt: number;
@@ -139,6 +146,8 @@ export interface PlayState {
   // The moment playing (see moments.ts), the tick it began, and the moments already played (bits).
   readonly moment: number;
   readonly momentAt: number;
+  // Ticks spent reading, which the run's time leaves out.
+  readonly pondered: number;
   readonly played: number;
   // The banana bunch (empty until the seal burns open), and whether the satchel of $DUN in the shrine is picked up.
   readonly bananas: readonly Banana[];

@@ -5,6 +5,7 @@ import {
   healthyOut,
   hoardCount,
   maxTicks,
+  parTicks,
 } from "../src/rules/constants.ts";
 import {
   allPotions,
@@ -161,7 +162,7 @@ describe("the score", () => {
       ...base,
       ...hatched,
       health: 600,
-      tick: maxTicks - 1_500,
+      tick: parTicks - 1_500,
     });
     expect(won).toBe(1_500 + 2_000 + 300 + 100);
   });

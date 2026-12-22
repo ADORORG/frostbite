@@ -129,7 +129,11 @@ describe("the news", () => {
     expect(soundOf({ kind: "potion" })).toBe("shard");
     expect(soundOf({ kind: "hurt" })).toBe("hurt");
     expect(soundOf({ kind: "hatched" })).toBe("hatch");
-    expect(soundOf({ kind: "vine" })).toBe("fire");
+    expect(soundOf({ kind: "vine" })).toBe("brazier");
+    expect(soundOf({ kind: "slam" })).toBe("slam");
+    expect(soundOf({ kind: "smashed" })).toBe("smashed");
+    expect(soundOf({ kind: "snare" })).toBe("chain");
+    expect(soundOf({ kind: "fell" })).toBe("fell");
     expect(soundOf({ kind: "trap" })).toBe("fire");
     expect(soundOf({ kind: "plasma" })).toBe("plasma");
     expect(soundOf({ kind: "charged" })).toBe("charged");

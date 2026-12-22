@@ -11,13 +11,15 @@ import { gather } from "./act.ts";
 import { guidedSlow, inScene } from "./guide.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
 import { moveDragon, unstick } from "./move.ts";
+import { pitfall } from "./pits.ts";
 import { flyMaxOf, powersTick } from "./powers.ts";
 import { bananasTick, makeBunch } from "./bananas.ts";
-import { inMoment, readScroll, startMoments } from "./moments.ts";
+import { inMoment, isReading, readScroll, startMoments } from "./moments.ts";
 import { gatherPlasma, novaTick } from "./plasma.ts";
 import { gatherRelics, relicsTick } from "./relics.ts";
 import { gatherSatchel } from "./satchel.ts";
 import { gatherScrolls } from "./secrets.ts";
+import { clearOf } from "./snare.ts";
 import { sealMoment } from "./world.ts";
 import type { PlayState } from "./types.ts";
 
@@ -76,6 +78,7 @@ export function stepTick(state: PlayState): PlayState {
     (guidedSlow(state) && tick % 2 === 1);
   let next: PlayState = {
     ...state,
+    pondered: state.pondered + (isReading(state) ? 1 : 0),
     tick,
     world: slowed ? state.world : state.world + 1,
   };
@@ -94,7 +97,7 @@ export function stepTick(state: PlayState): PlayState {
   next = rocksFall(next);
   next = getOut(next);
   next = hatching(next);
-  next = countDown(next);
+  next = clearOf(pitfall(countDown(next)));
   next = startMoments(next);
   // The seal's moment begins: the bunch waits behind the gate for it to open.
   if (

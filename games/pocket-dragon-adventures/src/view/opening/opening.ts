@@ -20,10 +20,11 @@ import type { Lamp } from "../lights.ts";
 import { drawBlaze } from "./blaze.ts";
 import type { Burnt } from "./burnt.ts";
 import { aim, eye, look } from "./camera.ts";
-import { boulderAt, boulders, great } from "./hazards.ts";
+import { boulderAt, boulders } from "./hazards.ts";
 import { createImpacts, impacts } from "./impacts.ts";
-import { createPainter, type Painter } from "./painter.ts";
-import { blinkyAt, burstAt, chargeFrom, fireFrom } from "./blinky.ts";
+import { createPainter } from "./painter.ts";
+import { drawCharge } from "./charge.ts";
+import { createCracks } from "./crack.ts";
 import { createGlass } from "./glass.ts";
 import { castOf, placeAt, vinesBurstAt, vinesZ } from "./plan.ts";
 import { buildOpeningSet } from "./set.ts";
@@ -39,7 +40,8 @@ import { buildWreck } from "./wreck.ts";
 // The opening, before the title: night, a forest on fire, and the Pocket Dragons running for their lives, in four cuts (see `plan.ts`):
 // four thrown awake as a burning tree comes down on them; four racing at the camera through a falling tree, crashing boughs and a bounding
 // boulder; four fliers blasting through a burning thicket into a rockslide; every one of them streaming for the portal as a great boulder
-// comes down on its very mouth, and Blinky swooping in to blow it to bits; and Blinky, left behind, with the title and the screen
+// comes down on its very mouth, and Blinky, alone, coming the other way to smash clean through it, a piece of it cracking the screen
+// itself; and Blinky, left behind, with the title and the screen
 // (`blinky.ts`). The picture slows for the nearest misses (`story.ts`).
 export interface Opening {
   readonly group: Group;
@@ -93,47 +95,6 @@ const lightCast: readonly DragonId[] = [
 export const castFor = (detail: number): readonly Dragon[] =>
   detail > 0 ? dragons : lightCast.map((id) => dragonOf(id));
 
-// Blinky's blast: light gathering at his mouth, then a bolt of it to the great boulder, thick and white at its heart.
-const goldHot = new Color("#fff0b0");
-const gold = new Color("#ffb02a");
-const mouth = new Vector3();
-function drawBlast(story: number, painter: Painter): void {
-  if (story < chargeFrom || story > burstAt + 0.12 || great === undefined)
-    return;
-  const { at, heading } = blinkyAt(story);
-  mouth
-    .set(0, 0.36 * castScale, 0.42 * castScale)
-    .applyAxisAngle(up, heading)
-    .add(at);
-  if (story < fireFrom) {
-    const k = (story - chargeFrom) / (fireFrom - chargeFrom);
-    painter.put(mouth, 0.25 + 0.75 * k, goldHot, 0.9, 0);
-    painter.put(mouth, 0.9 + 1.3 * k, gold, 0.4, 0);
-    // Drawn in from all round.
-    for (let j = 0; j < 12; j += 1) {
-      const near = 1 - ((story * 3.4 + j * 0.31) % 1);
-      const a = j * 2.4 + story * 5;
-      spot
-        .set(Math.cos(a), Math.sin(a), 0.4 * Math.sin(a * 2))
-        .multiplyScalar(1.3 * near)
-        .add(mouth);
-      painter.put(spot, 0.14 * (1.3 - near), goldHot, 0.9 * k, 0);
-    }
-    return;
-  }
-  const reach = Math.min(1, (story - fireFrom) / 0.07);
-  const fade = 1 - Math.max(0, story - burstAt) / 0.12;
-  const target = boulderAt(great, Math.min(story, burstAt));
-  for (let j = 0; j < 22; j += 1) {
-    const k = (j / 21) * reach;
-    const wave = 0.05 * Math.sin(j * 1.9 - story * 90);
-    spot.lerpVectors(mouth, target, k);
-    spot.y += wave;
-    painter.put(spot, 0.34 + 0.4 * k, goldHot, 0.75 * fade, 0);
-    if (j % 2 === 0) painter.put(spot, 0.95 + 0.8 * k, gold, 0.32 * fade, 0);
-  }
-}
-
 export function createOpening(
   models: readonly CastModel[],
   burnt: Burnt,
@@ -162,7 +123,8 @@ export function createOpening(
   const dangerLamp = lamp(new Vector3(), "#ff8a34", 0, 7);
   const portalLamp = lamp(set.portal, "#ff9a4a", 7, 8);
   const glass = createGlass();
-  set.group.add(glass.mesh);
+  const cracks = createCracks(burnt);
+  set.group.add(glass.mesh, cracks.group);
   const blinky = runners.find((runner) => runner.id === "blinky") ?? null;
   // Everyone else has a place in the last run.
   const slots = runners
@@ -254,14 +216,15 @@ export function createOpening(
       const jolt =
         strikes.play(story, base, painter, fire, dust) +
         (shot < 4 ? 0.009 : shot === 4 ? 0.004 : 0.0012);
-      drawBlast(story, painter);
+      drawCharge(story, painter);
       eye.x += Math.sin(t * 41) * jolt;
       eye.y += Math.sin(t * 53 + 1) * jolt;
       camera.position.copy(eye).add(base);
       camera.lookAt(look.add(base));
       camera.rotateZ(tip + Math.sin(t * 37) * jolt * 0.35);
+      camera.updateMatrixWorld();
+      cracks.update(story, camera, lens, base, painter, fire);
       if (shot === 5 && blinky !== null) {
-        camera.updateMatrixWorld();
         const seen = (at: Vector3): Vector2 => {
           spot.copy(at).project(camera);
           return new Vector2(spot.x, spot.y);

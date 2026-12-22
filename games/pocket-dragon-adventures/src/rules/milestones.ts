@@ -2,7 +2,6 @@ import {
   breathCount,
   healthyOut,
   hoardCount,
-  maxTicks,
   shardCount,
 } from "./constants.ts";
 import {
@@ -16,6 +15,7 @@ import {
 } from "./level.ts";
 import { moteTaken } from "./plasma.ts";
 import { countOf, has } from "./state.ts";
+import { timeOf } from "./score.ts";
 import type { PlayState } from "./types.ts";
 import { shrineReady } from "./world.ts";
 
@@ -23,7 +23,7 @@ import { shrineReady } from "./world.ts";
 // event: no two of them can only ever come together. Their titles and words are in the manifest; this is when each is earned.
 const hatched = (state: PlayState): boolean => state.cause === "hatched";
 const out = (state: PlayState): boolean => state.outAt >= 0;
-// Eight minutes, in ticks.
+// Eight minutes, in ticks, the reading left out.
 const swiftTicks = 14_400;
 
 export const milestoneRules: readonly (readonly [
@@ -75,10 +75,7 @@ export const milestoneRules: readonly (readonly [
   ["healthy-escape", (state) => out(state) && state.health >= healthyOut],
   ["hatched", hatched],
   ["no-potion", (state) => hatched(state) && state.drunk === 0],
-  [
-    "swift",
-    (state) => hatched(state) && state.tick <= Math.min(maxTicks, swiftTicks),
-  ],
+  ["swift", (state) => hatched(state) && timeOf(state) <= swiftTicks],
 ];
 
 export const milestoneIds: readonly string[] = milestoneRules.map(([id]) => id);

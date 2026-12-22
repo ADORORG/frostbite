@@ -3,15 +3,17 @@ import { sealReach } from "./constants.ts";
 import { at, within } from "./geometry.ts";
 import { crossingBraziers, cryptBraziers, shrineGate } from "./level.ts";
 import { fluteWhole } from "./relics.ts";
+import { countOf } from "./state.ts";
 import type { PlayState } from "./types.ts";
 import { shrineReady } from "./world.ts";
 
 // The moments the Depths stop for, each played once (but the flute's call, every time): all four Crossing braziers burning; the crypt's
-// three flames lit and the portcullis lifting; the flute made whole; another dragon answering the flute; and the shrine's seal burning
-// open as the dragon comes near the gate with the shrine ready (the gate opens two thirds of the way in, and the banana bunch pours out).
+// three flames lit and the portcullis lifting; the flute made whole, and then what is written along it read; another dragon answering the flute; and the shrine's seal burning
+// open as the dragon comes near the gate with the shrine ready (the gate opens three quarters of the way in, and the banana bunch pours out).
 // Two more are begun by the dragon's own reach (`act.ts`): a rune stone read through its own eyes, one for each stone and as long as its
-// words take; a clue scroll read the same way as it is picked up; and the Depths shaking as each of the two wandering eggs is lifted, the second worse than the first, while the dragon says
-// what it means. While one plays, the world and the dragon hold still and nothing hurts, as in the escape's opening scene, so the page can
+// words take a nine-year-old, and then for as long as the player likes (within reason); a clue scroll read the same way as it is picked
+// up; and the Depths shaking as each of the two wandering eggs is lifted, the second worse than the first, while the dragon says what it
+// means. After each of those the Depths show the gate's relic core, far off, as another of its rings grinds round into place. While one plays, the world and the dragon hold still and nothing hurts, as in the escape's opening scene, so the page can
 // show it. Those the dragon begins may be cut short by reaching again.
 export type Moment =
   | "none"
@@ -22,7 +24,9 @@ export type Moment =
   | "seal"
   | "read"
   | "shake"
-  | "scroll";
+  | "scroll"
+  | "ring"
+  | "inscription";
 export const momentNames: readonly Moment[] = [
   "none",
   "fires",
@@ -41,10 +45,27 @@ export const momentNames: readonly Moment[] = [
   "scroll",
   "scroll",
   "scroll",
+  "ring",
+  "ring",
+  "inscription",
 ];
+// Reading: ticks before the first word, for each word (about ninety-five a minute), and the longest the words wait to be let go of.
+export const readLead = 36;
+export const readPace = 19;
+export const readHold = 600;
+// How many words there are to read on each of the three stones and the six scrolls, and along the whole flute.
+export const wordCounts: readonly number[] = [
+  11, 16, 16, 18, 20, 12, 22, 14, 19, 19,
+];
+const readTicks = wordCounts.map((words) => readLead + words * readPace);
+const reads = readTicks.map((ticks) => ticks + readHold);
 export const momentTicks: readonly number[] = [
-  0, 105, 90, 75, 54, 165, 171, 219, 219, 165, 180, 228, 246, 174, 264, 192,
-  237,
+  ...[0, 105, 90, 108, 54, 204],
+  ...reads.slice(0, 3),
+  ...[270, 285],
+  ...reads.slice(3, 9),
+  ...[138, 138],
+  ...reads.slice(9),
 ];
 export const callMoment = 4;
 // The first of the three stones' moments, and the first of the two eggs'.
@@ -52,12 +73,34 @@ export const readMoment = 6;
 export const shakeMoment = 9;
 // The first of the six scrolls'.
 export const scrollMoment = 11;
-// How long one of those plays before it may be cut short.
+// The two rings of the shrine gate's relic core that turn home before its last, one for each wandering egg.
+export const ringMoment = 17;
+// What is written along the flute, read once it is whole.
+export const fluteMoment = 3;
+export const inscriptionMoment = 19;
+// How long one of those plays before it may be cut short: a reading long enough that a hurried tap does not lose it.
 const leastTicks = 18;
+const leastRead = 45;
 
 const lengthOf = (moment: number): number => momentTicks[moment] ?? 0;
 export const inMoment = (state: PlayState): boolean =>
   state.moment > 0 && state.tick - state.momentAt < lengthOf(state.moment);
+// How many words a moment has to read, or null for one with nothing to read.
+export const wordsOfMoment = (moment: number): number | null =>
+  moment === inscriptionMoment
+    ? (wordCounts[9] ?? null)
+    : moment >= scrollMoment && moment < ringMoment
+      ? (wordCounts[moment - scrollMoment + 3] ?? null)
+      : moment >= readMoment && moment < shakeMoment
+        ? (wordCounts[moment - readMoment] ?? null)
+        : null;
+export const isReading = (state: PlayState): boolean =>
+  inMoment(state) && wordsOfMoment(state.moment) !== null;
+// Whether everything there is to read has been, and the page waits for the player.
+export const allRead = (state: PlayState): boolean =>
+  isReading(state) &&
+  state.tick - state.momentAt >=
+    readLead + (wordsOfMoment(state.moment) ?? 0) * readPace;
 export const momentOf = (state: PlayState): Moment =>
   inMoment(state) ? (momentNames[state.moment] ?? "none") : "none";
 
@@ -65,7 +108,8 @@ export const momentOf = (state: PlayState): Moment =>
 export const mayCut = (state: PlayState): boolean =>
   inMoment(state) &&
   state.moment >= readMoment &&
-  state.tick - state.momentAt >= leastTicks;
+  state.tick - state.momentAt >=
+    (wordsOfMoment(state.moment) === null ? leastTicks : leastRead);
 export const cutMoment = (state: PlayState): PlayState => ({
   ...state,
   momentAt: state.tick - lengthOf(state.moment),
@@ -98,13 +142,34 @@ export function readScroll(before: PlayState, after: PlayState): PlayState {
   return { ...after, moment: scrollMoment + index, momentAt: after.tick };
 }
 
+// The ring of the relic core an egg has set turning and nobody has yet seen turn, or -1.
+function dueRing(state: PlayState): number {
+  if (state.phase !== "explore") return -1;
+  const ring = countOf(state.eggs & 0b11) - 1;
+  for (let k = 0; k <= ring; k += 1)
+    if ((state.played & (1 << (ringMoment + k))) === 0) return ringMoment + k;
+  return -1;
+}
+
+// Whether the flute has come together and nobody has yet read what is written along it (never while running for it).
+const inscriptionDue = (state: PlayState): boolean =>
+  state.phase !== "escape" &&
+  (state.played & (1 << fluteMoment)) !== 0 &&
+  (state.played & (1 << inscriptionMoment)) === 0;
+
 // Starts the first moment that is due and has not yet played, unless one is playing or the eggs are hatching.
 export function startMoments(state: PlayState): PlayState {
   if (state.phase === "hatching" || inMoment(state) || inScene(state))
     return state;
-  const due = ready.findIndex(
-    (now, moment) => (state.played & (1 << moment)) === 0 && now(state),
-  );
+  const ring = dueRing(state);
+  const due =
+    ring >= 0
+      ? ring
+      : inscriptionDue(state)
+        ? inscriptionMoment
+        : ready.findIndex(
+            (now, moment) => (state.played & (1 << moment)) === 0 && now(state),
+          );
   if (due < 0) return state;
   return {
     ...state,

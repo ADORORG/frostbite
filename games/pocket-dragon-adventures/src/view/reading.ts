@@ -1,43 +1,55 @@
-import { momentTicks, readMoment, scrollMoment } from "../rules/moments.ts";
+import {
+  inscriptionMoment,
+  momentTicks,
+  readLead,
+  readMoment,
+  readPace,
+  scrollMoment,
+} from "../rules/moments.ts";
 import { ticksPerSecond } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
-import { clues, scrollClues } from "../script/lines.ts";
+import { clues, inscription, scrollClues } from "../script/lines.ts";
 
 // How the dragon reads: the words of a rune stone or a scroll laid out in lines, and when each is reached, so the page of light they burn
 // on (`fx/page.ts`), the camera behind the dragon's eyes (`moments.ts`) and its murmuring voice (the page's speech) all keep to one pace.
 export interface Reading {
   readonly text: string;
   readonly words: readonly string[];
-  // Whether it is a scroll in its paws (or a stone before it).
-  readonly scroll: boolean;
-  // Seconds before the first word, and between one word and the next.
+  // What it is written on: a stone before it, a scroll in its paws, or the Dragon Flute.
+  readonly on: "stone" | "scroll" | "flute";
+  // Seconds before the first word, and between one word and the next: a nine-year-old's pace. After the last, the whole of it waits,
+  // bright, until the player lets it go.
   readonly lead: number;
   readonly pace: number;
   readonly seconds: number;
 }
 
-const lead = 0.85;
-// How long the whole of it stays to be looked at once read.
-const tail = 1.2;
+const lead = readLead / ticksPerSecond;
+const pace = readPace / ticksPerSecond;
 
 // What is being read in `moment`, or null.
 export function readingOf(moment: number): Reading | null {
-  const scroll = moment >= scrollMoment;
-  const text = scroll
-    ? scrollClues[moment - scrollMoment]
-    : clues[moment - readMoment];
   const ticks = momentTicks[moment];
+  const text =
+    moment === inscriptionMoment
+      ? inscription
+      : moment >= scrollMoment
+        ? scrollClues[moment - scrollMoment]
+        : clues[moment - readMoment];
   if (moment < readMoment || text === undefined || ticks === undefined)
     return null;
-  const words = text.split(" ");
-  const seconds = ticks / ticksPerSecond;
   return {
     lead,
-    pace: (seconds - lead - tail) / words.length,
-    scroll,
-    seconds,
+    on:
+      moment === inscriptionMoment
+        ? "flute"
+        : moment >= scrollMoment
+          ? "scroll"
+          : "stone",
+    pace,
+    seconds: ticks / ticksPerSecond,
     text,
-    words,
+    words: text.split(" "),
   };
 }
 
@@ -52,12 +64,6 @@ export function readingNow(
   return reading === null || s < 0 || s >= reading.seconds
     ? null
     : { reading, s };
-}
-
-// How long what is being read now has still to go, in milliseconds (0 when nothing is).
-export function readingMs(state: PlayState): number {
-  const now = readingNow(state);
-  return now === null ? 0 : (now.reading.seconds - now.s) * 1000;
 }
 
 // How many words have been read `s` seconds in (whole words, and how far into the next).
@@ -139,4 +145,5 @@ export function eyeOn(
 }
 
 // How many letters go on a line: fewer on a phone held upright, so the words stay large.
-export const perLineOf = (upright: boolean): number => (upright ? 17 : 27);
+export const perLineOf = (upright: boolean, flute = false): number =>
+  flute ? (upright ? 18 : 30) : upright ? 16 : 24;

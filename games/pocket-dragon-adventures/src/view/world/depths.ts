@@ -11,6 +11,7 @@ import { buildGreenery, type Greenery } from "./greenery.ts";
 import { buildHalls } from "./halls.ts";
 import { createKit, type Kit } from "./kit.ts";
 import { buildOutside, type Outside } from "./outside.ts";
+import { buildPits, type Pits } from "./pits.ts";
 import { buildProps, type Props } from "./props.ts";
 import { buildShrine, type Shrine } from "./shrine.ts";
 import { buildTorches, type Torches } from "./torches.ts";
@@ -35,6 +36,7 @@ export interface Depths {
   readonly collapse: Collapse;
   readonly codex: Codex;
   readonly tremor: Tremor;
+  readonly pits: Pits;
   readonly beam: Shaft;
   // The size of the eggs' painted shells, in pixels.
   readonly eggSize: number;
@@ -56,6 +58,7 @@ export function buildDepths(quality: Quality): Depths {
   const collapse = createCollapse(kit);
   const codex = createCodex();
   const tremor = createTremor(kit.darkStone);
+  const pits = buildPits(kit.stone);
   const terrain = buildTerrain(Math.max(0.5, quality.amount), kit.darkStone);
   const beam = lightShaft(
     new Vector3(spawn.x / 1000, 6.4, spawn.z / 1000),
@@ -77,6 +80,7 @@ export function buildDepths(quality: Quality): Depths {
     collapse.group,
     codex.group,
     tremor.mesh,
+    pits.group,
     terrain.group,
     beam.mesh,
   );
@@ -91,6 +95,7 @@ export function buildDepths(quality: Quality): Depths {
     group,
     kit,
     outside,
+    pits,
     props,
     shafts: shafts.shafts,
     shrine,

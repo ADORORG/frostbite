@@ -38,11 +38,17 @@ async function fill(texture: Texture, data: string): Promise<void> {
   texture.needsUpdate = true;
 }
 
-function pictured(data: string, colour: boolean): Texture {
+export function pictured(
+  data: string,
+  colour: boolean,
+  repeats = true,
+): Texture {
   const texture = new Texture();
   texture.flipY = false;
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
+  if (repeats) {
+    texture.wrapS = RepeatWrapping;
+    texture.wrapT = RepeatWrapping;
+  }
   texture.minFilter = LinearMipmapLinearFilter;
   texture.anisotropy = 8;
   if (colour) texture.colorSpace = SRGBColorSpace;
@@ -73,25 +79,35 @@ export function crackPicture(): Texture {
   return broken;
 }
 
-interface Shape {
+interface Baked {
   readonly low: number;
   readonly high: number;
   readonly size: number;
+  readonly heights: string;
+}
+interface Shape extends Omit<Baked, "heights"> {
   readonly bytes: string;
 }
+export const unpacked = ({ heights, high, low, size }: Baked): Shape => ({
+  bytes: atob(heights),
+  high,
+  low,
+  size,
+});
 const shapes = new Map<Name, Shape>();
 function shapeOf(name: Name): Shape {
   const known = shapes.get(name);
   if (known !== undefined) return known;
-  const { heights, high, low, size } = baked[name].shape;
-  const shape = { bytes: atob(heights), high, low, size };
+  const shape = unpacked(baked[name].shape);
   shapes.set(name, shape);
   return shape;
 }
 
 // How far the rock stands out (metres) at a place on its picture, which repeats.
-export function heightOn(name: Name, u: number, v: number): number {
-  const { bytes, high, low, size } = shapeOf(name);
+export const heightOn = (name: Name, u: number, v: number): number =>
+  heightIn(shapeOf(name), u, v);
+export function heightIn(shape: Shape, u: number, v: number): number {
+  const { bytes, high, low, size } = shape;
   const x = (u - Math.floor(u)) * size - 0.5;
   const y = (v - Math.floor(v)) * size - 0.5;
   const i = Math.floor(x);

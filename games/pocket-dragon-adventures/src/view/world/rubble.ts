@@ -1,5 +1,6 @@
 import { collapseStart } from "../../rules/escape.ts";
 import { eggs, exitLine, rooms, runMiddle } from "../../rules/level.ts";
+import { willGo } from "./holes.ts";
 
 const random = (n: number): number => {
   const s = Math.sin(n * 91.7 + 13.1) * 43758.5453;
@@ -32,5 +33,5 @@ export function rubbleSpots(): readonly (readonly [
       ]);
     }
   }
-  return spots;
+  return spots.filter(([x, z]) => !willGo(x / 1000, z / 1000));
 }

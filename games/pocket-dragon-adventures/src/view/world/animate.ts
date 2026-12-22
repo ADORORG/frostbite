@@ -1,11 +1,4 @@
-import {
-  Color,
-  Euler,
-  Matrix4,
-  MeshStandardMaterial,
-  Quaternion,
-  Vector3,
-} from "three";
+import { Color, MeshStandardMaterial, Vector3 } from "three";
 
 import { braziersNeed, trapsNeed, vinesNeed } from "../../rules/constants.ts";
 import {
@@ -14,16 +7,17 @@ import {
   laserCharge,
   laserPhase,
 } from "../../rules/hazards.ts";
-import { fireRunWall, runMiddle, shards } from "../../rules/level.ts";
+import { fireRunWall, runMiddle } from "../../rules/level.ts";
 import { has, trapHeat, vineHeat } from "../../rules/state.ts";
+import { gateHeight, gateSpot, sprung } from "../../rules/snare.ts";
 import type { PlayState } from "../../rules/types.ts";
-import { sanctumOpen, shrineOpen } from "../../rules/world.ts";
+import { cryptLit, shrineOpen } from "../../rules/world.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import type { Depths } from "./depths.ts";
 
 // The Depths answering the run: braziers flaring as the dragon's fire reaches them, glyphs turning gold as they are read, vines burning
 // away, laser runes charging and firing on their rhythm (and going dark for good once burnt out), the portcullis rising and the shrine
-// gate sinking, eggs lifted from their pedestals, shards and potions gathered, and, once the Heart Egg is taken, the wall onto the Fire
+// gate sinking, eggs lifted from their pedestals, potions gathered, and, once the Heart Egg is taken, the wall onto the Fire
 // Run bursting, its jets roaring and blades swinging, its floor glowing molten, rubble sealing the way behind.
 export interface Animator {
   update(
@@ -36,13 +30,10 @@ export interface Animator {
   ): void;
 }
 
+// How far along the Fire Run the way out comes into sight (millimetres).
+const outsideFrom = -44_000;
 const gold = new Color("#ffbe4a");
 const cyan = new Color("#46e6ff");
-const hide = new Matrix4().makeScale(0, 0, 0);
-const matrix = new Matrix4();
-const turn = new Quaternion();
-const angles = new Euler();
-const one = new Vector3(1, 1, 1);
 const spot = new Vector3();
 const push = new Vector3();
 
@@ -77,14 +68,24 @@ export function createAnimator(depths: Depths): Animator {
   const { fireRun, gates, greenery, props, shrine } = depths;
   let last: PlayState | null = null;
   let portcullisY = 0;
+  let thrown = 0;
+  let blownWest = true;
   let gateY = 0;
-  let shardSpin = 0;
   const flare = shrine.nestEggs.map(() => 0);
   return {
     update(state, alpha, dt, time, fire, dust) {
       const before = last ?? state;
       last = state;
       const now = state.tick + alpha;
+      // Out in the open: the old incubator bubbling, and boiling over as the eggs hatch.
+      if (state.x < outsideFrom)
+        depths.outside.incubator.update(
+          time,
+          state.phase === "hatching"
+            ? Math.min(1, (now - state.hatchAt) / 40) *
+                Math.max(0.2, Math.min(1, (150 - now + state.hatchAt) / 25))
+            : 0,
+        );
       // Braziers: the coals warm as the fire takes, then blaze; a burst of sparks as each catches.
       props.coals.forEach((coals, index) => {
         const lit = has(state.lit, index);
@@ -128,29 +129,7 @@ export function createAnimator(depths: Depths): Animator {
         if (material !== null)
           material.emissiveIntensity = 2.4 + (flare[index] ?? 0) * 6;
       });
-      // Shards spin where they lie until gathered; potions until picked up.
-      shardSpin += dt;
-      shards.forEach((point, index) => {
-        spot.set(
-          point.x / 1000,
-          0.6 + Math.sin(shardSpin * 2 + index) * 0.08,
-          point.z / 1000,
-        );
-        if (has(state.shards, index)) {
-          props.shards.setMatrixAt(index, hide);
-          if (!has(before.shards, index)) burst(fire, spot, 10, 1.1, "pixel");
-          return;
-        }
-        props.shards.setMatrixAt(
-          index,
-          matrix.compose(
-            spot,
-            turn.setFromEuler(angles.set(0, shardSpin * 1.5 + index, 0)),
-            one,
-          ),
-        );
-      });
-      props.shards.instanceMatrix.needsUpdate = true;
+      // Potions turn where they lie until picked up.
       props.potions.forEach((flask, index) => {
         flask.visible = !has(state.found, index);
         flask.rotation.y = time * 0.8;
@@ -201,8 +180,25 @@ export function createAnimator(depths: Depths): Animator {
           burst(dust, plate.getWorldPosition(spot), 8, 0.6, "dust");
       });
       // The portcullis rises once the crypt is lit; the shrine gate sinks once the shrine is ready, and rubble seals it in the escape.
-      portcullisY = ease(portcullisY, sanctumOpen(state) ? 4.1 : 0, 1.6, dt);
-      gates.portcullis.position.y = portcullisY;
+      // Its snare brings it down again, jerk by jerk, and a blast throws it flat.
+      portcullisY = sprung(state)
+        ? ease(portcullisY, (gateHeight(state) / 1000) * 4.1, 22, dt)
+        : ease(portcullisY, cryptLit(state) ? 4.1 : 0, 1.6, dt);
+      const blown = state.gateBlown;
+      thrown = blown ? Math.min(1, thrown + dt * 1.8) : 0;
+      gates.portcullis.position.y = blown ? 0.12 * thrown : portcullisY;
+      gates.portcullis.rotation.z = blown
+        ? (blownWest ? 1 : -1) * thrown * thrown * (Math.PI / 2 - 0.05)
+        : 0;
+      const slammed = gateHeight(state) === 0 && gateHeight(before) > 0;
+      if (blown && !before.gateBlown) blownWest = state.x > gateSpot.x;
+      if (slammed || (blown && !before.gateBlown)) {
+        for (let k = -3; k <= 3; k += 1) {
+          spot.set(gateSpot.x / 1000, blown ? 1.2 : 0.2, gateSpot.z / 1000 + k);
+          burst(dust, spot, 6, 1.6, "dust");
+          burst(fire, spot, blown ? 9 : 5, blown ? 3.4 : 2, "spark");
+        }
+      }
       gateY = ease(
         gateY,
         shrineOpen(state) || state.phase !== "explore" ? -4.3 : 0,

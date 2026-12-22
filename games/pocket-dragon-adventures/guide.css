@@ -1,0 +1,148 @@
+/* What shows the player the way and warns them: the big arrow of an escape, the life bar that burns brighter the less is left in it, the
+   potion that lights up when it is wanted, and dragon vision's eye, bright whenever it is ready. */
+.way {
+  position: absolute;
+  inset-block-start: 33%;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: clamp(5.5rem, 17vmin, 9rem);
+  aspect-ratio: 1;
+  color: var(--cue, var(--gold));
+  filter: drop-shadow(0 0 0.5rem var(--cue, var(--gold)))
+    drop-shadow(0 0.15rem 0.1rem rgb(0 0 0 / 0.8));
+  transform: perspective(26rem) rotateX(38deg) rotate(var(--turn, 0deg));
+  transition: transform 160ms ease-out;
+}
+.way span {
+  position: absolute;
+  inset-inline: 12%;
+  block-size: 34%;
+  background: currentcolor;
+  clip-path: polygon(50% 0, 100% 62%, 100% 100%, 50% 40%, 0 100%, 0 62%);
+  animation: way-run 0.9s linear infinite;
+}
+.way span:nth-child(1) {
+  inset-block-start: 56%;
+}
+.way span:nth-child(2) {
+  inset-block-start: 31%;
+  animation-delay: 0.18s;
+}
+.way span:nth-child(3) {
+  inset-block-start: 6%;
+  animation-delay: 0.36s;
+}
+@keyframes way-run {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.cue[data-cue="fly"],
+.way[data-cue="fly"] {
+  --cue: #c9a6ff;
+}
+.cue[data-cue="blast"],
+.way[data-cue="blast"] {
+  --cue: #ff6aa2;
+}
+.way[data-cue="hop"] {
+  --cue: #6ff6ff;
+}
+.way[data-cue="roll"] {
+  --cue: #ffa23a;
+}
+.way[data-cue="dodge"] {
+  --cue: #ff5a4a;
+}
+/* Life running low: `--worry` goes from 0 to 1 as it does. */
+.health.low {
+  border-color: #ffd9d0;
+  box-shadow:
+    0 0 calc(0.4em + 1.5em * var(--worry, 0)) #ff3b28,
+    0 0 calc(2.4em * var(--worry, 0)) rgb(255 90 60 / 0.8);
+  animation: low-life calc(1.3s - 0.62s * var(--worry, 0)) ease-in-out infinite
+    alternate;
+}
+.health.low span {
+  background: linear-gradient(90deg, #ff2a1c, #ff9a6a 60%, #fff3d6);
+}
+@keyframes low-life {
+  to {
+    filter: brightness(calc(1.25 + 0.9 * var(--worry, 0)));
+  }
+}
+.potion.wanted {
+  border-radius: 0.6em;
+  box-shadow: 0 0 calc(0.6em + 1.6em * var(--worry, 0)) #ff4a5e;
+  animation: low-life calc(1.3s - 0.62s * var(--worry, 0)) ease-in-out infinite
+    alternate;
+}
+.potion-ask {
+  margin-inline-start: 0.35em;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: #ff4a5e;
+  color: #fff;
+  font-weight: 800;
+}
+.overlay.hurting::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.25 + 0.6 * var(--worry, 0));
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    transparent 56%,
+    rgb(200 20 10 / 0.5) 100%
+  );
+  pointer-events: none;
+}
+/* Dragon vision's eye: wide open and shining when it is ready, filling again while it rests. */
+.vision-eye {
+  position: relative;
+  inline-size: 1.9em;
+  block-size: 1.15em;
+}
+.vision-eye[data-state="ready"] {
+  border-color: #eaffff;
+  background: radial-gradient(
+    circle,
+    #ffffff 0 14%,
+    #0b2a4a 16% 24%,
+    #7ff0ff 28% 52%,
+    #2aa8ff 62%,
+    transparent 72%
+  );
+  animation: vision-ready 1.5s ease-in-out infinite alternate;
+}
+@keyframes vision-ready {
+  from {
+    box-shadow: 0 0 0.4em #6fe6ff;
+  }
+  to {
+    box-shadow:
+      0 0 1em #b8fbff,
+      0 0 2em rgb(80 200 255 / 0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .way span,
+  .health.low,
+  .potion.wanted,
+  .vision-eye[data-state="ready"] {
+    animation: none;
+  }
+  .way {
+    transition: none;
+  }
+}
+/* On a phone the card and the quest share the top of the screen: while the card is up, the quest steps back. */
+@media (max-width: 40rem) and (orientation: portrait) {
+  .overlay:has(#cue:not([hidden])) .quest {
+    opacity: 0.12;
+  }
+}

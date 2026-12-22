@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { soundOf, wordsOf } from "../src/feedback.ts";
 import { createCue } from "../src/page/cue.ts";
+import { north } from "../src/page/steer.ts";
 import { burnFrom, burnSeconds, createStorm } from "../src/page/storm.ts";
 import { escapeScene } from "../src/rules/constants.ts";
 import { collapseStart } from "../src/rules/escape.ts";
@@ -99,29 +100,38 @@ describe("the escape's cue card", () => {
   it("names the next danger and its key, flashes when it is time, and goes away outside the escape and in its opening scene", () => {
     const cue = createCue();
     const [, to = 0] = cracks[0] ?? [];
-    cue.show(escaping({ x: to + 700 }));
+    cue.show(escaping({ x: to + 700 }), north);
     expect(byId("cue").hidden).toBe(false);
     expect(byId("cue").dataset.cue).toBe("hop");
     expect(byId("cue").classList.contains("now")).toBe(true);
     expect(byId("cue-word").textContent).toBe(cueWords.hop);
     expect(byId("cue-key").textContent).not.toBe("");
-    cue.show(escaping({ x: -60_000 }));
+    cue.show(escaping({ x: -60_000 }), north);
     expect(byId("cue").dataset.cue).toBe("run");
     expect(byId("cue").classList.contains("now")).toBe(false);
-    cue.show(escaping({ tick: 10 }));
+    cue.show(escaping({ tick: 10 }), north);
     expect(byId("cue").hidden).toBe(true);
-    cue.show(startRun(1));
+    cue.show(startRun(1), north);
     expect(byId("cue").hidden).toBe(true);
   });
 });
 
 describe("what the news sounds and reads like", () => {
   it("plays a footstep by the ground underfoot, and reads clues, toasts or nothing", () => {
-    expect(soundOf({ ground: "water", kind: "step" })).toBe("splash");
-    expect(soundOf({ ground: "stone", kind: "step" })).toBe("stepStone");
-    expect(soundOf({ ground: "gravel", kind: "step" })).toBe("stepGravel");
-    expect(soundOf({ ground: "grass", kind: "step" })).toBe("stepSoft");
-    expect(soundOf({ ground: "moss", kind: "step" })).toBe("stepSoft");
+    // Several of each, so no two steps running sound the same.
+    for (const [ground, sound] of [
+      ["water", "water"],
+      ["stone", "stone"],
+      ["gravel", "gravel"],
+      ["grass", "grass"],
+      ["moss", "moss"],
+    ] as const) {
+      const two = [1, 2].map(() => soundOf({ ground, kind: "step" }));
+      expect(two[0]).not.toBe(two[1]);
+      for (const one of two) expect(one?.startsWith(sound)).toBe(true);
+    }
+    expect(soundOf({ ground: "water", kind: "landed" })).toBe("splash");
+    expect(soundOf({ ground: "stone", kind: "landed" })).toBe("land");
     expect(soundOf({ kind: "wall" })).toBe("crumble");
     expect(soundOf({ index: 2, kind: "scroll" })).toBe("scroll");
     expect(soundOf({ kind: "drink" })).toBeNull();

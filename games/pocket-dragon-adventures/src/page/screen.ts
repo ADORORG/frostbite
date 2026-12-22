@@ -80,7 +80,7 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
       // The face in the corner is painted again whenever the chosen dragon changes.
       const next = depth?.portrait() ?? null;
       if (next !== face && showPortrait(next)) face = next;
-      hud.show(frame.state, frame.best, frame.time);
+      hud.show(frame.state, frame.best, frame.time, depth?.forward() ?? north);
       pack.show(frame.state, frame.time);
       if (frame.running) speech.show(frame.state, frame.time);
       layer.show(frame.card);

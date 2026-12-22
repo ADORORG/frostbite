@@ -21,6 +21,7 @@ import {
   shakeMoment,
 } from "./moments.ts";
 import { countOf, has } from "./state.ts";
+import { spring } from "./snare.ts";
 import type { PlayState } from "./types.ts";
 import { shrineOpen } from "./world.ts";
 
@@ -86,7 +87,7 @@ export function act(state: PlayState): Stepped<PlayState> {
       return {
         ok: true,
         state: {
-          ...state,
+          ...(thing.index === 1 ? spring(state) : state),
           eggs: state.eggs | (1 << thing.index),
           moment: shakeMoment + Math.min(1, countOf(state.eggs)),
           momentAt: state.tick,

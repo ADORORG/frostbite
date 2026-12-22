@@ -155,7 +155,7 @@ export const shards: readonly Point[] = [
 export const potions: readonly Point[] = [
   at(-39_500, -16_800),
   at(21_750, -30_000),
-  at(-12_500, -39_200),
+  at(-13_900, -39_200),
   at(-37_500, -40_800),
   at(-56_500, -39_500),
 ];
@@ -166,14 +166,21 @@ export const depthsPotions = 0b00011;
 // The Fire Run: dragon-head statues breathing fire across the corridor at each of these x, blades swinging across it at these, and
 // cracks of molten floor between these x (from the moment the collapse begins).
 export const jets: readonly number[] = [
-  -10_000, -15_000, -20_000, -25_000, -30_000, -35_000, -40_000, -45_000,
-  -50_000, -55_000,
+  -20_000, -25_000, -30_000, -35_000, -40_000, -45_000, -50_000, -55_000,
 ];
 export const blades: readonly number[] = [-27_500, -42_500, -52_500];
 export const cracks: readonly (readonly [number, number])[] = [
   [-18_300, -17_100],
   [-33_300, -32_100],
   [-48_300, -47_100],
+];
+// Where the floor falls away: as the Heart Egg is taken, right across the shrine and across the head of the Fire Run; as the cyan egg is
+// lifted, across the sanctum and beyond its gate.
+export const pits: readonly Box[] = [
+  box(-3_700, -46_500, -2_400, -33_500),
+  box(-12_900, -41_500, -8_300, -38_500),
+  box(31_200, -23_500, 32_300, -16_500),
+  box(24_400, -23_400, 28_300, -16_600),
 ];
 // The Fire Run's middle line, north to south, and its half-width.
 export const runMiddle = -40_000;

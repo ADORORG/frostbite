@@ -1,3 +1,4 @@
+import { holdFlute } from "./inscription.ts";
 import {
   CanvasTexture,
   CylinderGeometry,
@@ -77,11 +78,11 @@ const fragment = /* glsl */ `
       float side = min(at.x, 1.0 - at.x) + (noise(vec2(at.y * tall * 26.0, at.x < 0.5 ? 1.0 : 9.0)) - 0.5) * 0.024;
       if (side < 0.012) discard;
       sheet *= 0.35 + 0.65 * smoothstep(0.012, 0.12, side);
-      vec3 ink = mix(vec3(0.115, 0.075, 0.035), mix(vec3(1.0, 0.72, 0.30), vec3(1.7, 1.45, 1.05), lit.y), lit.x);
+      vec3 ink = mix(vec3(0.21, 0.135, 0.06), mix(vec3(1.0, 0.72, 0.30), vec3(1.7, 1.45, 1.05), lit.y), lit.x);
       vec3 colour = mix(sheet, ink, mark.r) + vec3(1.0, 0.45, 0.10) * halo * 0.9;
       gl_FragColor = vec4(colour, 1.0);
     } else {
-      vec3 faint = vec3(0.035, 0.095, 0.115);
+      vec3 faint = vec3(0.07, 0.185, 0.22);
       vec3 gold = mix(vec3(1.0, 0.76, 0.34), vec3(1.7, 1.55, 1.3), lit.y);
       vec3 colour = mix(faint, gold, lit.x) * mark.r + vec3(1.0, 0.55, 0.16) * halo;
       gl_FragColor = vec4(colour, clamp(mark.r + halo * 0.8, 0.0, 1.0));
@@ -203,7 +204,8 @@ export function createPage(): Page {
     roller.renderOrder = 31;
     return roller;
   });
-  group.add(veil, sheet, ...rollers);
+  const held = holdFlute();
+  group.add(veil, sheet, held.group, ...rollers);
   let shown = "";
   let layout: Layout | null = null;
   return {
@@ -221,7 +223,11 @@ export function createPage(): Page {
       const key = `${reading.text}|${String(upright)}`;
       if (key !== shown || layout === null) {
         shown = key;
-        layout = layOut(reading.words, perLineOf(upright), measureWith());
+        layout = layOut(
+          reading.words,
+          perLineOf(upright, reading.on === "flute"),
+          measureWith(),
+        );
         uniforms.words.value?.dispose();
         uniforms.words.value = draw(layout);
       }
@@ -232,12 +238,17 @@ export function createPage(): Page {
       const opened = ease((s - 0.12) / 0.6);
       uniforms.open.value = opened;
       dark.opacity = 0.985 * ease(s / 0.55);
-      uniforms.paper.value = reading.scroll ? 1 : 0;
+      uniforms.paper.value = reading.on === "scroll" ? 1 : 0;
+      held.show(
+        reading.on === "flute" ? s : -1,
+        wordsRead(reading, s) / reading.words.length,
+        layout.tall,
+      );
       uniforms.read.value = wordsRead(reading, s);
       uniforms.tall.value = layout.tall;
       sheet.scale.set(1, layout.tall, 1);
       rollers.forEach((roller, k) => {
-        roller.visible = reading.scroll;
+        roller.visible = reading.on === "scroll";
         roller.position.y =
           (k === 0 ? 0.5 : -0.5) * (layout?.tall ?? 1) * opened;
         roller.rotation.x = -opened * 5;

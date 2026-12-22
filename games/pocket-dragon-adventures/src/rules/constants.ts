@@ -7,11 +7,12 @@ export const verifierVersion = 1;
 
 export const ticksPerSecond = 30;
 // The tick of the shrine seal's moment the gate opens on (see moments.ts).
-export const gateOpensAt = 120;
+export const gateOpensAt = 150;
 // How near the shrine gate the dragon comes, the shrine ready, for its seal to burn open.
 export const sealReach = 6_500;
-// The longest a run may last (twelve minutes), and so a bound on the work one replay does.
-export const maxTicks = 21_600;
+// The longest a run may last (twenty minutes), and so a bound on the work one replay does; and the twelve a run is scored against.
+export const maxTicks = 36_000;
+export const parTicks = 21_600;
 
 // The dragon: how wide it is, and how far it goes in a tick walking, running and rolling.
 export const bodyRadius = 300;
@@ -44,6 +45,14 @@ export const bladeHurt = 210;
 export const rockHurt = 150;
 export const collapseHurt = 300;
 export const lavaHurt = 60;
+// Falling where the floor has gone: how much it hurts, and how long before the dragon has clawed its way out.
+// The sanctum's snare, on the world's clock: how long after the egg is lifted the gate starts to come down, how long it takes, and how low
+// (out of a thousand) it must be before nothing gets under it.
+export const snareDelay = 24;
+export const snareFall = 270;
+export const snareShut = 230;
+export const pitHurt = 170;
+export const fallTicks = 34;
 export const hurtTicks = 30;
 // Molten floor burns every `lavaEvery` ticks the dragon stands on it.
 export const lavaEvery = 10;
@@ -129,6 +138,8 @@ export const airHopsMost = 3;
 // more for each level of its flight skill. Air dashes: a roll in the air, one a jump to start with and one more for every
 // `rollsPerDash` rolls (up to `dashesMost`). A combo is `comboAt` or more moves in one jump (the hop, hops and dashes in the air, the
 // flight, a blast thrown).
+// Held to run as it flies, it goes at `flyStep` a tick, faster than it can on the ground.
+export const flyStep = 265;
 export const flyBase = 45;
 export const flyPerLevel = 30;
 export const flyCost = 5;

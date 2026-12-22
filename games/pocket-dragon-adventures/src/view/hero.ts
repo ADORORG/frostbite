@@ -1,5 +1,6 @@
 import { Group, Matrix4, Quaternion, Vector3 } from "three";
 
+import { fallTicks } from "../rules/constants.ts";
 import { inMoment } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createStartled, startleOf } from "./startle.ts";
@@ -127,6 +128,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   let hurt = 9;
   let fire = 1;
   let lookYaw = 0;
+  let climbed = 1;
   const weight = createWeight();
   const resting = createIdlePlayer(4111);
   const startled = createStartled();
@@ -240,6 +242,15 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       weight.apply(stance, gait, dt);
       group.position.copy(at);
       group.position.y += heightAt(at.x, at.z);
+      // Where the floor has gone it drops out of sight, and claws its way up over the edge.
+      if (state.falling > 0) {
+        const t = 1 - (state.falling - alpha) / fallTicks;
+        group.position.y -= 5.4 * t * t;
+        climbed = 0;
+      } else if (climbed < 1) {
+        climbed = Math.min(1, climbed + dt * 2.4);
+        group.position.y -= 0.75 * (1 - climbed) ** 2;
+      }
       // Sitting, it is raised to where the official models put the floor under a sitting dragon (its tail rests a little below the
       // model's origin), and lifted a touch more while it sits down or gets up, so no paw or tail dips into the ground on the way.
       if (idle !== null)

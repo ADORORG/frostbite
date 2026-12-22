@@ -1,7 +1,7 @@
 /* The escape's cue, the honor and $DUN popups, and the backpack that folds away. */
 .cue {
   position: absolute;
-  inset-block-start: 30%;
+  inset-block-start: 17%;
   inset-inline: 0;
   margin-inline: auto;
   inline-size: max-content;
@@ -36,7 +36,7 @@
   text-shadow: none;
 }
 .cue.now {
-  animation: cue-flash 0.28s steps(2, jump-none) infinite;
+  animation: cue-flash 0.4s ease-in-out infinite alternate;
 }
 @keyframes cue-flash {
   to {

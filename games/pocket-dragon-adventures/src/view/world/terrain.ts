@@ -19,6 +19,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { type RoomId, roomIds } from "../../rules/level.ts";
 import { rockShape } from "../fx/rocks.ts";
 import { stretchesOf } from "./halls.ts";
+import { willGo } from "./holes.ts";
 
 // The ground the Depths are built on, broken through their floors and walls: boulders of the living rock bulging from the foot of the
 // walls, rubble and pebbles fallen about them, tufts of coarse grass where light and water get in, and roots crawling along the walls'
@@ -90,10 +91,13 @@ const rocks = [
 function instanced(
   shape: BufferGeometry,
   material: Material,
-  placements: readonly Matrix4[],
+  everywhere: readonly Matrix4[],
   colours: readonly Color[],
   seed: number,
 ): InstancedMesh {
+  const placements = everywhere.filter(
+    ({ elements }) => !willGo(elements[12], elements[14]),
+  );
   const mesh = new InstancedMesh(
     shape,
     material,

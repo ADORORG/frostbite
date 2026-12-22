@@ -1,4 +1,5 @@
 import {
+  flyStep,
   full,
   leapStep,
   rollStep,
@@ -63,7 +64,7 @@ export function unstick(state: PlayState): PlayState {
 // held to run with stamina in hand, runs on all fours) the way it is steered, more slowly the more it is hurt, and turns to face that
 // way; in the middle of a plasma nova it stays put. Running spends stamina; on the ground, anything else gets it back.
 export function moveDragon(state: PlayState): PlayState {
-  if (state.phase === "hatching") return state;
+  if (state.phase === "hatching" || state.falling > 0) return state;
   const rolling = state.rolling > 0;
   const leaping = state.leaping && state.airborne > 0;
   const steering = state.way >= 0;
@@ -74,6 +75,8 @@ export function moveDragon(state: PlayState): PlayState {
     state.running &&
     state.stamina >= runCost;
   const pace = paceOf(state.health);
+  // On the wing (held up past its hop), held to run is held to fly fast.
+  const fast = state.flapping && state.airborne > 0 ? flyStep : runStep;
   const size =
     state.nova > 0
       ? 0
@@ -82,7 +85,7 @@ export function moveDragon(state: PlayState): PlayState {
         : leaping
           ? leapStep
           : steering
-            ? Math.trunc(((runs ? runStep : walkStep) * pace) / full)
+            ? Math.trunc(((runs ? fast : walkStep) * pace) / full)
             : 0;
   const heading = rolling || leaping || !steering ? state.facing : state.way;
   const stamina = runs

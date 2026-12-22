@@ -3,6 +3,8 @@
 export type Mood = "calm" | "worried" | "urgent";
 export interface Line {
   readonly text: string;
+  // What it says on a touch screen, where it names a button and not a key.
+  readonly touch?: string;
   readonly mood: Mood;
 }
 
@@ -64,5 +66,8 @@ export const stability: readonly string[] = [
   "Depths falling",
 ];
 
-// How to cut a scene short: on a keyboard, and on a touch screen.
-export const skipWords = ["E: go on", "Tap to go on"] as const;
+// How to cut a scene short, and how to say the words have been read: on a keyboard, and on a touch screen.
+export const skipWords = {
+  read: ["E: I've read it", "Tap when you've read it"],
+  skip: ["E: skip", "Tap to skip"],
+} as const;

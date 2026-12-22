@@ -1,3 +1,5 @@
+import { momentOf } from "../rules/moments.ts";
+import type { PlayState } from "../rules/types.ts";
 import { Color, DirectionalLight, Group, PointLight, Vector3 } from "three";
 
 // The light of the Depths. Every torch, lit brazier, glowing egg, jet of fire and the dragon's own breath could light the stone, but only a
@@ -84,3 +86,20 @@ export function createLighting(count: number, shadows: number): Lighting {
     },
   };
 }
+
+// Adds the lamps of what the dragon does and of the relic core: the beam it came in by after the rest, the others before them.
+export function gatherLamps(
+  lamps: Lamp[],
+  beam: Lamp,
+  ...first: readonly Lamp[]
+): void {
+  if (beam.power > 0.01) lamps.push(beam);
+  for (const lamp of first) if (lamp.power > 0.01) lamps.unshift(lamp);
+}
+
+// Where the light gathers: round the dragon, or, while a ring of the relic core is shown turning far from it, there.
+export const litFrom = (
+  state: PlayState,
+  core: Lamp,
+  hero: Vector3,
+): Vector3 => (momentOf(state) === "ring" ? core.at : hero);

@@ -24,14 +24,17 @@ import {
 import { gateOpensAt } from "./constants.ts";
 import { box, type Box, inside, type Point, touches } from "./geometry.ts";
 import { wallsStanding } from "./secrets.ts";
+import { gateShut } from "./snare.ts";
 import { has } from "./state.ts";
 import type { PlayState } from "./types.ts";
 
 // What stands in the dragon's way as the story goes: the gates, the vines not yet burnt, and the rubble of the collapse.
 
-// The sanctum's portcullis rises once the crypt's three braziers burn.
-export const sanctumOpen = (state: PlayState): boolean =>
+// The sanctum's portcullis rises once the crypt's three braziers burn, and stays up until its snare brings it down (see `snare.ts`).
+export const cryptLit = (state: PlayState): boolean =>
   (state.lit & cryptBraziers) === cryptBraziers;
+export const sanctumOpen = (state: PlayState): boolean =>
+  cryptLit(state) && !gateShut(state);
 
 // Whether the shrine's three conditions are met: the Crossing lit, the runes read, and the two wandering eggs found.
 export const shrineReady = (state: PlayState): boolean =>

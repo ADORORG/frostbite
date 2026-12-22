@@ -201,6 +201,18 @@ export const sprays = {
     to: new Color("#1a1816"),
   },
   // Droplets thrown up from a puddle.
+  // The finer water flung about with the drops.
+  spray: {
+    drag: 0.12,
+    from: new Color("#dff1ff"),
+    grow: 1.6,
+    kind: 0,
+    life: 0.42,
+    rise: -3.5,
+    size: 0.1,
+    strength: 0.3,
+    to: new Color("#8fb4cf"),
+  },
   splash: {
     drag: 0.2,
     from: new Color("#e6f4ff"),
@@ -222,5 +234,17 @@ export const sprays = {
     size: 0.05,
     strength: 2.4,
     to: new Color("#ff8a1a"),
+  },
+  // Specks spat off something red hot, right in front of the camera.
+  spit: {
+    drag: 0.4,
+    from: new Color("#ffd27a"),
+    grow: -0.6,
+    kind: 0,
+    life: 0.35,
+    rise: -2.4,
+    size: 0.008,
+    strength: 2,
+    to: new Color("#ff5a0a"),
   },
 } as const satisfies Record<string, Spray>;

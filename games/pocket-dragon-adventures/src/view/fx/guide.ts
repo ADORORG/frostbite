@@ -16,10 +16,12 @@ import type { Glows } from "./glow.ts";
 import { overGround } from "../world/relief.ts";
 
 // The escape's guide on the ground: a trail of glowing chevrons down the Fire Run pointing the way out, a light running along them
-// toward the exit; and round the next danger a ring in its cue's colour (cyan to hop, orange to roll, red to get out from under a rock),
+// toward the exit; and round the next danger a ring in its cue's colour (cyan to hop, violet to fly, orange to roll, red to get out from under a rock),
 // flashing when it is time.
 export const cueColours: Readonly<Record<Cue, string>> = {
+  blast: "#ff2f7e",
   dodge: "#ff3a2a",
+  fly: "#b48cff",
   hop: "#6ff6ff",
   roll: "#ffa23a",
   run: "#ffd27a",

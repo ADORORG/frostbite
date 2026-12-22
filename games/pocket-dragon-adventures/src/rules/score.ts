@@ -1,13 +1,17 @@
-import { maxTicks } from "./constants.ts";
+import { parTicks } from "./constants.ts";
 import { bananaCount, bananasBlasted } from "./bananas.ts";
 import { countOf } from "./state.ts";
 import type { PlayState } from "./types.ts";
+
+// How long the run has taken, but for the time spent reading: nobody is hurried over the words.
+export const timeOf = (state: PlayState): number => state.tick - state.pondered;
 
 // The run's score, one number the screen shows and the platform reads from a replay: a thousand for each egg, fifty a shard, forty a
 // brazier lit, a hundred and fifty a rune read, thirty for each laser rune put out and each vine burnt, five for each mote of plasma,
 // a hundred for each cracked wall broken, sixty for each clue scroll found, seventy-five for each relic, forty for each banana sent
 // flying (and a hundred and fifty more for the whole bunch), and two hundred and fifty for the satchel of $DUN;
-// fifteen hundred more for getting out; and for hatching the eggs two thousand, half the health left, and two for every second to spare.
+// fifteen hundred more for getting out; and for hatching the eggs two thousand, half the health left, and two for every second to spare
+// (reading takes none).
 export function scoreOf(state: PlayState): number {
   const found =
     countOf(state.eggs) * 1_000 +
@@ -28,7 +32,7 @@ export function scoreOf(state: PlayState): number {
     state.cause === "hatched"
       ? 2_000 +
         Math.trunc(state.health / 2) +
-        Math.trunc(Math.max(0, maxTicks - state.tick) / 15)
+        Math.trunc(Math.max(0, parTicks - timeOf(state)) / 15)
       : 0;
   return found + out + hatched;
 }

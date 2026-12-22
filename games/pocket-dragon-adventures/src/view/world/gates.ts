@@ -15,7 +15,7 @@ import {
   traps,
 } from "../../rules/level.ts";
 import { type Kit, solid } from "./kit.ts";
-import { buildSeal, type Seal } from "./seal.ts";
+import { buildSeal, type Seal } from "../core/seal.ts";
 
 // What opens and what fires: the laser runes on the Rune Gallery's north wall with their beams, the iron portcullis of the crypt's
 // sanctum, the shrine gate (a stone slab with a glowing ring that sinks into the floor), and the wall between the shrine and the Fire Run
@@ -110,8 +110,8 @@ export function buildGates(kit: Kit): Gates {
       kit.darkStone,
     ),
   );
-  const seal = buildSeal();
-  seal.group.position.set(0, 2.1, 0.28);
+  const seal = buildSeal(kit);
+  seal.group.position.set(0, 2.1, 0.3);
   const back = new Mesh(new TorusGeometry(1.05, 0.07, 6, 40), kit.rune.clone());
   back.position.set(0, 2.1, -0.27);
   gate.add(seal.group, back);

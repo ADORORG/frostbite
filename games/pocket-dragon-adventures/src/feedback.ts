@@ -1,4 +1,5 @@
 import type { EffectName } from "./audio.ts";
+import { nextStep } from "./sound/steps.ts";
 import type { News } from "./page/news.ts";
 import { relicNames } from "./rules/relics.ts";
 import { relicWords } from "./script/relics.ts";
@@ -37,6 +38,7 @@ export function soundOf(news: News): EffectName | null {
     case "hatched":
       return "hatch";
     case "vine":
+      return "brazier";
     case "trap":
       return "fire";
     case "wall":
@@ -51,8 +53,9 @@ export function soundOf(news: News): EffectName | null {
     case "banana":
       return "banana";
     case "bunch":
-    case "satchel":
       return "coins";
+    case "satchel":
+      return null;
     case "aftershock":
       return "aftershock";
     case "moment":
@@ -63,18 +66,27 @@ export function soundOf(news: News): EffectName | null {
           return "quake";
         case "read":
         case "scroll":
+        case "ring":
+        case "seal":
+        case "inscription":
           return null;
         default:
           return "charged";
       }
     case "step":
-      return news.ground === "water"
-        ? "splash"
-        : news.ground === "stone"
-          ? "stepStone"
-          : news.ground === "gravel"
-            ? "stepGravel"
-            : "stepSoft";
+      return nextStep(news.ground);
+    case "landed":
+      return news.ground === "water" ? "splash" : "land";
+    case "snare":
+    case "chain":
+      return "chain";
+    case "slam":
+      return "slam";
+    case "smashed":
+      return "smashed";
+    case "fell":
+      return "fell";
+
     default:
       return null;
   }
@@ -105,7 +117,10 @@ export function wordsOf(news: News): {
         toast: `${skillWords[news.skill]} ${skillUp}: ${String(news.level)}`,
       };
     case "step":
+    case "landed":
     case "aftershock":
+    case "chain":
+    case "fell":
     case "plasma":
     case "hatched":
       return {};

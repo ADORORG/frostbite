@@ -1,12 +1,21 @@
 import { escapeScene, rockReach, rockWarning } from "./constants.ts";
 import { bladeReachZ, bladeZ, jetPhase } from "./hazards.ts";
-import { blades, cracks, exitLine, jets, runMiddle } from "./level.ts";
+import { gateShut, gateSpot, snared } from "./snare.ts";
+import {
+  blades,
+  cracks,
+  exitLine,
+  jets,
+  pits,
+  portcullis,
+  runMiddle,
+} from "./level.ts";
 import type { PlayState } from "./types.ts";
 
 // The escape, guided: what the next danger on the way out is and what gets the dragon past it, worked out from the run's state alone so
 // the page can show it and the world can slow down for it. A rock about to land on the dragon is dodged (step aside, or blast it apart);
-// a molten crack is hopped; a blade or a burning jet is rolled through; and with nothing in the way the dragon runs west.
-export type Cue = "run" | "hop" | "roll" | "dodge";
+// a gap in the floor is hopped and the great drop flown over; a molten crack is hopped; a blade or a burning jet is rolled through; and with nothing in the way the dragon runs west.
+export type Cue = "run" | "hop" | "roll" | "dodge" | "fly" | "blast";
 
 export interface Guide {
   readonly cue: Cue;
@@ -54,12 +63,49 @@ function bladeNear(state: PlayState, index: number): boolean {
   return Math.abs(state.z - bladeZ(index, state.world)) < bladeReachZ * 3;
 }
 
+// The way out of the sanctum's snare: over the crack, under the gate before it slams (or through it, once it has), over the drop, and on.
+function outOfTheSnare(state: PlayState): Guide {
+  const [, , crack, drop] = pits;
+  const z = gateSpot.z;
+  if (crack !== undefined && state.x > crack.x0)
+    return {
+      cue: "hop",
+      now: state.x - crack.x1 < guideNow,
+      x: state.x > crack.x1 ? crack.x1 : crack.x0 - 500,
+      z,
+    };
+  if (state.x > portcullis.x0 - 100)
+    return {
+      cue: gateShut(state) ? "blast" : "run",
+      now: gateShut(state),
+      x: gateSpot.x,
+      z,
+    };
+  return {
+    cue: "fly",
+    now: drop !== undefined && state.x - drop.x1 < guideNow,
+    x: (drop?.x0 ?? state.x) - 600,
+    z,
+  };
+}
+
 export function guideOf(state: PlayState): Guide | null {
+  if (snared(state)) return outOfTheSnare(state);
   if (state.phase !== "escape" || inScene(state)) return null;
   const rock = rockOver(state);
   if (rock !== null) return rock;
   const ahead = (x: number): number => state.x - x;
   const found: Guide[] = [];
+  pits.slice(0, 2).forEach((pit, index) => {
+    const gap = ahead(pit.x1);
+    if (gap > pit.x0 - pit.x1 && gap < guideAhead)
+      found.push({
+        cue: index === 0 ? "hop" : "fly",
+        now: gap < guideNow,
+        x: gap > 0 ? pit.x1 : pit.x0 - 600,
+        z: runMiddle,
+      });
+  });
   cracks.forEach(([from, to]) => {
     const gap = ahead(to);
     if (gap > from - to && gap < guideAhead)
@@ -94,6 +140,8 @@ export function guideOf(state: PlayState): Guide | null {
 // Whether the world slows for the dragon in the escape: through the opening scene and the moments after it, and whenever a danger is
 // upon it.
 export function guidedSlow(state: PlayState): boolean {
+  if (snared(state))
+    return state.world - state.snareAt < 12 || (guideOf(state)?.now ?? false);
   if (state.phase !== "escape") return false;
   if (state.tick - state.escapeAt < escapeScene + guideCalm) return true;
   const guide = guideOf(state);

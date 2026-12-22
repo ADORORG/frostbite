@@ -25,7 +25,8 @@ import type { PlayState } from "../../rules/types.ts";
 import { type Particles, sprays } from "./particles.ts";
 
 // The ground answering the dragon's feet: dark still puddles that splash (a ring spreading over the water and droplets thrown up) when it
-// steps in them, and pebbles kicked ahead of it on stone and gravel, bouncing and rolling to rest.
+// steps in them, higher the harder it goes in: a crown of
+// water as it lands from a hop, a bow wave as it rolls through, and pebbles kicked ahead of it on stone and gravel, bouncing and rolling to rest.
 export interface Ground {
   readonly group: Group;
   update(
@@ -38,7 +39,7 @@ export interface Ground {
 }
 
 const pebbleCount = 20;
-const rippleCount = 8;
+const rippleCount = 12;
 const gravity = 9.8;
 const hidden = new Matrix4().makeScale(0, 0, 0);
 
@@ -126,7 +127,7 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
     );
     ring.visible = false;
     group.add(ring);
-    return { age: 9, ring };
+    return { age: 9, ring, size: 1 };
   });
   const pebbleMaterial = stone.clone();
   pebbleMaterial.color = new Color("#6e6a63");
@@ -155,9 +156,45 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
   const axis = new Vector3(1, 0, 0.4).normalize();
   const spin = new Quaternion();
   const foot = new Vector3();
+  // Water thrown up where the foot is: a ring of drops leaning outward, a few straight up the middle, and rings spreading over the pool.
+  const splash = (power: number, dust: Particles): void => {
+    for (let k = 0; k < (power > 2 ? 3 : 1); k += 1) {
+      const ripple = ripples[nextRipple % rippleCount];
+      nextRipple += 1;
+      if (ripple === undefined) continue;
+      ripple.age = -0.14 * k;
+      ripple.size = 0.7 + 0.45 * power;
+      ripple.ring.position.copy(foot);
+    }
+    const drops = Math.round(11 * power);
+    for (let k = 0; k < drops; k += 1) {
+      const out = k % 4 === 0 ? 0.25 : 0.9 + 0.5 * random(k + nextRipple);
+      dust.emit(
+        foot,
+        scale.set(
+          Math.sin(k * 2.4) * out * Math.sqrt(power),
+          (1.5 + 1.1 * random(k * 3 + nextRipple)) * (0.75 + 0.3 * power),
+          Math.cos(k * 2.4) * out * Math.sqrt(power),
+        ),
+        k % 3 === 0 ? sprays.spray : sprays.splash,
+        0.15,
+      );
+    }
+  };
   return {
     group,
     update(state, previous, time, dt, dust) {
+      // Into the water, harder than a step: down from a hop, or rolling through it.
+      if (
+        state.tick !== seenTick &&
+        state.airborne === 0 &&
+        groundAt(state.x, state.z) === "water"
+      ) {
+        foot.set(state.x / 1000, 0, state.z / 1000);
+        foot.y = heightAt(foot.x, foot.z) + 0.02;
+        if (previous.airborne > 0) splash(3, dust);
+        else if (state.rolling > 0 && state.tick % 3 === 0) splash(1.6, dust);
+      }
       if (state.tick !== seenTick && stepped(previous, state)) {
         const kind = groundAt(state.x, state.z);
         const facing = (state.facing * Math.PI) / 8;
@@ -169,19 +206,7 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
         foot.y = heightAt(foot.x, foot.z) + 0.02;
         prints.step(foot, facing, kind === "water");
         if (kind === "water") {
-          const ripple = ripples[nextRipple % rippleCount];
-          nextRipple += 1;
-          if (ripple !== undefined) {
-            ripple.age = 0;
-            ripple.ring.position.copy(foot);
-          }
-          for (let k = 0; k < 6; k += 1)
-            dust.emit(
-              foot,
-              scale.set(Math.sin(k * 2.1) * 0.9, 1.8, Math.cos(k * 2.1) * 0.9),
-              sprays.splash,
-              0.15,
-            );
+          splash(state.running ? 1.4 : 1, dust);
         } else if (
           (kind === "gravel" || kind === "stone") &&
           random(state.tick) < (kind === "gravel" ? 0.45 : 0.18)
@@ -209,9 +234,9 @@ export function buildGround(stone: MeshStandardMaterial): Ground {
       for (const ripple of ripples) {
         ripple.age += dt;
         const k = ripple.age / 0.9;
-        ripple.ring.visible = k < 1;
-        if (k >= 1) continue;
-        ripple.ring.scale.setScalar(0.12 + 0.8 * k);
+        ripple.ring.visible = k >= 0 && k < 1;
+        if (k < 0 || k >= 1) continue;
+        ripple.ring.scale.setScalar(0.12 + 0.8 * k * ripple.size);
         const material = ripple.ring.material;
         if (material instanceof MeshBasicMaterial)
           material.opacity = 0.55 * (1 - k);

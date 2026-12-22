@@ -87,8 +87,14 @@ export function buildWreck(burnt: Burnt): Wreck {
     .filter((boulder) => boulder.burst !== undefined)
     .map((boulder) => ({
       boulder,
-      pieces: burnt.shards.map((shard) =>
-        solid(shard.geometry, burnt.rock, group),
+      // The great one is pulverised: its pieces, and twice as many again, smaller and faster.
+      pieces: (boulder.radius > 1 ? [1, 0.5, 0.3] : [1]).flatMap((size, set) =>
+        burnt.shards.map((shard) => ({
+          mesh: solid(shard.geometry, burnt.rock, group),
+          set,
+          shard,
+          size,
+        })),
       ),
     }));
   const thicket = buildThicket(burnt);
@@ -203,12 +209,13 @@ export function buildWreck(burnt: Burnt): Wreck {
         const from = boulderAt(boulder, at);
         const grown = boulder.radius / 0.5;
         const big = boulder.radius > 1;
-        pieces.forEach((piece, k) => {
-          piece.visible = flown >= 0 && flown < (big ? 1.9 : 1);
-          const shard = burnt.shards[k];
-          if (!piece.visible || shard === undefined) return;
+        pieces.forEach(({ mesh: piece, set, shard, size }, k) => {
+          piece.visible = flown >= 0 && flown < (big ? 1.9 - 0.35 * set : 1);
+          if (!piece.visible) return;
           // Out from its middle every way, most of them on past the camera (which is ahead of the fliers, and behind the last run).
           axis.copy(shard.at).normalize();
+          if (set > 0)
+            axis.set(axis.z, axis.x, -axis.y).multiplyScalar(1 + set);
           piece.position
             .copy(from)
             .addScaledVector(shard.at, grown)
@@ -223,7 +230,7 @@ export function buildWreck(burnt: Burnt): Wreck {
           // The great one's pieces come down and lie where they fall.
           if (big) piece.position.y = Math.max(0.25, piece.position.y);
           const small = big ? 1 - 0.45 * Math.min(1, flown * 3) : 1;
-          piece.scale.setScalar(grown * small);
+          piece.scale.setScalar(grown * small * size);
           piece.quaternion.setFromAxisAngle(
             spot.set(axis.y, axis.z, axis.x).normalize(),
             flown * (big ? 3.4 : 7 + (k % 5) * 1.6),
@@ -231,13 +238,19 @@ export function buildWreck(burnt: Burnt): Wreck {
           const heat = Math.max(0, 1 - flown);
           painter.put(
             piece.position,
-            0.85 * (big ? 2 : 1),
+            0.85 * (big ? 2 : 1) * size,
             haloColour,
             0.4 * heat,
             0,
           );
           spot.copy(piece.position).setY(piece.position.y + 0.1);
-          painter.put(spot, 0.55 * (big ? 2.2 : 1), flameColour, 0.8 * heat, 1);
+          painter.put(
+            spot,
+            0.55 * (big ? 2.2 : 1) * size,
+            flameColour,
+            0.8 * heat,
+            1,
+          );
         });
       }
       thicket.update(story, time, painter);

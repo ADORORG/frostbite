@@ -11,6 +11,7 @@ import {
   portcullis,
   vines,
 } from "../src/rules/level.ts";
+import { inscriptionMoment } from "../src/rules/moments.ts";
 import { airHopsOf, flyMaxOf } from "../src/rules/powers.ts";
 import {
   allRelics,
@@ -132,8 +133,11 @@ describe("the charms", () => {
 });
 
 describe("the Dragon Flute", () => {
-  // The flute's own moment (its pieces coming together) has already played.
-  const whole = holding({ ...start, played: 0b1000, tick: 40 }, flutePieces);
+  // The flute's own moments (its pieces coming together, its writing read) have already played.
+  const whole = holding(
+    { ...start, played: 0b1000 | (1 << inscriptionMoment), tick: 40 },
+    flutePieces,
+  );
 
   it("is refused until whole, while it rests, while a moment plays and once the eggs hatch", () => {
     expect(callInput(start)).toEqual({

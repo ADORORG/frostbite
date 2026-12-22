@@ -4,6 +4,7 @@ import { hopCost, maxTicks, rollCost } from "../../src/rules/constants.ts";
 import { headingTo, type Point, within } from "../../src/rules/geometry.ts";
 import { laserCharge, laserPhase } from "../../src/rules/hazards.ts";
 import { traps } from "../../src/rules/level.ts";
+import { allRead, inMoment } from "../../src/rules/moments.ts";
 import { has } from "../../src/rules/state.ts";
 import type { PlayState } from "../../src/rules/types.ts";
 import {
@@ -12,6 +13,7 @@ import {
   type RunSession,
 } from "../../src/session.ts";
 import { fightBananas } from "./banana-bot.ts";
+import { mindTheFloor } from "./snare-bot.ts";
 import { escapeMove } from "./escape-bot.ts";
 import { incubatorSpot, type Step } from "./plan.ts";
 
@@ -30,6 +32,8 @@ export interface BotHands {
   readonly way: (way: number) => void;
   readonly run: (on: boolean) => void;
   readonly fire: (on: boolean) => void;
+  readonly fly: (on: boolean) => void;
+  readonly blast: (on: boolean) => void;
   readonly send: (type: InputType) => boolean;
 }
 
@@ -52,6 +56,13 @@ function handsFor(session: RunSession): BotHands {
       )
         firing = true;
       if (!on && firing && session.input("fire", { on: 0 }).ok) firing = false;
+    },
+    blast(on) {
+      session.input("blast", { on: on ? 1 : 0 });
+    },
+    fly(on) {
+      if (on !== session.state().flapping)
+        session.input("fly", { on: on ? 1 : 0 });
     },
     run(on) {
       if (on !== running && session.input("run", { on: on ? 1 : 0 }).ok)
@@ -212,8 +223,15 @@ export function playBot(
   while (!session.state().ended && session.clock() < maxTicks) {
     const step = plan[index];
     if (step === undefined) break;
+    // Everything read, it lets go of the page.
+    if (allRead(session.state())) hands.send("act");
     fighting = fightBananas(hands, fighting);
     if (fighting) {
+      session.tick();
+      still = 0;
+      continue;
+    }
+    if (mindTheFloor(hands)) {
       session.tick();
       still = 0;
       continue;
@@ -227,7 +245,8 @@ export function playBot(
     }
     session.tick();
     const now = session.state();
-    still = now.x === last.x && now.z === last.z ? still + 1 : 0;
+    still =
+      now.x === last.x && now.z === last.z && !inMoment(now) ? still + 1 : 0;
     last = { x: now.x, z: now.z };
     if (still > 400)
       throw new Error(

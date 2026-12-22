@@ -2,10 +2,11 @@ import { PerspectiveCamera, Vector3 } from "three";
 
 import { hatchTicks, ticksPerSecond } from "../rules/constants.ts";
 import { eggs, incubator } from "../rules/level.ts";
-import { momentNames, momentTicks } from "../rules/moments.ts";
+import { momentNames, momentTicks, ringMoment } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { ease } from "./beast/stance.ts";
 import { propBetween, pulledIn } from "./camera.ts";
+import { eye, look, ringShot, sealShot } from "./core-shots.ts";
 
 // The Depths' moments on screen, each a short film the rules hold the world still for, then a slow pull back to the dragon: all four
 // Crossing braziers blazing (close on one as it catches, a crane up over the hall, then a turn to the shrine gate it wakes); the crypt's
@@ -14,9 +15,6 @@ import { propBetween, pulledIn } from "./camera.ts";
 // then wide as the gate sinks and the banana bunch pours out). And the ending: from the eggs' going into the incubator, a slow turn
 // round its pad that ends on the dragon and its hatchlings, and keeps turning behind the card.
 export const backSeconds = 1.6;
-
-const eye = new Vector3();
-const look = new Vector3();
 
 const lengthOf = (moment: number): number =>
   (momentTicks[moment] ?? 0) / ticksPerSecond;
@@ -66,6 +64,8 @@ export function momentShot(
     shakeShot(s, hero, yaw);
   } else if (name === "seal") {
     sealShot(s);
+  } else if (name === "ring") {
+    ringShot(moment - ringMoment, s);
   } else if (name === "flute") {
     const round = 0.7 + k * 2.2;
     eye.set(
@@ -138,25 +138,6 @@ function shakeShot(s: number, hero: Vector3, yaw: number): void {
   }
 }
 
-// The seal: close on it as its centre turns true and it glows and flashes, back a little as the fire runs its lines, then wide and high as
-// the gate sinks and the banana bunch pours out.
-function sealShot(s: number): void {
-  const face = { x: 0, y: 2.1, z: -25.72 };
-  if (s < 2.1) {
-    const t = ease(Math.max(0, s - 1) / 1.1);
-    eye.set(0.5 - 0.35 * t, 2.15, -23.3 - 0.6 * t);
-    look.set(face.x, face.y, face.z);
-  } else if (s < 3.9) {
-    const t = ease((s - 2.1) / 1.8);
-    eye.set(0.15 - 1.05 * t, 2.15 - 0.15 * t, -23.9 + 1.6 * t);
-    look.set(face.x, face.y, face.z);
-  } else {
-    const t = ease(Math.min(1, (s - 3.9) / 1.3));
-    eye.set(-0.9 - 1.7 * t, 2 + 0.9 * t, -22.3 + 2.7 * t);
-    look.set(0, face.y - 1.5 * t, face.z - 0.8 * t);
-  }
-}
-
 // The ending's turn round the incubator's pad, `s` seconds after the eggs went in.
 export function endingShot(s: number, hero: Vector3): void {
   const pad = { x: incubator.x / 1000, z: incubator.z / 1000 };
@@ -197,11 +178,17 @@ export function momentAim(
   }
   // What it reads is seen through its own eyes (`eyes.ts`).
   const kind = momentNames[state.moment];
-  if (state.moment === 0 || kind === "read" || kind === "scroll") return null;
+  if (
+    state.moment === 0 ||
+    kind === "read" ||
+    kind === "scroll" ||
+    kind === "inscription"
+  )
+    return null;
   const total = lengthOf(state.moment);
   const s = (state.tick - state.momentAt + alpha) / ticksPerSecond;
   // Each moment cuts in; the flute's and the call's, filmed close to the dragon, cut back too, and the others ease back to the dragon.
-  const close = state.moment === 3 || state.moment === 4;
+  const close = kind === "flute" || kind === "call" || kind === "ring";
   if (s >= total + (close ? 0 : backSeconds)) return null;
   momentShot(
     state.moment,

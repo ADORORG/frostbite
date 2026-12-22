@@ -14,6 +14,7 @@ import { roomIds, rooms } from "../../rules/level.ts";
 import { fixedSolids, standable } from "../../rules/world.ts";
 import { ask } from "../../heard.ts";
 import { inside } from "../camera.ts";
+import { willGo } from "../world/holes.ts";
 import { faced } from "../world/faced.ts";
 import { heightAt } from "../world/relief.ts";
 
@@ -52,6 +53,7 @@ export function rockSpots(): readonly { x: number; z: number; size: number }[] {
       const x = room.x0 + 400 + random(seed) * (room.x1 - room.x0 - 800);
       const z = room.z0 + 400 + random(seed + 0.5) * (room.z1 - room.z0 - 800);
       if (!standable(at(Math.round(x), Math.round(z)), fixedSolids)) continue;
+      if (willGo(x / 1000, z / 1000)) continue;
       spots.push({
         size: 0.05 + random(seed + 0.25) * 0.07,
         x: x / 1000,

@@ -9,18 +9,18 @@ import {
 import { incubator, rooms, runMiddle } from "../../rules/level.ts";
 import { rockShape } from "../fx/rocks.ts";
 import { acacias, dryGrass } from "./acacias.ts";
-import { incubatorDrum } from "./incubator.ts";
+import { buildIncubator, type Incubator } from "./incubator.ts";
 import { type Kit, solid, turned } from "./kit.ts";
 import { cliffFace, redBoulders, redRock, savannaGround } from "./savanna.ts";
 import { sunsetSky } from "./sunset.ts";
 
 // Outside the Depths: a savanna at sunset, stony red earth and dry gold grass under a burning sky, flat-topped trees, red boulders at the
-// foot of the broken cliff the Fire Run comes out of, a ruined pavilion far off, and the old incubator the eggs are hatched in (a metal
-// drum, red below, with a glass dome, a tube of green light and a little screen). The land is `savanna.ts`, the trees and the grass
+// foot of the broken cliff the Fire Run comes out of, a ruined pavilion far off, and the old incubator the eggs are hatched in
+// (`incubator.ts`). The land is `savanna.ts`, the trees and the grass
 // `acacias.ts`, the sky `sunset.ts`.
 export interface Outside {
   readonly group: Group;
-  readonly dome: Mesh;
+  readonly incubator: Incubator;
   readonly pad: Vector3;
   readonly tubeGlow: Vector3;
   readonly sky: Mesh;
@@ -106,7 +106,7 @@ export function buildOutside(kit: Kit, amount: number, detail = 1): Outside {
   const ruin = pavilion(kit);
   ruin.position.set(centre.x - 34, 0, centre.z - 14);
   group.add(ruin);
-  const drum = incubatorDrum(kit);
+  const drum = buildIncubator();
   drum.group.position.set(metres(incubator.x), 0, metres(incubator.z));
   drum.group.rotation.y = Math.PI / 2;
   drum.group.scale.setScalar(incubatorScale);
@@ -117,9 +117,9 @@ export function buildOutside(kit: Kit, amount: number, detail = 1): Outside {
     metres(incubator.z),
   );
   const tubeGlow = new Vector3(
-    metres(incubator.x) + 0.1 * incubatorScale,
-    0.7 * incubatorScale,
-    metres(incubator.z) + 0.78 * incubatorScale,
+    metres(incubator.x) + 0.3 * incubatorScale,
+    0.66 * incubatorScale,
+    metres(incubator.z) + 0.98 * incubatorScale,
   );
-  return { dome: drum.dome, group, pad, sky, tubeGlow };
+  return { group, incubator: drum, pad, sky, tubeGlow };
 }

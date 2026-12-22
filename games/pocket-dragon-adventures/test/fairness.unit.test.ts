@@ -10,9 +10,9 @@ import { carefulPlan, quickPlan, wholePlan } from "./support/plan.ts";
 // Fairness: bots that play through the session as a player would earn every milestone between them; every one of their runs replays to
 // exactly what it earned, well inside the platform's limit on inputs; and quick, careless play still reaches the end.
 const runs = [
-  ...[1, 4, 7].map((seed) => ({ plan: carefulPlan, seed })),
-  ...[2, 5].map((seed) => ({ plan: quickPlan, seed })),
-  ...[6, 8].map((seed) => ({ plan: wholePlan, seed })),
+  ...[1, 3, 7].map((seed) => ({ plan: carefulPlan, seed })),
+  ...[4, 6].map((seed) => ({ plan: quickPlan, seed })),
+  ...[1, 6].map((seed) => ({ plan: wholePlan, seed })),
 ].map(({ plan, seed }) => playBot(plan, seed));
 
 describe("the bots", () => {

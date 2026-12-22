@@ -15,7 +15,8 @@ import { applyStance } from "./beast/pose.ts";
 import { buildBeast } from "./beast/rig.ts";
 import { neutral } from "./beast/stance.ts";
 import type { DragonId } from "./dragons/catalog.ts";
-import type { DragonModel } from "./dragons/load.ts";
+import { type DragonModel, loadDragon } from "./dragons/load.ts";
+import type { Choice } from "./hero.ts";
 
 // The dragon's face for the corner of the screen, painted from the model itself in its outfit: its whole head (horns, ears and all) and
 // the top of its chest, a little turned, lit warm from the front with a cool rim behind, drawn into a small picture off screen and
@@ -87,4 +88,25 @@ export function paintPortrait(
       y * row,
     );
   return image;
+}
+
+// The face in the corner of the screen: painted again, once its model is read, whenever another dragon leads.
+export function createFace(
+  renderer: WebGLRenderer,
+  leading: () => Choice,
+): { now(): ImageData | null; paint(): void } {
+  let face: ImageData | null = null;
+  const paint = (): void => {
+    const choice = leading();
+    void loadDragon(choice.dragon).then((model) => {
+      if (leading() !== choice) return;
+      try {
+        face = paintPortrait(renderer, model, choice.dragon, choice.outfit);
+      } catch {
+        face = null;
+      }
+    });
+  };
+  paint();
+  return { now: () => face, paint };
 }

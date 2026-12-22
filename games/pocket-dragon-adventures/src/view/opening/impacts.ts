@@ -88,7 +88,7 @@ export const impacts: readonly Impact[] = [
       : [
           {
             at: [boulderAt(boulder, boulder.burst)],
-            dust: boulder.radius > 1 ? 16 : 6,
+            dust: boulder.radius > 1 ? 26 : 6,
             flash: boulder.radius > 1 ? 7 : 3.2,
             jolt: boulder.radius > 1 ? 0.2 : 0.12,
             story: boulder.burst,

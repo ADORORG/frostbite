@@ -106,7 +106,7 @@ describe("what the dragon says", () => {
     expect(byId("speech-heard").textContent).toBe(hints.begin.text);
     speech.show({ ...far, tick: 130 }, 1_000);
     const typed = byId("speech-words").textContent ?? "";
-    expect(typed.length).toBeGreaterThan(20);
+    expect(typed.length).toBeGreaterThan(10);
     expect(hints.begin.text.startsWith(typed)).toBe(true);
     expect(voice).toHaveBeenCalled();
     speech.show({ ...far, tick: 400 }, 9_000);

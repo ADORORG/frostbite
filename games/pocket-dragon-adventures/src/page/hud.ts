@@ -6,8 +6,10 @@ import { countOf } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { scoreOf } from "../rules/score.ts";
 import { inScene } from "../rules/guide.ts";
-import { inMoment, mayCut } from "../rules/moments.ts";
+import { allRead, inMoment, mayCut } from "../rules/moments.ts";
 import { createCue } from "./cue.ts";
+import { createLifeWarning } from "./life.ts";
+import { type Ground, north } from "./steer.ts";
 import { element } from "./elements.ts";
 import { readingNow } from "../view/reading.ts";
 import { skipWords, stability } from "../script/speech.ts";
@@ -20,15 +22,15 @@ import { promptOf, questOf } from "./quest.ts";
 // what it can reach, a toast for what just happened, a rune stone's clue while it is being read, and a warning when the shrine is coming
 // down close behind, with the escape's cue for what to do next. It writes to an element only when what it shows changes.
 export interface Hud {
-  show(state: PlayState, best: number, time: number): void;
+  // `forward` is the way the camera looks, for the arrow that shows the way out.
+  show(state: PlayState, best: number, time: number, forward?: Ground): void;
   toast(text: string, time: number): void;
-  // Shows a clue; one the dragon reads itself (which takes it `after` milliseconds) stays only a little after.
-  clue(text: string, time: number, after?: number): void;
+  // Shows a clue; one the dragon reads itself stays a while after it has been read.
+  clue(text: string, time: number): void;
 }
 
-const toastMs = 2_200;
-const clueMs = 6_500;
-const clueStays = 2_600;
+const toastMs = 3_600;
+const clueMs = 9_000;
 // How long the picture takes to open again once it has read.
 const wakingMs = 420;
 
@@ -59,6 +61,7 @@ export function createHud(): Hud {
   const skip = element("skip", "p");
   const map = element("minimap", "canvas");
   const cue = createCue();
+  const warnOfLife = createLifeWarning();
   const mapContext = map.getContext("2d");
   const shown = new Map<HTMLElement, string>();
   const write = (into: HTMLElement, text: string): void => {
@@ -72,12 +75,12 @@ export function createHud(): Hud {
   let wakingUntil = 0;
   let stepsShown = "";
   return {
-    clue(text, time, after = 0) {
+    clue(text, time) {
       write(clue, text);
       clue.hidden = false;
-      clueUntil = time + (after > 0 ? after + clueStays : clueMs);
+      clueUntil = time + clueMs;
     },
-    show(state, best, time) {
+    show(state, best, time, forward = north) {
       write(eggs, `${String(countOf(state.eggs))}/3`);
       write(shards, `${String(countOf(state.shards))}/24`);
       write(score, String(scoreOf(state)));
@@ -150,7 +153,8 @@ export function createHud(): Hud {
         shaken === 0 || state.phase === "out" || state.phase === "hatching";
       toast.hidden = time > toastUntil;
       clue.hidden = time > clueUntil;
-      cue.show(state);
+      cue.show(state, forward);
+      warnOfLife(state);
       // Bars across the picture while the escape's opening scene plays.
       danger.parentElement?.classList.toggle(
         "cinema",
@@ -159,6 +163,7 @@ export function createHud(): Hud {
       danger.parentElement?.classList.toggle("seeing", state.vision > 0);
       // Reading, the picture opens and closes like the dragon's own eyes.
       const reading = readingNow(state);
+      if (reading !== null && clueUntil > time) clueUntil = time + clueMs;
       const over = danger.parentElement;
       if (over !== null && (reading !== null) !== wasReading) {
         wasReading = reading !== null;
@@ -172,7 +177,11 @@ export function createHud(): Hud {
       }
       over?.classList.toggle("waking", time < wakingUntil);
       const cut = mayCut(state);
-      if (cut) write(skip, byInput(skipWords[0], skipWords[1]));
+      if (cut) {
+        const [keyed, tapped] = skipWords[allRead(state) ? "read" : "skip"];
+        write(skip, byInput(keyed, tapped));
+        skip.classList.toggle("read", allRead(state));
+      }
       skip.hidden = !cut;
       const near = state.phase === "escape" && state.front - state.x < 4_000;
       danger.hidden = !near;

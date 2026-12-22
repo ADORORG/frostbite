@@ -52,6 +52,7 @@ const core = new Color("#e8feff");
 const halo = new Color("#46e6ff");
 const deep = new Color("#1fb8ff");
 const flightSeconds = 0.32;
+const burstSpray = { ...sprays.pixel, life: 0.42, rise: -1.5, size: 0.045 };
 const seen = 26;
 const spot = new Vector3();
 const chest = new Vector3();
@@ -123,8 +124,22 @@ export function createPlasma(budget: number): PlasmaView {
           mote.z / 1000 + Math.cos(time * 0.8 + index * 2.3) * 0.05,
         );
         if (taken) {
-          if (!fresh && lastMotes !== null && !moteTaken(lastMotes, index))
+          if (!fresh && lastMotes !== null && !moteTaken(lastMotes, index)) {
             flights.push({ born: time, from: spot.clone() });
+            // It pops: a shell of droplets thrown out all round.
+            for (let k = 0; k < 14; k += 1) {
+              const up = 1 - ((k + 0.5) / 14) * 2;
+              const out = Math.sqrt(1 - up * up);
+              particles.emit(
+                spot,
+                push
+                  .set(Math.cos(k * 2.4) * out, up, Math.sin(k * 2.4) * out)
+                  .multiplyScalar(2.3),
+                burstSpray,
+                0.02,
+              );
+            }
+          }
           return;
         }
         const away = spot.distanceTo(hero);
@@ -133,8 +148,8 @@ export function createPlasma(budget: number): PlasmaView {
         const pull = Math.max(0, 1 - away / 2) * 0.35;
         spot.lerp(chest, pull);
         const twinkle = 0.8 + Math.sin(time * 7 + index * 3.1) * 0.2;
-        put(spot, 0.13, core, 1.2 * twinkle);
-        put(spot, 0.5, halo, 0.22 + pull * 0.4);
+        put(spot, 0.065, core, 1.5 * twinkle);
+        put(spot, 0.22, halo, 0.3 + pull * 0.5);
       });
       lastMotes = state.motes;
       // Gathered motes streak into the dragon's chest and burst there.
@@ -157,8 +172,21 @@ export function createPlasma(budget: number): PlasmaView {
         const e = t * t * (3 - 2 * t);
         spot.lerpVectors(flight.from, chest, e);
         spot.y += Math.sin(t * Math.PI) * 0.35;
-        put(spot, 0.16, core, 1.4);
-        put(spot, 0.34, halo, 0.5 * (1 - t));
+        put(spot, 0.075, core, 1.4);
+        put(spot, 0.2, halo, 0.5 * (1 - t));
+        // The flash and the ring of it going out where it popped.
+        const pop = (time - flight.born) / 0.2;
+        if (pop < 1) {
+          put(flight.from, 0.2 + 0.75 * pop, core, 0.85 * (1 - pop) ** 2);
+          for (let k = 0; k < 6; k += 1) {
+            const round = k * 1.047 + 0.4;
+            spot
+              .set(Math.cos(round), Math.sin(round), Math.sin(round * 2) * 0.4)
+              .multiplyScalar(0.34 * Math.sqrt(pop))
+              .add(flight.from);
+            put(spot, 0.06, halo, 1.2 * (1 - pop));
+          }
+        }
       }
       // The nova: plasma winding in while the dragon rears, then the slam.
       const since = novaSince(state, alpha);

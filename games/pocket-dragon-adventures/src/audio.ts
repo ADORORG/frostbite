@@ -3,6 +3,9 @@ import {
   tone,
   type Effect,
 } from "@frostbite/game-sdk/audio/effects";
+import { fires } from "./sound/fires.ts";
+import { grounds, hoard } from "./sound/grounds.ts";
+import { works } from "./sound/works.ts";
 import type { Track } from "@frostbite/game-sdk/audio/tracks";
 
 // The game's sound, as data: a low, slow loop for the Depths (a droning bass in D minor under a sparse, echoing tune) and the effects of
@@ -70,27 +73,19 @@ export const track: Track = {
 };
 
 export const effects = {
-  brazier: [
-    tone("noise", 0, 0, 0.35, 0.3),
-    tone("sawtooth", 140, 320, 0.3, 0.18),
-  ],
+  ...fires,
+  ...grounds,
+  ...hoard,
+  ...works,
   egg: [
     tone("sine", 880, 1320, 0.15, 0.3),
     tone("sine", 1320, 1760, 0.2, 0.25, 0.12),
     tone("sine", 1760, 2093, 0.3, 0.2, 0.26),
   ],
-  fire: [tone("noise", 0, 0, 0.25, 0.22)],
   hatch: commonEffects.win,
   hop: [tone("triangle", 330, 660, 0.14, 0.3)],
   hurt: [tone("sawtooth", 220, 90, 0.25, 0.35), tone("noise", 0, 0, 0.12, 0.2)],
   milestone: commonEffects.good,
-  nova: [
-    tone("sine", 180, 40, 1.1, 0.45),
-    tone("noise", 0, 0, 0.9, 0.35, 0.05),
-    tone("sawtooth", 90, 520, 0.5, 0.16, 0.55),
-    tone("sine", 1200, 2400, 0.6, 0.12, 0.6),
-  ],
-  plasma: [tone("sine", 1560, 2340, 0.06, 0.08)],
   charged: [
     tone("sine", 660, 990, 0.12, 0.2),
     tone("sine", 990, 1480, 0.18, 0.18, 0.1),
@@ -103,35 +98,6 @@ export const effects = {
   rune: [
     tone("sine", 392, 392, 0.4, 0.25),
     tone("sine", 587, 587, 0.5, 0.2, 0.15),
-  ],
-  shard: [tone("square", 1320, 1760, 0.07, 0.18)],
-  // Footsteps, by the ground: a dull knock on stone, a crunch on gravel, a soft pad on moss and grass, and a splash in a puddle.
-  stepStone: [
-    tone("noise", 0, 0, 0.05, 0.16),
-    tone("sine", 160, 60, 0.08, 0.22),
-  ],
-  stepGravel: [
-    tone("noise", 0, 0, 0.04, 0.2),
-    tone("noise", 0, 0, 0.035, 0.16, 0.03),
-    tone("noise", 0, 0, 0.03, 0.13, 0.06),
-    tone("sine", 120, 70, 0.06, 0.1),
-  ],
-  stepSoft: [
-    tone("noise", 0, 0, 0.08, 0.09),
-    tone("sine", 110, 55, 0.09, 0.14),
-  ],
-  splash: [
-    tone("noise", 0, 0, 0.18, 0.26),
-    tone("sine", 760, 240, 0.12, 0.14),
-    tone("sine", 1300, 420, 0.08, 0.09, 0.05),
-    tone("noise", 0, 0, 0.1, 0.12, 0.09),
-  ],
-  // A loose rock kicked: a hard clack and its rattle.
-  kick: [
-    tone("square", 900, 500, 0.03, 0.12),
-    tone("noise", 0, 0, 0.05, 0.18),
-    tone("noise", 0, 0, 0.04, 0.1, 0.12),
-    tone("noise", 0, 0, 0.03, 0.07, 0.22),
   ],
   crumble: [
     tone("noise", 0, 0, 1.2, 0.5),
@@ -154,13 +120,6 @@ export const effects = {
   banana: [
     tone("square", 700, 1900, 0.12, 0.1),
     tone("noise", 0, 0, 0.12, 0.16, 0.1),
-  ],
-  coins: [
-    tone("triangle", 1568, 2093, 0.08, 0.14),
-    tone("triangle", 1760, 2349, 0.08, 0.12, 0.07),
-    tone("triangle", 2093, 2637, 0.08, 0.12, 0.14),
-    tone("triangle", 2349, 3136, 0.1, 0.1, 0.21),
-    tone("sine", 3136, 3136, 0.25, 0.08, 0.3),
   ],
   call: [
     tone("sine", 587, 587, 0.22, 0.22),

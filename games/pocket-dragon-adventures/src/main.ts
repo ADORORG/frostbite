@@ -12,7 +12,6 @@ import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
 import { effects, track } from "./audio.ts";
-import { soundOf, wordsOf } from "./feedback.ts";
 import { heard } from "./heard.ts";
 import { guide } from "./guide.ts";
 import { attachBadges, listEarned } from "./page/badges.ts";
@@ -23,20 +22,20 @@ import { attachChooser } from "./page/chooser.ts";
 import { joinPlatform } from "./page/connect.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
 import { joinHands } from "./page/hands.ts";
+import { createHearing } from "./page/hear.ts";
 import { createHud } from "./page/hud.ts";
 import { createOpeningShow } from "./page/opening.ts";
 import { attachLiquid } from "./page/liquid.ts";
-import type { News } from "./page/news.ts";
 import { type Play, startPlay } from "./page/run.ts";
 import { createPack } from "./page/pack.ts";
 import { createScreen } from "./page/screen.ts";
+import { createSounding } from "./page/sounding.ts";
 import { createSpeech } from "./page/speech.ts";
 import { ticksPerSecond } from "./rules/constants.ts";
 import { scoreOf } from "./rules/score.ts";
 import { startRun } from "./rules/state.ts";
 import type { PlayState } from "./rules/types.ts";
 import { resultOf } from "./screen/result.ts";
-import { readingMs } from "./view/reading.ts";
 
 // The page of the game: the Forgotten Depths in three dimensions (or, where there is no WebGL 2, a flat map), the quest's tracker and bars
 // over them, the player's hands, and the platform asked to remember. It saves nothing itself and asks nothing of the network. The rules,
@@ -76,9 +75,11 @@ const sound = setUpSound({
   track,
 });
 
+const sounding = createSounding((effect) => sound.sfx(effect));
 const running = (): boolean => phase === "running" && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 const hud = createHud();
+const hear = createHearing((effect) => sound.sfx(effect), sounding, hud, now);
 const screen = createScreen(
   hud,
   createPack(),
@@ -107,15 +108,6 @@ const opening = createOpeningShow(
 let builtAt = Number.NaN;
 const openingWaitMs = 9_000;
 
-function hear(news: News): void {
-  const effect = soundOf(news);
-  if (effect !== null) sound.sfx(effect);
-  const words = wordsOf(news);
-  if (words.clue !== undefined)
-    hud.clue(words.clue, now(), readingMs(shownState()));
-  if (words.toast !== undefined) hud.toast(words.toast, now());
-}
-
 function setPhase(next: Phase): void {
   phase = next;
   main.dataset.phase = next;
@@ -129,6 +121,7 @@ const animate = (): void => {
   const time = now();
   for (const effect of heard()) sound.sfx(effect);
   const state = shownState();
+  if (running() && !pause.paused()) sounding.update(state, time);
   if (phase === "ending" && time >= endingUntil) setPhase("over");
   if (
     phase === "ready" &&

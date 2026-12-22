@@ -15,8 +15,9 @@ leaping, ducking and rolling as another tree, falling boughs and a bounding boul
 thicket of thorns into a rockslide, banking round the boulders until the lava dragon blows the last one apart; then every one of them
 racing down the path, over a log and a tree that lands in their midst, the camera tracking beside them and swinging round behind as they
 leap one by one into the portal ahead, until a boulder as big as a house bounds out of the trees onto the portal's very mouth and Blinky
-swoops in over the camera's shoulder and blows it to bits, the last of them leaping through the pieces. Blinky is left behind
-(`src/view/opening/blinky.ts`): the title knocks him back a step, he looks it up and down and gives it two swats (it rocks, as page
+comes the other way, alone, out of the dark beyond the portal, wrapped in gold fire, and goes head first clean through it
+(`src/view/opening/charge.ts`). Two red-hot pieces of it hit the screen itself: it cracks where they hit, they stick, sizzling, and drop
+away smoking, and the cracks stay until Blinky's lick mends them (`crack.ts`). Blinky is left behind (`blinky.ts`): the title knocks him back a step, he looks it up and down and gives it two swats (it rocks, as page
 text), then he notices whoever is watching, trots up, puts both paws on the screen, peers in, mists it, gives it one long lick and is off
 through the portal; his prints, his breath and the lick stay on the glass a while (`glass.ts`). Every hazard is aimed at a dragon (`src/view/opening/hazards.ts`) and would hit it if it did not
 dodge (`dodges.ts`; `test/dodges.unit.test.ts` holds the two together), and the picture slows for the nearest misses (`story.ts`). The title slams in, forked lightning
@@ -38,29 +39,41 @@ the Dragons button goes back to the carousel. Which dragon leads is only how it 
 - **The west chamber**: the violet egg on its pedestal, a rune stone and a potion.
 - **The crypt**, east, behind a curtain of vines (burn it away): three braziers raise the portcullis of the sanctum, where the cyan egg
   and the third rune stone wait. Two more curtains hide a shard and a potion in the crypt's alcoves.
-- **The shrine**, north, sealed: the gate bears a stone seal in three rings, each with its share of one carved picture, all turned
-  askew. The first egg found turns the outer ring true, the second the middle. Once the Crossing is lit, all three stones are read and
-  both eggs found, coming near the gate plays the seal's moment: the centre turns, the picture (a dragon clutching an egg) lines up,
-  glows neon, flashes and spins, fire traces every line from neon to blaze, and the gate sinks in flames.
+  The cyan egg holds its gate up: lift it and the portcullis comes down in jerks while the floor breaks up on the way out
+  (`src/rules/snare.ts`, `pits.ts`). A card and a great arrow show the way: hop the crack, run under the gate before it slams, fly the
+  drop beyond. Shut in, a blast or a nova smashes the gate. Falling into a hole costs a knock and a climb back out.
+- **The shrine**, north, sealed: the gate bears a **relic core**, three forged rings of old iron, horn and runes clamped by talons round
+  a beating heart, all turned askew (`src/view/core/`). Each egg found turns one ring home in a close-up of its own, grinding round in
+  three heaves until it locks. Once the Crossing is lit, all three stones are read and both eggs found, coming near the gate plays its
+  last: the centre turns, the power reaches the heart, the talons fly open, the fire runs back out through every channel, and the gate
+  sinks.
 - **The banana bunch**: sixteen little banana creatures (an original design) pour out of the open gate, scatter across the Crossing and
   swarm the dragon, circling at the edge of its fire's reach and darting in to nibble. Breath, the charged blast, the nova and the
   flute's helper all send them flying, scorched, in a puff of smoke (forty each, a hundred and fifty more for the whole bunch); those
   left run off when the Depths fall. Inside, by the Heart Egg's nest, waits a **satchel of $DUN** (two hundred and fifty, and five
-  hundred $DUN). Take the Heart Egg from the nest and the Depths start to fall.
-- **The escape**: the wall onto the Fire Run bursts. Run west ahead of the collapse (it hurts and throws a dragon it catches), roll under
+  hundred $DUN): a great pot heaped with coins, goblets and a crown, which rains gold for five seconds when it is taken. Take the Heart
+  Egg from the nest and the Depths start to fall.
+- **The escape**: the shrine's floor falls away (hop it), the wall onto the Fire Run bursts, and a drop too wide to hop opens at its
+  head (fly it: hold Space, and Shift to go faster). Run west ahead of the collapse (it hurts and throws a dragon it catches), roll under
   the swinging blades and through the dragon-head jets, hop the molten cracks, and dodge the rocks falling ahead by their shadows.
 - **Every egg makes it harder**: lifting an egg shakes the Depths and stops the world for a scene: the dragon flinches, looks up at
   the vault coming apart, and turns to the camera to say how bad it is, the second time worse than the first (E cuts it short). The walls,
   the floors and the vault crack, further with every egg, and stay cracked; stones come down; aftershocks follow, oftener with two eggs,
   and the dragon mutters at them; a line under the quest says how the Depths hold; and from then on every hit and burn takes an eighth
   more for each egg it carries.
-- **The dragon speaks** (`src/script/speech.ts`, `src/page/speech.ts`): a bubble with its face, its words typed out in a growling voice
-  (after sound is turned on). It warns, says what a thing is for the first time it comes near one, and shouts in the escape.
+- **The dragon speaks** (`src/script/speech.ts`, `talk.ts`, `src/page/speech.ts`, `talk/`): a bubble with its face, its words typed out
+  in a growling voice (after sound is turned on), slowly enough for a nine-year-old. It warns, names what it sees and the rooms it comes
+  into, answers what happens (a fire lit, a wall down, a relic found), says what the writing it has read means, says when and where
+  dragon vision would help, asks for a potion when it is hurt, and shouts in the escape. After **nine seconds** beside something it could
+  use, it says just what to press (the key, or the button on a touch screen). It leaves a breath between one remark and the next.
 - **Reading** a rune stone or a scroll goes behind the dragon's own eyes: its head bows to the page, everything but the words goes dark,
-  and each word lights as it is reached (`src/view/reading.ts`, `eyes.ts`, `fx/page.ts`; E cuts it short).
+  and each word lights as it is reached, slowly (about a word and a half a second, then a long look; the time spent reading does not
+  count against the clock) (`src/view/reading.ts`, `eyes.ts`, `fx/page.ts`; E cuts it short once it has been read).
 - **What can be used glows** as the dragon comes near, brighter and faster the nearer: amber for a cold brazier, cyan for a stone, an
   egg's own neon, green for the incubator; vines beat between lime and yellow (`src/view/beacons.ts`).
-- **Outside**: on a stony red savanna under a burning sunset (`savanna.ts`, `acacias.ts`, `sunset.ts`), set the eggs in the old incubator and three hatchlings break out of their shells. The run is won.
+- **Outside**: on a stony red savanna under a burning sunset (`savanna.ts`, `acacias.ts`, `sunset.ts`), set the eggs in the old
+  incubator (`src/view/world/incubator.ts`: dented, rusted, patched with tin and tape and propped on bricks, but bubbling away in both its
+  tubes) and three hatchlings break out of their shells. The run is won.
 
 Crystal shards (twenty-four) and healing potions lie about the Depths, picked up by walking over them, and motes of plasma (ninety-four)
 hang in the air along the way, gathered by coming near. Twenty of them buy a **plasma nova**: the dragon rears up, wings wide, and
@@ -98,8 +111,8 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   packed in `src/view/world/data/stone.json` with the way rock breaks and a coarse grid of the heights, which the walls and the ground are
   really bent to (`stone.ts`, `walling.ts`, `relief.ts`). The dragon's feet follow the ground. Boulders, rubble, columns and carved
   things take a plain rock at its true size (`faced.ts`); the Fire Run's heads are one carved solid (`data/head.json`).
-  Footsteps sound different on stone, gravel, moss and grass, and splash in the puddles (after sound is turned on); the puddles are
-  ragged and shiver, ripple and throw droplets when stepped in, and the dragon leaves wet paw prints for a few steps after. Loose rocks
+  Footsteps sound different on stone, gravel, moss, grass and water, three of each in turn (after sound is turned on); the puddles are
+  ragged and shiver, ripple and throw water about when stepped in, more when landed or rolled in, and the dragon leaves wet paw prints for a few steps after. Loose rocks
   lie about and are kicked away with a clack; pebbles skip ahead on stone and gravel.
 - **Nova and potions in the escape**: a nova smashes rocks still coming down within its reach and blows away the heaps of fallen
   rock; three more potions lie down the Fire Run (at its start, its middle and near its end).
@@ -129,10 +142,19 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   (slow healing while unhurt). Each relic scores seventy-five and brings honor and $DUN. Names, places and effects are drafts.
 - **Moments**: the rules hold the world still (and nothing hurts) while the Depths play a short film: all four Crossing braziers
   catching (close on one, a crane over the hall, then down to the shrine gate it wakes), the crypt's flames rising and the portcullis
-  lifting, the flute's four pieces wheeling together over the dragon, the called dragon diving in, and the shrine's seal burning open
-  (close on the seal, then wide as the gate sinks and the bananas pour out). Each is captioned, then the camera
+  lifting, the flute's four pieces wheeling together over the dragon, its writing read aloud as it lights (how to use it), the called
+  dragon diving in, each ring of the relic core turning home, and the core bursting open
+  (close on the core, then wide as the gate sinks and the bananas pour out). Each is captioned, then the camera
   eases (or cuts) back to the dragon. The ending turns slowly round the incubator as the hatchlings break out, and the card after a run
   adds the relics, clues, secrets, best combo, honor and $DUN.
+- **The treasures** (the flute, a relic of carved bone and gold; the lens with a living eye in a globe, the star chart with a dragon
+  of stars over it, the shell, the keys, the charms; the shards, cut gems that throw every colour; the hoard) are modelled in Blender by
+  scripts kept outside this repository, and packed in `src/view/world/data/treasures.json`; what they are made of is
+  `src/view/treasures/looks.ts`. The incubator is packed in `lab.json`.
+- **Low life**: as its health runs low its bar and the picture's edges glow, brighter the less there is, its potion lights up with what
+  to press, its heart is heard and it says so itself. The eye beside the stamina bar glows whenever dragon vision is ready.
+- **The sounds** are made in code (`src/sound/`): the SDK plays only notes and noise, so fire, water, stone and coins are clouds of
+  hundreds of tiny grains. `src/page/sounding.ts` plays what goes on for as long as it does: the breath, the charge, embers, bubbling.
 - **Never shut in**: if anything comes to stand where the dragon is (a gate, rubble), it is put at the nearest place it can stand, and
   the camera always stays on the dragon's side of every wall and shut gate. The score counts the eggs,
   shards, braziers, stones, runes put out and vines burnt, getting out, and a hatching with the health and the time to spare.
@@ -256,7 +278,9 @@ session and sample run, the bots, the page's parts in jsdom (controls, buttons, 
 without WebGL, the opening's timing and skipping, the carousel's card, the choosing, the backpack, the guard), the 3D view with a
 stand-in renderer (the opening, the carousel, a whole run frame by frame, plasma and a nova), every official model, the rig, the clips
 and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the rock and
-its faults, the reading and the fright, the beacons, Blinky's part and the glass, the dragon's words, the liquid buttons, the milestone drawings
+its faults, the reading and the fright, the beacons, Blinky's charge, the cracked screen and the glass, the relic core's timetable, the
+snare and the holes in the floor, the incubator and its bubbles, the sounds that go on, the low-life warning, the dragon's words and
+remarks, the liquid buttons, the milestone drawings
 through the platform's own checker, and the bundled page against a simulated platform.
 
 ## Dependency

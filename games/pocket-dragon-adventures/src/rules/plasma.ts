@@ -15,6 +15,7 @@ import { burnables } from "./fire.ts";
 import { within } from "./geometry.ts";
 import { plasmaMotes } from "./level.ts";
 import { breakWalls } from "./secrets.ts";
+import { smashGate } from "./snare.ts";
 import type { PlayState } from "./types.ts";
 
 // Plasma and the plasma nova. The dragon gathers every mote of plasma it comes near; with enough gathered, it can spend some on its
@@ -83,8 +84,12 @@ function blast(state: PlayState): PlayState {
     (rock) => rock.lands <= next.world || !within(state, rock, novaReach),
   );
   return blastBananas(
-    breakWalls(
-      { ...next, bestBlast: Math.max(state.bestBlast, caught), heat, rocks },
+    smashGate(
+      breakWalls(
+        { ...next, bestBlast: Math.max(state.bestBlast, caught), heat, rocks },
+        state,
+        novaReach,
+      ),
       state,
       novaReach,
     ),

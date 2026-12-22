@@ -86,6 +86,7 @@ function move(state: PlayState, way: unknown): Stepped<PlayState> {
 
 // A roll on the ground, or a dash in the air while it has dashes left this jump (which counts toward the jump's combo).
 function roll(state: PlayState): Stepped<PlayState> {
+  if (state.falling > 0) return refuse("it is clawing its way out");
   if (state.phase === "hatching") return refuse("the eggs are hatching");
   const inAir = state.airborne > 0;
   if (state.rolling > 0 || state.rollRest > 0)

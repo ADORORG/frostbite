@@ -39,7 +39,9 @@ import {
   stepFrom,
   within,
 } from "./geometry.ts";
+import { portcullis } from "./level.ts";
 import { breakWalls, wallSpots } from "./secrets.ts";
+import { gateShut, gateSpot, smashGate } from "./snare.ts";
 import { has } from "./state.ts";
 import type { PlayState } from "./types.ts";
 
@@ -57,7 +59,7 @@ import type { PlayState } from "./types.ts";
 
 // What the dragon locks on to: a thing that burns (its index among them) or a falling rock (its index among the rocks).
 export interface Lock {
-  readonly kind: "burnable" | "rock" | "wall" | "banana";
+  readonly kind: "burnable" | "rock" | "wall" | "banana" | "gate";
   readonly index: number;
   readonly where: Point;
 }
@@ -81,6 +83,15 @@ export function lockOn(state: PlayState): Lock | null {
   wallSpots.forEach((where, index) => {
     if (!has(state.broken, index)) consider({ index, kind: "wall", where });
   });
+  if (gateShut(state))
+    consider({
+      index: 0,
+      kind: "gate",
+      where: {
+        x: gateSpot.x,
+        z: Math.max(portcullis.z0, Math.min(portcullis.z1, state.z)),
+      },
+    });
   state.bananas.forEach((banana, index) => {
     if (alive(banana) && banana.out <= state.tick)
       consider({ index, kind: "banana", where: banana });
@@ -134,7 +145,7 @@ export function blastInput(state: PlayState, on: 0 | 1): Stepped<PlayState> {
 }
 
 // The burst: everything that burns within reach catches, rocks still falling within reach are blown apart, cracked walls within reach
-// break, and bananas within reach are sent flying.
+// break (and the sanctum's gate, if it is down), and bananas within reach are sent flying.
 export function burst(
   state: PlayState,
   bolt: NonNullable<PlayState["bolt"]>,
@@ -150,7 +161,11 @@ export function burst(
     (rock) => rock.lands <= next.world || !within(bolt, rock, bolt.reach),
   );
   return blastBananas(
-    breakWalls({ ...next, heat, rocks }, bolt, bolt.reach),
+    smashGate(
+      breakWalls({ ...next, heat, rocks }, bolt, bolt.reach),
+      bolt,
+      bolt.reach,
+    ),
     bolt,
     bolt.reach,
   );
@@ -225,6 +240,7 @@ export function flyInput(state: PlayState, on: 0 | 1): Stepped<PlayState> {
 // it is steered.
 export function hopInput(state: PlayState): Stepped<PlayState> {
   if (state.phase === "hatching") return refuse("the eggs are hatching");
+  if (state.falling > 0) return refuse("it is clawing its way out");
   if (state.rolling > 0) return refuse("not on the ground");
   const inAir = state.airborne > 0;
   if (inAir && state.airHops >= airHopsOf(state))

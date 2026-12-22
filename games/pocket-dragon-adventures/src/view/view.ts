@@ -14,14 +14,13 @@ import { createPowers } from "./fx/powers.ts";
 import { setAir } from "./air.ts";
 import { breathe, showHolo, towardCamera } from "./framing.ts";
 import { createHatch } from "./hatch.ts";
-import { loadDragon } from "./dragons/load.ts";
 import { type Choice, createHero, firstChoice } from "./hero.ts";
 import { outsideShare } from "./shots.ts";
 import { clearSight } from "./sight.ts";
-import { createLighting, type Lamp } from "./lights.ts";
+import { createLighting, gatherLamps, type Lamp, litFrom } from "./lights.ts";
 import type { LobbyChoice } from "./lobby/lobby.ts";
 import type { OpeningParts } from "./opening/play.ts";
-import { paintPortrait } from "./portrait.ts";
+import { createFace } from "./portrait.ts";
 import { createScenes } from "./scenes.ts";
 import { createStage, qualities, softwareQuality } from "./stage.ts";
 import { createAnimator } from "./world/animate.ts";
@@ -88,7 +87,7 @@ export function createDepthView(
   const bubble = createBubble(depths.eggSize);
   const hatch = createHatch(
     depths.outside.pad,
-    depths.outside.dome,
+    depths.outside.incubator.dome,
     depths.eggSize,
     stage.quality.detail,
   );
@@ -122,7 +121,6 @@ export function createDepthView(
   let last = Number.NaN;
   let hatchSeen = Number.NaN;
   void stage.prepare();
-  let face: ImageData | null = null;
   const parts: OpeningParts = {
     dust,
     fire,
@@ -134,27 +132,13 @@ export function createDepthView(
     world,
   };
   const scenes = createScenes(parts, stage.quality.detail);
-  const paint = (choice: Choice): void =>
-    void loadDragon(choice.dragon).then((model) => {
-      if (hero.choice() !== choice) return;
-      try {
-        face = paintPortrait(
-          stage.renderer,
-          model,
-          choice.dragon,
-          choice.outfit,
-        );
-      } catch {
-        face = null;
-      }
-    });
-  paint(hero.choice());
+  const face = createFace(stage.renderer, () => hero.choice());
   return {
     choose(choice) {
       const was = hero.choice();
       if (was.dragon === choice.dragon && was.outfit === choice.outfit) return;
       hero.choose(choice);
-      paint(hero.choice());
+      face.paint();
     },
     dispose() {
       hero.dispose();
@@ -164,7 +148,7 @@ export function createDepthView(
     forward: () => filming.forward(),
     lobbyReady: () => scenes.lobbyReady(),
     openingReady: () => scenes.openingReady(),
-    portrait: () => face,
+    portrait: () => face.now(),
     show(frame) {
       const { state } = frame;
       const seconds = frame.time / 1000;
@@ -252,10 +236,21 @@ export function createDepthView(
       smoke.clearFrom(dust.update(dt, smoke, 0));
       smoke.commit(seconds);
       const outside = outsideShare(hero.at.x);
-      if (beam.lamp.power > 0.01) lamps.push(beam.lamp);
-      if (plasma.lamp.power > 0.01) lamps.unshift(plasma.lamp);
-      if (powers.lamp.power > 0.01) lamps.unshift(powers.lamp);
-      lighting.update(lamps, hero.at, seconds, outside);
+      const coreLamp = depths.gates.seal.lamp;
+      gatherLamps(
+        lamps,
+        beam.lamp,
+        depths.pits.lamp,
+        plasma.lamp,
+        powers.lamp,
+        coreLamp,
+      );
+      lighting.update(
+        lamps,
+        litFrom(state, coreLamp, hero.at),
+        seconds,
+        outside,
+      );
       setAir(stage, state, outside);
       depths.codex.update(state, seconds);
       // The camera, shaken by the collapse, the eggs' tremors, a hit, a wall breaking.
@@ -269,6 +264,7 @@ export function createDepthView(
       strainOn(state, dt, seconds, Math.min(1, shock * 32));
       const tremble =
         shock +
+        depths.pits.update(state, frame.alpha, seconds, dt, dust, hero.at) +
         extras.update(state, frame.previous, seconds, dt, hero, fire, dust);
       const quake = depths.collapse.update(
         state,

@@ -229,6 +229,23 @@
   text-align: center;
   letter-spacing: 0.08em;
 }
+/* Everything read: the words wait, and this says so. */
+.skip.read {
+  color: var(--gold);
+  font-size: 1.25em;
+  font-weight: 700;
+  animation: read-wait 1.6s ease-in-out infinite alternate;
+}
+@keyframes read-wait {
+  from {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skip.read {
+    animation: none;
+  }
+}
 /* The backpack, left alone: its name slides away and only its icon stays. */
 .pack-word {
   display: inline-block;

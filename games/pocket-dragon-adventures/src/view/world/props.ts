@@ -2,11 +2,8 @@ import {
   Color,
   CylinderGeometry,
   Group,
-  InstancedMesh,
-  Matrix4,
   Mesh,
   MeshStandardMaterial,
-  OctahedronGeometry,
   Vector3,
 } from "three";
 
@@ -16,7 +13,6 @@ import {
   pillars,
   potions,
   runeStones,
-  shards,
 } from "../../rules/level.ts";
 import { eggMaterial, eggShape, neon } from "./eggs.ts";
 import { brazier, runeStone } from "./furniture.ts";
@@ -34,7 +30,6 @@ export interface Props {
   readonly glyphs: readonly Mesh[];
   // The violet and cyan eggs on their pedestals, hidden once taken.
   readonly pedestalEggs: readonly Mesh[];
-  readonly shards: InstancedMesh;
   readonly potions: readonly Group[];
 }
 
@@ -126,19 +121,6 @@ export function buildProps(kit: Kit, eggSize: number): Props {
     );
     group.add(column);
   }
-  const shardMesh = new InstancedMesh(
-    new OctahedronGeometry(0.11, 0).scale(0.7, 1.9, 0.7),
-    kit.crystal,
-    shards.length,
-  );
-  const matrix = new Matrix4();
-  shards.forEach((point, index) =>
-    shardMesh.setMatrixAt(
-      index,
-      matrix.makeTranslation(metres(point.x), 0.6, metres(point.z)),
-    ),
-  );
-  group.add(shardMesh);
   const potionGlass = new MeshStandardMaterial({
     color: "#ff3550",
     emissive: new Color("#ff1030"),
@@ -181,6 +163,5 @@ export function buildProps(kit: Kit, eggSize: number): Props {
     group,
     pedestalEggs,
     potions: potionGroups,
-    shards: shardMesh,
   };
 }

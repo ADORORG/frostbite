@@ -1,13 +1,14 @@
 import { type Ground, groundAt, stepped } from "../ground.ts";
 import { aftershock } from "../quakes.ts";
-import { novaCost } from "../rules/constants.ts";
+import { novaCost, snareFall } from "../rules/constants.ts";
 import { bananaCount, bananasBlasted } from "../rules/bananas.ts";
 import { crossingBraziers } from "../rules/level.ts";
 import { type Moment, momentOf } from "../rules/moments.ts";
 import { plasmaLeft } from "../rules/plasma.ts";
+import { sprung } from "../rules/snare.ts";
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
-import { shrineOpen, sanctumOpen } from "../rules/world.ts";
+import { cryptLit, shrineOpen } from "../rules/world.ts";
 import type { SkillName, ToastKey } from "../script/lines.ts";
 import { skillLevel, skillNames } from "./skills.ts";
 
@@ -24,6 +25,7 @@ export type News =
   | { readonly kind: "satchel" }
   | { readonly kind: "moment"; readonly moment: Moment }
   | { readonly kind: "step"; readonly ground: Ground }
+  | { readonly kind: "landed"; readonly ground: Ground }
   | { readonly kind: "combo"; readonly chain: number }
   | {
       readonly kind: "skill";
@@ -32,7 +34,18 @@ export type News =
     }
   | { readonly kind: "aftershock" }
   | { readonly kind: "plasma" }
+  | { readonly kind: "chain" }
+  | { readonly kind: "fell" }
   | { readonly kind: "hatched" };
+
+// How far down the sanctum's gate has come: 0 up, 1 to 3 as each jerk of it begins, 4 slammed (and 0 again once smashed).
+const jerksOf = (state: PlayState): number => {
+  if (state.gateBlown || !sprung(state)) return 0;
+  return Math.min(
+    4,
+    1 + Math.trunc(((state.world - state.snareAt) * 3) / snareFall),
+  );
+};
 
 const gained = (before: number, after: number): boolean =>
   countOf(after) > countOf(before);
@@ -48,6 +61,15 @@ export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   }
   if (stepped(before, after))
     news.push({ ground: groundAt(after.x, after.z), kind: "step" });
+  // Down from a hop, or rolling into a puddle.
+  const ground = groundAt(after.x, after.z);
+  if (
+    (before.airborne > 0 && after.airborne === 0 && after.falling === 0) ||
+    (after.rolling > 0 &&
+      ground === "water" &&
+      groundAt(before.x, before.z) !== "water")
+  )
+    news.push({ ground, kind: "landed" });
   for (let index = 0; index < 6; index += 1)
     if (has(after.scrolls, index) && !has(before.scrolls, index))
       news.push({ index, kind: "scroll" });
@@ -90,8 +112,15 @@ export function newsOf(before: PlayState, after: PlayState): readonly News[] {
   if (after.drunk > before.drunk) news.push({ kind: "drink" });
   if (gained(before.burnt, after.burnt)) news.push({ kind: "vine" });
   if (gained(before.dark, after.dark)) news.push({ kind: "trap" });
-  if (sanctumOpen(after) && !sanctumOpen(before))
-    news.push({ kind: "portcullis" });
+  if (cryptLit(after) && !cryptLit(before)) news.push({ kind: "portcullis" });
+  // The snare: the gate starting down, each jerk of its chain, its slam, and its smashing; and the floor going from under the dragon.
+  const dropped = jerksOf(after);
+  if (dropped > jerksOf(before))
+    news.push({
+      kind: dropped === 1 ? "snare" : dropped < 4 ? "chain" : "slam",
+    });
+  if (after.gateBlown && !before.gateBlown) news.push({ kind: "smashed" });
+  if (after.falls > before.falls) news.push({ kind: "fell" });
   if (shrineOpen(after) && !shrineOpen(before)) news.push({ kind: "gate" });
   if (after.lastHurt !== before.lastHurt && after.lastHurt >= 0)
     news.push({ kind: "hurt" });

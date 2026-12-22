@@ -8,10 +8,13 @@ import {
   mayCut,
   momentOf,
   momentTicks,
+  momentNames,
+  shakeMoment,
+  inscriptionMoment,
+  wordsOfMoment,
   readMoment,
   readScroll,
   scrollMoment,
-  shakeMoment,
 } from "../src/rules/moments.ts";
 import { startRun } from "../src/rules/state.ts";
 import type { PlayState } from "../src/rules/types.ts";
@@ -22,7 +25,6 @@ import {
   eyeOn,
   layOut,
   perLineOf,
-  readingMs,
   readingNow,
   readingOf,
   wordsRead,
@@ -44,7 +46,7 @@ describe("the moments the dragon begins", () => {
     const reading = during(readMoment, 5);
     expect(momentOf(reading)).toBe("read");
     expect(mayCut(reading)).toBe(false);
-    const later = during(readMoment, 40);
+    const later = during(readMoment, 50);
     expect(mayCut(later)).toBe(true);
     expect(inMoment(cutMoment(later))).toBe(false);
     // The great moments play out.
@@ -70,25 +72,30 @@ describe("the words", () => {
   it("all have time to be read before the moment ends", () => {
     for (let k = readMoment; k < momentTicks.length; k += 1) {
       const reading = readingOf(k);
-      if (k >= shakeMoment && k < scrollMoment) {
+      if (momentNames[k] === "shake" || momentNames[k] === "ring") {
         expect(reading).toBeNull();
         continue;
       }
       if (reading === null) throw new Error("nothing to read");
-      expect(reading.scroll).toBe(k >= scrollMoment);
-      // Between two and seven words a second.
-      expect(reading.pace).toBeGreaterThan(0.14);
-      expect(reading.pace).toBeLessThan(0.5);
-      expect(wordsRead(reading, 0)).toBe(0);
-      expect(wordsRead(reading, reading.seconds - 1)).toBe(
-        reading.words.length,
+      expect(reading.on).toBe(
+        k === inscriptionMoment
+          ? "flute"
+          : k >= scrollMoment
+            ? "scroll"
+            : "stone",
       );
+      expect(reading.words).toHaveLength(wordsOfMoment(k) ?? 0);
+      // Slowly enough for a nine-year-old: about ninety-five words a minute, and then the whole of it waits.
+      expect(60 / reading.pace).toBeGreaterThan(80);
+      expect(60 / reading.pace).toBeLessThan(110);
+      const done = reading.lead + reading.pace * reading.words.length;
+      expect(reading.seconds - done).toBeGreaterThan(15);
+      expect(wordsRead(reading, 0)).toBe(0);
+      expect(wordsRead(reading, done)).toBeCloseTo(reading.words.length);
     }
     expect(readingOf(2)).toBeNull();
     expect(readingNow(start)).toBeNull();
     expect(readingNow(during(readMoment, 9_999))).toBeNull();
-    expect(readingMs(start)).toBe(0);
-    expect(readingMs(during(readMoment, 30))).toBeGreaterThan(2_000);
   });
 
   it("are laid out in lines that fit the page, larger on a phone held upright", () => {

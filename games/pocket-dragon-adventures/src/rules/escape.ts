@@ -10,7 +10,7 @@ import {
 } from "./constants.ts";
 import { at } from "./geometry.ts";
 import { hit } from "./harm.ts";
-import { exitLine, rooms, runMiddle } from "./level.ts";
+import { exitLine, pits, rooms, runMiddle } from "./level.ts";
 import type { PlayState } from "./types.ts";
 import { solids, standable } from "./world.ts";
 
@@ -41,7 +41,7 @@ export function rocksFall(state: PlayState): PlayState {
   const across = stepInt(ahead.state, 2_001);
   const x = state.x - 1_500 - ahead.value;
   const z = runMiddle - 1_000 + across.value;
-  const inRun = x > rooms.fireRun.x0 + 2_000 && x < rooms.fireRun.x1 - 500;
+  const inRun = x > rooms.fireRun.x0 + 2_000 && x < (pits[1]?.x0 ?? 0) - 700;
   return {
     ...state,
     nextRock: state.world + rockEvery,

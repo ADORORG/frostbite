@@ -72,7 +72,8 @@ describe("the satchel on the page", () => {
   it("tells of it with coins and a toast, brings in $DUN, and flies its coins to the backpack", () => {
     const taken = { ...ready, satchel: true, tick: 901 };
     expect(newsOf(ready, taken)).toContainEqual({ kind: "satchel" });
-    expect(soundOf({ kind: "satchel" })).toBe("coins");
+    // Its coins are a cascade of their own (`page/sounding.ts`).
+    expect(soundOf({ kind: "satchel" })).toBeNull();
     expect(wordsOf({ kind: "satchel" })).toEqual({ toast: toasts.satchel });
     expect(purseOf(countsOf(taken)) - purseOf(countsOf(ready))).toBe(500);
     const layer = byId("flyers");

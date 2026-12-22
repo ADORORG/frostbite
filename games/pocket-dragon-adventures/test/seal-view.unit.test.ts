@@ -10,11 +10,22 @@ import { createCharge } from "../src/view/fx/charge.ts";
 import { createParticles } from "../src/view/fx/particles.ts";
 import { createHero } from "../src/view/hero.ts";
 import { aimMoment, momentAim, momentShot } from "../src/view/moments.ts";
-import { buildSatchel } from "../src/view/world/satchel.ts";
-import { buildSeal, sealBeats } from "../src/view/world/seal.ts";
-import { paintSeal, sealLines, traced } from "../src/view/world/seal-art.ts";
+import { buildSatchel, rainSeconds } from "../src/view/world/satchel.ts";
+import { eye, look, ringShot, sealShot } from "../src/view/core-shots.ts";
+import {
+  askew,
+  beatAt,
+  coreAt,
+  heave,
+  ringBeats,
+  sealBeats,
+  sinking,
+} from "../src/view/core/clock.ts";
+import { buildSeal } from "../src/view/core/seal.ts";
+import { createKit } from "../src/view/world/kit.ts";
+import { ringMoment } from "../src/rules/moments.ts";
 
-// The shrine's seal, the banana bunch, the satchel and the charged blast as the view draws them.
+// The shrine's relic core, the banana bunch, the satchel and the charged blast as the view draws them.
 
 const start: PlayState = {
   ...startRun(8),
@@ -33,47 +44,68 @@ const sealing = (s: number): PlayState => ({
 const fire = createParticles(64, () => 0.5);
 const dust = createParticles(64, () => 0.5);
 
-describe("the seal's picture", () => {
-  it("is a drawing in strokes, traced end to end, painted as stone and light", () => {
-    expect(sealLines.length).toBeGreaterThan(20);
-    const { along, points } = traced();
-    expect(along).toHaveLength(points.length);
-    expect(along.at(-1)).toBeCloseTo(1);
-    const { glow, map } = paintSeal(48);
-    expect(map.image.width).toBe(48);
-    expect(glow.image.data?.some((value: number) => value > 200)).toBe(true);
-  });
-});
+describe("the relic core on the gate", () => {
+  const kit = createKit();
 
-describe("the seal on the gate", () => {
-  const angles = (state: PlayState, seconds = 30): number[] => {
-    const seal = buildSeal();
-    seal.update({ ...state, tick: 1 }, 0, 0.016, fire);
-    for (let k = 1; k < seconds * 10; k += 1)
-      seal.update({ ...state, tick: 1 + k }, k / 10, 0.1, fire);
-    return seal.group.children.map((ring) => ring.rotation.z);
-  };
-
-  it("turns its outer ring true for the first egg and its middle for the second", () => {
-    const none = angles(start);
-    expect(none.every((angle) => angle !== 0)).toBe(true);
-    const one = angles({ ...start, eggs: 0b001 });
-    expect(one[0]).toBe(0);
-    expect(one[1]).not.toBe(0);
-    const two = angles({ ...start, eggs: 0b011 });
-    expect(two.slice(0, 2)).toEqual([0, 0]);
-    expect(two[2]).not.toBe(0);
+  it("turns its outer ring true for the first egg and its middle for the second, each in its own scene", () => {
+    const none = coreAt(start);
+    expect(none.angles.every((angle) => angle !== 0)).toBe(true);
+    const played = (rings: number): PlayState => ({
+      ...start,
+      played: rings << ringMoment,
+    });
+    expect(coreAt(played(0b01)).angles[0]).toBe(0);
+    expect(coreAt(played(0b01)).angles[1]).toBe(askew[1]);
+    expect(coreAt(played(0b11)).angles.slice(0, 2)).toEqual([0, 0]);
+    expect(coreAt(played(0b11)).angles[2]).toBe(askew[2]);
+    const turning = (seconds: number) =>
+      coreAt({
+        ...start,
+        moment: ringMoment,
+        momentAt: 400 - Math.round(seconds * 30),
+      });
+    expect(turning(0.2).turning).toBe(0);
+    expect(Math.abs(turning(1.5).angles[0])).toBeLessThan(askew[0]);
+    expect(turning(1.5).grinding).toBeGreaterThan(0);
+    expect(turning(ringBeats.lit).angles[0]).toBeCloseTo(0, 2);
+    expect(turning(ringBeats.lit).reach).toBeGreaterThan(turning(0.2).reach);
   });
 
-  it("plays its moment: the centre turns true, it glows, flashes and spins, burns, and flames run along the gate as it sinks", () => {
-    const seal = buildSeal();
-    for (const s of [0.3, 1.4, 1.9, 2.5, 3.2, 4.1, 4.4, 6.5]) {
-      seal.update(sealing(s), s, 0.05, fire);
-      if (s === 1.9) expect(seal.group.rotation.z).toBeGreaterThan(0);
+  it("grinds round in three heaves that never go back", () => {
+    expect([heave(-1), heave(0), heave(1), heave(2)]).toEqual([0, 0, 1, 1]);
+    for (let u = 0; u < 1; u += 0.02)
+      expect(heave(u + 0.02)).toBeGreaterThanOrEqual(heave(u) - 1e-9);
+  });
+
+  it("plays its last scene: the centre goes home, the power reaches the heart, it bursts open, and the fire runs back out", () => {
+    const at = (s: number) => coreAt(sealing(s));
+    expect(at(0.3).angles[2]).not.toBe(0);
+    expect(at(sealBeats.turn + 0.1).angles[2]).toBeCloseTo(0, 3);
+    expect(at(sealBeats.glow - 0.1).open).toBe(0);
+    expect(at(sealBeats.glow + 0.4).open).toBe(1);
+    expect(at(sealBeats.flash - 0.1).blaze).toBe(2);
+    expect(at(sealBeats.trace).blaze).toBeLessThan(0);
+    expect(sinking(at(1))).toBe(false);
+    expect(beatAt(0.05)).not.toBe(beatAt(0.5));
+  });
+
+  it("is built and moved through all of it", () => {
+    const seal = buildSeal(kit);
+    expect(seal.rings).toHaveLength(3);
+    for (const s of [0.3, 1.4, 1.9, 2.4, 2.7, 3.4, 4.5, 6.5])
+      seal.update(sealing(s), s, 0.05, fire, dust);
+    expect(seal.rings[2]?.rotation.z).toBeCloseTo(0, 3);
+    seal.update({ ...start, tick: 10 }, 9, 0.05, fire, dust);
+  });
+
+  it("is filmed close for each ring, from in front of the gate", () => {
+    for (const s of [0, 1, 2.6, 4]) {
+      ringShot(0, s);
+      expect(eye.distanceTo(look)).toBeLessThan(7);
+      ringShot(1, s);
+      sealShot(s);
+      expect(eye.z).toBeGreaterThan(look.z - 0.01);
     }
-    expect(seal.group.children[2]?.rotation.z).toBe(0);
-    seal.update({ ...start, tick: 10 }, 9, 0.05, fire);
-    expect(sealBeats.trace).toBeGreaterThan(sealBeats.flash);
   });
 });
 
@@ -82,7 +114,7 @@ describe("the seal's film", () => {
     const hero = new Vector3(2, 0, -21);
     for (const s of [0.5, 1.5, 3, 4.5]) momentShot(5, s, hero);
     expect(momentAim(sealing(2), 0, hero)?.blend).toBe(1);
-    const after = momentAim(sealing(6), 0, hero);
+    const after = momentAim(sealing(7.1), 0, hero);
     expect(after?.blend).toBeGreaterThan(0);
     expect(after?.blend).toBeLessThan(1);
     const camera = new PerspectiveCamera();
@@ -129,9 +161,12 @@ describe("the satchel drawn", () => {
     satchel.update(start, 0);
     expect(satchel.group.visible).toBe(true);
     satchel.update({ ...start, satchel: true, tick: 401 }, 0.1);
+    // Its coins rain a good while before it is gone.
     satchel.update({ ...start, satchel: true, tick: 402 }, 1);
+    expect(satchel.group.visible).toBe(true);
+    satchel.update({ ...start, satchel: true, tick: 403 }, 1 + rainSeconds);
     expect(satchel.group.visible).toBe(false);
-    satchel.update({ ...start, tick: 1 }, 1.1);
+    satchel.update({ ...start, tick: 1 }, 9);
     expect(satchel.group.visible).toBe(true);
   });
 });

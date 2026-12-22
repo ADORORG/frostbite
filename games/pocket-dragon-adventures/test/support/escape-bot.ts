@@ -6,7 +6,13 @@ import {
 } from "../../src/rules/constants.ts";
 import { headingTo } from "../../src/rules/geometry.ts";
 import { dragonRules } from "../../src/rules/index.ts";
-import { cracks, exitLine, runMiddle, shards } from "../../src/rules/level.ts";
+import {
+  cracks,
+  exitLine,
+  pits,
+  runMiddle,
+  shards,
+} from "../../src/rules/level.ts";
 import { inMoment } from "../../src/rules/moments.ts";
 import { fluteWhole } from "../../src/rules/relics.ts";
 import { has } from "../../src/rules/state.ts";
@@ -76,9 +82,36 @@ export function escapeMove(hands: BotHands): boolean {
   const state = hands.state();
   if (state.phase !== "escape")
     return state.x < exitLine || state.phase !== "explore";
-  if (state.rolling > 0 || state.airborne > 0) return false;
+  // Over a gap in the floor: on its wings until it is well past it.
+  const gap = pits.findIndex(
+    (pit, index) =>
+      index < 2 && state.x > pit.x0 - 250 && state.x < pit.x1 + 500,
+  );
+  if (gap >= 0 && state.airborne > 0) {
+    hands.run(true);
+    hands.way(12);
+    hands.fly(gap === 1);
+    return false;
+  }
+  hands.fly(false);
+  if (state.rolling > 0 || state.airborne > 0 || state.falling > 0)
+    return false;
   // A dragon nearly spent drinks a potion, if it has one.
   if (state.health < 350 && state.potions > 0) hands.send("drink");
+  const next = pits.slice(0, 2).find((pit) => state.x > pit.x1);
+  if (next !== undefined && state.x - next.x1 < 2_200) {
+    // Lined up on the way out, a run at it, and off from its edge with wind enough to get across.
+    if (Math.abs(state.z - runMiddle) > 500) {
+      hands.run(false);
+      hands.way(headingTo(state, { x: state.x, z: runMiddle }));
+      return false;
+    }
+    hands.run(true);
+    hands.way(state.stamina > 450 || state.front - state.x < 1_500 ? 12 : -1);
+    if (state.x - next.x1 <= runStep * 1.6 && state.way === 12)
+      hands.send("hop");
+    return false;
+  }
   if (state.x > -6_200) {
     hands.run(state.stamina > 400);
     hands.way(headingTo(state, { x: -6_800, z: runMiddle }));
@@ -123,7 +156,7 @@ export function escapeMove(hands: BotHands): boolean {
       const wait = { ...state, running: false, way: -1 };
       if (
         hopped.ok &&
-        hurtWithin(hopped.state, horizon) &&
+        hurtWithin(hopped.state, horizon + 22) &&
         !hurtWithin(wait, horizon)
       ) {
         hands.way(-1);

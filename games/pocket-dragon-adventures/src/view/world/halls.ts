@@ -10,6 +10,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import type { Box } from "../../rules/geometry.ts";
 import { type RoomId, roomIds, rooms } from "../../rules/level.ts";
+import { holed } from "./holes.ts";
 import { spans, type Surfacing, surfacing } from "./stone.ts";
 import { straining } from "./strain.ts";
 import { ceilingBox, flat, ribsOf } from "./vaults.ts";
@@ -168,7 +169,7 @@ export function buildHalls(detail: number): Group {
   group.name = "halls";
   const step = detail >= 2 ? 0.25 : detail >= 1 ? 0.32 : 0.5;
   const walls = stone(surfacing("wall"));
-  const floors = stone(surfacing("floor"));
+  const floors = holed(stone(surfacing("floor")));
   const ceilings = stone(surfacing("wall"));
   ceilings.color.set("#6a716d");
   const add = (

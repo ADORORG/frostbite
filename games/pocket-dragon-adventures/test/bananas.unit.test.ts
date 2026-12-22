@@ -19,7 +19,7 @@ import {
   sealReach,
 } from "../src/rules/constants.ts";
 import { allRunes, crossingBraziers, rooms } from "../src/rules/level.ts";
-import { momentOf, momentTicks } from "../src/rules/moments.ts";
+import { momentOf, momentTicks, ringMoment } from "../src/rules/moments.ts";
 import { novaTick } from "../src/rules/plasma.ts";
 import { burst, lockOn } from "../src/rules/powers.ts";
 import { gatherSatchel, satchelSpot } from "../src/rules/satchel.ts";
@@ -37,8 +37,8 @@ const ready: PlayState = {
   ...startRun(4),
   eggs: 0b011,
   lit: crossingBraziers,
-  // The Crossing's own moment has played.
-  played: 0b10,
+  // The Crossing's own moment has played, and both rings of the relic core have turned.
+  played: 0b10 | (0b11 << ringMoment),
   read: allRunes,
   tick: 500,
   world: 500,
@@ -50,7 +50,7 @@ const sealed = (at: number): PlayState => ({
   bananas: makeBunch(at),
   moment: sealMoment,
   momentAt: at,
-  played: 1 << sealMoment,
+  played: (1 << sealMoment) | (0b11 << ringMoment),
 });
 const outAll = (state: PlayState, at: Partial<Banana>): PlayState => ({
   ...state,

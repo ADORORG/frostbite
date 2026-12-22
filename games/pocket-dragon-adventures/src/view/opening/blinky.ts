@@ -10,13 +10,13 @@ import {
   type Stance,
 } from "../beast/stance.ts";
 import type { Over } from "../cast/runner.ts";
-import { great } from "./hazards.ts";
+import { rescue, rushFrom } from "./charge.ts";
 import { hidden, type Placed } from "./placed.ts";
 import { portalZ } from "./set.ts";
 import { finaleSeconds, titleStory } from "./story.ts";
 
-// Blinky's part. He swoops in over the camera's shoulder as the great boulder comes down on the last of the others, charges, and blows it
-// to bits; and, left behind on the path, he is bowled over by the title, looks it up and down, gives it a couple of swats, then notices
+// Blinky's part. As the great boulder comes down on the last of the others he comes the other way and goes clean through it (`charge.ts`);
+// and, left behind on the path, he is bowled over by the title, looks it up and down, gives it a couple of swats, then notices
 // someone is watching: he trots up, puts both paws on the screen, peers in, gives it one long lick, slides off, and is away into the
 // portal. The times are seconds after the title comes in; the page (`page/opening.ts`) shakes the title when he hits it.
 export const beats = {
@@ -32,56 +32,6 @@ export const beats = {
   trot: 3.15,
 } as const;
 
-// When he charges and when he fires (story time), and where the great boulder is hit.
-export const chargeFrom = 10.5;
-export const fireFrom = 10.74;
-export const burstAt = great?.burst ?? 10.95;
-
-// The way he comes: story time, then where (metres).
-const flight: readonly (readonly [number, number, number, number])[] = [
-  [9.95, -3.9, 4.2, -4.6],
-  [10.25, -2.9, 3.1, -1.2],
-  [10.48, -1.9, 1.9, 2.1],
-  [10.66, -1.35, 1.45, 3.7],
-  [10.95, -1.25, 1.42, 3.95],
-  [11.1, -1.55, 1.6, 3.6],
-  [11.5, -1.35, 1.2, 3.6],
-  [11.9, -0.7, 0, 3.3],
-  [12.3, -0.12, 0, 2.95],
-];
-
-function flown(story: number): Vector3 {
-  const last = flight.length - 1;
-  let k = 0;
-  while (k < last - 1 && story > (flight[k + 1]?.[0] ?? 0)) k += 1;
-  const key = (i: number) =>
-    flight[Math.max(0, Math.min(last, i))] ?? ([0, 0, 0, 0] as const);
-  const [before, from, to, after] = [
-    key(k - 1),
-    key(k),
-    key(k + 1),
-    key(k + 2),
-  ];
-  const span = Math.max(1e-3, to[0] - from[0]);
-  const u = Math.max(0, Math.min(1, (story - from[0]) / span));
-  const at = ([1, 2, 3] as const).map((axis) => {
-    // Through every place without a stop, however unevenly they are timed.
-    const m0 =
-      ((to[axis] - before[axis]) / Math.max(1e-3, to[0] - before[0])) * span;
-    const m1 =
-      ((after[axis] - from[axis]) / Math.max(1e-3, after[0] - from[0])) * span;
-    const u2 = u * u;
-    const u3 = u2 * u;
-    return (
-      (2 * u3 - 3 * u2 + 1) * from[axis] +
-      (u3 - 2 * u2 + u) * m0 +
-      (3 * u2 - 2 * u3) * to[axis] +
-      (u3 - u2) * m1
-    );
-  });
-  return new Vector3(at[0] ?? 0, Math.max(0, at[1] ?? 0), at[2] ?? 0);
-}
-
 const bell = (u: number): number =>
   Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
 const placed = (at: Vector3, heading: number, over: Over): Placed => ({
@@ -91,47 +41,6 @@ const placed = (at: Vector3, heading: number, over: Over): Placed => ({
   over,
   shown: true,
 });
-
-function rescue(story: number): Placed {
-  const at = flown(story);
-  const target = great?.through ?? at;
-  // Turned to where he is going, then onto the boulder, then (landed) to the portal.
-  const swoop = 0.35;
-  const aimed = Math.atan2(target.x + 0.7 - at.x, target.z - at.z);
-  const onto = ease((story - 10.42) / 0.2) * (1 - ease((story - 11.35) / 0.4));
-  const kick = bell((story - burstAt) / 0.35);
-  const grounded = ease((story - 11.8) / 0.12);
-  const charge = ease((story - chargeFrom) / 0.2) * (story < fireFrom ? 1 : 0);
-  const firing = story >= fireFrom && story < burstAt + 0.04;
-  const pose = neutral();
-  pose.jaw = firing ? 1 : 0.15 + 0.3 * charge;
-  pose.neck = 0.35 * charge - 0.1 * (firing ? 1 : 0);
-  pose.head = 0.25 * charge;
-  pose.arch = 0.4 * charge;
-  pose.wings = 1;
-  pose.flap = 0.75 * Math.sin(story * 34);
-  pose.ears = -0.8;
-  pose.lids = -0.2;
-  pose.tailLift = 0.4;
-  for (const paw of pose.paws) {
-    paw.free = 1;
-    paw.y = 0.05;
-    paw.pitch = 0.8;
-  }
-  const over: Over =
-    grounded >= 1
-      ? { fright: 0.35 * (1 - ease((story - 12) / 0.4)) }
-      : {
-          bank: -0.55 * bell((story - 9.95) / 0.65),
-          fly: 1 - grounded,
-          pitch: -0.5 * bell((story - 9.95) / 0.7) + 0.35 * charge + 0.6 * kick,
-          pose: { stance: pose, weight: 1 - grounded },
-        };
-  return {
-    ...placed(at, swoop * (1 - onto) * (1 - grounded) + aimed * onto, over),
-    breathing: firing,
-  };
-}
 
 // Up on his hind legs with his paws flat on the screen, `press` (0 to 1) hard against it; his face stays level, turned a little by `peer`.
 function onGlass(press: number, peer: number, low: number): Stance {
@@ -289,6 +198,6 @@ function play(q: number): Placed {
 
 export function blinkyAt(story: number): Placed {
   const q = story - titleStory;
-  if (story < (flight[0]?.[0] ?? 0) || q > finaleSeconds) return hidden;
+  if (story < rushFrom || q > finaleSeconds) return hidden;
   return q < 0 ? rescue(story) : play(q);
 }

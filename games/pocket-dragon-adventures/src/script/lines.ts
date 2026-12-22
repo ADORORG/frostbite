@@ -37,6 +37,9 @@ export const clues: readonly string[] = [
 ];
 
 export const toasts = {
+  slam: "The gate slams shut: blast it open",
+  smashed: "The gate is smashed",
+  snare: "The gate is falling: get out",
   brazier: "The brazier blazes",
   charged: "Plasma charged: unleash a nova",
   crossing: "The Crossing is lit",
@@ -69,19 +72,30 @@ export const scrollClues: readonly string[] = [
   "When the Heart Egg leaves its nest the Depths will fall. Follow the glowing arrows west and never stop.",
 ];
 
+// What is written along the Dragon Flute, to be read once its four pieces are one.
+export const inscription =
+  "Blow softly, little dragon. A friend will fly to you and guard you with fire. Then let me rest.";
+
 // The escape's cues: what to do about the next danger, and the key or button that does it.
 export const cueWords: Readonly<Record<Cue, string>> = {
+  blast: "BLAST THE GATE",
   dodge: "GET CLEAR OF THE ROCK",
-  hop: "HOP THE CRACK",
+  fly: "FLY OVER THE DROP",
+  hop: "HOP THE GAP",
   roll: "ROLL THROUGH",
-  run: "RUN WEST",
+  run: "RUN THIS WAY",
 };
 export const cueKeys: Readonly<Record<Cue, readonly [string, string]>> = {
+  blast: ["HOLD B", "HOLD BLAST"],
   dodge: ["MOVE · B", "MOVE · BLAST"],
+  fly: ["HOLD SPACE + SHIFT", "HOLD HOP"],
   hop: ["SPACE", "HOP"],
   roll: ["C", "ROLL"],
   run: ["SHIFT", "DRAG FAR"],
 };
+
+// What the potion says when it is wanted: on a keyboard, and on a touch screen.
+export const drinkWords = ["Q: drink", "Drink me"] as const;
 
 // The skills, as the backpack and the skill-up toasts name them, and a combo's toast.
 export const skillWords = {

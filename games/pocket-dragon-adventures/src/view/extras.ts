@@ -20,6 +20,8 @@ import { dressDepths, loadProps } from "./world/dress.ts";
 import { buildRelics } from "./world/relics.ts";
 import { buildSatchel } from "./world/satchel.ts";
 import { buildSecrets } from "./world/secrets.ts";
+import { buildShards } from "./world/shards.ts";
+import { treasureClock } from "./treasures/looks.ts";
 
 // The parts of the Depths that answer the dragon beyond the quest itself: the cracked walls and clue scrolls, the escape's guide on the
 // ground and the dangers that glow in dragon vision, the puddles, pebbles and loose rocks underfoot, its idles' butterfly and fire, and
@@ -56,6 +58,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
   const making = createFluteMaking();
   const bunch = createBananaBunch();
   const satchel = buildSatchel();
+  const shards = buildShards();
   const charge = createCharge();
   const mouth = new Vector3();
   const towards = new Vector3();
@@ -70,6 +73,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
     making.group,
     bunch.group,
     satchel.group,
+    shards.group,
     charge.group,
   );
   const into = new Vector3();
@@ -87,17 +91,20 @@ export function createExtras(depths: Depths, detail: number): Extras {
         secrets.update(state, time, dt, fire, dust) +
         hurtShake +
         charge.update(state, mouth, time, dt, fire, dust);
-      depths.gates.seal.update(state, time, dt, fire);
+      depths.gates.seal.update(state, time, dt, fire, dust);
       bunch.update(state, time, dt, hero, fire, dust);
-      satchel.update(state, time);
+      satchel.update(state, time, dt, hero.at, fire);
+      treasureClock.value = time;
       ground.update(state, previous, time, dt, dust);
       const guided = drawGuide(state, time, glows);
-      const told = guided + drawDangers(state, time, glows, guided);
+      const warned = guided + drawDangers(state, time, glows, guided);
+      const told =
+        warned + shards.update(state, time, hero.at, fire, glows, warned);
       glows.clearFrom(
         told + beacons.update(state, hero.at, time, dt, glows, told),
       );
       rocks.update(hero.at, hero.yaw(), hero.speed(), dt);
-      relics.update(state, time);
+      relics.update(state, time, hero.at);
       helper.update(state, time, dt, hero, fire);
       making.update(state, 1, hero.at);
       glows.commit(time);
