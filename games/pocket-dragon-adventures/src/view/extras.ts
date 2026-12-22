@@ -1,6 +1,7 @@
 import { Group, Vector3 } from "three";
 
 import type { PlayState } from "../rules/types.ts";
+import { createArrows } from "./fx/arrows.ts";
 import { createBeacons } from "./beacons.ts";
 import { breatheFrom, breatheTo } from "./beast/bold.ts";
 import { breathe } from "./framing.ts";
@@ -11,6 +12,7 @@ import { drawDangers, drawGuide } from "./fx/guide.ts";
 import { createBananaBunch } from "./fx/bananas.ts";
 import { createCharge } from "./fx/charge.ts";
 import { createFluteMaking } from "./fx/flute.ts";
+import { createLock } from "./fx/lock.ts";
 import { createHelper } from "./fx/helper.ts";
 import { createRocks } from "./fx/rocks.ts";
 import type { Particles } from "./fx/particles.ts";
@@ -52,6 +54,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
   const butterfly = createButterfly();
   const glows = createGlows(240);
   const beacons = createBeacons();
+  const arrows = createArrows();
   const rocks = createRocks(stone);
   const relics = buildRelics();
   const helper = createHelper(detail);
@@ -60,6 +63,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
   const satchel = buildSatchel();
   const shards = buildShards();
   const charge = createCharge();
+  const lock = createLock();
   const mouth = new Vector3();
   const towards = new Vector3();
   group.add(
@@ -67,6 +71,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
     ground.group,
     butterfly.group,
     glows.mesh,
+    arrows.mesh,
     rocks.mesh,
     relics.group,
     helper.group,
@@ -75,6 +80,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
     satchel.group,
     shards.group,
     charge.group,
+    lock.group,
   );
   const into = new Vector3();
   let hurtShake = 0;
@@ -91,11 +97,13 @@ export function createExtras(depths: Depths, detail: number): Extras {
         secrets.update(state, time, dt, fire, dust) +
         hurtShake +
         charge.update(state, mouth, time, dt, fire, dust);
+      lock.update(state, mouth, time, dt, fire);
       depths.gates.seal.update(state, time, dt, fire, dust);
       bunch.update(state, time, dt, hero, fire, dust);
       satchel.update(state, time, dt, hero.at, fire);
       treasureClock.value = time;
       ground.update(state, previous, time, dt, dust);
+      arrows.update(state, time);
       const guided = drawGuide(state, time, glows);
       const warned = guided + drawDangers(state, time, glows, guided);
       const told =

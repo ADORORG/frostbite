@@ -141,8 +141,16 @@ export const secondLines = {
   answered: say("calm", "Yes! That's the one."),
   born: say("calm", "Hello, little ones! Ha! They want to play."),
   boxed: say("calm", "Surprise box!"),
-  chaseIce: say("worried", "Ice! Melt it with fire, or steer round."),
-  chasePeeler: say("urgent", "Banana creatures! Toast them!"),
+  chaseIce: say(
+    "worried",
+    "Ice! Hold F to melt it, or steer round.",
+    "Ice! Hold Fire to melt it, or steer round.",
+  ),
+  chasePeeler: say(
+    "urgent",
+    "Banana creatures! Hold F to toast them!",
+    "Banana creatures! Hold Fire to toast them!",
+  ),
   chaseSnare: say(
     "urgent",
     "Snapping traps! Hop over them with Space!",
@@ -151,7 +159,11 @@ export const secondLines = {
   chaseFuel: say("worried", "We're low on diesel. Grab a green can!"),
   chaseDry: say("urgent", "Out of diesel! Roll to the next can!"),
   coreOne: say("calm", "One core down! The shield's flickering."),
-  coreThree: say("urgent", "The shield's gone! Burn the rocket, right there!"),
+  coreThree: say(
+    "urgent",
+    "The shield's gone! Get close to the rocket and hold F!",
+    "The shield's gone! Get close to the rocket and hold Fire!",
+  ),
   coreTwo: say("calm", "Two! Just one more."),
   corners: say("calm", "Weather's changing. Hold on to the wheel!"),
   garden: say("calm", "A garden in the sky! Presents everywhere!"),
@@ -171,6 +183,7 @@ export const secondLines = {
     "Her eyes! When the red line stops, tap Roll!",
   ),
   liftReady: say("calm", "The lift has power! Let's go up."),
+  onward: say("calm", "Follow the glowing arrows! One more egg to go."),
   pumpFirst: say("calm", "One pump down! The eggs stopped rolling."),
   pumpsHint: say(
     "calm",
@@ -205,7 +218,8 @@ export const secondLines = {
   ),
   stoneHint: say(
     "calm",
-    "Read the glowing stone. It says which lamps to light.",
+    "Press E at the glowing stone. It says which lamps to light.",
+    "Tap at the glowing stone. It says which lamps to light.",
   ),
   vines: say(
     "calm",

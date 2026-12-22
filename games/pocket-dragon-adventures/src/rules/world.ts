@@ -7,8 +7,8 @@ import {
   eggs,
   exitRubble,
   fireRunWall,
-  incubator,
-  incubatorSize,
+  incubatorBody,
+  nestBack,
   nestSize,
   pedestalSize,
   pillars,
@@ -30,6 +30,8 @@ import {
   coreSize,
   cores,
   floorsOf,
+  gifts,
+  giftSize,
   groundRocks,
   grounds,
   holeSize,
@@ -47,6 +49,17 @@ import {
   tablet,
   treeSize,
 } from "./places.ts";
+import { satchelSize, satchelSpot } from "./satchel.ts";
+import {
+  boulders,
+  cliffs,
+  lairWalls,
+  parapet,
+  savannaTrees,
+  tanks,
+  tankSize,
+  trunk,
+} from "./scenery.ts";
 import { wallsStanding } from "./secrets.ts";
 import { gateShut } from "./snare.ts";
 import { has } from "./state.ts";
@@ -79,22 +92,31 @@ export const shrineOpen = (state: PlayState): boolean =>
 const around = (point: Point, half: number): Box =>
   box(point.x - half, point.z - half, point.x + half, point.z + half);
 
-// The things that are always solid: pillars, braziers, rune stones, the two pedestals, the shrine's nest and the incubator.
+// The things that are always solid: pillars, braziers, rune stones, the two pedestals, the shrine's nest and the steps behind it, the incubator, and
+// what stands about on the savanna.
 export const fixedSolids: readonly Box[] = [
   ...pillars,
   ...braziers.map((point) => around(point, brazierSize)),
   ...runeStones.map((point) => around(point, runeSize)),
   ...eggs.slice(0, 2).map((point) => around(point, pedestalSize)),
   ...eggs.slice(2).map((point) => around(point, nestSize)),
-  around(incubator, incubatorSize),
+  nestBack,
+  incubatorBody,
+  ...cliffs,
+  ...boulders.map((rock) => around(rock.at, rock.half)),
+  ...savannaTrees.map((tree) => around(tree, trunk)),
 ];
 
 // What stands in the sky garden, and in the places of the second quest.
 export const loftSolids: readonly Box[] = [
   around(loftHole, holeSize),
   around(loftTree, treeSize),
+  ...gifts.map((gift) => around(gift.where, giftSize)),
+  ...parapet,
 ];
 export const lairSolids: readonly Box[] = [
+  ...lairWalls,
+  ...tanks.map((point) => around(point, tankSize)),
   ...groundRocks,
   around(riddleStone, stoneSize),
   ...lamps.map((point) => around(point, lampSize)),
@@ -117,6 +139,7 @@ export function solids(state: PlayState): readonly Box[] {
   if (!sanctumOpen(state)) now.push(portcullis);
   if (!shrineOpen(state)) now.push(shrineGate);
   if (state.phase === "explore") now.push(fireRunWall);
+  if (!state.satchel) now.push(around(satchelSpot, satchelSize));
   if (state.phase === "out" || state.phase === "hatching") now.push(exitRubble);
   return now;
 }

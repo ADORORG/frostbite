@@ -22,6 +22,32 @@ main[data-opening] .overlay {
 .opening[data-stage="out"] {
   animation: opening-out 550ms ease-in forwards;
 }
+/* Until it begins, its first picture: close on the tiger's sleeping eyes, filling the screen from its middle, with the firelight moving over
+   it. The opening itself starts from the very same view. */
+.opening-still {
+  display: none;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.opening[data-stage="wait"] {
+  background: #1c0b06;
+}
+.opening[data-stage="wait"] .opening-still {
+  display: block;
+}
+.opening[data-stage="wait"] .opening-flash {
+  background:
+    radial-gradient(circle at 0% 20%, #ff9a3a, transparent 45%),
+    radial-gradient(circle at 100% 30%, #ff7a1a, transparent 50%);
+  mix-blend-mode: soft-light;
+  animation: opening-firelight 2.3s ease-in-out infinite;
+}
+.opening[data-stage="wait"] .opening-skip {
+  animation: opening-breath 1.6s ease-in-out infinite alternate;
+}
 .opening-flash {
   position: absolute;
   inset: 0;

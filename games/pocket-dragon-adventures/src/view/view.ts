@@ -1,5 +1,4 @@
 import { Mesh, Vector3 } from "three";
-
 import { spawn } from "../rules/level.ts";
 import { createBubble } from "./bubble.ts";
 import { createCloseUp } from "./close-up/close-up.ts";
@@ -80,6 +79,7 @@ export function createDepthView(
     bubble.group,
     hatch.group,
     plasma.group,
+    hero.flame.mesh,
   ];
   const page = createPage();
   scene.add(...world, glows.mesh, smoke.mesh, lighting.group, page.group);

@@ -7,6 +7,7 @@ import {
 } from "three";
 
 import { incubator, rooms, runMiddle } from "../../rules/level.ts";
+import { savannaTrees } from "../../rules/scenery.ts";
 import { rockShape } from "../fx/rocks.ts";
 import { acacias, dryGrass } from "./acacias.ts";
 import { buildIncubator, type Incubator } from "./incubator.ts";
@@ -86,12 +87,17 @@ export function buildOutside(kit: Kit, amount: number, detail = 1): Outside {
     redBoulders(area, rock),
     acacias(
       [
-        [-14, -8.5],
-        [5, -7.5],
-        [-19, 9],
-        [1, 9.5],
-        [-27, -3],
-      ].map(([dx = 0, dz = 0]) => new Vector3(centre.x + dx, 0, centre.z + dz)),
+        ...savannaTrees.map(
+          (tree) => new Vector3(metres(tree.x), 0, metres(tree.z)),
+        ),
+        ...[
+          [-14, -10.5],
+          [-19, 11.5],
+          [-27, -3],
+        ].map(
+          ([dx = 0, dz = 0]) => new Vector3(centre.x + dx, 0, centre.z + dz),
+        ),
+      ],
       amount,
     ),
     dryGrass(

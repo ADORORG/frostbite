@@ -13,7 +13,6 @@ import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
 import { effects, track } from "./audio.ts";
 import { heard } from "./heard.ts";
-import { guide } from "./guide.ts";
 import { attachBadges, holdBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
@@ -21,6 +20,7 @@ import { element } from "./page/elements.ts";
 import { attachChooser } from "./page/chooser.ts";
 import { joinPlatform } from "./page/connect.ts";
 import { createExaminer } from "./page/examine.ts";
+import { createFirstScreen } from "./page/first-screen.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
 import { joinHands } from "./page/hands.ts";
 import { createHearing } from "./page/hear.ts";
@@ -110,9 +110,7 @@ const chooser = attachChooser(
   },
 );
 const opening = createOpeningShow();
-// When the three-dimensional view was made: the first-screen card waits a moment for the opening to begin.
-let builtAt = Number.NaN;
-const openingWaitMs = 9_000;
+const front = createFirstScreen(opening);
 
 function setPhase(next: Phase): void {
   phase = next;
@@ -130,17 +128,16 @@ const animate = (): void => {
   if (playing()) sounding.update(state, time);
   medals.show(state, examiner.opened());
   if (phase === "ending" && time >= endingUntil) setPhase("over");
-  if (
-    phase === "ready" &&
-    screen.openingReady() &&
-    time - builtAt < openingWaitMs
-  )
-    opening.begin(time);
+  const ready = phase === "ready";
+  if (ready && screen.openingReady()) opening.begin(time);
   const intro = opening.at(time);
-  const waiting =
-    intro !== null || (opening.pending() && time - builtAt < openingWaitMs);
-  const choosing = chooser.frame(time, phase, !waiting && screen.lobbyReady());
+  const free = intro === null && !opening.pending() && screen.lobbyReady();
+  const choosing = chooser.frame(time, phase, free);
   if (choosing.begin) void begin();
+  const before = front.card(
+    ready && intro === null && choosing.lobby === null,
+    time,
+  );
   const close = screen.deep() ? examiner.frame(state, time, active()) : null;
   screen.draw({
     ...(close === null ? {} : { close }),
@@ -148,14 +145,7 @@ const animate = (): void => {
       ? Math.min(1, ((time - tickedAt) * ticksPerSecond) / 1000)
       : 1,
     best: progress.best,
-    card:
-      phase === "ready"
-        ? waiting || choosing.lobby !== null
-          ? null
-          : guide
-        : phase === "over"
-          ? resultOf(state, progress.best, newBest)
-          : null,
+    card: phase === "over" ? resultOf(state, progress.best, newBest) : before,
     previous: current?.previous() ?? state,
     running: running() || phase === "ending",
     state,
@@ -209,6 +199,7 @@ async function finish(run: Play): Promise<void> {
 
 const begin = (): Promise<void> =>
   loop.launch(async () => {
+    opening.drop();
     const started = await play?.runs.start().catch(() => null);
     const ready = started?.status === "started" ? started : null;
     runId = ready?.runId ?? null;
@@ -288,8 +279,9 @@ async function connect(): Promise<void> {
   buttons.start.disabled = guard.locked();
   setPhase(phase);
   await new Promise((settle) => setTimeout(settle, 0));
-  if (screen.build()) builtAt = now();
-  else
+  const deep = screen.build();
+  front.made(deep, now());
+  if (!deep)
     status.textContent = `${joined.message} This device has no WebGL 2, so you play on a map.`;
 }
 

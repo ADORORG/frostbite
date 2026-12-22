@@ -5,7 +5,7 @@ import type { EffectName } from "../src/audio.ts";
 import { createSpeech, sayingOf } from "../src/page/speech.ts";
 import { aftershock } from "../src/quakes.ts";
 import { actAt } from "../src/page/opening.ts";
-import { braziers, exitLine, runeStones } from "../src/rules/level.ts";
+import { exitLine } from "../src/rules/level.ts";
 import { momentTicks, readMoment, shakeMoment } from "../src/rules/moments.ts";
 import { startRun } from "../src/rules/state.ts";
 import type { PlayState } from "../src/rules/types.ts";
@@ -45,17 +45,21 @@ describe("what the dragon says", () => {
     expect(sayingOf(far, falling, none)?.line).toBe(warnings[2]);
   });
 
-  it("says what a thing is for the first time it comes near it, and never again", () => {
-    const cold = braziers[0] ?? { x: 0, z: 0 };
-    const there: PlayState = { ...far, x: cold.x + 900, z: cold.z };
-    const said = new Set(["begin", "trap", "wall", "egg", "rune", "vine"]);
-    expect(sayingOf(there, there, said)?.line).toBe(hints.brazier);
-    said.add("brazier");
-    expect(sayingOf(there, there, said)).toBeNull();
-    const stone = runeStones[0] ?? { x: 0, z: 0 };
-    const by: PlayState = { ...far, x: stone.x, z: stone.z + 1_000 };
-    expect(sayingOf(by, by, new Set(["begin"]))?.key).toBe("rune");
+  it("begins, says how to walk to somebody who has not set off, and hails the gate, each only once", () => {
     expect(sayingOf(far, far, none)?.key).toBe("begin");
+    const began = new Set(["begin"]);
+    expect(sayingOf(far, far, began)).toBeNull();
+    const still: PlayState = { ...start, tick: 300 };
+    expect(sayingOf(still, still, began)?.line).toBe(hints.walk);
+    expect(sayingOf(still, { ...still, x: 2_000 }, began)).toBeNull();
+    const ready: PlayState = {
+      ...far,
+      eggs: 0b11,
+      lit: 0b1111,
+      read: 0b111,
+    };
+    expect(sayingOf(ready, ready, began)?.key).toBe("shrine");
+    expect(sayingOf(ready, ready, new Set(["begin", "shrine"]))).toBeNull();
   });
 
   it("mutters at the aftershocks, which come only once an egg is lifted, and oftener with two", () => {

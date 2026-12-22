@@ -41,6 +41,7 @@ import {
 } from "./geometry.ts";
 import { portcullis } from "./level.ts";
 import { blastGuards, thereNow } from "./guards.ts";
+import { coreSize } from "./places.ts";
 import { breakWalls, wallSpots } from "./secrets.ts";
 import { gateShut, gateSpot, smashGate } from "./snare.ts";
 import { has } from "./state.ts";
@@ -63,19 +64,36 @@ export interface Lock {
   readonly kind: "burnable" | "rock" | "wall" | "banana" | "gate" | "guard";
   readonly index: number;
   readonly where: Point;
+  // How wide it is, for something bigger than its middle.
+  readonly wide?: number;
 }
+
+// Something big is locked on to from further off to its side and from further away, and before anything small a little nearer: standing
+// before a pump, the dragon means the pump, not the banana that runs past it.
+const wideCone = 200;
 
 export function lockOn(state: PlayState): Lock | null {
   let best: Lock | null = null;
   let nearest = Number.POSITIVE_INFINITY;
   const consider = (lock: Lock): void => {
-    if (!inCone(state, state.facing, lock.where, blastReach, blastCone)) return;
-    const far = distanceSquared(state, lock.where);
+    const wide = lock.wide ?? 0;
+    const cone = wide > 0 ? wideCone : blastCone;
+    if (!inCone(state, state.facing, lock.where, blastReach + wide, cone))
+      return;
+    const far = Math.trunc(
+      distanceSquared(state, lock.where) / (wide > 0 ? 4 : 1),
+    );
     if (far < nearest) [best, nearest] = [lock, far];
   };
   burnables.forEach((thing, index) => {
-    if (!thing.done(state))
-      consider({ index, kind: "burnable", where: thing.where });
+    if (thing.done(state)) return;
+    const wide = thing.wide ?? (thing.tough === undefined ? 0 : coreSize);
+    consider({
+      index,
+      kind: "burnable",
+      where: thing.where,
+      ...(wide > 0 ? { wide } : {}),
+    });
   });
   state.rocks.forEach((rock, index) => {
     if (rock.lands > state.world)

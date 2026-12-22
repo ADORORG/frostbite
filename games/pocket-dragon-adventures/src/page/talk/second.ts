@@ -1,3 +1,4 @@
+import { onward } from "../../onward.ts";
 import { shipAfter, ticksPerSecond } from "../../rules/constants.ts";
 import { beamPhase, waveReach } from "../../rules/defu.ts";
 import { about } from "../../rules/guards.ts";
@@ -125,7 +126,8 @@ export function secondly(
   if (after.ended || momentOf(after) !== "none") return null;
   if (after.phase === "explore") {
     if (vaultDue(after)) return heard("secret", lines.secret, true);
-    if (!after.aloft) return null;
+    if (!after.aloft)
+      return onward(after) === null ? null : heard("onward", lines.onward);
     return after.gifts === (1 << gifts.length) - 1
       ? heard("gardenDone", lines.gardenDone)
       : heard("garden", lines.garden);

@@ -7,6 +7,7 @@ import {
 
 import type { Box } from "../../rules/geometry.ts";
 import { runHalf, runMiddle } from "../../rules/level.ts";
+import { boulders } from "../../rules/scenery.ts";
 import { rockShape } from "../fx/rocks.ts";
 import { noise, smooth } from "../paint.ts";
 import { faced } from "./faced.ts";
@@ -152,15 +153,20 @@ export function cliffFace(area: Box, rock: MeshStandardMaterial): Mesh {
 
 export function redBoulders(area: Box, rock: MeshStandardMaterial): Mesh {
   const foot = metres(area.x1) - 1.8;
-  const pieces = Array.from({ length: 16 }, (_, i) => {
-    const big = i < 6 ? 0.8 + random(i) * 0.9 : 0.2 + random(i) * 0.4;
-    const north = i % 2 === 0;
+  const big = boulders.map(({ at, half }, i) =>
+    rockShape(metres(half) * 1.12, i + 2, 1, 2)
+      .rotateY(random(i * 7) * 6)
+      .translate(metres(at.x), metres(half) * 0.4, metres(at.z)),
+  );
+  // Stones no higher than a paw, that nobody minds walking over.
+  const small = Array.from({ length: 22 }, (_, i) => {
+    const size = 0.1 + random(i + 40) * 0.16;
     const z =
       metres(runMiddle) +
-      (north ? -1 : 1) * (metres(runHalf) + 1.6 + big + random(i * 3) * 8);
-    return rockShape(big, i + 2, 1, 2)
+      (i % 2 === 0 ? -1 : 1) * (metres(runHalf) + 0.8 + random(i * 3) * 8);
+    return rockShape(size, i + 12, 1, 1)
       .rotateY(random(i * 7) * 6)
-      .translate(foot - random(i * 5) * 3, big * 0.35, z);
+      .translate(foot - random(i * 5) * 5, size * 0.2, z);
   });
-  return solid(pieces, rock);
+  return solid([...big, ...small], rock);
 }

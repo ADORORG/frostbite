@@ -13,7 +13,9 @@ import {
 } from "three";
 
 import { dressed } from "../treasures/looks.ts";
-import { groundNoise } from "./build.ts";
+import { shafts } from "../../rules/places.ts";
+import { tanks } from "../../rules/scenery.ts";
+import { groundNoise, metres } from "./build.ts";
 import { brass } from "./rocket-paint.ts";
 
 // The engine floor's machinery: fuel tanks standing round the walls, banded in brass with a window that shows how full each is, and a fat
@@ -21,14 +23,10 @@ import { brass } from "./rocket-paint.ts";
 export function buildTanks(): Group {
   const group = new Group();
   group.name = "tanks";
-  const places = [
-    [-14.6, -9],
-    [-14.6, -2.5],
-    [-14.6, 4],
-    [14.6, -9],
-    [14.6, -2.5],
-    [14.6, 4],
-  ] as const;
+  const middle = metres(shafts[0]?.z ?? 0);
+  const places = tanks.map(
+    (tank) => [metres(tank.x), metres(tank.z) - middle] as const,
+  );
   const body = new InstancedMesh(
     new CapsuleGeometry(1.25, 3.4, 10, 32),
     dressed(

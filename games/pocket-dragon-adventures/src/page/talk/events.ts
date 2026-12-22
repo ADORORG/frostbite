@@ -33,6 +33,8 @@ export interface Happening {
   readonly line: Line;
   // Whether it may break in on whatever is being said.
   readonly breaksIn?: boolean;
+  // Whether it is only small talk, which may itself be broken in on by what to press.
+  readonly light?: boolean;
 }
 
 const rose = (before: number, after: number): boolean =>

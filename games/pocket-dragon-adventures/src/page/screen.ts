@@ -10,18 +10,19 @@ import type { CloseUp } from "../view/close-up/close-up.ts";
 import { type Choice, firstChoice } from "../view/hero.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { element } from "./elements.ts";
+import { drawFront } from "./first-screen.ts";
 import type { Hud } from "./hud.ts";
 import type { Pack } from "./pack.ts";
 import type { Speech } from "./speech.ts";
 import { type Ground, north } from "./steer.ts";
 
 // The screen and everything over it: the Forgotten Depths in three dimensions (made once the platform has answered, since making them
-// takes a moment and the first-screen card covers the screen meanwhile) or, where WebGL 2 cannot be had, a flat map on the screen's own
+// takes a moment and the opening's first picture covers the screen meanwhile) or, where WebGL 2 cannot be had, a flat map on the screen's own
 // canvas; then the readouts, the tracker and the bars, and the card over the screen.
 export interface ScreenFrame {
   readonly alpha: number;
   readonly best: number;
-  // The first-screen card, the card after a run, or nothing.
+  // What fills the screen before a run (`first-screen.ts`), the card after one, or nothing.
   readonly card: Card | null;
   readonly previous: PlayState;
   readonly running: boolean;
@@ -53,7 +54,7 @@ export interface Screen {
 export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
   const screen = element("screen", "canvas");
   const world = element("world", "canvas");
-  const layer = createGuideLayer(screen);
+  const layer = createGuideLayer(screen, { draw: drawFront });
   screen.width = mapWidth;
   screen.height = mapHeight;
   let depth: DepthView | null = null;

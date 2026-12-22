@@ -40,12 +40,12 @@ function scene() {
 }
 
 describe("the dragon's powers on screen", () => {
-  it("rings what it has locked on to, tighter as the charge grows, with the charge glowing at its mouth", () => {
+  it("has the charge glow at its mouth as it gathers", () => {
     const { draw, fire } = scene();
     const idle = draw(aiming(), 0);
-    expect(idle.glows).toBe(10);
+    expect(idle.glows).toBe(0);
     const charging = draw(aiming({ charge: blastFull, charging: true }), 0.1);
-    expect(charging.glows).toBe(11);
+    expect(charging.glows).toBe(1);
     // Sparks spiral in to its mouth.
     expect(fire.update(0.01, createGlows(50), 0)).toBeGreaterThan(0);
   });
@@ -54,7 +54,7 @@ describe("the dragon's powers on screen", () => {
     const { draw, powers } = scene();
     const bolt = { lands: 12, reach: 1_500, x: brazier.x, z: brazier.z };
     const flying = draw(aiming({ bolt, tick: 6 }), 0.2);
-    expect(flying.glows).toBeGreaterThan(10);
+    expect(flying.glows).toBe(2);
     const burst = draw(aiming({ bolt: null, tick: 12 }), 0.4);
     expect(burst.shake).toBeGreaterThan(0);
     expect(powers.lamp.power).toBeGreaterThan(0);

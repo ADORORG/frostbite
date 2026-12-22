@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main id="main" data-phase="ready">
+    <main id="main" data-phase="ready" data-opening>
       <div class="bar">
         <header>
           <h1>Pocket Dragon Adventures: Dungeon Quest</h1>
@@ -35,7 +35,13 @@
           role="img"
           aria-label="The game screen: a little tiger dragon exploring the Forgotten Depths, a dungeon of torchlit stone, for rare neon eggs"
         ></canvas>
-        <div id="opening" class="opening" aria-hidden="true" hidden>
+        <div id="opening" class="opening" data-stage="wait" aria-hidden="true">
+          <img
+            id="opening-still"
+            class="opening-still"
+            src="assets/opening.jpg"
+            alt=""
+          />
           <p class="opening-flash"></p>
           <p class="opening-thunder"></p>
           <canvas id="opening-storm" class="opening-storm"></canvas>
@@ -44,7 +50,7 @@
             ><span class="opening-adventures">Adventures</span>
           </h2>
           <p id="opening-quest" class="opening-quest">Dungeon Quest</p>
-          <p id="opening-skip" class="opening-skip"></p>
+          <p id="opening-skip" class="opening-skip">Waking the dragons…</p>
         </div>
         <div id="lobby" class="lobby" hidden>
           <div

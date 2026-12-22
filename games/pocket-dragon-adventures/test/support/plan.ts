@@ -209,4 +209,4 @@ export const wholePlan: readonly Step[] = [
 // The second quest alone, from the door of Defu's Lair.
 export const lairPlan: readonly Step[] = [{ kind: "lair" }];
 
-export const incubatorSpot = at(incubator.x + 1_100, incubator.z);
+export const incubatorSpot = at(incubator.x + 1_700, incubator.z);

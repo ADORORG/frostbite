@@ -9,12 +9,13 @@ export const loftHole: Point = at(0, 205_400);
 export const loftTop: Point = at(0, 203_200);
 export const loftTree: Point = at(0, 194_600);
 export const holeSize = 950;
-export const treeSize = 1_100;
+export const treeSize = 1_250;
 // Where the ceiling of the Crossing comes down and the vines hang to.
 export const vaultSpot: Point = at(0, -15_300);
 
 // The gifts of the sky garden: another life; star fire (the dragon's fire burns twice as hot for good); three potions; a well of plasma;
 // and a chest of $DUN.
+export const giftSize = 420;
 export type Gift = "life" | "star" | "potion" | "plasma" | "chest";
 export const gifts: readonly { readonly kind: Gift; readonly where: Point }[] =
   [
@@ -76,7 +77,7 @@ export const [floorOne, floorTwo, floorThree]: readonly [Box, Box, Box] = [
 ];
 export const floorsOf: readonly Box[] = [floorOne, floorTwo, floorThree];
 export const shafts: readonly Point[] = floorMiddles.map((z) => at(0, z));
-export const shaftSize = 3_600;
+export const shaftSize = 3_950;
 export const lifts: readonly Point[] = [at(0, -274_400), at(0, -200_600)];
 
 // The engine floor: the way in, the tablet, its three answer stones before the foot of the rocket, and the lift.

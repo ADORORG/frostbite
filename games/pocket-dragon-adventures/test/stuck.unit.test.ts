@@ -123,7 +123,7 @@ describe("the dragon is never shut in", () => {
     expect(lost).not.toContain("shrine");
     expect(lost).not.toContain("fireRun");
     expect(lost).not.toContain("outside");
-    expect(reached.has("-70000,-40000")).toBe(true);
+    expect(reached.has("-69000,-40000")).toBe(true);
   });
 
   it("is never put down where it cannot stand, whatever comes to stand on it", () => {

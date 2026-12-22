@@ -8,11 +8,12 @@ import {
   Vector3,
 } from "three";
 
+import { acidPits } from "../../rules/acid.ts";
 import type { Glows } from "../fx/glow.ts";
 import { dressed } from "../treasures/looks.ts";
-import { groundNoise } from "./build.ts";
+import { groundNoise, metres } from "./build.ts";
 
-// The pools of acid round the edges of the ground outside the Lair: they churn, bubbles swell and burst on them, and each lights the air.
+// The pits of acid in the ground outside the Lair, where the rules have them: they churn, bubbles swell and burst on them, and each lights the air.
 export interface AcidPools {
   readonly group: Group;
   update(time: number, glows: Glows, from: number): number;
@@ -27,7 +28,6 @@ const chance = (k: number): number => {
 
 export function acidPools(): AcidPools {
   const group = new Group();
-  // Pools of acid round the edges, bubbling.
   const acid = dressed(
     new MeshStandardMaterial({ color: "#2f7a12", roughness: 0.12 }),
     `
@@ -36,14 +36,9 @@ export function acidPools(): AcidPools {
     {},
     groundNoise,
   );
-  const pools: [number, number, number][] = [
-    [-15.5, -322, 2.1],
-    [15.8, -323.5, 2.3],
-    [-16.2, -305.5, 1.7],
-    [16.4, -304.8, 1.8],
-    [-14.6, -335.4, 1.6],
-    [14.9, -335.2, 1.7],
-  ];
+  const pools = acidPits.map(
+    ({ at, wide }) => [metres(at.x), metres(at.z), metres(wide)] as const,
+  );
   for (const [x, z, r] of pools) {
     const pool = new Mesh(
       new CircleGeometry(r, 36).rotateX(-Math.PI / 2),

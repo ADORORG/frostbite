@@ -111,6 +111,8 @@ export const allEggs = 0b111;
 export const pedestalSize = 350;
 // The shrine's nest, on its steps under the rune arch: solid, reached into from its foot.
 export const nestSize = 1_300;
+// The steps go on up behind it to the wall.
+export const nestBack: Box = box(-1_100, -47_500, 1_100, -44_000);
 
 // The gates: the sanctum's portcullis (up once the crypt's braziers burn), the shrine gate (open once the Crossing is lit, the runes are
 // read and the two wandering eggs are found; shut again by the collapse), the wall in the shrine that falls open onto the Fire Run, and
@@ -188,7 +190,8 @@ export const runHalf = 1_500;
 
 // The incubator outside, where the three eggs hatch.
 export const incubator: Point = at(-71_000, -40_000);
-export const incubatorSize = 600;
+// Its drum, and the glass tubes that stand out to either side of it.
+export const incubatorBody: Box = box(-72_150, -41_450, -69_850, -38_550);
 
 // Plasma: little motes of light laid in trails along the way (down the Beam Hall, round the Crossing, along the Rune Gallery and the
 // crypt, round the shrine, down the Fire Run and out), so following the way fills the dragon with it. Rings are eight points round a

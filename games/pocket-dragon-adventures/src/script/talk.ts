@@ -3,8 +3,8 @@ import type { RoomId } from "../rules/level.ts";
 import type { Line } from "./speech.ts";
 
 // Everything the dragon says beyond its warnings (`speech.ts`), in short words a nine-year-old can read: what it makes of each thing it
-// sees for the first time and each place it comes into; what it thinks of what has just happened; what the writing it has read means; and,
-// when somebody has stood by something for a while, just what to press. A line with a key in it says the button instead on a touch screen
+// sees for the first time and each place it comes into; what it thinks of what has just happened; and what the writing it has read means.
+// (What to press beside each thing is in `nearby.ts`.) A line with a key in it says the button instead on a touch screen
 // (`touch`). A draft for the owner.
 const calm = (text: string, touch?: string): Line => ({
   mood: "calm",
@@ -35,11 +35,11 @@ export const sights = {
   nest: calm(
     "The Heart Egg. It's so warm. I bet this place won't like us taking it.",
   ),
-  potion: calm("A red potion! That will fix me up when I'm hurt."),
+  potion: calm("A red potion! Walk over it and I'll pick it up."),
   puddle: calm("Splash! Ha! I love puddles."),
-  relic: calm("Something old is glowing over there. Let's grab it!"),
-  scroll: calm("A scroll! Somebody left us a clue."),
-  shard: calm("Ooh, shiny! Crystal shards. Let's get them all."),
+  relic: calm("Something old is glowing! Walk over it to grab it."),
+  scroll: calm("A scroll! Walk over it and I'll read us the clue."),
+  shard: calm("Ooh, shiny! Walk over the crystals to grab them."),
 } as const;
 export type SightKey = keyof typeof sights;
 
@@ -103,14 +103,20 @@ export const events = {
   brokeWall: calm("SMASH! Told you there was a room back there."),
   combo: calm("Did you see that move? Did you SEE it?"),
   coreFirst: calm("Our egg turned a ring! One more egg turns the next."),
-  coreWoke: urgent("Here they come! Bananas! Toast them all!"),
+  coreWoke: urgent(
+    "Here they come! Bananas! Hold F and toast them all!",
+    "Here they come! Bananas! Hold Fire and toast them all!",
+  ),
   drink: calm("Mmm, cherry. Much better!"),
   firesLit: calm("All four fires! The shrine gate felt that."),
   fluteWhole: calm(
     "Press Z to play it. Somebody big will come and help!",
     "Tap the flute to play it. Somebody big will come and help!",
   ),
-  fellHop: worried("Whoa! Long way down. Hop right before the edge."),
+  fellHop: worried(
+    "Whoa! Long way down. Press Space right before the edge.",
+    "Whoa! Long way down. Tap Hop right before the edge.",
+  ),
   fellFly: worried(
     "Too wide to hop! Hold Space AND Shift, and I'll fly it.",
     "Too wide to hop! Hold the Hop button, and I'll fly it.",
@@ -122,11 +128,17 @@ export const events = {
     "I'm full of plasma! Press X and stand back.",
     "I'm full of plasma! Tap the blue bar and stand back.",
   ),
-  potion: calm("Got a potion. We'll save it for later."),
+  potion: calm(
+    "Got a potion! When I'm hurt, press Q and I'll drink it.",
+    "Got a potion! When I'm hurt, tap the red bottle.",
+  ),
   shardsAll: calm("Every single shard! We're the best treasure hunters ever."),
   shardsHalf: calm("Twelve shards! That's half of them."),
   smashed: calm("Take that, gate!"),
-  snare: urgent("It's a trap! The gate's coming down! Hop, run, fly!"),
+  snare: urgent(
+    "It's a trap! Hold Shift and run! Space to hop!",
+    "It's a trap! Run! Tap Hop to jump!",
+  ),
   snareOut: calm("Phew! Out. My heart's going boom, boom, boom."),
   shutIn: urgent(
     "Shut in! Hold B and I'll blast that gate!",
@@ -156,50 +168,16 @@ export const lowLife = {
   ),
 } as const;
 
-// After a while beside something it has not used: just what to press.
-export const presses = {
-  brazier: calm(
-    "Hold F and I'll breathe fire on it!",
-    "Hold Fire and I'll light it up!",
-  ),
-  cracks: calm(
-    "Hold B! I can blast this wall to bits.",
-    "Hold Blast! I can smash this wall to bits.",
-  ),
-  egg: calm(
-    "Press E and I'll lift the egg.",
-    "Tap anywhere and I'll lift the egg.",
-  ),
-  incubator: calm(
-    "Press E to tuck the eggs in.",
-    "Tap anywhere to tuck the eggs in.",
-  ),
-  nest: calm(
-    "Press E to take the Heart Egg. Then get ready to run!",
-    "Tap anywhere to take the Heart Egg. Then get ready to run!",
-  ),
-  rune: calm(
-    "Press E and I'll read it out loud.",
-    "Tap anywhere and I'll read it out loud.",
-  ),
-  trap: calm(
-    "When the laser blinks off, press C to roll past!",
-    "When the laser blinks off, tap Roll!",
-  ),
-  vine: calm(
-    "Hold F! These vines will burn in one breath.",
-    "Hold Fire! These vines will burn in one breath.",
-  ),
-} as const;
-export type PressKey = keyof typeof presses;
-
 // When and where dragon vision is worth it.
 export const visions = {
   lasers: calm(
     "Press V now! Dragon vision slows the lasers down.",
     "Tap the glowing eye! Dragon vision slows the lasers down.",
   ),
-  ready: calm("My dragon vision is ready again. Look for the glowing eye!"),
+  ready: calm(
+    "My dragon vision is ready again. Press V!",
+    "My dragon vision is ready again. Tap the glowing eye!",
+  ),
   run: urgent(
     "Press V! Dragon vision slows the falling rocks!",
     "Tap the eye! Dragon vision slows the falling rocks!",
@@ -216,10 +194,16 @@ export const visions = {
 
 // Standing about, with something still to do.
 export const nudges = {
-  bananas: calm("There are still bananas loose. Fire! Fire! Fire!"),
+  bananas: calm(
+    "There are still bananas loose. Hold F and get them!",
+    "There are still bananas loose. Hold Fire and get them!",
+  ),
   crypt: calm("The blue egg is to the right, past the vines and the moss."),
   fires: calm("The Crossing still has cold fires. Let's go light them."),
-  fluteHint: calm("My flute has had its rest. We can play it again."),
+  fluteHint: calm(
+    "My flute has had its rest. Press Z to play it again.",
+    "My flute has had its rest. Tap it to play it again.",
+  ),
   gate: calm("Everything's ready! Let's go up to the big gate."),
   heart: calm("The gate is open. The last egg is right in there."),
   stones: calm(

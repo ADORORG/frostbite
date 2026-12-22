@@ -153,3 +153,31 @@
     rotate: 0deg;
   }
 }
+@keyframes opening-firelight {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.7;
+  }
+  38% {
+    opacity: 0.3;
+  }
+  61% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.35;
+  }
+}
+@keyframes opening-breath {
+  from {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening[data-stage="wait"] :is(.opening-flash, .opening-skip) {
+    animation: none;
+  }
+}

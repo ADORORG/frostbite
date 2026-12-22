@@ -1,4 +1,4 @@
-import { Group, Matrix4, Quaternion, Vector3 } from "three";
+import { Group, Vector3 } from "three";
 
 import { fallTicks } from "../rules/constants.ts";
 import { inMoment } from "../rules/moments.ts";
@@ -10,11 +10,13 @@ import { gaitStance, strideRate } from "./beast/gait.ts";
 import { createIdlePlayer } from "./beast/idle.ts";
 import type { OutfitId } from "./beast/outfit.ts";
 import { applyStance, blinkAt } from "./beast/pose.ts";
+import { type Maw, mawOf } from "./beast/maw.ts";
 import { type BeastRig, buildBeast } from "./beast/rig.ts";
 import { blendInto } from "./beast/stance.ts";
 import { createWeight } from "./beast/weight.ts";
 import type { DragonId } from "./dragons/catalog.ts";
 import { loadDragon } from "./dragons/load.ts";
+import { createFlame, type Flame } from "./fx/flame.ts";
 import { actionOf, lookTarget } from "./doing.ts";
 import { heightAt } from "./world/relief.ts";
 import { createIdling, type IdleNow } from "./idling.ts";
@@ -52,6 +54,8 @@ export interface Hero {
   ): void;
   // The mouth, and the way the fire goes from it, in the world.
   mouth(at: Vector3, way: Vector3): void;
+  // Its breath (in the world, not its own).
+  readonly flame: Flame;
   dispose(): void;
 }
 
@@ -75,9 +79,6 @@ export const wrap = (angle: number): number =>
 export const yawOf = (facing: number): number => (facing * Math.PI) / 8;
 export const bearing = (dx: number, dz: number): number => Math.atan2(dx, -dz);
 
-// Where the mouth is on a dragon at rest (in its own frame, before the hero's size), and the way it breathes.
-const mouthAt = new Vector3(0, 0.245, 0.3);
-const breathWay = new Vector3(0, -0.12, 1).normalize();
 // How far below the model's origin a sitting dragon's tail rests (the deepest of the official models), in model metres.
 export const sitFloor = 0.028;
 
@@ -93,7 +94,8 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   const group = new Group();
   group.name = "hero";
   let rig: BeastRig | null = null;
-  let mouthLocal = new Vector3();
+  let maw: Maw | null = null;
+  const flame = createFlame();
   let wanted = choice;
   const dress = (next: Choice): void => {
     wanted = next;
@@ -107,12 +109,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       }
       group.add(built.root);
       built.root.updateMatrixWorld(true);
-      const head = built.bones.head;
-      mouthLocal = mouthAt
-        .clone()
-        .multiplyScalar(heroScale)
-        .applyMatrix4(built.root.matrixWorld)
-        .applyMatrix4(new Matrix4().copy(head.matrixWorld).invert());
+      maw = mawOf(built);
       rig = built;
     });
   };
@@ -121,7 +118,6 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   let faintedAt = Number.POSITIVE_INFINITY;
   const last = new Vector3();
   const spot = new Vector3();
-  const headQ = new Quaternion();
   const idling = createIdling();
   let yaw = 0;
   let speed = 0;
@@ -145,25 +141,21 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
         dress(next);
     },
     dispose: () => rig?.dispose(),
+    flame,
     group,
     idle: () => idling.now(),
     mouth(point, way) {
-      if (rig === null) {
+      if (maw !== null) maw(point, way);
+      else {
         point.copy(at).setY(0.6);
         way.set(Math.sin(yaw), -0.1, -Math.cos(yaw));
-        return;
       }
-      const head = rig.bones.head;
-      point.copy(mouthLocal).applyMatrix4(head.matrixWorld);
-      head.getWorldQuaternion(headQ);
-      way
-        .copy(breathWay)
-        .applyQuaternion(headQ.multiply(rig.rest(head).inverse));
     },
     rig: () => rig,
     speed: () => speed,
     still: () => idling.still(),
     update(state, previous, alpha, dt, time, view) {
+      flame.rest(dt);
       // From one place to another altogether (up the vines, through a door) it goes at once.
       const gone = Math.abs(state.z - previous.z) > 5_000;
       const share = gone ? 1 : alpha;

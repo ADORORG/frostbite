@@ -1,5 +1,4 @@
-// What the dragon says out loud, in its own words: a warning as the Depths shake for each egg (each worse than the last), a word when it
-// first meets something it can use or break, a mutter at each aftershock, and what it shouts in the escape. A draft for the owner.
+// What the dragon says out loud, in its own words: a warning as the Depths shake for each egg (each worse than the last), a few hints, a mutter at each aftershock, and what it shouts in the escape. A draft for the owner.
 export type Mood = "calm" | "worried" | "urgent";
 export interface Line {
   readonly text: string;
@@ -25,17 +24,17 @@ export const warnings: readonly Line[] = [
   urgent("This is it! Everything's coming down! Follow the arrows west! RUN!"),
 ];
 
-// The first time it comes near each of these.
+// Its first words; how to walk, for somebody who has not set off; and once the shrine is ready for them. (What it says beside each thing it
+// can use is in `nearby.ts`.)
 export const hints = {
   begin: calm("Three neon eggs are hidden down here. Stay close to me."),
-  brazier: calm("Cold as stone. One good breath of fire will wake it."),
-  egg: calm("There it is! Easy now, lift it gently."),
-  rune: calm("Old writing. Get me closer and I'll read it to you."),
   shrine: calm("The gate's waking up. Whatever's in there, I'm ready."),
-  trap: worried("Laser eyes! Burn them shut, or roll through between blinks."),
-  vine: calm("Dry vines. They'll go up in one breath."),
-  wall: calm("See it pulsing? This wall is weak. Charge a blast and smash it!"),
-} as const;
+  walk: {
+    mood: "calm",
+    text: "Use the arrows to walk. Hold Shift and I'll run!",
+    touch: "Drag to walk. Drag further and I'll run!",
+  },
+} as const satisfies Record<string, Line>;
 export type HintKey = keyof typeof hints;
 
 // At each aftershock, by how many eggs it has lifted.

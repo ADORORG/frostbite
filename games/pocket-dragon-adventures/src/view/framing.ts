@@ -44,21 +44,21 @@ export function breathe(
   smoke?: Particles,
 ): Vector3 | null {
   hero.mouth(mouth, way);
-  // A small yellow core at the jaws, the body of the flame widening and reddening as it goes, cinders thrown off its edges, and dark
-  // smoke rolling off its far end.
-  push.copy(way).multiplyScalar(7.5);
-  fire.emit(mouth, push, sprays.core, 0.02);
-  for (let k = 0; k < 7; k += 1) {
+  // The jet itself, from between its lips; then what flies off it: gouts of flame rolling up out of its sides, cinders thrown off its edges,
+  // and dark smoke off its far end.
+  hero.flame.blow(mouth, way, time);
+  for (let k = 0; k < 3; k += 1) {
     swirl.set(
       Math.sin(time * 41 + k * 1.7) * 0.9,
-      0.5,
+      0.9,
       Math.cos(time * 37 + k * 2.3) * 0.9,
     );
     push
       .copy(way)
-      .multiplyScalar(6.5 + k)
+      .multiplyScalar(4.5 + k)
       .add(swirl);
-    fire.emit(mouth, push, sprays.breath, 0.06);
+    into.copy(mouth).addScaledVector(way, 0.7 + 0.45 * k);
+    fire.emit(into, push, sprays.breath, 0.12 + 0.1 * k);
   }
   swirl.set(Math.sin(time * 13) * 1.4, 1.6, Math.cos(time * 11) * 1.4);
   fire.emit(

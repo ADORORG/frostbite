@@ -1,9 +1,8 @@
 import { Color, Vector3 } from "three";
 
 import { blastFull, leapStep } from "../../rules/constants.ts";
-import { firstTrap, firstVine } from "../../rules/fire.ts";
 import { slide } from "../../rules/move.ts";
-import { flightOf, type Lock, lockOn } from "../../rules/powers.ts";
+import { flightOf } from "../../rules/powers.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { solids } from "../../rules/world.ts";
 import type { Hero } from "../hero.ts";
@@ -12,8 +11,7 @@ import type { Glows } from "./glow.ts";
 import { type Particles, sprays } from "./particles.ts";
 import { overGround } from "../world/relief.ts";
 
-// The dragon's powers drawn: a ring of light turning round whatever it has locked on to (tighter and brighter as the blast charges); the
-// charge gathering as a white-hot ball at its mouth with sparks spiralling in; the bolt itself, a fireball trailing flame from its mouth
+// The dragon's powers drawn (what it has locked on to is `lock.ts`): the charge gathering as a white-hot ball at its mouth with sparks spiralling in; the bolt itself, a fireball trailing flame from its mouth
 // to where it bursts; the burst, a flash of flame, cinders and smoke that shakes the camera; and in dragon vision, a ring on the ground
 // where a hop would land it.
 export interface Powers {
@@ -32,7 +30,6 @@ export interface Powers {
   readonly lamp: Lamp;
 }
 
-const lockColour = new Color("#ffd27a");
 const hotColour = new Color("#ffa23a");
 const flameColour = new Color("#ff8a2a");
 const leapColour = new Color("#9fd8ff");
@@ -40,15 +37,6 @@ const mouth = new Vector3();
 const way = new Vector3();
 const spot = new Vector3();
 const push = new Vector3();
-
-// How high over the floor each kind of thing is locked on to: a brazier's bowl, the middle of a vine curtain, a rune on the wall, the
-// cracks of a cracked wall, a banana's middle.
-function heightOf(kind: Lock["kind"], index: number): number {
-  if (kind === "rock") return 0.08;
-  if (kind === "banana") return 0.3;
-  if (kind === "wall") return 1.2;
-  return index < firstVine ? 1.05 : index < firstTrap ? 1.5 : 1.75;
-}
 
 export function createPowers(): Powers {
   const lamp = {
@@ -80,25 +68,6 @@ export function createPowers(): Powers {
       };
       hero.mouth(mouth, way);
       const charge = state.charging ? state.charge / blastFull : 0;
-      // What it has locked on to.
-      const lock = state.ended ? null : lockOn(state);
-      if (lock !== null) {
-        const centre = spot.set(
-          lock.where.x / 1000,
-          heightOf(lock.kind, lock.index),
-          lock.where.z / 1000,
-        );
-        const radius = 0.55 - 0.25 * charge;
-        for (let k = 0; k < 10; k += 1) {
-          const a = seconds * (1.5 + 3 * charge) + (k / 10) * Math.PI * 2;
-          push.set(
-            centre.x + Math.cos(a) * radius,
-            centre.y + Math.sin(a) * radius * 0.6,
-            centre.z + Math.sin(a) * radius,
-          );
-          put(push, 0.09, lockColour, 0.5 + charge, 0);
-        }
-      }
       // The charge at its mouth.
       if (charge > 0) {
         put(mouth, 0.1 + 0.22 * charge, hotColour, 0.45 + 0.5 * charge, 1);

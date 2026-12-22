@@ -1,5 +1,6 @@
 import { walkStep } from "../../src/rules/constants.ts";
 import { type Box, headingTo, type Point } from "../../src/rules/geometry.ts";
+import { acidPits } from "../../src/rules/acid.ts";
 import { slide } from "../../src/rules/move.ts";
 import { solids } from "../../src/rules/world.ts";
 import type { PlayState } from "../../src/rules/types.ts";
@@ -34,9 +35,17 @@ function through(from: Point, to: Point, box: Box, room: number): boolean {
 }
 const far = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
 
+// The acid pits, which it goes round as if they were solid.
+const pits: readonly Box[] = acidPits.map(({ at, wide }) => ({
+  x0: at.x - wide,
+  x1: at.x + wide,
+  z0: at.z - wide,
+  z1: at.z + wide,
+}));
+
 // Round the first thing in the way, by whichever of its corners makes the shorter walk.
 function around(state: PlayState, to: Point): Point {
-  const [box] = solids(state)
+  const [box] = [...solids(state), ...(state.lair?.stage === 0 ? pits : [])]
     .filter(
       (solid) =>
         through(state, to, solid, 380) &&

@@ -1,3 +1,4 @@
+import { acidBurns } from "./acid.ts";
 import {
   full,
   hatchTicks,
@@ -254,7 +255,7 @@ export function lairTick(state: PlayState, held: boolean): PlayState {
   if (lair.spilled) return play(state, spillMoment);
   const next = pickUp(state);
   if (held) return next;
-  if (lair.stage < 3) return guardsTick(next);
+  if (lair.stage < 3) return guardsTick(acidBurns(next));
   if (state.world >= lair.launchAt) return launch(next);
   const seen = next.lair === null ? next : eyes(next, next.lair);
   return seen.lair === null ? seen : stamp(seen, seen.lair);

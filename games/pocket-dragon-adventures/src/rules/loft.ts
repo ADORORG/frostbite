@@ -1,4 +1,4 @@
-import { climbTurn, pickReach, wellPlasma } from "./constants.ts";
+import { climbTurn, giftReach, wellPlasma } from "./constants.ts";
 import { bananaCount, bananasBlasted } from "./bananas.ts";
 import { within } from "./geometry.ts";
 import { climbMoment, vaultMoment } from "./moments.ts";
@@ -47,7 +47,7 @@ export function loftTick(state: PlayState): PlayState {
   }
   if (!next.aloft) return next;
   gifts.forEach(({ kind, where }, index) => {
-    if (has(next.gifts, index) || !within(next, where, pickReach)) return;
+    if (has(next.gifts, index) || !within(next, where, giftReach)) return;
     next = {
       ...next,
       gifts: next.gifts | (1 << index),

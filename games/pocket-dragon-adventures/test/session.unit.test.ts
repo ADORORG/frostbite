@@ -70,7 +70,7 @@ describe("the sample run", () => {
     expect(replay.ok).toBe(true);
     if (!replay.ok) return;
     expect([...replay.earned].sort()).toEqual([...sample.claims].sort());
-    expect(replay.earned).toHaveLength(37);
+    expect(replay.earned).toHaveLength(38);
     expect(replay.score).toBeGreaterThan(9_000);
   });
 });

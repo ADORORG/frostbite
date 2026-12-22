@@ -1,6 +1,7 @@
 import { attachKeys } from "@frostbite/game-sdk/controls";
 import { attachTouchButtons } from "@frostbite/game-sdk/touch-buttons";
 
+import { attachLettingGo } from "./letting-go.ts";
 import { createPad } from "./pad.ts";
 import { type Held, pushOf } from "./steer.ts";
 
@@ -84,7 +85,10 @@ export const keys: Readonly<Record<string, Action>> = {
 
 const ways = ["up", "down", "left", "right"] as const;
 
-export function attachKeyboard(hands: Hands): () => void {
+export function attachKeyboard(
+  hands: Hands,
+  real?: (event: KeyboardEvent) => boolean,
+): () => void {
   const held: Record<(typeof ways)[number], boolean> = {
     down: false,
     left: false,
@@ -96,8 +100,29 @@ export function attachKeyboard(hands: Hands): () => void {
     const push = pushOf(held satisfies Held);
     hands.steer(push.x === 0 && push.y === 0 ? null : push, fast);
   };
+  const again = (): void => {
+    if (hands.running()) steer();
+  };
+  const letGo = attachLettingGo(
+    {
+      dropAll() {
+        fast = false;
+        for (const way of ways) held[way] = false;
+        again();
+        hands.fire(false);
+        hands.blast(false);
+        hands.fly(false);
+      },
+      dropShift() {
+        fast = false;
+        again();
+      },
+      shift: () => fast,
+    },
+    real,
+  );
   // On the game's window: where a key pressed in the frame lands, and where the platform plays a key it forwards.
-  return attachKeys(window, keys, (action, phase) => {
+  const detach = attachKeys(window, keys, (action, phase) => {
     const down = phase === "down";
     if (action === "run") {
       fast = down;
@@ -132,6 +157,10 @@ export function attachKeyboard(hands: Hands): () => void {
     else if (action === "call") hands.call();
     else hands.drink();
   });
+  return () => {
+    letGo();
+    detach();
+  };
 }
 
 // How far a finger must travel to be a drag, and how far dragged it runs. Wherever the thumb lands, the thumb pad appears under it.

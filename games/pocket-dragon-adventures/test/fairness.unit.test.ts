@@ -15,7 +15,7 @@ import { carefulPlan, quickPlan, wholePlan } from "./support/plan.ts";
 const runs = [
   ...[1, 3, 7].map((seed) => ({ plan: carefulPlan, seed })),
   ...[4, 6].map((seed) => ({ plan: quickPlan, seed })),
-  ...[1, 2].map((seed) => ({ plan: wholePlan, seed })),
+  ...[1, 9].map((seed) => ({ plan: wholePlan, seed })),
 ].map(({ plan, seed }) => playBot(plan, seed));
 
 describe("the bots", () => {

@@ -69,8 +69,10 @@ export const trapsNeed = 25;
 // How near the dragon must be to reach for a thing, to pick up a shard or a potion, and to reach into the shrine's nest.
 export const actReach = 1_400;
 export const pickReach = 700;
+// The sky garden's gifts wait on stones, and are taken from beside them.
+export const giftReach = 1_150;
 export const nestReach = 2_200;
-export const incubatorReach = 1_800;
+export const incubatorReach = 2_400;
 
 // The collapse: how fast it comes (millimetres a tick), how far it shoves the dragon on when it catches it, how often a rock falls and
 // how long its shadow shows before it lands.

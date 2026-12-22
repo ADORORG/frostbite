@@ -3,11 +3,8 @@ import { describe, expect, it } from "vitest";
 import { bananaCount, makeBunch } from "../src/rules/bananas.ts";
 import { full, novaCost } from "../src/rules/constants.ts";
 import {
-  braziers,
-  eggs,
   incubator,
   portcullis,
-  runeStones,
   shards,
   shrineGate,
   traps,
@@ -25,14 +22,13 @@ import {
   meanings,
   nudges,
   ouches,
-  presses,
   relics,
   rooms,
   sights,
   visions,
 } from "../src/script/talk.ts";
 import { happened } from "../src/page/talk/events.ts";
-import { createRemarks, pressAfter } from "../src/page/talk/remarks.ts";
+import { createRemarks } from "../src/page/talk/remarks.ts";
 import {
   inGallery,
   nudgeOf,
@@ -40,8 +36,8 @@ import {
   sightOf,
 } from "../src/page/talk/sights.ts";
 
-// The dragon's running remarks: what it says of what happens, of what it sees and where it goes, and, nine seconds by something it could
-// use, just what to press.
+// The dragon's running remarks: what it says of what happens, of what it sees and where it goes, and of what is still to do. (What to press
+// beside each thing: `nearby.unit.test.ts`.)
 const start: PlayState = { ...startRun(4), tick: 500, world: 500 };
 // Somewhere with nothing near.
 const bare: PlayState = { ...start, x: 0, z: 9_000 };
@@ -55,14 +51,13 @@ const every: readonly Line[] = [
   ...Object.values(events),
   ...ouches,
   ...Object.values(lowLife),
-  ...Object.values(presses),
   ...Object.values(visions),
   ...Object.values(nudges),
 ];
 
 describe("its lines", () => {
   it("are short enough for a nine-year-old, none said twice, and name a button instead of a key on a touch screen", () => {
-    expect(every.length).toBeGreaterThan(70);
+    expect(every.length).toBeGreaterThan(62);
     expect(new Set(every.map((line) => line.text)).size).toBe(every.length);
     for (const line of every) {
       expect(line.text.length, line.text).toBeLessThan(80);
@@ -219,34 +214,6 @@ describe("its remarks over a run", () => {
     }
     return { heard, remarks };
   };
-
-  it("says just what to press after nine seconds beside a cold brazier, and again only much later", () => {
-    const fire = braziers[0] ?? { x: 0, z: 0 };
-    const { heard } = stand({ ...start, x: fire.x + 900, z: fire.z }, 45);
-    const hints = heard.filter((one) => one.key === "press:brazier");
-    expect(hints[0]?.at).toBeGreaterThanOrEqual(pressAfter / 1000 - 0.11);
-    expect(hints[0]?.at).toBeLessThan(pressAfter / 1000 + 4);
-    expect((hints[1]?.at ?? 0) - (hints[0]?.at ?? 0)).toBeGreaterThan(17);
-  });
-
-  it("says it of the wall, the stone, the egg and the vines too", () => {
-    const wall = crackedWalls[0];
-    const stone = runeStones[0];
-    const egg = eggs[0];
-    if (wall === undefined || stone === undefined || egg === undefined)
-      throw new Error("missing");
-    const keys = (state: PlayState) =>
-      stand(state, 25).heard.map((one) => one.key);
-    expect(keys({ ...start, x: wall.x0 - 1_000, z: wall.z0 })).toContain(
-      "press:cracks",
-    );
-    expect(keys({ ...start, x: stone.x, z: stone.z + 1_000 })).toContain(
-      "press:rune",
-    );
-    expect(keys({ ...start, x: egg.x, z: egg.z + 1_000 })).toContain(
-      "press:egg",
-    );
-  });
 
   it("nudges a dragon that stands about, and leaves one alone that is busy or on the run", () => {
     const { heard } = stand(bare, 40);

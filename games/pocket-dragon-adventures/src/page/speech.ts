@@ -22,8 +22,8 @@ import { drawDefu } from "./talk/defu-face.ts";
 import { sceneLine } from "./talk/second.ts";
 
 // The dragon speaks: its face, its name and its words in a bubble low on the screen, coming out a letter at a time in its own growling
-// voice. It warns as the Depths shake for each egg (over the scene, each warning more frightened than the last), says what to do about a
-// thing the first time it comes near one, mutters at the aftershocks, shouts in the escape, murmurs along as it reads, and has something to say about most of what it sees and
+// voice. It warns as the Depths shake for each egg (over the scene, each warning more frightened than the last), says what to press as it
+// comes up to each thing it can use, mutters at the aftershocks, shouts in the escape, murmurs along as it reads, and has something to say about most of what it sees and
 // does (`talk/remarks.ts`). Everything it
 // says comes from the run's state, so a replay says it again.
 export interface Speech {
@@ -42,6 +42,8 @@ export const manner: Readonly<
   worried: { pace: 16, stay: 36 },
 };
 const stayMs = 900;
+// How long a calm line has stood finished before what to press may take its place.
+const heardMs = 700;
 
 export interface Said {
   readonly line: Line;
@@ -114,11 +116,14 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
   let letters = -1;
   let wordsSaid = 0;
   let dragon = "";
+  // Whether what is being said is only small talk.
+  let light = false;
   const hush = (): void => {
     line = null;
     box.hidden = true;
   };
-  const say = (next: Line, time: number): void => {
+  const say = (next: Line, time: number, small = false): void => {
+    light = small;
     line = { ...next, text: byInput(next.text, next.touch ?? next.text) };
     since = time;
     voiced = 0;
@@ -163,11 +168,19 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
       }
       wordsSaid = 0;
       const next = sceneSaying(before, state) ?? sayingOf(before, state, said);
-      const remark = remarks.next(before, state, time, line === null);
+      // What to press may break in on small talk, and on anything calm once it has been said and had a moment.
+      const idle =
+        line === null ||
+        light ||
+        (line.mood === "calm" &&
+          time - since >
+            (line.text.length * 1000) / manner.calm.pace + heardMs);
+      const quiet = line === null;
+      const remark = remarks.next(before, state, time, quiet, idle);
       if (next !== null && (next.breaksIn || line === null)) {
         said.add(next.key);
         say(next.line, time);
-      } else if (remark !== null) say(remark.line, time);
+      } else if (remark !== null) say(remark.line, time, remark.light);
       if (line === null) return;
       const total = line.text.length;
       const { pace, stay } = manner[line.mood];
