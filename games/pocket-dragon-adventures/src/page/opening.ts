@@ -32,7 +32,10 @@ export function actAt(q: number): "" | "swat-1" | "swat-2" | "glass" {
 // How long after a skip a second press still counts as the same one.
 const settleMs = 450;
 
-export function createOpeningShow(reduced: boolean): OpeningShow {
+const keepsStill = (): boolean =>
+  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+export function createOpeningShow(reduced = keepsStill()): OpeningShow {
   const shown = element("opening", "div");
   const hint = element("opening-skip", "p");
   const storm = createStorm(
@@ -99,4 +102,11 @@ export function createOpeningShow(reduced: boolean): OpeningShow {
       return true;
     },
   };
+}
+
+// Any key, click or tap skips it (without also starting a run).
+export function skipOnTouch(opening: OpeningShow, now: () => number): void {
+  const skip = (): void => void opening.skip(now());
+  window.addEventListener("keydown", skip);
+  element("stage", "div").addEventListener("pointerdown", skip);
 }

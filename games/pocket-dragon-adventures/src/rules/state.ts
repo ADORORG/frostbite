@@ -2,10 +2,15 @@ import { startState } from "@frostbite/game-sdk/seeded";
 
 import { full, startPotions } from "./constants.ts";
 import { braziers, plasmaMotes, spawn, traps, vines } from "./level.ts";
+import { cores, lamps, pumps } from "./places.ts";
 import type { PlayState } from "./types.ts";
 
-// How many things fire can work on: the braziers, then the vines, then the traps, in that order in `heat`.
-export const heatCount = braziers.length + vines.length + traps.length;
+// How many things fire can work on: the braziers, then the vines, then the traps, then the lamps outside the Lair, its power cores and its rocket, in
+// that order in `heat`.
+export const lampHeat = braziers.length + vines.length + traps.length;
+export const coreHeat = lampHeat + lamps.length;
+export const pumpHeat = coreHeat + cores.length + 1;
+export const heatCount = pumpHeat + pumps.length;
 export const vineHeat = braziers.length;
 export const trapHeat = braziers.length + vines.length;
 
@@ -63,6 +68,20 @@ export function startRun(seed: number): PlayState {
     played: 0,
     bananas: [],
     satchel: false,
+    aloft: false,
+    bornAt: -1,
+    bornTick: -1,
+    bornDry: false,
+    bornHealth: 0,
+    climbing: 0,
+    climbs: 0,
+    gifts: 0,
+    chase: null,
+    lair: null,
+    lives: 0,
+    revived: -1,
+    vault: false,
+    well: false,
     bestBlast: 0,
     blasts: 0,
     bolt: null,

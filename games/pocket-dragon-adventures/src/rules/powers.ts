@@ -30,7 +30,7 @@ import {
   visionTicks,
 } from "./constants.ts";
 import { alive, blastBananas } from "./bananas.ts";
-import { burnables } from "./fire.ts";
+import { burnables, scorch } from "./fire.ts";
 import {
   distanceSquared,
   headingTo,
@@ -40,6 +40,7 @@ import {
   within,
 } from "./geometry.ts";
 import { portcullis } from "./level.ts";
+import { blastGuards, thereNow } from "./guards.ts";
 import { breakWalls, wallSpots } from "./secrets.ts";
 import { gateShut, gateSpot, smashGate } from "./snare.ts";
 import { has } from "./state.ts";
@@ -59,7 +60,7 @@ import type { PlayState } from "./types.ts";
 
 // What the dragon locks on to: a thing that burns (its index among them) or a falling rock (its index among the rocks).
 export interface Lock {
-  readonly kind: "burnable" | "rock" | "wall" | "banana" | "gate";
+  readonly kind: "burnable" | "rock" | "wall" | "banana" | "gate" | "guard";
   readonly index: number;
   readonly where: Point;
 }
@@ -95,6 +96,10 @@ export function lockOn(state: PlayState): Lock | null {
   state.bananas.forEach((banana, index) => {
     if (alive(banana) && banana.out <= state.tick)
       consider({ index, kind: "banana", where: banana });
+  });
+  state.lair?.guards.forEach((guard, index) => {
+    if (thereNow(state, guard, index))
+      consider({ index, kind: "guard", where: guard });
   });
   return best;
 }
@@ -153,16 +158,18 @@ export function burst(
   let next: PlayState = { ...state, bolt: null };
   const heat = [...state.heat];
   burnables.forEach((thing, index) => {
-    if (thing.done(next) || !within(bolt, thing.where, bolt.reach)) return;
-    heat[index] = thing.need;
-    next = thing.finish(next);
+    if (within(bolt, thing.where, bolt.reach)) next = scorch(next, index, heat);
   });
   const rocks = next.rocks.filter(
     (rock) => rock.lands <= next.world || !within(bolt, rock, bolt.reach),
   );
-  return blastBananas(
-    smashGate(
-      breakWalls({ ...next, heat, rocks }, bolt, bolt.reach),
+  return blastGuards(
+    blastBananas(
+      smashGate(
+        breakWalls({ ...next, heat, rocks }, bolt, bolt.reach),
+        bolt,
+        bolt.reach,
+      ),
       bolt,
       bolt.reach,
     ),

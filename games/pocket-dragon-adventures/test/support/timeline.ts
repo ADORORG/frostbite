@@ -1,4 +1,6 @@
 import { dragonRules } from "../../src/rules/index.ts";
+import { movesOf } from "../../src/rules/moves.ts";
+import { type QuestId, settingsOf } from "../../src/rules/quests.ts";
 import { advanceTo } from "../../src/rules/tick.ts";
 import type { PlayState } from "../../src/rules/types.ts";
 import { playBot } from "./bot.ts";
@@ -10,21 +12,15 @@ export function timelineOf(
   plan: readonly Step[],
   seed: number,
   every = 30,
+  quest: QuestId = "depths",
 ): PlayState[] {
-  const bot = playBot(plan, seed);
-  const init = dragonRules.init(seed, {});
+  const bot = playBot(plan, seed, undefined, quest);
+  const init = dragonRules.init(seed, settingsOf(quest));
   if (!init.ok) throw new Error(init.reason);
   let state = init.state;
   const states: PlayState[] = [state];
-  for (const input of bot.record.inputs) {
-    const data = input.data;
-    const tick =
-      typeof data === "object" &&
-      data !== null &&
-      "tick" in data &&
-      typeof data.tick === "number"
-        ? data.tick
-        : state.tick;
+  for (const input of movesOf(bot.record.inputs)) {
+    const tick = input.data.tick ?? state.tick;
     for (let at = state.tick + every; at < tick; at += every)
       states.push((state = advanceTo(state, at)));
     const stepped = dragonRules.step(state, input);

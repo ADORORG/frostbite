@@ -12,6 +12,7 @@ import {
 import { breathe, burnables, firstTrap, firstVine } from "../src/rules/fire.ts";
 import { headingTo } from "../src/rules/geometry.ts";
 import { braziers, trapAt, traps } from "../src/rules/level.ts";
+import { cores, lamps, pumps } from "../src/rules/places.ts";
 import { has, startRun } from "../src/rules/state.ts";
 import type { PlayState } from "../src/rules/types.ts";
 
@@ -84,6 +85,15 @@ describe("breathing fire", () => {
     expect(has(breathed(near(trapSpot, 1_300, 2_500), trapsNeed).dark, 0)).toBe(
       true,
     );
-    expect(burnables).toHaveLength(braziers.length + 3 + traps.length);
+    expect(burnables).toHaveLength(
+      braziers.length +
+        3 +
+        traps.length +
+        lamps.length +
+        pumps.length +
+        cores.length +
+        // And the rocket itself.
+        1,
+    );
   });
 });

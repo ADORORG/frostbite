@@ -1,64 +1,13 @@
-import { at, type Point } from "../../src/rules/geometry.ts";
-import {
-  braziers,
-  eggs,
-  incubator,
-  runeStones,
-  trapAt,
-  traps,
-} from "../../src/rules/level.ts";
+import { at } from "../../src/rules/geometry.ts";
+import { eggs, incubator, runeStones, traps } from "../../src/rules/level.ts";
+import { brazier, go, reach, type Step, trap, vine } from "./plan-steps.ts";
+
+export { quickPlan } from "./plan-quick.ts";
+export type { BurnTarget, Step } from "./plan-steps.ts";
 
 // The bots' plans for the Forgotten Depths, step by step: where to walk, what to burn from where, what to reach for. The careful plan
 // takes everything (every shard, potion, brazier, vine, laser rune, rune stone and egg) and puts out every laser rune before crossing its
 // beam; the quick plan takes only what the shrine needs and runs the gallery's beams with rolls.
-export type Step =
-  | { readonly kind: "go"; readonly to: Point }
-  | {
-      readonly kind: "burn";
-      readonly from: Point;
-      readonly target: Point;
-      readonly thing: BurnTarget;
-    }
-  | { readonly kind: "act"; readonly from: Point; readonly toward: Point }
-  | { readonly kind: "roll-through"; readonly to: Point }
-  | { readonly kind: "nova"; readonly from: Point }
-  | { readonly kind: "escape" }
-  | { readonly kind: "hatch" };
-
-// Which bit of which set a burn is done with.
-export interface BurnTarget {
-  readonly set: "lit" | "burnt" | "dark";
-  readonly index: number;
-}
-
-const go = (x: number, z: number): Step => ({ kind: "go", to: at(x, z) });
-const brazier = (index: number, x: number, z: number): Step => ({
-  from: at(x, z),
-  kind: "burn",
-  target: braziers[index] ?? at(0, 0),
-  thing: { index, set: "lit" },
-});
-const vine = (index: number, x: number, z: number, target: Point): Step => ({
-  from: at(x, z),
-  kind: "burn",
-  target,
-  thing: { index, set: "burnt" },
-});
-const trap = (index: number): Step => {
-  const x = traps[index] ?? 0;
-  return {
-    from: at(x + 1_300, -19_200),
-    kind: "burn",
-    target: trapAt(x),
-    thing: { index, set: "dark" },
-  };
-};
-const reach = (x: number, z: number, toward: Point | undefined): Step => ({
-  from: at(x, z),
-  kind: "act",
-  toward: toward ?? at(0, 0),
-});
-
 const beamHall: readonly Step[] = [
   go(0, 2_000),
   go(-2_000, -3_000),
@@ -139,6 +88,7 @@ const shrine: readonly Step[] = [
   reach(0, -41_300, eggs[2]),
   { kind: "escape" },
   { kind: "hatch" },
+  { kind: "lair" },
 ];
 
 export const carefulPlan: readonly Step[] = [
@@ -241,56 +191,22 @@ export const wholePlan: readonly Step[] = [
   go(0, -30_000),
   { from: at(0, -36_500), kind: "nova" },
   ...after(shrineRest, 5_500, -36_000, [
+    // Every shard the Depths have before the escape: back to the Crossing with the flute, up the vines and down again.
+    go(2_000, -36_000),
+    go(0, -34_000),
+    go(0, -24_800),
+    { kind: "climb" },
+    go(1_500, -17_500),
+    go(1_500, -23_500),
+    go(0, -24_800),
+    go(0, -34_000),
+    go(2_000, -36_000),
     go(5_500, -43_000),
     go(4_600, -44_600),
   ]),
 ];
 
-// The quick plan: through the gallery's live beams with a roll at each, and only what the shrine asks for.
-const westQuick: readonly Step[] = [
-  go(-5_000, -19_500),
-  ...traps.map((x): Step => ({
-    kind: "roll-through",
-    to: at(x - 900, -20_000),
-  })),
-  go(-34_500, -20_000),
-  reach(-36_600, -20_000, eggs[0]),
-  reach(-37_000, -22_000, runeStones[1]),
-  go(-34_000, -20_000),
-  ...[...traps]
-    .reverse()
-    .map((x): Step => ({ kind: "roll-through", to: at(x + 900, -20_000) })),
-  go(-5_000, -20_000),
-  go(0, -18_500),
-];
-
-const eastQuick: readonly Step[] = [
-  vine(0, 7_600, -20_000, at(9_500, -20_000)),
-  go(14_500, -20_000),
-  brazier(4, 16_500, -16_700),
-  brazier(6, 21_750, -23_200),
-  brazier(5, 27_000, -16_800),
-  go(29_000, -20_000),
-  reach(33_300, -20_000, eggs[1]),
-  reach(35_000, -21_000, runeStones[2]),
-  go(29_000, -20_000),
-  go(5_500, -20_000),
-];
-
-export const quickPlan: readonly Step[] = [
-  go(0, -14_500),
-  brazier(0, -1_700, -16_500),
-  brazier(1, 1_700, -16_500),
-  reach(0, -18_800, runeStones[0]),
-  brazier(3, 1_700, -23_500),
-  brazier(2, -1_700, -23_500),
-  ...westQuick,
-  ...eastQuick,
-  go(0, -24_500),
-  go(0, -35_000),
-  reach(0, -41_300, eggs[2]),
-  { kind: "escape" },
-  { kind: "hatch" },
-];
+// The second quest alone, from the door of Defu's Lair.
+export const lairPlan: readonly Step[] = [{ kind: "lair" }];
 
 export const incubatorSpot = at(incubator.x + 1_100, incubator.z);

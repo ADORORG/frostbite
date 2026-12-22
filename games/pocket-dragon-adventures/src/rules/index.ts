@@ -18,6 +18,7 @@ import {
   verifierId,
   verifierVersion,
 } from "./constants.ts";
+import { kartHopInput, pawsFree } from "./chase.ts";
 import { callInput } from "./flute.ts";
 import { headingCount } from "./geometry.ts";
 import { startNova } from "./plasma.ts";
@@ -29,13 +30,16 @@ import {
   visionInput,
 } from "./powers.ts";
 import { earnedBy } from "./milestones.ts";
+import { movesType, readMoves } from "./moves.ts";
 import { scoreOf } from "./score.ts";
+import { startLair } from "./quests.ts";
 import { startRun } from "./state.ts";
 import { advanceTo } from "./tick.ts";
 import type { PlayState } from "./types.ts";
 
 // The rules, as a pure state machine: the same seed and inputs always play out the same way, which is what lets the platform replay a
-// run it issued a seed for. Every input names the tick it came on; the world is played forward to that tick, then the input is applied.
+// run it issued a seed for. A run starts in the Forgotten Depths, or, with the setting `{ quest: "lair" }`, at the door of Defu's Lair.
+// Every input names the tick it came on; the world is played forward to that tick, then the input is applied.
 //
 // Inputs, each with `{ tick }` and no other field unless named:
 // - `move` `{ tick, way }`: walk one of sixteen ways (0 is north, round clockwise), or stand still (-1);
@@ -49,6 +53,7 @@ import type { PlayState } from "./types.ts";
 // - `drink`: drink a potion;
 // - `call`: play the Dragon Flute, once all four of its pieces are found, to call another dragon down to help;
 // - `end`: close the run as it stands.
+// And `moves`, whose data is a line of text with any number of these packed in it (`moves.ts`), which is how a record is written.
 
 type Then = (
   state: PlayState,
@@ -60,12 +65,14 @@ function timed(
   data: RunInput["data"],
   names: readonly string[],
   then: Then,
+  free: (at: PlayState) => boolean = () => true,
 ): Stepped<PlayState> {
   return withFields(data, ["tick", ...names], (fields) => {
     const tick = tickNamed(fields.tick, state.tick, maxTicks);
     if (typeof tick === "string") return refuse(tick);
     const at = advanceTo(state, tick);
     if (at.ended) return refuse("the run has ended");
+    if (!free(at)) return refuse("its paws are on the wheel");
     return then(at, fields);
   });
 }
@@ -134,25 +141,42 @@ function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
     case "roll":
       return timed(state, input.data, [], roll);
     case "hop":
-      return timed(state, input.data, [], hopInput);
+      return timed(state, input.data, [], (at) =>
+        at.phase === "chase" ? kartHopInput(at) : hopInput(at),
+      );
     case "call":
-      return timed(state, input.data, [], callInput);
+      return timed(state, input.data, [], callInput, (at) =>
+        pawsFree(at, input.type),
+      );
     case "fly":
-      return timed(state, input.data, ["on"], (at, { on }) =>
-        flag(on) ? flyInput(at, on) : refuse("on is 0 or 1"),
+      return timed(
+        state,
+        input.data,
+        ["on"],
+        (at, { on }) => (flag(on) ? flyInput(at, on) : refuse("on is 0 or 1")),
+        (at) => pawsFree(at, input.type),
       );
     case "blast":
-      return timed(state, input.data, ["on"], (at, { on }) =>
-        flag(on) ? blastInput(at, on) : refuse("on is 0 or 1"),
+      return timed(
+        state,
+        input.data,
+        ["on"],
+        (at, { on }) =>
+          flag(on) ? blastInput(at, on) : refuse("on is 0 or 1"),
+        (at) => pawsFree(at, input.type),
       );
     case "vision":
-      return timed(state, input.data, [], visionInput);
+      return timed(state, input.data, [], visionInput, (at) =>
+        pawsFree(at, input.type),
+      );
     case "act":
       return timed(state, input.data, [], act);
     case "drink":
       return timed(state, input.data, [], drink);
     case "super":
-      return timed(state, input.data, [], startNova);
+      return timed(state, input.data, [], startNova, (at) =>
+        pawsFree(at, input.type),
+      );
     case "end":
       // Closing the run: where it ended by itself on that very tick (the eggs hatched, the dragon fainted, time ran out), the end only
       // marks the spot, so a replay reaches the ending; otherwise the player left.
@@ -171,20 +195,41 @@ function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
   }
 }
 
+// A line of moves, one after another; refused whole if any of them is.
+function unpacked(
+  state: PlayState,
+  data: RunInput["data"],
+): Stepped<PlayState> {
+  const moves = typeof data === "string" ? readMoves(data, state.tick) : null;
+  if (moves === null) return refuse("those are not moves");
+  let now = state;
+  for (const { data: fields, type } of moves) {
+    if (now.ended) return refuse("the run has ended");
+    const stepped = apply(now, { data: fields, type });
+    if (!stepped.ok) return stepped;
+    now = stepped.state;
+  }
+  return { ok: true, state: now };
+}
+
 export const dragonRules: GameVerifier<PlayState> = {
   earned: earnedBy,
   id: verifierId,
   init(seed, config) {
-    const fields = fieldsOf(config, []);
-    return typeof fields === "string"
-      ? refuse(`no such setting: ${Object.keys(config)[0] ?? ""}`)
-      : { ok: true, state: startRun(seed) };
+    if (typeof fieldsOf(config, []) !== "string")
+      return { ok: true, state: startRun(seed) };
+    const fields = fieldsOf(config, ["quest"]);
+    return typeof fields !== "string" && fields.quest === "lair"
+      ? { ok: true, state: startLair(seed) }
+      : refuse(`no such setting: ${Object.keys(config)[0] ?? ""}`);
   },
   // The run's score, once it has ended: the number the game shows and keeps as the player's best.
   score: (state) => (state.ended ? scoreOf(state) : null),
   step(state, input: RunInput) {
     if (state.ended) return refuse("the run has ended");
-    return apply(state, input);
+    return input.type === movesType
+      ? unpacked(state, input.data)
+      : apply(state, input);
   },
   version: verifierVersion,
 };

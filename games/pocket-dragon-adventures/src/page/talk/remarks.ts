@@ -10,6 +10,7 @@ import { type PressKey, presses, visions } from "../../script/talk.ts";
 import { type Happening, happened } from "./events.ts";
 import { meets } from "./meets.ts";
 import { close, point } from "./near.ts";
+import { secondly, secondNudge } from "./second.ts";
 import { inGallery, nudgeOf, secretNear, sightOf } from "./sights.ts";
 
 // The dragon's running remarks. It answers what happens; it names what it sees for the first time and the rooms it comes into; standing
@@ -139,7 +140,7 @@ export function createRemarks(): Remarks {
       if (!quiet) quietSince = time;
       if (after.x !== before.x || after.z !== before.z || after.way >= 0)
         stillSince = time;
-      const what = happened(before, after);
+      const what = secondly(before, after) ?? happened(before, after);
       if (what !== null && !said.has(what.key)) {
         said.add(what.key);
         if (what.breaksIn === true) return what;
@@ -168,7 +169,7 @@ export function createRemarks(): Remarks {
       if (time - stillSince < nudgeAfter || time - nudged < nudgeAfter * 2)
         return null;
       nudged = time;
-      const nudge = nudgeOf(after);
+      const nudge = secondNudge(after) ?? nudgeOf(after);
       return nudge === null
         ? null
         : { key: `nudge:${nudge.key}`, line: nudge.line };

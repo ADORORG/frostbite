@@ -1,6 +1,11 @@
 import { Color, MeshStandardMaterial, Vector3 } from "three";
 
-import { braziersNeed, trapsNeed, vinesNeed } from "../../rules/constants.ts";
+import {
+  braziersNeed,
+  hatchTicks,
+  trapsNeed,
+  vinesNeed,
+} from "../../rules/constants.ts";
 import {
   bladeZ,
   jetPhase,
@@ -83,7 +88,10 @@ export function createAnimator(depths: Depths): Animator {
           time,
           state.phase === "hatching"
             ? Math.min(1, (now - state.hatchAt) / 40) *
-                Math.max(0.2, Math.min(1, (150 - now + state.hatchAt) / 25))
+                Math.max(
+                  0.2,
+                  Math.min(1, (hatchTicks - now + state.hatchAt) / 25),
+                )
             : 0,
         );
       // Braziers: the coals warm as the fire takes, then blaze; a burst of sparks as each catches.

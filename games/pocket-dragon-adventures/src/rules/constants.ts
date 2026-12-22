@@ -10,8 +10,9 @@ export const ticksPerSecond = 30;
 export const gateOpensAt = 150;
 // How near the shrine gate the dragon comes, the shrine ready, for its seal to burn open.
 export const sealReach = 6_500;
-// The longest a run may last (twenty minutes), and so a bound on the work one replay does; and the twelve a run is scored against.
-export const maxTicks = 36_000;
+// The longest a run may last (thirty-five minutes, for both quests), and so a bound on the work one replay does; and the twelve the first
+// quest is scored against.
+export const maxTicks = 63_000;
 export const parTicks = 21_600;
 
 // The dragon: how wide it is, and how far it goes in a tick walking, running and rolling.
@@ -79,7 +80,7 @@ export const rockEvery = 36;
 export const rockWarning = 24;
 export const rockReach = 800;
 // How long the eggs take to hatch, from the moment they go into the incubator.
-export const hatchTicks = 150;
+export const hatchTicks = 255;
 
 export const eggCount = 3;
 export const shardCount = 24;
@@ -152,3 +153,64 @@ export const visionEvery = 5;
 // The escape's opening scene: for its first five seconds the Depths hold still while the camera shows them coming down, and the dragon
 // with them.
 export const escapeScene = 150;
+
+// The vines up to the sky garden: the tick of the climb at which the dragon is no longer below but above (or the other way about). And
+// how much plasma a well of it holds.
+export const climbTurn = 45;
+export const wellPlasma = 20;
+
+// Once the eggs have hatched: how long before Defu's ship comes over, and how long it is in the sky; and how near the trail's end counts.
+export const shipAfter = 150;
+export const shipTicks = 270;
+export const trailReach = 1_700;
+
+// Defu's guards. The fire it takes to toast each (a banana goes at a touch). A ghost dragon drifts in, there for a while and faded for a
+// while, when no fire finds it (unless dragon vision does); an acid dragon keeps its distance and spits, its glob landing where the dragon
+// was and lying there smoking.
+export const ghostNeed = 40;
+export const acidNeed = 48;
+export const ghostStep = 62;
+export const acidStep = 48;
+export const dashStep = 84;
+export const ghostThere = 130;
+export const ghostEvery = 190;
+export const nipReach = 750;
+export const ghostNip = 70;
+export const bananaNip = 40;
+export const nipRest = 80;
+export const spitEvery = 130;
+export const spitFlight = 30;
+export const poolTicks = 75;
+export const poolReach = 850;
+export const spitHurt = 90;
+export const poolHurt = 45;
+export const poolEvery = 18;
+// The riddles: the fire a lamp takes, and what a wrong answer costs.
+export const lampNeed = 20;
+export const wrongHurt = 80;
+
+// Defu's Lair. How long her rocket takes to fill (two minutes of the world's clock), how much longer for each power core broken, and how
+// many rockets she has. The fire each core needs, and the rocket once its shield is down, and how much of that a burst does (the charged
+// blast, the nova, the flute's helper).
+export const launchTicks = 3_600;
+export const coreDelay = 300;
+export const rocketsMost = 3;
+export const coresNeed = 150;
+export const pumpsNeed = 110;
+export const hatchNeed = 120;
+export const burstHeat = 45;
+// Her eyes' beam: how long its line follows the dragon, how long it glows in all before it burns, and how long it burns; how wide it is
+// either side; what it does; and how long her eyes rest, less with each core broken.
+export const laserTrack = 24;
+export const laserGlow = 44;
+export const laserBurn = 16;
+export const laserWide = 450;
+export const lairLaserHurt = 170;
+export const laserRests: readonly number[] = [110, 90, 72, 60];
+// Her stamp: how long her foot is up, how fast the ring runs out and how far, how wide it is either way, what it does, and the rest between.
+export const waveWarn = 26;
+export const waveStep = 185;
+export const waveFar = 34_000;
+export const waveWide = 280;
+export const waveHurt = 120;
+export const waveRests: readonly number[] = [230, 200, 170, 150];

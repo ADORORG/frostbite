@@ -8,10 +8,11 @@ import {
 } from "three";
 
 import type { PlayState } from "../rules/types.ts";
+import { hatchTimes } from "./hatch-times.ts";
 import { eggMaterial, eggShape, neon } from "./world/eggs.ts";
 
 // The eggs the dragon has found ride with it in a shimmering bubble that floats at its shoulder: a soap-film sphere, bright and rainbow at
-// its rim and clear in the middle, with the eggs turning slowly inside. Taken to the incubator, the bubble floats onto the pad and is gone.
+// its rim and clear in the middle, with the eggs turning slowly inside. At the incubator they float up out of it and are beamed into the pod, and it pops.
 const vertex = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
@@ -45,7 +46,6 @@ export interface Bubble {
     yaw: number,
     dt: number,
     time: number,
-    pad: Vector3,
   ): void;
 }
 
@@ -83,33 +83,35 @@ export function createBubble(eggSize: number): Bubble {
   let landing = 0;
   return {
     group,
-    update(state, hero, yaw, dt, time, pad) {
+    update(state, hero, yaw, dt, time) {
       const carried = inside.filter(
         (_, index) => (state.eggs & (1 << index)) !== 0,
       ).length;
-      const placed = state.phase === "hatching";
-      landing = placed ? Math.min(1, landing + dt / 1.2) : 0;
+      const placed = state.phase === "hatching" || state.bornTick >= 0;
+      // Its eggs beamed out of it one after another, it is left empty, and pops.
+      landing = placed ? Math.min(1, landing + dt / 1.9) : 0;
       group.visible = carried > 0 && landing < 1;
       if (!group.visible) return;
       // At the dragon's left shoulder, a little behind, bobbing; or floating down onto the incubator's pad.
       const side = yaw - Math.PI * 0.74;
-      want
-        .set(
-          hero.x + Math.sin(side) * 0.8,
-          1.35 + Math.sin(time * 1.7) * 0.06,
-          hero.z - Math.cos(side) * 0.8,
-        )
-        .lerp(pad, landing);
+      want.set(
+        hero.x + Math.sin(side) * 0.8,
+        1.35 + Math.sin(time * 1.7) * 0.06,
+        hero.z - Math.cos(side) * 0.8,
+      );
       if (!started) at.copy(want);
       started = true;
-      at.lerp(want, 1 - Math.exp(-(placed ? 3 : 6) * dt));
+      at.lerp(want, 1 - Math.exp(-6 * dt));
       group.position.copy(at);
-      group.scale.setScalar(1 - landing * 0.4);
+      const popped = Math.max(0, (landing - 0.8) / 0.2);
+      group.scale.setScalar(1 + popped * 0.7);
       uniforms.time.value = time;
-      uniforms.fade.value = 1 - landing;
+      uniforms.fade.value = 1 - popped;
       let shown = 0;
       inside.forEach((egg, index) => {
-        egg.visible = (state.eggs & (1 << index)) !== 0;
+        egg.visible =
+          (state.eggs & (1 << index)) !== 0 &&
+          landing * 1.9 <= index * hatchTimes.apart;
         if (!egg.visible) return;
         const turn = time * 0.5 + (shown * Math.PI * 2) / Math.max(1, carried);
         const spread = carried === 1 ? 0 : 0.095;

@@ -31,7 +31,10 @@ import type { PlayState } from "./types.ts";
 // While a called dragon stays, nothing hurts; with the Scale Charm (the twelfth relic) every hurt is halved.
 export const harder = (amount: number, state: PlayState): number => {
   if (state.helper > 0) return 0;
-  const more = amount + Math.trunc((amount * countOf(state.eggs)) / 8);
+  // Once they have hatched there are none to carry.
+  const carried =
+    state.phase === "lair" || state.phase === "chase" ? 0 : countOf(state.eggs);
+  const more = amount + Math.trunc((amount * carried) / 8);
   return has(state.relics, 11) ? Math.trunc(more / 2) : more;
 };
 

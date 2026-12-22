@@ -2,13 +2,17 @@ import { byInput } from "@frostbite/game-sdk/touch";
 
 import { guideOf } from "../rules/guide.ts";
 import type { PlayState } from "../rules/types.ts";
+import { inMoment } from "../rules/moments.ts";
 import { cueKeys, cueWords } from "../script/lines.ts";
+import { pointWords } from "../script/second.ts";
 import { element } from "./elements.ts";
+import { pointedAt } from "./second-quest.ts";
 import type { Ground } from "./steer.ts";
 
 // The way out, shown: while the Depths fall (or the sanctum's gate comes down), a big card says what to do about the next danger and which
 // key or button does it (HOP THE GAP, FLY OVER THE DROP, ROLL THROUGH, GET CLEAR OF THE ROCK, RUN THIS WAY), and under it a great arrow
-// turns to point at where to go, as the camera sees it; the card swells when it is time, and both are gone once the dragon is out.
+// turns to point at where to go, as the camera sees it; the card swells when it is time, and both are gone once the dragon is out. In the
+// second quest (and the secret garden) they show the way on: after the ship, to a key, a door, a lift, the vines.
 export interface CueCard {
   // `forward` is the way the camera looks along the floor.
   show(state: PlayState, forward: Ground): void;
@@ -37,24 +41,33 @@ export function createCue(): CueCard {
   let turned = 0;
   return {
     show(state, forward) {
-      const guide = guideOf(state);
+      const out = guideOf(state);
+      const to = out === null && !inMoment(state) ? pointedAt(state) : null;
+      const guide = out ?? to;
       if (guide !== null) {
         const want = turnTo(state, guide, forward);
         turned += ((((want - turned) % 360) + 540) % 360) - 180;
         way.style.setProperty("--turn", `${String(Math.round(turned))}deg`);
       }
-      const now = guide === null ? "" : `${guide.cue}:${String(guide.now)}`;
+      const cue = out?.cue ?? "run";
+      const now =
+        guide === null
+          ? ""
+          : `${out?.cue ?? to?.word ?? ""}:${String(guide.now)}`;
       if (now === shown) return;
       shown = now;
       card.hidden = guide === null;
       way.hidden = guide === null;
       if (guide === null) return;
-      card.dataset.cue = guide.cue;
-      way.dataset.cue = guide.cue;
+      card.dataset.cue = cue;
+      way.dataset.cue = cue;
       card.classList.toggle("now", guide.now);
-      const [keyboard, touch] = cueKeys[guide.cue];
+      const [keyboard, touch, words] =
+        to === null
+          ? ([...cueKeys[cue], cueWords[cue]] as const)
+          : pointWords[to.word];
       key.textContent = byInput(keyboard, touch);
-      word.textContent = cueWords[guide.cue];
+      word.textContent = words;
     },
   };
 }

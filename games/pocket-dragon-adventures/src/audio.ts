@@ -5,6 +5,7 @@ import {
 } from "@frostbite/game-sdk/audio/effects";
 import { fires } from "./sound/fires.ts";
 import { grounds, hoard } from "./sound/grounds.ts";
+import { roads } from "./sound/road.ts";
 import { works } from "./sound/works.ts";
 import type { Track } from "@frostbite/game-sdk/audio/tracks";
 
@@ -76,6 +77,7 @@ export const effects = {
   ...fires,
   ...grounds,
   ...hoard,
+  ...roads,
   ...works,
   egg: [
     tone("sine", 880, 1320, 0.15, 0.3),

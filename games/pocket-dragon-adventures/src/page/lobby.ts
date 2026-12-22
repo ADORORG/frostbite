@@ -7,13 +7,17 @@ import {
   styles,
 } from "../view/beast/outfit.ts";
 import { type Dragon, dragonOf, dragons } from "../view/dragons/catalog.ts";
+import { type QuestId, questIds } from "../rules/quests.ts";
+import { questCards } from "../script/second.ts";
 import type { Choice } from "../view/hero.ts";
 import { element } from "./elements.ts";
 
 // The carousel's card, over the three-dimensional ring: the dragon at the front, its name, what it is about and its four stats as bars,
-// the outfits to pick from, and Choose. Left and right (the arrows, the keys, or a swipe) turn the ring; up and down change the outfit.
+// the outfits to pick from, and Choose. Left and right (the arrows, the keys, or a swipe) turn the ring; up and down change the outfit, Q the quest.
 export interface LobbyPanel {
   choice(): Choice;
+  // The quest picked: the Forgotten Depths, or straight to Defu's Lair.
+  quest(): QuestId;
   show(on: boolean): void;
   shown(): boolean;
   step(by: number): void;
@@ -53,6 +57,22 @@ export function attachLobby(choose: () => void): LobbyPanel {
     return chip;
   });
   outfits.replaceChildren(...chips);
+  let quest: QuestId = "depths";
+  const cards = questIds.map((id) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.dataset.quest = id;
+    card.setAttribute("role", "radio");
+    const about = document.createElement("small");
+    about.textContent = questCards[id].about;
+    card.append(questCards[id].name, about);
+    card.addEventListener("click", () => {
+      quest = id;
+      render();
+    });
+    return card;
+  });
+  element("lobby-quests", "div").replaceChildren(...cards);
   const render = (): void => {
     const dragon = dragons[index] ?? dragonOf("tiger");
     name.textContent = dragon.name;
@@ -75,6 +95,12 @@ export function attachLobby(choose: () => void): LobbyPanel {
       chip.hidden = !allowed.some((id) => id === chip.dataset.outfit);
       chip.setAttribute("aria-checked", String(chip.dataset.outfit === outfit));
     }
+    for (const card of cards)
+      card.setAttribute("aria-checked", String(card.dataset.quest === quest));
+  };
+  const swap = (): void => {
+    quest = quest === "depths" ? "lair" : "depths";
+    render();
   };
   const step = (by: number): void => {
     index = (index + by + dragons.length) % dragons.length;
@@ -96,6 +122,8 @@ export function attachLobby(choose: () => void): LobbyPanel {
       ArrowLeft: () => step(-1),
       ArrowRight: () => step(1),
       ArrowUp: () => dress(-1),
+      q: swap,
+      Q: swap,
     };
     const move = moves[event.key];
     if (move === undefined) return;
@@ -119,13 +147,14 @@ export function attachLobby(choose: () => void): LobbyPanel {
       outfit,
     }),
     dress,
+    quest: () => quest,
     show(next) {
       if (next === on) return;
       on = next;
       panel.hidden = !next;
       hint.textContent = byInput(
-        "Left and right turn the ring, up and down change the outfit, Enter chooses.",
-        "Swipe to turn the ring, tap an outfit, then tap your dragon or Choose.",
+        "Left and right turn the ring, up and down change the outfit, Q swaps the quest, Enter chooses.",
+        "Swipe to turn the ring, tap an outfit and a quest, then tap your dragon or Choose.",
       );
     },
     shown: () => on,

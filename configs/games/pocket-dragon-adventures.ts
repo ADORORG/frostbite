@@ -5,17 +5,14 @@ import { targetChains } from "../chains.ts";
 const [betaTarget] = targetChains;
 if (betaTarget === undefined) throw new Error("No target chain is configured.");
 
-// POCKET DRAGON ADVENTURES: DUNGEON QUEST: a story-led dungeon escape in a real-time 3D world, starring the Pocket Dragons from their
-// official models (used with Pocket Dragons' permission; credited in the game's README). The player chooses a dragon and an outfit on a
-// carousel (only its look; every dragon plays by the same rules), and it explores the Forgotten Depths for three rare neon
-// eggs: it lights braziers with its fire, burns away vines, reads rune stones for clues, rolls through laser runes, takes the Heart Egg
-// from the shrine's nest, then escapes the collapsing Depths through the Fire Run and hatches the eggs in an incubator outside; every egg
-// carried makes each hit and burn take an eighth more. It is the
-// first quest of a series: the dragon, its moves, the camera and the page carry over, and each later quest (the jungle, the tundra, the
-// volcano and the rest of sixteen species locations) swaps the level, its puzzles and clues, its hazards and its look (QUESTS.md). Every
-// milestone is decided by the rules alone (`src/rules/milestones.ts`) and replay-checked by the verifier; the digest pins the built
-// file, so a change to the rules is a change here. Each milestone's drawing is in the game's milestone-arts/ folder, named for its id.
-// The title, summary, words, milestone list and drawings are a draft for the owner.
+// POCKET DRAGON ADVENTURES: DUNGEON QUEST: two story-led quests in a real-time 3D world, starring the Pocket Dragons from their official
+// models (used with their permission; credited in the game's README). The player chooses a dragon and an outfit (only its look), explores
+// the Forgotten Depths for three rare neon eggs, escapes as they collapse and hatches the eggs; then (or straight away) chases Defu's ship
+// in a diesel go-kart and climbs the three floors of her Lair to stop her rocket. A secret garden waits above the Depths. It is the first
+// of a series: the dragon, its moves, the camera and the page carry over to the rest of sixteen species locations (QUESTS.md). Every
+// milestone is decided by the rules alone (`src/rules/milestones.ts`) and replay-checked; the digest pins the built verifier, so a change
+// to the rules is a change here. Each milestone's drawing is in milestone-arts/, named for its id. The title, summary, words, milestone
+// list and drawings are a draft for the owner.
 const once = (
   id: string,
   title: string,
@@ -39,7 +36,7 @@ export const pocketDragonAdventuresGame = defineGame({
     video: null,
   },
   description:
-    "The Pocket Dragons wake in a burning forest and race for a portal of light. Choose your dragon and outfit on the carousel, and it leaps through and beams into the Forgotten Depths, a dungeon of torchlit stone, cracked vaults and creeping vines, hunting three rare neon eggs. Breathe fire to light the braziers, burn the vines from the doorways and put the laser runes to sleep (or roll through between their blinks). Read the three glyph statues, each crowned by a holographic codex; each egg you lift turns a ring of the shrine's seal, until it burns open and a bunch of banana creatures pours out to blast away (a satchel of $DUN waits inside). Every egg cracks the Depths further and makes each hit harder. Take the Heart Egg and the Depths start to fall: run down the Fire Run ahead of the collapse, rolling under blades and through jets of fire, hopping molten cracks and dodging falling rocks. Out under the evening sky, set the eggs in the old incubator and watch three hatchlings break out. Gather shards, potions and plasma, and spend plasma on a nova that lights and burns everything around you. Charge a blast that locks on and bursts (it breaks cracked walls, hiding clue scrolls), use dragon vision to slow time, and hold Space to fly and chain hops, dashes and blasts into combos; the more you hop and roll, the better you fly. Find thirteen relics: keys, charms, lenses that show secrets on the map, and the four pieces of a Dragon Flute that calls another dragon down to shield you. When the Depths fall, glowing arrows and flashing cues guide you out. Arrows walk, Shift runs, F breathes fire, Space hops (hold to fly), C rolls, B charges a blast, V turns on dragon vision, X unleashes the nova, E reaches, Q drinks and I opens the backpack, Z plays the flute; on a phone, drag anywhere for the thumb pad, tap to reach, and use the buttons and bars. A Pocket Dragons community project, used with their permission. Forty milestones, each checked by replaying your run.",
+    "The Pocket Dragons wake in a burning forest and race for a portal of light. Choose your dragon and outfit, leap through, and beam into the Forgotten Depths: torchlit stone, cracked vaults, creeping vines and three rare neon eggs. Breathe fire to light braziers, burn vines and put laser runes to sleep. Read the glyph statues; each egg you lift turns a ring of the shrine's seal, until it burns open and banana creatures pour out. Take the Heart Egg and the Depths fall: run the Fire Run under blades, through jets of fire and over molten cracks, then hatch the eggs under the evening sky. Find thirteen relics, among them a Dragon Flute that calls another dragon down, and hold every find up close to turn it over. Gather every shard, every banana and the whole flute, and there is a super secret above the ceiling. Then the second quest: follow Defu's ship. Chase her in a dusty diesel go-kart through rain, sleet, snow and hail, past her banana creatures, traps and surprise boxes. Free her spellbound guards, light the lamps, answer the riddles, and climb three floors of her Lair round a rocket packed with stolen eggs, before the roof opens and it flies into the sun. Charge blasts, slow time with dragon vision, unleash plasma novas, and fly, dash and burn in combos. Arrows walk or steer, Shift runs or floors it, F breathes fire, Space hops (hold to fly), C rolls, B charges a blast, V is dragon vision, X the nova, E reaches, Q drinks, I opens the backpack and Z plays the flute; on a phone, drag for the thumb pad, tap to reach, and use the buttons and bars. A Pocket Dragons community project, used with their permission. Forty milestones, each checked by replaying your run.",
   id: "pocket-dragon-adventures",
   launch: { mode: "embedded" },
   milestones: [
@@ -92,12 +89,6 @@ export const pocketDragonAdventuresGame = defineGame({
       "Curled up tight and tumbling.",
     ),
     once(
-      "first-trap",
-      "First rune asleep",
-      "Put out a laser rune with fire.",
-      "One laser rune, glowing no more.",
-    ),
-    once(
       "laser-dodger",
       "Laser dodger",
       "Roll through a firing laser beam unhurt.",
@@ -114,18 +105,6 @@ export const pocketDragonAdventuresGame = defineGame({
       "The violet egg",
       "Lift the violet egg in the west chamber.",
       "The first rare neon egg was yours.",
-    ),
-    once(
-      "potion-found",
-      "Potion finder",
-      "Pick up a healing potion.",
-      "A healing potion, safe in your pack.",
-    ),
-    once(
-      "first-vine",
-      "First vine",
-      "Burn a curtain of vines.",
-      "The first vines curl away in the fire.",
     ),
     once(
       "vine-burner",
@@ -170,12 +149,6 @@ export const pocketDragonAdventuresGame = defineGame({
       "Forty motes of plasma, crackling in your claws.",
     ),
     once(
-      "supercharged",
-      "Supercharged",
-      "Unleash a plasma nova.",
-      "You reared up and let the plasma go.",
-    ),
-    once(
       "nova-blast",
       "Nova blast",
       "Catch three things alight with one plasma nova.",
@@ -211,7 +184,6 @@ export const pocketDragonAdventuresGame = defineGame({
       "Gather all twenty-four crystal shards.",
       "Not one shard left behind.",
     ),
-    once("first-hop", "Hop to it", "Hop.", "Up and over, light on your paws."),
     once(
       "hopper",
       "Hopper",
@@ -278,19 +250,49 @@ export const pocketDragonAdventuresGame = defineGame({
       "Hatch the eggs within eight minutes of arriving.",
       "In and out of the Depths in under eight minutes.",
     ),
+    once(
+      "sky-garden",
+      "The sky garden",
+      "Climb the vines the flute brings down, up to the garden above the Depths.",
+      "Above the dark, a garden under a giant moon.",
+    ),
+    once(
+      "defus-lair",
+      "Into the second quest",
+      "Follow Defu's ship, or start at her Lair.",
+      "The trail of her ship led somewhere glittering.",
+    ),
+    once(
+      "diesel-dragon",
+      "Diesel dragon",
+      "Drive the dusty kart all the way to Defu's Lair.",
+      "Rain, sleet, snow and hail, and you never let off the diesel.",
+    ),
+    once(
+      "eggs-saved",
+      "Every egg saved",
+      "Crack Defu's rocket open and spill the stolen eggs.",
+      "The rocket cracked, and every stolen egg came tumbling out.",
+    ),
+    once(
+      "first-rocket",
+      "Not one rocket",
+      "Crack the first rocket before it can fly.",
+      "Her very first rocket never left the floor.",
+    ),
   ],
   network: betaTarget.chainId,
   rewards: { templateId: "game-rewards", templateVersion: "1.0.0" },
   schemaVersion: 1,
   summary:
-    "Explore the Forgotten Depths as one of the Pocket Dragons, find three rare neon eggs, and escape the collapse to hatch them.",
+    "Find three neon eggs in the Forgotten Depths, escape the collapse, then race a diesel kart to Defu's Lair and stop her rocket.",
   tags: ["action", "puzzle"],
   title: "Pocket Dragon Adventures: Dungeon Quest",
   verification: {
     replay: {
       id: "pocket-dragon-adventures",
       sha256:
-        "69167c6e69a9dee6151db932144041dc6f7719041ce4241f4569f046f7a74e64",
+        "375ca33ce3e0cd0a166db9e7c738638f65a7729c6d8a8d411f606425b2edb64d",
       version: 1,
     },
   },

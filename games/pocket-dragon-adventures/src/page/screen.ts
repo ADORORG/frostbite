@@ -6,6 +6,7 @@ import type { PlayState } from "../rules/types.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
+import type { CloseUp } from "../view/close-up/close-up.ts";
 import { type Choice, firstChoice } from "../view/hero.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { element } from "./elements.ts";
@@ -28,6 +29,8 @@ export interface ScreenFrame {
   readonly time: number;
   // Seconds into the opening, while it plays.
   readonly opening?: number;
+  // A find held up close.
+  readonly close?: CloseUp;
   // The carousel, while the player chooses.
   readonly lobby?: { readonly choice: Choice; readonly chosen: number | null };
 }
@@ -43,6 +46,8 @@ export interface Screen {
   readonly lobbyReady: () => boolean;
   // Leads with a dragon in an outfit.
   readonly choose: (choice: Choice) => void;
+  // Whether there is a view to hold a find up in.
+  readonly deep: () => boolean;
 }
 
 export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
@@ -75,14 +80,19 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
           time: frame.time,
           ...(frame.opening === undefined ? {} : { opening: frame.opening }),
           ...(frame.lobby === undefined ? {} : { lobby: frame.lobby }),
+          ...(frame.close === undefined ? {} : { close: frame.close }),
         });
       else if (flat !== null) drawMap(flat, frame.state, frame.time / 1000);
       // The face in the corner is painted again whenever the chosen dragon changes.
       const next = depth?.portrait() ?? null;
       if (next !== face && showPortrait(next)) face = next;
+      // While something is held up, the readouts, the backpack and the dragon's words wait behind it.
+      if (frame.close !== undefined) return;
       hud.show(frame.state, frame.best, frame.time, depth?.forward() ?? north);
       pack.show(frame.state, frame.time);
-      if (frame.running) speech.show(frame.state, frame.time);
+      // (A run that is over has nothing more to say: the bubble goes.)
+      if (frame.running || frame.state.ended)
+        speech.show(frame.state, frame.time);
       layer.show(frame.card);
     },
     forward: () => depth?.forward() ?? north,
@@ -90,6 +100,7 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
       depth?.choose(choice);
       speech.speaker(dragonOf(choice.dragon).name);
     },
+    deep: () => depth !== null,
     lobbyReady: () => depth?.lobbyReady() ?? false,
     openingReady: () => depth?.openingReady() ?? false,
   };

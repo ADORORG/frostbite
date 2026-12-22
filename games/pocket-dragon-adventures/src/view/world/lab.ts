@@ -1,4 +1,4 @@
-import { type Material, MeshStandardMaterial } from "three";
+import { DoubleSide, type Material, MeshStandardMaterial } from "three";
 import type { Group } from "three";
 
 import { readModels } from "../treasures/load.ts";
@@ -34,15 +34,57 @@ const plain = `
   diffuseColor.a = 1.0;
 #endif`;
 
+// Satin: a soft sheen that slides over the folds as they turn; and dark pearl, whose colour turns with the light.
+const satin = `
+{
+  float lean = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+  totalEmissiveRadiance += diffuseColor.rgb * (0.16 + 0.75 * pow(lean, 2.2)) + vec3(0.25, 0.9, 0.85) * pow(lean, 4.0) * 0.25;
+  diffuseColor.a = 1.0;
+}`;
+const pearl = `
+{
+  float lean = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+  vec3 turning = 0.5 + 0.5 * cos(6.2832 * (lean * 0.8 + vec3(0.62, 0.78, 0.92) + vOwn.y * 0.05));
+  totalEmissiveRadiance += diffuseColor.rgb * 0.35 + turning * pow(lean, 2.6) * 0.20 * step(vColor.r, 0.4);
+  diffuseColor.a = 1.0;
+}`;
+
 const makers: Readonly<Record<string, () => MeshStandardMaterial>> = {
+  LB_Cloth: () =>
+    dressed(
+      new MeshStandardMaterial({
+        roughness: 0.34,
+        side: DoubleSide,
+        vertexColors: true,
+      }),
+      satin,
+    ),
+  LB_Gold: () =>
+    dressed(
+      new MeshStandardMaterial({
+        envMapIntensity: 3,
+        metalness: 0.75,
+        roughness: 0.28,
+        vertexColors: true,
+      }),
+      `${plain}
+  float warm_ = pow(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5))), 2.0);
+  totalEmissiveRadiance += diffuseColor.rgb * (0.06 + 0.32 * warm_);`,
+    ),
+  LB_Stone: () =>
+    dressed(
+      new MeshStandardMaterial({ roughness: 0.85, vertexColors: true }),
+      plain,
+    ),
   LB_Dark: () =>
     dressed(
       new MeshStandardMaterial({
-        metalness: 0.2,
-        roughness: 0.35,
+        envMapIntensity: 1.8,
+        metalness: 0.25,
+        roughness: 0.32,
         vertexColors: true,
       }),
-      plain,
+      pearl,
     ),
   LB_Glow: () =>
     dressed(
@@ -82,6 +124,10 @@ export const labClock = treasureClock;
 
 let loading: Promise<ReadonlyMap<string, Group>> | null = null;
 export function loadLab(): Promise<ReadonlyMap<string, Group>> {
-  loading ??= readModels(baked.incubator, labLook);
+  loading ??= Promise.all(
+    [baked.incubator, baked.props, baked.kart].map((glb) =>
+      readModels(glb, labLook),
+    ),
+  ).then((sets) => new Map(sets.flatMap((set) => [...set])));
   return loading;
 }

@@ -14,17 +14,18 @@ import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 import { effects, track } from "./audio.ts";
 import { heard } from "./heard.ts";
 import { guide } from "./guide.ts";
-import { attachBadges, listEarned } from "./page/badges.ts";
+import { attachBadges, holdBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
 import { attachChooser } from "./page/chooser.ts";
 import { joinPlatform } from "./page/connect.ts";
+import { createExaminer } from "./page/examine.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
 import { joinHands } from "./page/hands.ts";
 import { createHearing } from "./page/hear.ts";
 import { createHud } from "./page/hud.ts";
-import { createOpeningShow } from "./page/opening.ts";
+import { createOpeningShow, skipOnTouch } from "./page/opening.ts";
 import { attachLiquid } from "./page/liquid.ts";
 import { type Play, startPlay } from "./page/run.ts";
 import { createPack } from "./page/pack.ts";
@@ -80,9 +81,16 @@ const running = (): boolean => phase === "running" && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 const hud = createHud();
 const hear = createHearing((effect) => sound.sfx(effect), sounding, hud, now);
+const medals = holdBadges((id) => {
+  sound.sfx("milestone");
+  badges.earn(id, titles.get(id) ?? id);
+});
+const examiner = createExaminer((effect) => sound.sfx(effect));
 const screen = createScreen(
   hud,
-  createPack(),
+  createPack((find) => {
+    if (screen.deep() && active()) examiner.open(find);
+  }),
   createSpeech((effect) => sound.sfx(effect)),
 );
 // Anything that takes one of the hidden code-only quests is shut out: the run stops, nothing more is earned or sent.
@@ -101,9 +109,7 @@ const chooser = attachChooser(
     if (phase === "over") setPhase("ready");
   },
 );
-const opening = createOpeningShow(
-  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-);
+const opening = createOpeningShow();
 // When the three-dimensional view was made: the first-screen card waits a moment for the opening to begin.
 let builtAt = Number.NaN;
 const openingWaitMs = 9_000;
@@ -121,7 +127,8 @@ const animate = (): void => {
   const time = now();
   for (const effect of heard()) sound.sfx(effect);
   const state = shownState();
-  if (running() && !pause.paused()) sounding.update(state, time);
+  if (playing()) sounding.update(state, time);
+  medals.show(state, examiner.opened());
   if (phase === "ending" && time >= endingUntil) setPhase("over");
   if (
     phase === "ready" &&
@@ -134,7 +141,9 @@ const animate = (): void => {
     intro !== null || (opening.pending() && time - builtAt < openingWaitMs);
   const choosing = chooser.frame(time, phase, !waiting && screen.lobbyReady());
   if (choosing.begin) void begin();
+  const close = screen.deep() ? examiner.frame(state, time, active()) : null;
   screen.draw({
+    ...(close === null ? {} : { close }),
     alpha: running()
       ? Math.min(1, ((time - tickedAt) * ticksPerSecond) / 1000)
       : 1,
@@ -168,6 +177,8 @@ const loop = createRunLoop({
   frame(ticks) {
     const run = current;
     if (run === null) return false;
+    // While a find is held up close, the run waits.
+    if (examiner.opened()) return true;
     run.tick(ticks);
     if (ticks > 0) tickedAt = now();
     if (!run.state().ended) return true;
@@ -205,13 +216,13 @@ const begin = (): Promise<void> =>
     current = startPlay({
       onEarned: (id) => {
         if (guard.locked()) return;
-        sound.sfx("milestone");
         play?.report(id);
         earned.push(id);
         listEarned(earnedList, earned, titles);
-        badges.earn(id, titles.get(id) ?? id);
+        medals.earn(id);
       },
       onNews: hear,
+      quest: chooser.quest(),
       seed: ready?.seed ?? Math.floor(Math.random() * 0x1_0000_0000),
     });
     newBest = false;
@@ -235,7 +246,8 @@ function start(): void {
   void begin();
 }
 
-const playing = (): boolean => running() && loop.active() && !pause.paused();
+const active = (): boolean => running() && loop.active() && !pause.paused();
+const playing = (): boolean => active() && !examiner.opened();
 const hands: Hands = joinHands({
   current: () => current,
   end: () => {
@@ -255,12 +267,7 @@ const hands: Hands = joinHands({
 
 attachLiquid(document);
 attachKeyboard(hands);
-// Any key, click or tap skips the opening (without also starting a run).
-window.addEventListener("keydown", () => void opening.skip(now()));
-element("stage", "div").addEventListener(
-  "pointerdown",
-  () => void opening.skip(now()),
-);
+skipOnTouch(opening, now);
 const buttons = attachButtons(hands);
 // A tap starts a run only once Start has been on offer for a moment, so the tap that ends a run does not begin the next.
 const touched: Hands = {

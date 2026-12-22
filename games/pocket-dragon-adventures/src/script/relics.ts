@@ -42,6 +42,7 @@ export const relicPack = {
   missing: "?",
   ready: "Z or tap: call a dragon",
   resting: "resting",
+  secret: "play it for a super secret",
 } as const;
 
 // The caption under each moment; those where something is read or said out loud have none.

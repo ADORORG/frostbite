@@ -1,3 +1,4 @@
+import type { QuestId } from "../rules/quests.ts";
 import type { Choice } from "../view/hero.ts";
 import { throughAt } from "../view/lobby/lobby.ts";
 import type { Phase } from "./buttons.ts";
@@ -24,6 +25,8 @@ export interface Chooser {
   press(time: number, phase: Phase): boolean;
   // A tap `across` the screen (0 to 1): true if it was to one side of the carousel, and turned it that way.
   turn(across: number): boolean;
+  // The quest picked on the card.
+  quest(): QuestId;
   // The run has begun.
   started(): void;
   // Shows the Dragons button for the phase.
@@ -60,6 +63,7 @@ export function attachChooser(
     phase(phase) {
       dragons.disabled = phase !== "over";
     },
+    quest: () => lobby.quest(),
     press(time, phase) {
       if (!Number.isNaN(chosenAt)) return true;
       if (phase !== "ready" || !lobby.shown()) return false;

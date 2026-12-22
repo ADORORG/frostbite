@@ -1,5 +1,8 @@
 import { replayRecord } from "@frostbite/game-sdk/replay";
-import { maxRunInputs } from "@frostbite/game-sdk/run-record";
+import {
+  canonicalJson,
+  maxRunRecordBytes,
+} from "@frostbite/game-sdk/run-record";
 import { describe, expect, it } from "vitest";
 
 import { dragonRules } from "../src/rules/index.ts";
@@ -8,11 +11,11 @@ import { playBot } from "./support/bot.ts";
 import { carefulPlan, quickPlan, wholePlan } from "./support/plan.ts";
 
 // Fairness: bots that play through the session as a player would earn every milestone between them; every one of their runs replays to
-// exactly what it earned, well inside the platform's limit on inputs; and quick, careless play still reaches the end.
+// exactly what it earned, well inside the platform's limit on a record's size; and quick, careless play still reaches the end.
 const runs = [
   ...[1, 3, 7].map((seed) => ({ plan: carefulPlan, seed })),
   ...[4, 6].map((seed) => ({ plan: quickPlan, seed })),
-  ...[1, 6].map((seed) => ({ plan: wholePlan, seed })),
+  ...[1, 2].map((seed) => ({ plan: wholePlan, seed })),
 ].map(({ plan, seed }) => playBot(plan, seed));
 
 describe("the bots", () => {
@@ -21,7 +24,7 @@ describe("the bots", () => {
     expect(milestoneIds.filter((id) => !earned.has(id))).toEqual([]);
   });
 
-  it("hatch the eggs on every run, and every run replays to what it earned", () => {
+  it("save every egg on every run, and every run replays to what it earned", () => {
     for (const run of runs) {
       expect(run.state.cause).toBe("hatched");
       const replay = replayRecord(dragonRules, run.record);
@@ -29,7 +32,9 @@ describe("the bots", () => {
       if (!replay.ok) continue;
       expect([...replay.earned].sort()).toEqual([...run.earned].sort());
       expect(replay.score).toBe(dragonRules.score?.(run.state));
-      expect(run.record.inputs.length).toBeLessThan(maxRunInputs / 5);
+      expect(canonicalJson(run.record).length).toBeLessThan(
+        maxRunRecordBytes / 5,
+      );
     }
   });
 

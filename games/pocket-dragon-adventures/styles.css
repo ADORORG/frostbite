@@ -10,6 +10,8 @@
 @import "./guide.css";
 @import "./relics.css";
 @import "./speech.css";
+@import "./second.css";
+@import "./examine.css";
 
 /* The Depths' colours: deep teal stone, torch gold, the dragon's orange, and the neon of the eggs. */
 :root {

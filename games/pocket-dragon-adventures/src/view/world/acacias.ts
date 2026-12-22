@@ -25,7 +25,7 @@ const random = (n: number): number => {
 };
 
 // One tuft of dry grass: long thin blades from one root, arching over.
-function tuftShape(): BufferGeometry {
+export function tuftShape(): BufferGeometry {
   const points: number[] = [];
   for (let b = 0; b < 11; b += 1) {
     const a = b * 2.4;

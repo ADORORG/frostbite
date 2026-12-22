@@ -2,7 +2,12 @@ import { PerspectiveCamera, Vector3 } from "three";
 
 import { hatchTicks, ticksPerSecond } from "../rules/constants.ts";
 import { eggs, incubator } from "../rules/level.ts";
-import { momentNames, momentTicks, ringMoment } from "../rules/moments.ts";
+import {
+  momentNames,
+  momentTicks,
+  ringMoment,
+  vaultMoment,
+} from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { ease } from "./beast/stance.ts";
 import { propBetween, pulledIn } from "./camera.ts";
@@ -168,10 +173,7 @@ export function momentAim(
   readonly look: Vector3;
   readonly blend: number;
 } | null {
-  if (
-    state.phase === "hatching" ||
-    (state.ended && state.cause === "hatched")
-  ) {
+  if (state.phase === "hatching") {
     const s = (state.tick - state.hatchAt + alpha) / ticksPerSecond;
     endingShot(s, hero);
     return { ...aimer, blend: ease(s / 1.2) };
@@ -182,7 +184,9 @@ export function momentAim(
     state.moment === 0 ||
     kind === "read" ||
     kind === "scroll" ||
-    kind === "inscription"
+    kind === "inscription" ||
+    // (And those of the sky garden and the second quest are filmed in `lair/cinema.ts` and on the road.)
+    state.moment >= vaultMoment
   )
     return null;
   const total = lengthOf(state.moment);

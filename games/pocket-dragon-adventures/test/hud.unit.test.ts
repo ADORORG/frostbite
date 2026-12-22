@@ -6,6 +6,7 @@ import { startPlay } from "../src/page/run.ts";
 import type { News } from "../src/page/news.ts";
 import { north } from "../src/page/steer.ts";
 import { eggs } from "../src/rules/level.ts";
+import { movesOf } from "../src/rules/moves.ts";
 import { startRun } from "../src/rules/state.ts";
 import { byId, loadPage, recorder } from "./support/dom.ts";
 
@@ -132,7 +133,7 @@ describe("a run as the page plays it", () => {
     play.act();
     play.end();
     const record = play.record();
-    const types = record.inputs.map((input) => input.type);
+    const types = movesOf(record.inputs).map((input) => input.type);
     expect(types.filter((type) => type === "move")).toHaveLength(3);
     expect(types.filter((type) => type === "fire")).toHaveLength(2);
     expect(types).toContain("hop");

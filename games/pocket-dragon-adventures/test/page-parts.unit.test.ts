@@ -175,7 +175,7 @@ describe("the cards", () => {
       9_000,
       true,
     );
-    expect(won.rows[0]?.text).toBe("THE EGGS HATCHED!");
+    expect(won.rows[0]?.text).toBe("EVERY EGG SAVED!");
     expect(won.rows[1]?.text).toMatch(/^EGGS 3\/3/u);
     expect(
       resultOf(with_({ cause: "fainted", ended: true }), 0, false).rows[0]

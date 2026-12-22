@@ -1,10 +1,11 @@
 import { Mesh, Vector3 } from "three";
 
 import { spawn } from "../rules/level.ts";
-import type { PlayState } from "../rules/types.ts";
 import { createBubble } from "./bubble.ts";
+import { createCloseUp } from "./close-up/close-up.ts";
 import { createExtras } from "./extras.ts";
 import { createFilming } from "./filming.ts";
+import type { DepthView } from "./frame.ts";
 import { createBeam, landSeconds } from "./fx/beam.ts";
 import { createGlows } from "./fx/glow.ts";
 import { createParticles } from "./fx/particles.ts";
@@ -12,14 +13,14 @@ import { createPage } from "./fx/page.ts";
 import { createPlasma, novaSince } from "./fx/plasma.ts";
 import { createPowers } from "./fx/powers.ts";
 import { setAir } from "./air.ts";
+import { createAway } from "./away.ts";
 import { breathe, showHolo, towardCamera } from "./framing.ts";
 import { createHatch } from "./hatch.ts";
-import { type Choice, createHero, firstChoice } from "./hero.ts";
+import { hatchClock } from "./hatch-times.ts";
+import { createHero, firstChoice } from "./hero.ts";
 import { outsideShare } from "./shots.ts";
 import { clearSight } from "./sight.ts";
 import { createLighting, gatherLamps, type Lamp, litFrom } from "./lights.ts";
-import type { LobbyChoice } from "./lobby/lobby.ts";
-import type { OpeningParts } from "./opening/play.ts";
 import { createFace } from "./portrait.ts";
 import { createScenes } from "./scenes.ts";
 import { createStage, qualities, softwareQuality } from "./stage.ts";
@@ -31,39 +32,7 @@ import { strainOn } from "./world/strain.ts";
 // The Forgotten Depths in three dimensions: the stage, the world, the tiger dragon, its bubble of eggs, the hatching, the light and the
 // camera, joined. Each frame it is shown the run's state (and the state before the last ticks, to ease between) and draws it; nothing it
 // does reaches back into the run.
-export interface DepthFrame {
-  readonly state: PlayState;
-  readonly previous: PlayState;
-  readonly alpha: number;
-  // Milliseconds, from the page's clock.
-  readonly time: number;
-  readonly running: boolean;
-  // False to move everything on without drawing (to let the camera and the motion settle).
-  readonly draw?: boolean;
-  // Seconds into the opening, while it plays.
-  readonly opening?: number;
-  // The carousel, while the player chooses: the choice at its front, and seconds since they chose (null before).
-  readonly lobby?: {
-    readonly choice: LobbyChoice;
-    readonly chosen: number | null;
-  };
-}
-
-export interface DepthView {
-  show(frame: DepthFrame): void;
-  // The way the camera looks across the ground, for steering by the screen.
-  forward(): { readonly x: number; readonly z: number };
-  // The chosen dragon's face for the corner of the screen, once its model is read and painted (null until then, or where it cannot be).
-  portrait(): ImageData | null;
-  // Leads with a dragon in an outfit (the hero changes, and its face is painted again).
-  choose(choice: Choice): void;
-  // Whether the opening is ready to play (every model is read); false once it has been played.
-  openingReady(): boolean;
-  // Whether the carousel is ready.
-  lobbyReady(): boolean;
-  dispose(): void;
-}
-
+export type { DepthFrame, DepthView } from "./frame.ts";
 export { outsideShare, shotFor } from "./shots.ts";
 
 export function createDepthView(
@@ -83,6 +52,7 @@ export function createDepthView(
   });
   const hero = createHero(stage.quality.detail, firstChoice);
   const beam = createBeam(stage.quality.detail);
+  const podBeam = createBeam(stage.quality.detail);
   const spawnAt = new Vector3(spawn.x / 1000, 0, spawn.z / 1000);
   const bubble = createBubble(depths.eggSize);
   const hatch = createHatch(
@@ -106,32 +76,49 @@ export function createDepthView(
     depths.group,
     hero.group,
     beam.group,
+    podBeam.group,
     bubble.group,
     hatch.group,
     plasma.group,
   ];
-  scene.add(...world, glows.mesh, smoke.mesh, lighting.group);
   const page = createPage();
-  scene.add(page.group);
+  scene.add(...world, glows.mesh, smoke.mesh, lighting.group, page.group);
   const filming = createFilming(page);
   const animator = createAnimator(depths);
   const sources = createSources(depths);
   const lamps: Lamp[] = [];
-  const look = new Vector3();
-  let last = Number.NaN;
-  let hatchSeen = Number.NaN;
-  void stage.prepare();
-  const parts: OpeningParts = {
+  const away = createAway({
     dust,
+    extras,
+    filming,
     fire,
     glows,
+    hero,
     lamps,
     lighting,
+    plasma,
+    powers,
     smoke,
     stage,
-    world,
-  };
-  const scenes = createScenes(parts, stage.quality.detail);
+  });
+  const look = new Vector3();
+  let last = Number.NEGATIVE_INFINITY;
+  const hatchedFor = hatchClock();
+  void stage.prepare();
+  const scenes = createScenes(
+    {
+      dust,
+      fire,
+      glows,
+      lamps,
+      lighting,
+      smoke,
+      stage,
+      world,
+    },
+    stage.quality.detail,
+  );
+  const closeUp = createCloseUp(stage, scene.environment);
   const face = createFace(stage.renderer, () => hero.choice());
   return {
     choose(choice) {
@@ -152,11 +139,13 @@ export function createDepthView(
     show(frame) {
       const { state } = frame;
       const seconds = frame.time / 1000;
-      const dt = Number.isNaN(last)
-        ? 1 / 60
-        : Math.max(0, Math.min(0.1, seconds - last));
+      const dt = Math.max(0, Math.min(0.1, seconds - last));
       last = seconds;
       stage.fit();
+      if (frame.close !== undefined) {
+        closeUp.show(frame.close, seconds);
+        return;
+      }
       if (
         scenes.show(
           {
@@ -170,6 +159,24 @@ export function createDepthView(
         )
       )
         return;
+      const moving = {
+        alpha: frame.alpha,
+        dt,
+        previous: frame.previous,
+        running: frame.running,
+        state,
+        time: seconds,
+      };
+      const gone = away.is(state);
+      for (const { group } of [depths, bubble, hatch, beam, podBeam])
+        group.visible = !gone;
+      if (gone) {
+        const lens = away.show(moving);
+        showHolo(hero, 99, seconds);
+        stage.lens(lens);
+        if (frame.draw !== false) stage.render();
+        return;
+      }
       // The beam-in: the dragon arrives as a hologram in a shower of light and turns into itself, head to paws, as it lands.
       const since = frame.running ? (state.tick + frame.alpha) / 30 : null;
       hero.update(state, frame.previous, frame.alpha, dt, seconds, {
@@ -181,19 +188,15 @@ export function createDepthView(
       beam.update(since, spawnAt, seconds);
       showHolo(hero, since, seconds);
       depths.beam.shine(0);
-      bubble.update(
-        state,
-        hero.at,
-        hero.yaw(),
-        dt,
-        seconds,
-        depths.outside.pad,
-      );
+      bubble.update(state, hero.at, hero.yaw(), dt, seconds);
       if (state.phase === "escape" || state.phase === "out") hatch.prepare();
-      if (state.phase === "hatching" && Number.isNaN(hatchSeen))
-        hatchSeen = seconds;
-      if (state.phase !== "hatching") hatchSeen = Number.NaN;
-      hatch.update(Number.isNaN(hatchSeen) ? -1 : seconds - hatchSeen, hero.at);
+      const hatching = hatchedFor(state, seconds);
+      hatch.update(hatching, hero.at, bubble.group.position, fire);
+      podBeam.update(
+        hatching < 1.3 || hatching > 4 ? 99 : hatching - 1.3,
+        depths.outside.pad,
+        seconds,
+      );
       animator.update(state, frame.alpha, dt, seconds, fire, dust);
       // The dragon's breath.
       const breath = state.breathing
@@ -229,7 +232,8 @@ export function createDepthView(
         fire,
         dust,
       );
-      const lit = steady + motes + powered.glows;
+      const beside = away.beside(moving, steady + motes + powered.glows);
+      const lit = beside.glows;
       const flying = fire.update(dt, glows, lit);
       glows.clearFrom(lit + flying);
       glows.commit(seconds);
@@ -283,7 +287,8 @@ export function createDepthView(
         depths.outside.pad,
         dt,
         seconds,
-        quake + tremble + plasma.shake() + powered.shake,
+        quake + tremble + plasma.shake() + powered.shake + beside.shake,
+        beside.glance,
       );
       clearSight(depths, state, camera.position, hero.at, reading);
       hero.group.visible = !reading;

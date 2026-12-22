@@ -8,8 +8,10 @@ import {
   runeStones,
   shards,
 } from "../rules/level.ts";
+import type { Box } from "../rules/geometry.ts";
 import { has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
+import { chartOf } from "../screen/chart.ts";
 import { drawDecoders } from "./decoders.ts";
 
 // The round map in the screen's corner: the halls round the dragon, north up, as pale stone on the dark; the dragon an arrow at the middle
@@ -26,7 +28,9 @@ export function drawMinimap(
   size: number,
 ): void {
   const half = size / 2;
-  const scale = size / (mapMetres * 1000);
+  // Away from the Depths, the chart of wherever the dragon is.
+  const chart = chartOf(state);
+  const scale = size / (mapMetres * 1000 * (chart?.wide ?? 1));
   const toX = (x: number): number => half + (x - state.x) * scale;
   const toY = (z: number): number => half + (z - state.z) * scale;
   context.clearRect(0, 0, size, size);
@@ -37,22 +41,58 @@ export function drawMinimap(
   context.fillStyle = "rgba(6, 14, 16, 0.82)";
   context.fillRect(0, 0, size, size);
   context.fillStyle = "rgba(170, 196, 190, 0.34)";
-  for (const id of roomIds) {
-    const room = rooms[id];
-    if (id === "outside") continue;
+  const ground = (floor: Box): void =>
     context.fillRect(
-      toX(room.x0),
-      toY(room.z0),
-      (room.x1 - room.x0) * scale,
-      (room.z1 - room.z0) * scale,
+      toX(floor.x0),
+      toY(floor.z0),
+      (floor.x1 - floor.x0) * scale,
+      (floor.z1 - floor.z0) * scale,
     );
-  }
   const dot = (x: number, z: number, radius: number, colour: string): void => {
     context.fillStyle = colour;
     context.beginPath();
     context.arc(toX(x), toY(z), radius, 0, Math.PI * 2);
     context.fill();
   };
+  if (chart === null) {
+    drawDepths(context, state, size, scale, ground, dot);
+  } else {
+    chart.floors.forEach(ground);
+    context.fillStyle = "rgba(6, 14, 16, 0.6)";
+    chart.solids.forEach(ground);
+    for (const { big, colour, x, z } of chart.dots)
+      dot(x, z, (size / 90) * big, colour);
+  }
+  // The dragon: an arrow pointing the way it faces (heading 0 is north, round clockwise).
+  const turn = (state.facing * Math.PI) / 8;
+  context.translate(half, half);
+  context.rotate(turn);
+  context.fillStyle = state.health < full / 4 ? "#ff5a4a" : "#ffd27a";
+  context.beginPath();
+  context.moveTo(0, -size / 14);
+  context.lineTo(size / 22, size / 20);
+  context.lineTo(0, size / 40);
+  context.lineTo(-size / 22, size / 20);
+  context.closePath();
+  context.fill();
+  context.restore();
+  context.strokeStyle = "rgba(255, 210, 122, 0.7)";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(half, half, half - 1.5, 0, Math.PI * 2);
+  context.stroke();
+}
+
+// The halls of the Depths and all there is still to find in them.
+function drawDepths(
+  context: CanvasRenderingContext2D,
+  state: PlayState,
+  size: number,
+  scale: number,
+  ground: (floor: Box) => void,
+  dot: (x: number, z: number, radius: number, colour: string) => void,
+): void {
+  for (const id of roomIds) if (id !== "outside") ground(rooms[id]);
   shards.forEach((point, index) => {
     if (!has(state.shards, index)) dot(point.x, point.z, size / 90, "#9fe8ff");
   });
@@ -76,24 +116,6 @@ export function drawMinimap(
     dot(incubator.x, incubator.z, size / 30, "#3cff7a");
   if (state.phase === "escape") {
     context.fillStyle = "rgba(255, 60, 30, 0.45)";
-    context.fillRect(toX(state.front), 0, size, size);
+    context.fillRect(size / 2 + (state.front - state.x) * scale, 0, size, size);
   }
-  // The dragon: an arrow pointing the way it faces (heading 0 is north, round clockwise).
-  const turn = (state.facing * Math.PI) / 8;
-  context.translate(half, half);
-  context.rotate(turn);
-  context.fillStyle = state.health < full / 4 ? "#ff5a4a" : "#ffd27a";
-  context.beginPath();
-  context.moveTo(0, -size / 14);
-  context.lineTo(size / 22, size / 20);
-  context.lineTo(0, size / 40);
-  context.lineTo(-size / 22, size / 20);
-  context.closePath();
-  context.fill();
-  context.restore();
-  context.strokeStyle = "rgba(255, 210, 122, 0.7)";
-  context.lineWidth = 2;
-  context.beginPath();
-  context.arc(half, half, half - 1.5, 0, Math.PI * 2);
-  context.stroke();
 }

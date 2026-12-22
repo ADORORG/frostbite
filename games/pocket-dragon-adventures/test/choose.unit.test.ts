@@ -76,6 +76,23 @@ describe("the carousel's card", () => {
     });
   });
 
+  it("offers both quests, by a tap or a key", () => {
+    const lobby = attachLobby(vi.fn());
+    lobby.show(true);
+    expect(lobby.quest()).toBe("depths");
+    const cards = byId("lobby-quests").querySelectorAll("button");
+    expect(cards).toHaveLength(2);
+    cards[1]?.click();
+    expect(lobby.quest()).toBe("lair");
+    expect(cards[1]?.getAttribute("aria-checked")).toBe("true");
+    expect(cards[0]?.getAttribute("aria-checked")).toBe("false");
+    key("q");
+    expect(lobby.quest()).toBe("depths");
+    key("Q");
+    expect(attachChooser(vi.fn(), vi.fn(), vi.fn()).quest()).toBe("depths");
+    expect(lobby.quest()).toBe("lair");
+  });
+
   it("plays the choice out into the light, then lets the run begin, and goes back after a run", () => {
     const choose = vi.fn();
     const back = vi.fn();

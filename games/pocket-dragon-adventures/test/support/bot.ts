@@ -6,6 +6,7 @@ import { laserCharge, laserPhase } from "../../src/rules/hazards.ts";
 import { traps } from "../../src/rules/level.ts";
 import { allRead, inMoment } from "../../src/rules/moments.ts";
 import { has } from "../../src/rules/state.ts";
+import type { QuestId } from "../../src/rules/quests.ts";
 import type { PlayState } from "../../src/rules/types.ts";
 import {
   createRunSession,
@@ -13,6 +14,8 @@ import {
   type RunSession,
 } from "../../src/session.ts";
 import { fightBananas } from "./banana-bot.ts";
+import { lairMove } from "./lair-bot.ts";
+import { climbMove } from "./loft-bot.ts";
 import { mindTheFloor } from "./snare-bot.ts";
 import { escapeMove } from "./escape-bot.ts";
 import { incubatorSpot, type Step } from "./plan.ts";
@@ -154,7 +157,8 @@ function perform(step: Step, hands: BotHands, arrived: Set<Step>): boolean {
     case "escape":
       return escapeMove(hands);
     case "hatch":
-      if (state.phase === "hatching") return state.ended;
+      if (state.phase === "hatching" || state.bornTick >= 0)
+        return state.bornTick >= 0;
       if (!near(state, incubatorSpot, 200)) {
         hands.run(false);
         hands.way(headingTo(state, incubatorSpot));
@@ -163,6 +167,10 @@ function perform(step: Step, hands: BotHands, arrived: Set<Step>): boolean {
       hands.way(-1);
       if (!hands.send("act")) throw new Error("the incubator is out of reach");
       return false;
+    case "lair":
+      return lairMove(hands);
+    case "climb":
+      return climbMove(hands);
   }
 }
 
@@ -201,8 +209,9 @@ export function playBot(
   plan: readonly Step[],
   seed: number,
   debug?: (line: string) => void,
+  quest: QuestId = "depths",
 ): BotRun {
-  const session = createRunSession({ seed });
+  const session = createRunSession({ quest, seed });
   let sent = 0;
   const counting: RunSession = {
     ...session,

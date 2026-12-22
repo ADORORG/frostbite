@@ -13,7 +13,6 @@ import {
   collapse,
   collapseStart,
   getOut,
-  hatching,
   rocksFall,
 } from "../src/rules/escape.ts";
 import { harder } from "../src/rules/harm.ts";
@@ -142,7 +141,7 @@ describe("the escape", () => {
 });
 
 describe("the hatching", () => {
-  it("sets the eggs in the incubator, and they hatch a while later: the run is won", () => {
+  it("sets the eggs in the incubator, and they hatch a while later: the first quest is won, and the run goes on", () => {
     const out: PlayState = {
       ...startRun(3),
       eggs: 0b111,
@@ -157,16 +156,16 @@ describe("the hatching", () => {
       phase: "hatching",
       way: -1,
     });
-    expect(
-      hatching({ ...placed, tick: placed.tick + hatchTicks - 1 }).ended,
-    ).toBe(false);
-    expect(
-      hatching({ ...placed, tick: placed.tick + hatchTicks }),
-    ).toMatchObject({ cause: "hatched", ended: true });
-    expect(advanceTo(placed, placed.tick + hatchTicks + 50)).toMatchObject({
-      cause: "hatched",
-      tick: placed.tick + hatchTicks,
+    const nearly = advanceTo(placed, placed.tick + hatchTicks - 1);
+    expect(nearly).toMatchObject({ bornAt: -1, ended: false });
+    const born = advanceTo(nearly, nearly.tick + 1);
+    expect(born).toMatchObject({
+      bornDry: true,
+      bornTick: placed.tick + hatchTicks,
+      ended: false,
+      phase: "out",
     });
+    expect(born.bornAt).toBeGreaterThan(0);
   });
 
   it("ends a run whose dragon faints, or whose time runs out", () => {

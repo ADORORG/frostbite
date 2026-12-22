@@ -11,9 +11,10 @@ import {
   plasmaReach,
 } from "./constants.ts";
 import { blastBananas } from "./bananas.ts";
-import { burnables } from "./fire.ts";
+import { burnables, scorch } from "./fire.ts";
 import { within } from "./geometry.ts";
 import { plasmaMotes } from "./level.ts";
+import { blastGuards } from "./guards.ts";
 import { breakWalls } from "./secrets.ts";
 import { smashGate } from "./snare.ts";
 import type { PlayState } from "./types.ts";
@@ -76,17 +77,25 @@ function blast(state: PlayState): PlayState {
   const heat = [...state.heat];
   burnables.forEach((thing, index) => {
     if (thing.done(next) || !within(state, thing.where, novaReach)) return;
-    heat[index] = thing.need;
-    next = thing.finish(next);
+    next = scorch(next, index, heat);
     caught += 1;
   });
   const rocks = next.rocks.filter(
     (rock) => rock.lands <= next.world || !within(state, rock, novaReach),
   );
-  return blastBananas(
-    smashGate(
-      breakWalls(
-        { ...next, bestBlast: Math.max(state.bestBlast, caught), heat, rocks },
+  return blastGuards(
+    blastBananas(
+      smashGate(
+        breakWalls(
+          {
+            ...next,
+            bestBlast: Math.max(state.bestBlast, caught),
+            heat,
+            rocks,
+          },
+          state,
+          novaReach,
+        ),
         state,
         novaReach,
       ),

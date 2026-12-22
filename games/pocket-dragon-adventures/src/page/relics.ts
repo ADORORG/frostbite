@@ -1,21 +1,23 @@
 import { byInput } from "@frostbite/game-sdk/touch";
 
 import { ticksPerSecond } from "../rules/constants.ts";
+import { vaultDue } from "../rules/loft.ts";
 import { momentOf } from "../rules/moments.ts";
 import { flutePieces, relicNames } from "../rules/relics.ts";
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
+import type { Find } from "../script/finds.ts";
 import { momentWords, relicPack, relicWords } from "../script/relics.ts";
 import { element } from "./elements.ts";
 
 // The relics on the page: their count and list in the backpack (each one found named with what it does, the rest a question mark); the
-// Dragon Flute's button by the potions, hidden until a piece is found, counting its pieces, then glowing to be played (Z, or a tap), then
+// Dragon Flute's button by the potions, hidden until a piece is found, counting its pieces, then glowing to be played (Z, or a tap), brighter than anything on the screen while it would open the way to the secret garden, then
 // dim with the seconds it must rest; and the caption each of the Depths' moments plays under. All of it from the run's state.
 export interface RelicShelf {
   show(state: PlayState): void;
 }
 
-export function createRelicShelf(): RelicShelf {
+export function createRelicShelf(look: (find: Find) => void): RelicShelf {
   const count = element("pack-relic-count", "strong");
   const list = element("pack-relics", "ul");
   const flute = element("flute", "p");
@@ -36,7 +38,12 @@ export function createRelicShelf(): RelicShelf {
             const found = has(state.relics, index);
             item.dataset.found = String(found);
             if (found) {
-              item.textContent = relicWords[relic].name;
+              const held = document.createElement("button");
+              held.type = "button";
+              held.className = "pack-look";
+              held.textContent = relicWords[relic].name;
+              held.addEventListener("click", () => look(relic));
+              item.append(held);
               const does = document.createElement("small");
               does.textContent = relicWords[relic].does;
               item.append(does);
@@ -47,13 +54,19 @@ export function createRelicShelf(): RelicShelf {
       }
       const pieces = countOf(state.relics & flutePieces);
       const resting = Math.ceil(state.callRest / ticksPerSecond);
-      const mode = pieces < 4 ? "pieces" : resting > 0 ? "resting" : "ready";
+      const mode = vaultDue(state)
+        ? "secret"
+        : pieces < 4
+          ? "pieces"
+          : resting > 0
+            ? "resting"
+            : "ready";
       const text =
         mode === "pieces"
           ? `${String(pieces)}/4`
           : mode === "resting"
             ? `${String(resting)}s`
-            : byInput("Z", "CALL");
+            : byInput("Z", mode === "secret" ? "SECRET" : "CALL");
       const key = `${mode}|${text}`;
       if (key !== fluteKey) {
         fluteKey = key;
@@ -62,9 +75,11 @@ export function createRelicShelf(): RelicShelf {
         word.textContent = text;
         flute.setAttribute(
           "aria-label",
-          mode === "ready"
-            ? `${relicPack.flute}: ${relicPack.ready}`
-            : `${relicPack.flute}: ${mode === "resting" ? relicPack.resting : text}`,
+          mode === "secret"
+            ? `${relicPack.flute}: ${relicPack.secret}`
+            : mode === "ready"
+              ? `${relicPack.flute}: ${relicPack.ready}`
+              : `${relicPack.flute}: ${mode === "resting" ? relicPack.resting : text}`,
         );
       }
       const moment = momentOf(state);

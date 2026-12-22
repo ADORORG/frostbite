@@ -72,15 +72,16 @@ describe("the words", () => {
   it("all have time to be read before the moment ends", () => {
     for (let k = readMoment; k < momentTicks.length; k += 1) {
       const reading = readingOf(k);
-      if (momentNames[k] === "shake" || momentNames[k] === "ring") {
+      if (wordsOfMoment(k) === null) {
         expect(reading).toBeNull();
+        expect(["read", "scroll", "riddle"]).not.toContain(momentNames[k]);
         continue;
       }
       if (reading === null) throw new Error("nothing to read");
       expect(reading.on).toBe(
         k === inscriptionMoment
           ? "flute"
-          : k >= scrollMoment
+          : momentNames[k] === "scroll"
             ? "scroll"
             : "stone",
       );

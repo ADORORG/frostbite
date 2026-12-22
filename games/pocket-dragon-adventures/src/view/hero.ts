@@ -18,6 +18,10 @@ import { loadDragon } from "./dragons/load.ts";
 import { actionOf, lookTarget } from "./doing.ts";
 import { heightAt } from "./world/relief.ts";
 import { createIdling, type IdleNow } from "./idling.ts";
+import { lowOf } from "./lair/lift.ts";
+import { climbOf } from "./loft/climb.ts";
+import { drive, seatOf, strolling } from "./road/driver.ts";
+import { wheelPose } from "./road/pose.ts";
 
 // The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves on four legs. Where it is and which way it
 // faces come from the rules; how fast it goes is measured from where it has been, so a blocked walk is a standstill; its stride runs on
@@ -116,6 +120,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
   const at = new Vector3();
   let faintedAt = Number.POSITIVE_INFINITY;
   const last = new Vector3();
+  const spot = new Vector3();
   const headQ = new Quaternion();
   const idling = createIdling();
   let yaw = 0;
@@ -159,20 +164,26 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
     speed: () => speed,
     still: () => idling.still(),
     update(state, previous, alpha, dt, time, view) {
+      // From one place to another altogether (up the vines, through a door) it goes at once.
+      const gone = Math.abs(state.z - previous.z) > 5_000;
+      const share = gone ? 1 : alpha;
       at.set(
-        (previous.x + (state.x - previous.x) * alpha) / 1000,
+        (previous.x + (state.x - previous.x) * share) / 1000,
         0,
-        (previous.z + (state.z - previous.z) * alpha) / 1000,
+        (previous.z + (state.z - previous.z) * share) / 1000,
       );
-      if (!started) last.copy(at);
+      const kart = wheelPose(state, previous, alpha, time);
+      if (kart !== null) at.set(kart.x, kart.y, kart.z);
+      if (!started || at.distanceTo(last) > 5 || kart !== null) last.copy(at);
       started = true;
       const moved = Math.min(at.distanceTo(last), 0.5);
       last.copy(at);
-      const measured = dt > 0 ? Math.min(7, moved / dt) : 0;
+      const measured =
+        kart !== null ? strolling(kart) : dt > 0 ? Math.min(7, moved / dt) : 0;
       speed += (measured - speed) * (1 - Math.exp(-12 * dt));
       const turning = wrap(yawOf(state.facing) - yaw);
       const step = turning * (state.rolling > 0 ? 1 : 1 - Math.exp(-11 * dt));
-      yaw = wrap(yaw + step);
+      yaw = kart === null ? wrap(yaw + step) : kart.yaw;
       // Turning on the spot steps the paws round too.
       const gait = Math.max(
         speed / heroScale,
@@ -180,7 +191,9 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
       );
       stride =
         (stride +
-          (moved / heroScale + Math.abs(step) * 0.12) * strideRate(gait)) %
+          ((kart === null ? moved : measured * dt) / heroScale +
+            Math.abs(step) * 0.12) *
+            strideRate(gait)) %
         (tau * 1000);
       const act = `${String(state.eggs)}.${String(state.read)}.${state.phase}.${String(state.potions)}`;
       if (lastAct !== "" && act !== lastAct) reach = 0;
@@ -239,9 +252,14 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
         stance.lift += Math.sin(Math.PI * Math.min(1, doing.t)) * 0.3;
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
       startled(stance, startleOf(state, alpha), time, dt, view.toward);
+      const climbing = climbOf(state, alpha);
+      if (climbing !== null)
+        blendInto(stance, gaitStance(1.3, climbing.stride, 0, time), 1);
+      if (kart !== null) drive(stance, state, kart, time);
       weight.apply(stance, gait, dt);
       group.position.copy(at);
-      group.position.y += heightAt(at.x, at.z);
+      group.position.y +=
+        (kart === null ? heightAt(at.x, at.z) : 0) - lowOf(state, alpha);
       // Where the floor has gone it drops out of sight, and claws its way up over the edge.
       if (state.falling > 0) {
         const t = 1 - (state.falling - alpha) / fallTicks;
@@ -258,7 +276,19 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
           heroScale *
           (sitFloor * idle.weight + 0.05 * Math.sin(Math.PI * idle.weight));
       const spun = idle?.antic ? anticTurn(idle.antic.name, idle.antic.t) : 0;
-      group.rotation.set(0, Math.PI - yaw + spun, 0);
+      group.rotation.set(0, Math.PI - yaw + spun, 0, "YXZ");
+      // Up on end against the vines, hand over hand.
+      if (climbing !== null) {
+        group.position.y += climbing.high;
+        group.rotation.x = -1.2 * climbing.upright;
+      }
+      if (kart !== null) {
+        const seat = seatOf(kart);
+        group.rotation.set(-kart.pitch, Math.PI - yaw, kart.roll, "YXZ");
+        spot.set(seat.x, seat.y, seat.z).applyEuler(group.rotation);
+        group.position.add(spot);
+        group.rotation.y -= seat.turned;
+      }
       if (rig !== null) {
         applyStance(rig, stance, time);
         resting.apply(rig, idle, dt);

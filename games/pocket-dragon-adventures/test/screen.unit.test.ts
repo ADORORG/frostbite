@@ -2,7 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { guide } from "../src/guide.ts";
-import { attachBadges, learnBadges, unlockedOf } from "../src/page/badges.ts";
+import {
+  attachBadges,
+  holdBadges,
+  learnBadges,
+  unlockedOf,
+} from "../src/page/badges.ts";
 import { element } from "../src/page/elements.ts";
 import { createHud } from "../src/page/hud.ts";
 import { createPack } from "../src/page/pack.ts";
@@ -21,6 +26,26 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     () => drawn.context as never,
   );
+});
+
+describe("the badges", () => {
+  it("wait for a scene, or a find held up, to be over before they are shown", () => {
+    const given: string[] = [];
+    const medals = holdBadges((id) => given.push(id));
+    const calm = { ...startRun(2), tick: 500 };
+    const scene = { ...calm, moment: 1, momentAt: 495 };
+    medals.earn("light-the-way");
+    medals.show(scene, false);
+    medals.show(calm, true);
+    expect(given).toEqual([]);
+    medals.earn("first-rune");
+    medals.show(calm, false);
+    medals.show(calm, false);
+    expect(given).toEqual(["light-the-way", "first-rune"]);
+    medals.earn("hatched");
+    medals.show({ ...scene, ended: true }, false);
+    expect(given).toHaveLength(3);
+  });
 });
 
 describe("the screen without WebGL 2", () => {

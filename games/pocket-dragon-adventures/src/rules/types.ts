@@ -1,6 +1,10 @@
 // A run of Pocket Dragon Adventures as the rules hold it: everything is a whole number or a flag, so a run replays the same everywhere.
-export type Phase = "explore" | "escape" | "out" | "hatching";
-export type Cause = "hatched" | "fainted" | "time" | "left";
+import type { Placed, Weather } from "./road.ts";
+
+export type Phase =
+  "explore" | "escape" | "out" | "hatching" | "chase" | "lair";
+// `hatched`: Defu's rocket was cracked open and every egg in it hatched, which is how the whole adventure is won.
+export type Cause = "hatched" | "launched" | "fainted" | "time" | "left";
 
 // A rock falling in the Fire Run: where it will land, and on which tick.
 export interface Rock {
@@ -26,6 +30,77 @@ export interface Banana {
   readonly gone: number;
   readonly fled: boolean;
   readonly rest: number;
+}
+
+// One of Defu's guards: what it is, where it is, how much fire it has taken, the tick it was toasted on (-1 while it is at it) and the
+// world's tick before which it backs off (or does not spit again).
+export type GuardKind = "ghost" | "acid" | "banana";
+export interface Guard {
+  readonly kind: GuardKind;
+  readonly x: number;
+  readonly z: number;
+  readonly heat: number;
+  readonly gone: number;
+  readonly rest: number;
+}
+
+// The chase: the go-kart. How far along the road it is, how far to its right of the middle, how fast it goes and how fast it slides
+// sideways (millimetres, and millimetres a tick); where it was a tick ago; the diesel in its tank; the ticks left of a boost, a shield, a
+// slide and a spin; the coins picked up, how much fire has cleared off the road, how often it has spun; the road this run was given, and
+// for each thing on it the tick it was run over (or, burnt off, less than nothing); and the hailstones on their way down.
+export interface Chase {
+  readonly s: number;
+  readonly x: number;
+  readonly speed: number;
+  readonly drift: number;
+  readonly from: number;
+  readonly fuel: number;
+  readonly boost: number;
+  readonly shield: number;
+  readonly slip: number;
+  readonly spin: number;
+  readonly spins: number;
+  readonly coins: number;
+  readonly burnt: number;
+  readonly course: {
+    readonly weathers: readonly Weather[];
+    readonly items: readonly Placed[];
+  };
+  readonly gone: readonly number[];
+  readonly hail: readonly Rock[];
+}
+
+// The second quest as it stands. Which of its places the dragon is in (0 outside the Lair, then its three floors: 1 the engines,
+// 2 the loaders, 3 the top) and how often it has been knocked out. Outside: the guards, the acid in the air or on the ground (where, and the world's tick it
+// lands), the lamps lit so far in their right order, where each of the three keys lies (null before or after), and the keys in hand
+// (bits). In the hall: the riddles it asks, how many are answered. By the rocket: the world's tick this one started to fill on, and the
+// one it leaves on; the power cores broken (bits); how many rockets have flown; what has been picked up (bits); the tick Defu's eyes light
+// on next and where their beam is aimed; the tick of her next stamp; and whether the rocket has been cracked open.
+export interface Lair {
+  readonly stage: 0 | 1 | 2 | 3;
+  readonly tumbles: number;
+  readonly guards: readonly Guard[];
+  readonly globs: readonly Rock[];
+  readonly lamps: number;
+  readonly keyAt: readonly ({
+    readonly x: number;
+    readonly z: number;
+  } | null)[];
+  readonly keys: number;
+  readonly asked: readonly number[];
+  readonly answered: number;
+  // On the loading floor: the pumps stopped (bits); and what the guards of the floors behind it came to, for the score.
+  readonly pumps: number;
+  readonly toasted: number;
+  readonly at: number;
+  readonly launchAt: number;
+  readonly cores: number;
+  readonly rockets: number;
+  readonly found: number;
+  readonly laserAt: number;
+  readonly aim: { readonly x: number; readonly z: number } | null;
+  readonly waveAt: number;
+  readonly spilled: boolean;
 }
 
 export interface PlayState {
@@ -106,6 +181,26 @@ export interface PlayState {
   // The ticks the dragon got out of the Depths and put the eggs in the incubator (-1 before).
   readonly outAt: number;
   readonly hatchAt: number;
+
+  // How it stood when the eggs hatched: how long the first quest took (-1 before; reading left out), its health, and whether it had drunk
+  // nothing; and whether it was well after getting out.
+  readonly bornAt: number;
+  readonly bornTick: number;
+  readonly bornHealth: number;
+  readonly bornDry: boolean;
+  readonly well: boolean;
+  // The way up: whether the Crossing's ceiling is open, whether the dragon is in the sky garden, whether it is on the vines (1 going up, 2
+  // going down), how often it has climbed them, what it has picked there (bits), and the lives it has to spare.
+  readonly vault: boolean;
+  readonly aloft: boolean;
+  readonly climbing: 0 | 1 | 2;
+  readonly climbs: number;
+  readonly gifts: number;
+  readonly lives: number;
+  readonly revived: number;
+  // The chase, once it has begun; and Defu's Lair, once the dragon is in it.
+  readonly chase: Chase | null;
+  readonly lair: Lair | null;
 
   // Feats, kept as they happen.
   readonly breathed: boolean;

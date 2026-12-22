@@ -18,6 +18,8 @@ import { readingNow, wordsRead } from "../view/reading.ts";
 import { element } from "./elements.ts";
 import { hintOrder, meets } from "./talk/meets.ts";
 import { createRemarks } from "./talk/remarks.ts";
+import { drawDefu } from "./talk/defu-face.ts";
+import { sceneLine } from "./talk/second.ts";
 
 // The dragon speaks: its face, its name and its words in a bubble low on the screen, coming out a letter at a time in its own growling
 // voice. It warns as the Depths shake for each egg (over the scene, each warning more frightened than the last), says what to do about a
@@ -64,7 +66,7 @@ export function sayingOf(
       return loud("half", shouts.half);
     return null;
   }
-  if (after.phase === "out")
+  if (after.phase === "out" && after.bornTick < 0)
     return said.has("out") ? null : loud("out", shouts.out);
   if (after.phase !== "explore") return null;
   const moment = momentOf(after);
@@ -88,8 +90,14 @@ export function sayingOf(
   return null;
 }
 
+// What is said in a scene of its own (Defu's, the kart's, the vines').
+const sceneSaying = (before: PlayState, after: PlayState) => {
+  const line = sceneLine(before, after);
+  return line === null ? null : { ...line, breaksIn: true };
+};
 const calmVoice = ["voiceA", "voiceC", "voiceB"] as const;
 const fearVoice = ["cryA", "cryC", "cryB"] as const;
+const defuVoice = ["defuA", "defuC", "defuB"] as const;
 
 export function createSpeech(voice: (effect: EffectName) => void): Speech {
   const box = element("speech", "div");
@@ -105,6 +113,7 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
   let voiced = 0;
   let letters = -1;
   let wordsSaid = 0;
+  let dragon = "";
   const hush = (): void => {
     line = null;
     box.hidden = true;
@@ -119,10 +128,15 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
     // Read out whole by a screen reader, once; the letters appearing are only for the eye.
     heard.textContent = line.text;
     words.textContent = "";
-    if (next.mood === "urgent") voice("roar");
+    if (next.who === "defu") voice("defu");
+    else if (next.mood === "urgent") voice("roar");
     const portrait = document.getElementById("portrait");
     const pen = face.getContext("2d");
-    if (portrait instanceof HTMLCanvasElement && pen !== null)
+    box.dataset.who = next.who ?? "dragon";
+    name.textContent = next.who === "defu" ? "Defu" : dragon;
+    if (next.who === "defu") {
+      if (pen !== null) drawDefu(pen, face.width);
+    } else if (portrait instanceof HTMLCanvasElement && pen !== null)
       pen.drawImage(portrait, 0, 0, face.width, face.height);
   };
   return {
@@ -148,7 +162,7 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
         return;
       }
       wordsSaid = 0;
-      const next = sayingOf(before, state, said);
+      const next = sceneSaying(before, state) ?? sayingOf(before, state, said);
       const remark = remarks.next(before, state, time, line === null);
       if (next !== null && (next.breaksIn || line === null)) {
         said.add(next.key);
@@ -170,13 +184,18 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
       if (syllable > voiced && spoken < total) {
         voiced = syllable;
         const letter = line.text.charCodeAt(spoken) % 3;
-        voice(
-          (line.mood === "calm" ? calmVoice : fearVoice)[letter] ?? "voiceA",
-        );
+        const voices =
+          line.who === "defu"
+            ? defuVoice
+            : line.mood === "calm"
+              ? calmVoice
+              : fearVoice;
+        voice(voices[letter] ?? "voiceA");
       }
       if (time - since > total * (1000 / pace + stay) + stayMs) hush();
     },
     speaker(who) {
+      dragon = who;
       name.textContent = who;
     },
   };

@@ -59,7 +59,10 @@ const hill = (r: number, round: number): number =>
   Math.max(0, 1 - r / 1.28) ** 1.25 *
   (0.86 + 0.14 * Math.sin(round * 3 + 1) + 0.05 * Math.sin(round * 7 + r * 9));
 
-function heap(treasures: Treasures, gold: MeshStandardMaterial): Object3D {
+export function heap(
+  treasures: Treasures,
+  gold: MeshStandardMaterial,
+): Object3D {
   const all = new Group();
   const { geometry } = treasures.mesh("Coin");
   const coins = new InstancedMesh(geometry, gold, heaped);

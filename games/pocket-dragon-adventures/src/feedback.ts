@@ -1,8 +1,10 @@
 import type { EffectName } from "./audio.ts";
 import { nextStep } from "./sound/steps.ts";
 import type { News } from "./page/news.ts";
+import type { SecondNews } from "./page/second-news.ts";
 import { relicNames } from "./rules/relics.ts";
 import { relicWords } from "./script/relics.ts";
+import { secondToasts } from "./script/second-toasts.ts";
 import {
   clues,
   comboWord,
@@ -11,6 +13,34 @@ import {
   skillWords,
   toasts,
 } from "./script/lines.ts";
+
+const secondSounds: Readonly<Record<SecondNews, EffectName>> = {
+  answer: "answer",
+  boost: "boost",
+  box: "box",
+  burnt: "banana",
+  can: "can",
+  coin: "coin",
+  core: "core",
+  crash: "crash",
+  freed: "freed",
+  garden: "relic",
+  gift: "shard",
+  key: "key",
+  lamp: "lamp",
+  lampsOut: "lampsOut",
+  life: "milestone",
+  mend: "shard",
+  pump: "pump",
+  rocketOut: "rumble",
+  roof: "roof",
+  shield: "charged",
+  skid: "skid",
+  spin: "skid",
+  star: "relic",
+  thunder: "thunder",
+  wrong: "wrong",
+};
 
 // What the player hears for each piece of news (some news is only seen).
 export function soundOf(news: News): EffectName | null {
@@ -69,6 +99,16 @@ export function soundOf(news: News): EffectName | null {
         case "ring":
         case "seal":
         case "inscription":
+        case "arrive":
+        case "boss":
+        case "climb":
+        case "defu":
+        case "door":
+        case "kart":
+        case "launch":
+        case "riddle":
+        case "spill":
+        case "vault":
           return null;
         default:
           return "charged";
@@ -86,6 +126,8 @@ export function soundOf(news: News): EffectName | null {
       return "smashed";
     case "fell":
       return "fell";
+    case "second":
+      return secondSounds[news.what];
 
     default:
       return null;
@@ -124,6 +166,10 @@ export function wordsOf(news: News): {
     case "plasma":
     case "hatched":
       return {};
+    case "second": {
+      const toast = secondToasts[news.what];
+      return toast === undefined ? {} : { toast };
+    }
     default:
       return { toast: toasts[news.kind] };
   }

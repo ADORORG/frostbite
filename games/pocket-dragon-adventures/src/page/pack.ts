@@ -8,7 +8,9 @@ import {
   skillWords,
 } from "../script/lines.ts";
 import { skillLines, skillNames } from "./skills.ts";
+import type { Find } from "../script/finds.ts";
 import { element } from "./elements.ts";
+import { findsIn } from "./finds.ts";
 import { createFlyers } from "./flyers.ts";
 import { createRelicShelf } from "./relics.ts";
 import { countsOf, honorOf, purseOf, takings, type Counts } from "./tally.ts";
@@ -42,7 +44,7 @@ const staggerMs = 260;
 // How long the backpack stays open, or its name beside its icon, with nobody looking through it.
 export const foldMs = 6_000;
 
-export function createPack(): Pack {
+export function createPack(look: (find: Find) => void = () => {}): Pack {
   const slots = {
     eggs: element("pack-eggs", "strong"),
     glyphs: element("pack-glyphs", "strong"),
@@ -61,7 +63,13 @@ export function createPack(): Pack {
   const popups = element("txs", "ol");
   const skillList = element("pack-skills", "ul");
   cluesHead.textContent = packWords.clues;
-  const shelf = createRelicShelf();
+  const shelf = createRelicShelf(look);
+  // The eggs, the shards and the potions in it can be held up too.
+  const holdUp = (slot: HTMLElement, find: () => Find | null): void =>
+    slot.parentElement?.addEventListener("click", () => {
+      const thing = find();
+      if (thing !== null) look(thing);
+    });
   const flyers = createFlyers(document.getElementById("flyers"), button);
   element("pack-skills-head", "p").textContent = packWords.skills;
   let skillsShown = "";
@@ -72,6 +80,14 @@ export function createPack(): Pack {
     into.textContent = text;
   };
   let last: Counts | null = null;
+  let held: readonly Find[] = [];
+  const oneOf =
+    (...finds: readonly Find[]) =>
+    (): Find | null =>
+      finds.find((find) => held.includes(find)) ?? null;
+  holdUp(slots.eggs, oneOf("egg1", "egg0"));
+  holdUp(slots.shards, oneOf("shard"));
+  holdUp(slots.potions, oneOf("potion"));
   let lastTick = -1;
   let cluesShown = "";
   let nextAt = 0;
@@ -108,6 +124,7 @@ export function createPack(): Pack {
   return {
     show(state, time) {
       const now = countsOf(state);
+      held = findsIn(state);
       shelf.show(state);
       flyers.show(state, time);
       // Left alone, it folds itself away, down to its icon.

@@ -22,11 +22,16 @@ export const steps = {
   wait: "Stay close while they hatch",
 } as const;
 
-export const prompts: Readonly<Record<Reachable["kind"], string>> = {
+export const prompts: Readonly<Record<Reachable["kind"] | "lift", string>> = {
   egg: "Lift the neon egg",
   incubator: "Set the eggs in the incubator",
   nest: "Take the Heart Egg",
   rune: "Read the rune stone",
+  vines: "Climb the vines",
+  riddle: "Read the riddle",
+  answer: "Choose this answer",
+  door: "Open the door",
+  lift: "Ride the lift up",
 };
 
 // What each rune stone says, read in any order: together they are the way to the shrine.

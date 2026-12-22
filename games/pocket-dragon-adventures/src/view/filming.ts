@@ -1,9 +1,11 @@
-import { type PerspectiveCamera, Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 
 import { exitRubble } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createCameraRig, gates } from "./camera.ts";
 import { aimCutscene } from "./cutscene.ts";
+import { eye, filmLair, look } from "./lair/cinema.ts";
+import { spotHero } from "../spot.ts";
 import { readThroughEyes } from "./eyes.ts";
 import type { Page } from "./fx/page.ts";
 import type { Hero } from "./hero.ts";
@@ -24,22 +26,44 @@ export interface Filming {
     dt: number,
     time: number,
     shake: number,
+    // Something overhead to look up at as it goes by (null for nothing).
+    glance: Vector3 | null,
+    // In the sky garden or the Lair; and seconds since the run ended there.
+    away?: boolean,
+    after?: number,
   ): boolean;
 }
 
 export function createFilming(page: Page): Filming {
   const rig = createCameraRig();
   const centre = new Vector3();
+  const seen = new Vector3();
+  const turn = new PerspectiveCamera();
+  let up = 0;
   return {
-    film(camera, state, alpha, running, hero, pad, dt, time, shake) {
+    film(
+      camera,
+      state,
+      alpha,
+      running,
+      hero,
+      pad,
+      dt,
+      time,
+      shake,
+      glance,
+      away = false,
+      after = 0,
+    ) {
       const shot = shotFor(state, running, hero.still() > 2.2);
       const focus =
         shot === "hatch"
           ? centre.copy(pad).setY(0).lerp(hero.at, 0.4)
           : hero.at;
       // The camera stays west of the collapse's front in the escape, and of the rubble sealing the way back once out.
-      const fence =
-        state.phase === "escape"
+      const fence = away
+        ? Number.POSITIVE_INFINITY
+        : state.phase === "escape"
           ? state.front / 1000 - 0.6
           : state.phase === "explore"
             ? Number.POSITIVE_INFINITY
@@ -61,12 +85,29 @@ export function createFilming(page: Page): Filming {
             gate !== exitRubble || hero.at.x < exitRubble.x0 / 1000 - 3.8,
         ),
       );
+      // It looks up after what goes over, and back to the dragon.
+      up += ((glance === null ? 0 : 1) - up) * (1 - Math.exp(-2.2 * dt));
+      if (glance !== null) seen.copy(glance);
+      if (up > 0.01) {
+        turn.position.copy(camera.position);
+        turn.lookAt(seen);
+        camera.quaternion.slerp(turn.quaternion, 0.8 * up);
+      }
       if (
         running &&
         readThroughEyes(camera, page, state, alpha, hero.at, hero.yaw(), time)
       )
         return true;
-      if (aimCutscene(camera, state, alpha, hero.at)) {
+      if (filmLair(state, alpha, hero.at, after)) {
+        camera.position.copy(eye);
+        camera.lookAt(look);
+        spotHero(camera, hero.at);
+        camera.position.x += Math.sin(time * 61) * shake * 0.6;
+        camera.position.y += Math.sin(time * 47) * shake;
+        return false;
+      }
+      if (away) spotHero(camera, hero.at);
+      else if (aimCutscene(camera, state, alpha, hero.at)) {
         // A scene is shaken like everything else.
         camera.position.x += Math.sin(time * 61) * shake * 0.6;
         camera.position.y += Math.sin(time * 47) * shake;

@@ -16,6 +16,8 @@ export const overGround = 0.13;
 
 // How high the ground is at a point (metres), never below zero so it never opens a gap under a wall.
 export function heightAt(x: number, z: number): number {
+  // The sky garden and Defu's Lair, far from here, lie flat.
+  if (Math.abs(z) > 100) return 0;
   const swell =
     0.5 +
     0.5 *

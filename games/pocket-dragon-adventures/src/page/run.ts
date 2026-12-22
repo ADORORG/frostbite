@@ -1,5 +1,6 @@
 import type { RunRecord } from "@frostbite/game-sdk/run-record";
 
+import type { QuestId } from "../rules/quests.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createRunSession, type InputType } from "../session.ts";
 import { type News, newsOf } from "./news.ts";
@@ -38,6 +39,8 @@ export interface PlayOptions {
   readonly onEarned?: (milestone: string) => void;
   readonly onNews?: (news: News) => void;
   readonly seed: number;
+  // Which quest it starts in (the Forgotten Depths, unless said).
+  readonly quest?: QuestId;
 }
 
 // Ticks between one turn and the next.
@@ -46,6 +49,7 @@ export const turnTicks = 3;
 export function startPlay(options: PlayOptions): Play {
   const session = createRunSession({
     ...(options.onEarned === undefined ? {} : { onEarned: options.onEarned }),
+    ...(options.quest === undefined ? {} : { quest: options.quest }),
     seed: options.seed,
   });
   let wanted = -1;

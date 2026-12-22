@@ -1,15 +1,19 @@
 import {
   comboAt,
   flyCost,
+  full,
   maxTicks,
   rollRest,
   visionEvery,
 } from "./constants.ts";
-import { collapse, getOut, hatching, rocksFall } from "./escape.ts";
+import { collapse, getOut, rocksFall } from "./escape.ts";
+import { chaseTick } from "./chase.ts";
 import { breathe } from "./fire.ts";
 import { gather } from "./act.ts";
 import { guidedSlow, inScene } from "./guide.ts";
 import { fireRun, lasers, rocksLand } from "./harm.ts";
+import { knockedOut, lairTick } from "./lair.ts";
+import { loftTick } from "./loft.ts";
 import { moveDragon, unstick } from "./move.ts";
 import { pitfall } from "./pits.ts";
 import { flyMaxOf, powersTick } from "./powers.ts";
@@ -25,8 +29,8 @@ import type { PlayState } from "./types.ts";
 
 // One tick of the world, in a fixed order: the dragon is freed if anything has closed on it, it moves, its timers run down, it breathes
 // and its powers run (the charge, the bolt, dragon vision), it picks up what it walks over (plasma
-// too), its plasma nova goes on, the traps do what they do, the collapse comes on, and the run ends if the dragon is spent, out of time,
-// or the eggs have hatched.
+// too), its plasma nova goes on, the traps do what they do, the collapse comes on, Defu's Lair has its turn, and the run ends if the dragon
+// is spent, out of time, or Defu's rocket has been cracked open.
 function countDown(state: PlayState): PlayState {
   const rolling = Math.max(0, state.rolling - 1);
   // Flapping keeps it up while it has the stamina and the skill to fly on.
@@ -58,10 +62,25 @@ function countDown(state: PlayState): PlayState {
   };
 }
 
+// How long a dragon brought back is safe.
+const reviveGuard = 90;
 function finishIfDone(state: PlayState): PlayState {
   if (state.ended) return state;
-  if (state.health <= 0)
+  if (state.health <= 0) {
+    // A life to spare brings it back on its feet, half healed and safe for a moment.
+    if (state.lives > 0)
+      return {
+        ...state,
+        health: full / 2,
+        hurt: reviveGuard,
+        lives: state.lives - 1,
+        revived: state.tick,
+      };
+    // In the Lair it is not over yet.
+    if (state.phase === "lair" || state.phase === "chase")
+      return knockedOut(state);
     return { ...state, cause: "fainted", ended: true, health: 0 };
+  }
   if (state.tick >= maxTicks) return { ...state, cause: "time", ended: true };
   return state;
 }
@@ -82,6 +101,9 @@ export function stepTick(state: PlayState): PlayState {
     tick,
     world: slowed ? state.world : state.world + 1,
   };
+  // On the road there is only the road.
+  if (next.phase === "chase")
+    return finishIfDone(lairTick(chaseTick(next), slowed));
   next = unstick(next);
   if (!scene) next = moveDragon(next);
   next = breathe(next);
@@ -96,7 +118,8 @@ export function stepTick(state: PlayState): PlayState {
   if (!slowed) next = collapse(next);
   next = rocksFall(next);
   next = getOut(next);
-  next = hatching(next);
+  next = loftTick(next);
+  next = lairTick(next, slowed);
   next = clearOf(pitfall(countDown(next)));
   next = startMoments(next);
   // The seal's moment begins: the bunch waits behind the gate for it to open.

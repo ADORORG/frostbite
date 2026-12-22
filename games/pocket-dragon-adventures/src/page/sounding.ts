@@ -5,6 +5,7 @@ import { goneFor } from "../rules/pits.ts";
 import { has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { lifeOf } from "./life.ts";
+import { createSecondSounding, secondScenes } from "./sounding-second.ts";
 
 // The sounds that go on: the dragon's breath roaring for as long as it is held and dying away after, the blast building in its throat,
 // leaving and landing, the crackle of whatever burns near, the incubator turning over, its own heart when it is badly hurt; and those that
@@ -22,6 +23,7 @@ const booms = ["boomA", "boomB"] as const;
 const scenes: Readonly<
   Partial<Record<Moment, readonly (readonly [number, EffectName])[]>>
 > = {
+  ...secondScenes,
   ring: [
     [400, "grind"],
     [2_550, "clunk"],
@@ -46,6 +48,7 @@ const within = (
 
 export function createSounding(sfx: (effect: EffectName) => void): Sounding {
   const waiting: { at: number; effect: EffectName }[] = [];
+  const second = createSecondSounding(sfx);
   let last: PlayState | null = null;
   let nextBreath = 0;
   let nextEmber = 0;
@@ -78,6 +81,7 @@ export function createSounding(sfx: (effect: EffectName) => void): Sounding {
         if (time - due.at < 600) sfx(due.effect);
       }
       if (state.ended) return;
+      second(before, state, time);
       const moment = momentOf(state);
       if (moment !== "none" && state.momentAt !== before.momentAt)
         for (const [after, effect] of scenes[moment] ?? [])

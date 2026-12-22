@@ -1,6 +1,6 @@
 # Pocket Dragon Adventures: Dungeon Quest
 
-A story-led dungeon escape in a real-time 3D world, starring **the Pocket Dragons**, used with Pocket Dragons' permission. A Pocket
+Two story-led quests in a real-time 3D world (a dungeon escape, then a kart chase and a raid on a rocket tower), starring **the Pocket Dragons**, used with Pocket Dragons' permission. A Pocket
 Dragons community project; not an official Pocket Dragons product. The characters, their models and their look belong to Pocket Dragons
 (see "The dragons' models" and "Credits" below); every dragon rides inside the game's own script.
 
@@ -73,7 +73,8 @@ the Dragons button goes back to the carousel. Which dragon leads is only how it 
   egg's own neon, green for the incubator; vines beat between lime and yellow (`src/view/beacons.ts`).
 - **Outside**: on a stony red savanna under a burning sunset (`savanna.ts`, `acacias.ts`, `sunset.ts`), set the eggs in the old
   incubator (`src/view/world/incubator.ts`: dented, rusted, patched with tin and tape and propped on bricks, but bubbling away in both its
-  tubes) and three hatchlings break out of their shells. The run is won.
+  tubes): each egg floats up out of the dragon's bubble, turns to light and comes together again in the pod, as the dragon did when it
+  beamed in (`hatch-times.ts`), and three hatchlings break out of their shells. The first quest is won, and the hatchlings play.
 
 Crystal shards (twenty-four) and healing potions lie about the Depths, picked up by walking over them, and motes of plasma (ninety-four)
 hang in the air along the way, gathered by coming near. Twenty of them buy a **plasma nova**: the dragon rears up, wings wide, and
@@ -165,6 +166,49 @@ the corner, its **backpack** shows what it carries (eggs, shards, potions, glyph
 deeds, and its **$DUN purse** is a tally kept only in the game (no wallet, no chain, nothing to spend or send), with what came in
 most recently. The amounts are drafts for the owner, and the $DUN name needs Pocket Dragons' written permission before release.
 
+## The secret above the Depths
+
+With every shard that can be reached before the escape, all sixteen bananas toasted and the whole flute, the dragon says so, the flute's
+button shines brighter than anything else on the screen, and playing it anywhere in the Depths (Z, or a tap) brings the ceiling of the
+Crossing down and long vines in after it (`src/rules/loft.ts`). Climb them (E) to a **sky garden** on a broken tower above the clouds,
+where seven gifts wait: a second heart (one more life), star fire (the dragon's fire burns twice as hot), three potions, a well of plasma
+and a chest. What is still wanted for it is listed under the quest once the dragon is well on the way.
+
+## The second quest: Defu's Lair
+
+It goes on from the hatching, or starts by itself: the card where a dragon is chosen offers both quests (Q, or a tap).
+
+- **The ship**: while the hatchlings play, Defu's curved ship goes over the savanna, and the dragon says where to go. Follow its trail
+  (the hatchlings come too).
+- **Defu**: a scene in her tower. She is reading the codex, looks down, sees the dragon has got away and sends her ghosts, her acid
+  dragons and her bananas. She is a glamorous villain, dressed for a red carpet and no further: children play this game.
+- **The chase** (`src/rules/chase.ts`, `road.ts`, `on-road.ts`; `src/view/road/`): a dusty go-kart coughs up out of the dust, the dragon
+  hops in, and it is seventeen hundred metres of canyon road after her ship. It runs on diesel: smoke, tyre tracks, a tank that runs down
+  (faster at full throttle) and cans to pick up. The road starts dry and dusty, then goes through **rain, sleet, snow and hail** in an
+  order of the run's own, each with its own grip, pace and braking, puddles and ice, and hailstones whose shadows grow before they land.
+  Defu drops trails behind her: bananas, banana creatures that hop from side to side, acid, snapping traps, rocks and **surprise boxes**.
+  Fire burns the way clear, a hop clears what lies on the ground, a roll throws the kart sideways; boosts, shields, hearts and coins help.
+  Knocked out, the dragon starts again where that weather began.
+- **Outside**: guards under her spell. Fire shakes it off (a guard sparkles, loops for joy and flies home; nobody is hurt); ghosts can be
+  toasted only while they can be seen (dragon vision always finds them), acid dragons spit where the dragon stands. The last of each
+  kind drops a key; the riddle stone's four lamps, lit in the right order, give the third. Three keys open her door.
+- **Up through the tower** (`src/rules/lair.ts`, `riddles.ts`, `guards.ts`; `src/view/lair/`): three wide floors round a shaft
+  with one enormous rocket in it, thirty metres from its bells on the bottom floor to its nose under the
+  roof. The engine floor's tablet asks two of five riddles, each with three stones to choose from. On the loading floor three pumps push
+  stolen eggs up into the rocket, and her guards mind them: burn all three out. On the top floor three power cores hold the rocket's
+  shield up while Defu fights back from her balcony (`defu.ts`): a red line from her eyes that follows, stops and burns (roll through it)
+  and a stamp that sends a ring over the floor (hop it).
+- **The rocket**: the roof folds open as it gets ready to go. Break the cores (each holds the launch back) and crack it: the eggs
+  spill out, hatch, run together into one giant dragon, and Defu flees. Too slow, or knocked out, and it goes up through the roof into
+  the sun; she has three. The third one gone, the quest is lost.
+
+## Looking closely
+
+Whatever the dragon picks up (a relic, a key, an egg, a gift, the satchel, the first shard and the first potion) is **held up close**, the
+run waiting behind it: drag it (or use the arrows) to turn it, scroll or pinch to look nearer, and stash it in the backpack (E, Enter, or
+the button), which it flies into. The backpack's list opens the same view again. It never comes up in the escape or on the road, and a tick
+box turns it off. `src/page/examine.ts`, `finds.ts`; the little stage it stands on is `src/view/close-up/`.
+
 ## Controls
 
 |                                          | Keyboard                                        | Touch screen       |
@@ -181,6 +225,10 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 | Open or fold the backpack                | I                                               | Tap Backpack       |
 | Drink a potion                           | Q                                               | Tap the flask      |
 | Play the Dragon Flute (once whole)       | Z                                               | Tap the flute      |
+| Steer the kart; faster, brake            | Left and right; up, down                        | Drag anywhere      |
+| Full throttle (burns diesel)             | Shift, held                                     | Drag further       |
+| Turn a find held up; nearer              | Arrows; + and -                                 | Drag; pinch        |
+| Swap the quest (at the carousel)         | Q                                               | Tap its card       |
 | Start, pause                             | Enter, P                                        | Tap to start       |
 
 The buttons under the screen do the same for a mouse or a keyboard's Tab. On a touch screen a thumb pad appears wherever the thumb lands
@@ -193,13 +241,17 @@ backpack, which moves to the top right, and the action buttons show only while a
 - `src/rules/`: the rules, pure, seeded and whole-number only (positions in millimetres, sixteen headings, boxes for walls). `level.ts`
   is the quest's floor plan and furniture; `hazards.ts` the traps' rhythms, shared with the picture; `fire.ts`, `harm.ts` (with the
   eggs' extra harm), `act.ts`, `escape.ts`, `move.ts` and `tick.ts` play it forward; `relics.ts` and `flute.ts` the thirteen relics and
-  the flute's call, `moments.ts` the moments the world holds still for; `milestones.ts` and `score.ts` judge it; `index.ts`
+  the flute's call, `moments.ts` the moments the world holds still for; `quests.ts` where a run of each quest begins, `places.ts` the
+  floor plans of the garden and the Lair, `loft.ts`, `chase.ts`, `road.ts`, `on-road.ts`, `lair.ts`, `guards.ts`, `riddles.ts` and
+  `defu.ts` the garden and the second quest; `moves.ts` how a record is packed; `milestones.ts` and `score.ts` judge it; `index.ts`
   is the verifier.
 - `src/session.ts`: one run, its inputs recorded as the rules accept them. `src/sample-run.ts`: a legal run the verifier is shown with.
 - `src/page/`: the page's parts: controls, buttons, the player's hands (`hands.ts`), the run as the page plays it, the news of what
   happened, the quest tracker, the readouts, the backpack and purse (`pack.ts`), the round map, the badges, the carousel's card
   (`lobby.ts`) and the choosing (`chooser.ts`), joining the platform (`connect.ts`) and the guard (`guard.ts`, below).
-  `src/script/lines.ts` holds every word the game says, once.
+  `src/script/` holds every word the game says, once (`second.ts` the garden's and the second quest's, `finds.ts` what is written beside
+  a find). The second quest's own parts: `second-quest.ts` (tracker and arrow), `gauges.ts` (diesel, speed, weather, the launch),
+  `second-news.ts`, `sounding-second.ts` (engine, weather, rocket), `talk/second.ts` and `talk/defu-face.ts`.
 - `src/view/`: the 3D view (three.js). `dragons/` holds the official models (`data/`, one file each, and the official clips),
   the catalogue of names, blurbs and stats, the rig's map and loading. `beast/` makes a dragon from a model (`rig.ts`), its outfits
   (`outfit.ts`, `wardrobe.ts`, `jewellery.ts`, with cloth cut from its own skin in `cloth.ts`), the hologram (`holo.ts`), and how it
@@ -210,7 +262,10 @@ backpack, which moves to the top right, and the action buttons show only while a
   gates, the Fire Run, torches, greenery, the codex, the collapse, the tremor, the savanna and the incubator) and animates them; `fx/`
   holds the glows, flying sparks, light shafts, the beam-in, the plasma, the called dragon (`helper.ts`) and the flute coming together
   (`flute.ts`); `world/relics.ts` the relics where they lie and `moments.ts` the moments' films; `hero.ts`, `bubble.ts`, `hatch.ts`, `camera.ts`,
-  `shots.ts`, `lights.ts`, `framing.ts`, `portrait.ts` and `view.ts` join them. `src/screen/` has the flat map (where there is no WebGL 2) and the card after a run.
+  `shots.ts`, `lights.ts`, `framing.ts`, `portrait.ts` and `view.ts` join them. `road/` is the kart, its tracks, the canyon and the
+  weather; `lair/` the ship, the grounds, the tower's floors, the rocket, the guards and Defu (`queen/`); `loft/` the ceiling, the vines
+  and the garden; `away.ts` draws whichever of them the dragon is in, in place of the Depths. The camera swings aside for want of room
+  behind the dragon and never comes inside it (`camera-room.ts`). `src/screen/` has the flat map (where there is no WebGL 2) and the card after a run.
 - `milestone-arts/`: one drawing for each milestone, named for its id. `assets/`: the cover and the third-party notices.
 
 The frame forbids loading files, so nothing is fetched: the models ride inside the script, their textures are decoded from data
@@ -236,29 +291,41 @@ background Blender, from the saved `.blend`), welded, pruned and quantized with 
 read the rest pose), then written as base64 into `src/view/beast/model.json`. To remake it: run the script in Blender, export, run the
 glTF-Transform step, and replace `model.json`. Fur depth (shells), stripes, eyes and the hologram are drawn in the game's shaders.
 
+## Defu's model
+
+Her body, skin map and rig begin from MakeHuman's base (CC0), shaped, painted and dressed by scripts kept outside this repository; her
+hair, eyes, jewellery and movement are this game's own (`src/view/lair/queen/`). The kart, the ship, the rocket's fittings, the keys and
+the garden's gifts are modelled in Blender by scripts, and packed in `src/view/world/data/lab.json`.
+
 ## How runs are checked
 
 The platform replays a submitted run with `src/replay.ts` (the rules and the sample run, built into `verifier.js`, whose SHA-256 the
 manifest pins). Every input names its tick; the rules play the world forward to it and apply it. A run that ends by itself (the eggs
-hatch, the dragon faints, time runs out) is closed with an `end` on that very tick, so a replay reaches the same ending.
+are saved, the dragon faints, time runs out) is closed with an `end` on that very tick, so a replay reaches the same ending.
+
+The platform takes a record of at most 64 KB, and both quests played through are two thousand moves or more, which written one input to
+a move came to over 90 KB. So a record holds them packed (`src/rules/moves.ts`): each `moves` input is a line of text, some three letters
+a move, and the same run is under 7 KB. A run that somehow filled a record (some fifteen thousand moves) is closed there and still sent.
 
 ## Milestones (40)
 
 First flame, first shard, first plasma, first rune, first brazier, light the way (the Crossing's four braziers), ring of light (the
-Crossing's eight motes of plasma), tuck and roll, first rune asleep, laser dodger (roll through a firing beam), runes gone dark (all
-six), the violet egg, potion finder, first vine, vine burner (all three curtains), crypt lit, the cyan egg, rune scholar (all three
-stones), a dozen shards, well stocked (both potions), plasma trail (forty motes), supercharged (a nova), nova blast (three things
-alight with one nova), double nova, fire breather (ten seconds of fire), the shrine opens, the Heart Egg, every shard, hop to it,
-hopper (over a molten crack), blade roll (under a blade), plasma hoard (seventy-five motes), escaped, outran it (never caught by the
-collapse), sure-footed (never on the molten floor), untouched (no hit in the escape), hale and hearty (out with most of its health),
-hatched, tough little dragon (no potion), and swift (hatched within eight minutes). Each is decided by the run's state alone and earned by its own event
+Crossing's eight motes of plasma), tuck and roll, laser dodger (roll through a firing beam), runes gone dark (all six), the violet egg,
+vine burner (all three curtains), crypt lit, the cyan egg, rune scholar (all three stones), a dozen shards, well stocked (both potions),
+plasma trail (forty motes), nova blast (three things alight with one nova), double nova, fire breather (ten seconds of fire), the shrine
+opens, the Heart Egg, every shard, hopper (over a molten crack), blade roll (under a blade), plasma hoard (seventy-five motes), escaped,
+outran it (never caught by the collapse), sure-footed (never on the molten floor), untouched (no hit in the escape), hale and hearty (out
+with most of its health), hatched, tough little dragon (no potion before the hatching), swift (hatched within eight minutes), the sky
+garden, into the second quest, diesel dragon (the kart driven all the way), every egg saved (the rocket cracked) and not one rocket (the
+first one cracked before it could fly). Each is decided by the run's state alone and earned by its own event
 (`src/rules/milestones.ts`, `configs/games/pocket-dragon-adventures.ts`).
 
 ## Fairness
 
 Bots play through the session as a player would (`test/support/bot.ts`, `plan.ts`, `escape-bot.ts`): a careful plan that takes
 everything, a quick plan that rolls through the live beams, and a whole plan. Between them they earn every milestone; each of their runs
-replays to exactly what it earned, in a few hundred inputs (the platform allows 5,000); all of them hatch the eggs. The whole plan walks
+replays to exactly what it earned, in a record a tenth the size the platform allows; all of them play on through the second quest
+(`chase-bot.ts`, `lair-bot.ts`) and save every egg, on every road they are given. The whole plan climbs to the sky garden, walks
 the Crossing's ring of plasma and lets loose a nova in the crypt (lighting its three braziers at once) and another in the shrine; it
 picks up the ten relics not behind cracked walls (the whole flute among them), takes the satchel of $DUN and plays the flute in the
 escape. Every plan breathes fire at the banana bunch while it swarms (`test/support/banana-bot.ts`), and all of them send all sixteen
@@ -274,9 +341,10 @@ says why. It only works in the page; the verifier judges every run sent on its o
 `pnpm test:coverage`: the rules (inputs and refusals, the floor plan, fire, the traps, the escape, the charged blast, dragon vision, the
 skills, the slowing, the secrets, the escape's guide and opening scene, the milestones and score), that the dragon is never shut in (a flood fill of every gate state and long runs of wild
 inputs through every phase) and that the camera never ends up behind a wall or a gate, the
-session and sample run, the bots, the page's parts in jsdom (controls, buttons, readouts, quest tracker, news, maps, badges, the screen
-without WebGL, the opening's timing and skipping, the carousel's card, the choosing, the backpack, the guard), the 3D view with a
-stand-in renderer (the opening, the carousel, a whole run frame by frame, plasma and a nova), every official model, the rig, the clips
+session, the packed moves and the sample run, the road, the kart and its weather, the Lair's guards, riddles, floors and rocket, the
+secret garden, the bots, the page's parts in jsdom (controls, buttons, readouts, quest tracker, news, maps, badges, the screen
+without WebGL, the opening's timing and skipping, the carousel's card, the choosing, the backpack, holding a find up, both quests from end to end, the guard), the 3D view with a
+stand-in renderer (the opening, the carousel, both quests frame by frame, plasma and a nova, every find close up), every official model, the rig, the clips
 and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the rock and
 its faults, the reading and the fright, the beacons, Blinky's charge, the cracked screen and the glass, the relic core's timetable, the
 snare and the holes in the floor, the incubator and its bubbles, the sounds that go on, the low-life warning, the dragon's words and
@@ -293,7 +361,11 @@ The Pocket Dragons (every dragon in the opening, the carousel and the Depths, an
 Pocket Dragons artwork, used with their permission: <https://pocketdragons.io/creator-kit>. Their models and artwork are all rights
 reserved by Pocket Dragons and are not covered by this repository's software licence. A Pocket Dragons community project; not an
 official Pocket Dragons product. The level, the outfits, the opening and carousel, their words, the stats, the milestones and their
-drawings are a draft for the owner.
+drawings are a draft for the owner. Defu, her Lair and her rocket are this game's own; the Light dragon at the end, the ghost and acid
+dragons on guard and the hatchlings are Pocket Dragons' models.
+
+Defu's body begins from the MakeHuman community's base mesh, skin and rig (<https://static.makehumancommunity.org>), as packed by
+humanforge; both give them freely (CC0).
 
 ## Ownership
 

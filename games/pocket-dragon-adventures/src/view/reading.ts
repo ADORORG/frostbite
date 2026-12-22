@@ -4,11 +4,13 @@ import {
   readLead,
   readMoment,
   readPace,
+  riddleMoment,
   scrollMoment,
 } from "../rules/moments.ts";
 import { ticksPerSecond } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
 import { clues, inscription, scrollClues } from "../script/lines.ts";
+import { riddleWords } from "../script/riddles.ts";
 
 // How the dragon reads: the words of a rune stone or a scroll laid out in lines, and when each is reached, so the page of light they burn
 // on (`fx/page.ts`), the camera behind the dragon's eyes (`moments.ts`) and its murmuring voice (the page's speech) all keep to one pace.
@@ -31,21 +33,25 @@ const pace = readPace / ticksPerSecond;
 export function readingOf(moment: number): Reading | null {
   const ticks = momentTicks[moment];
   const text =
-    moment === inscriptionMoment
-      ? inscription
-      : moment >= scrollMoment
-        ? scrollClues[moment - scrollMoment]
-        : clues[moment - readMoment];
+    moment >= riddleMoment
+      ? riddleWords[moment - riddleMoment]
+      : moment === inscriptionMoment
+        ? inscription
+        : moment >= scrollMoment
+          ? scrollClues[moment - scrollMoment]
+          : clues[moment - readMoment];
   if (moment < readMoment || text === undefined || ticks === undefined)
     return null;
   return {
     lead,
     on:
-      moment === inscriptionMoment
-        ? "flute"
-        : moment >= scrollMoment
-          ? "scroll"
-          : "stone",
+      moment >= riddleMoment
+        ? "stone"
+        : moment === inscriptionMoment
+          ? "flute"
+          : moment >= scrollMoment
+            ? "scroll"
+            : "stone",
     pace,
     seconds: ticks / ticksPerSecond,
     text,

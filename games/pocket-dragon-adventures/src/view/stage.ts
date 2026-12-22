@@ -83,6 +83,11 @@ export function startingQuality(coarse: boolean, cores: number): number {
   return coarse || cores <= 4 ? 1 : 2;
 }
 
+export interface Shown {
+  readonly camera: PerspectiveCamera;
+  readonly scene: Scene;
+}
+
 export interface Stage {
   readonly camera: PerspectiveCamera;
   readonly quality: Quality;
@@ -95,7 +100,8 @@ export interface Stage {
   // Sets the lens for a shot framed at 16 by 9 (narrower boxes widen the view so the sides stay in).
   lens(fov: number): void;
   prepare(): Promise<void>;
-  render(): void;
+  // Draws the scene, or another in its place through its own camera.
+  render(other?: Shown): void;
   // Sets the fog and the background to a colour and a thickness.
   air(colour: Color, density: number): void;
 }
@@ -106,15 +112,16 @@ function glowFor(
   renderer: WebGLRenderer,
   scene: Scene,
   camera: PerspectiveCamera,
-): EffectComposer | null {
+): { readonly composer: EffectComposer; readonly first: RenderPass } | null {
   try {
     const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
+    const first = new RenderPass(scene, camera);
+    composer.addPass(first);
     composer.addPass(
       new UnrealBloomPass(new Vector2(640, 360), 0.55, 0.5, 0.82),
     );
     composer.addPass(new OutputPass());
-    return composer;
+    return { composer, first };
   } catch {
     return null;
   }
@@ -183,8 +190,8 @@ export function createStage(
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
       camera.aspect = width / Math.max(1, height);
-      glow?.setPixelRatio(ratio);
-      glow?.setSize(width, height);
+      glow?.composer.setPixelRatio(ratio);
+      glow?.composer.setSize(width, height);
     },
     lens(fov) {
       const shape = camera.aspect;
@@ -205,9 +212,15 @@ export function createStage(
       }
     },
     quality,
-    render() {
-      if (glow === null) renderer.render(scene, camera);
-      else glow.render();
+    render(other) {
+      const shown = other ?? { camera, scene };
+      if (glow === null) {
+        renderer.render(shown.scene, shown.camera);
+        return;
+      }
+      glow.first.scene = shown.scene;
+      glow.first.camera = shown.camera;
+      glow.composer.render();
     },
     renderer,
     scene,

@@ -10,6 +10,7 @@ import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 import { cryptLit, shrineOpen } from "../rules/world.ts";
 import type { SkillName, ToastKey } from "../script/lines.ts";
+import { type SecondNews, secondNews } from "./second-news.ts";
 import { skillLevel, skillNames } from "./skills.ts";
 
 // What just happened in the run, worked out by comparing the state before and after some ticks: the page turns each piece of news into a
@@ -36,7 +37,8 @@ export type News =
   | { readonly kind: "plasma" }
   | { readonly kind: "chain" }
   | { readonly kind: "fell" }
-  | { readonly kind: "hatched" };
+  | { readonly kind: "hatched" }
+  | { readonly kind: "second"; readonly what: SecondNews };
 
 // How far down the sanctum's gate has come: 0 up, 1 to 3 as each jerk of it begins, 4 slammed (and 0 again once smashed).
 const jerksOf = (state: PlayState): number => {
@@ -51,7 +53,10 @@ const gained = (before: number, after: number): boolean =>
   countOf(after) > countOf(before);
 
 export function newsOf(before: PlayState, after: PlayState): readonly News[] {
-  const news: News[] = [];
+  const news: News[] = secondNews(before, after).map((what) => ({
+    kind: "second",
+    what,
+  }));
   if (after.combos > before.combos)
     news.push({ chain: after.lastChain, kind: "combo" });
   for (const skill of skillNames) {

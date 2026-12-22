@@ -24,7 +24,15 @@ export interface Lighting {
     focus: Vector3,
     time: number,
     outside: number,
+    // The key light of another place altogether (the road, the Lair, the sky garden).
+    elsewhere?: KeyLight,
   ): void;
+}
+export interface KeyLight {
+  readonly colour: Color;
+  readonly power: number;
+  // Which way it comes from (metres from what it lights).
+  readonly from: Vector3;
 }
 
 const keyCool = new Color("#bfe6ee");
@@ -54,7 +62,7 @@ export function createLighting(count: number, shadows: number): Lighting {
   return {
     group,
     key,
-    update(lamps, focus, time, outside) {
+    update(lamps, focus, time, outside, elsewhere) {
       order.length = 0;
       for (const lamp of lamps)
         if (lamp.power > 0)
@@ -77,9 +85,15 @@ export function createLighting(count: number, shadows: number): Lighting {
         light.intensity = lamp.power * wobble;
         light.distance = lamp.reach;
       });
+      key.target.position.copy(focus);
+      if (elsewhere !== undefined) {
+        key.color.copy(elsewhere.colour);
+        key.intensity = elsewhere.power;
+        key.position.copy(focus).add(elsewhere.from);
+        return;
+      }
       key.color.copy(keyCool).lerp(keyWarm, outside);
       key.intensity = 0.9 + outside * 1.6;
-      key.target.position.copy(focus);
       key.position
         .copy(focus)
         .add(new Vector3(-6 * outside + 1.5, 9 - outside * 4, 3 + outside * 2));

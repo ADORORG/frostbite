@@ -23,6 +23,21 @@ is not lost. Everything in it is a draft for the owner.
   `hatch.ts`, `bubble.ts`, `hero.ts`).
 - **How runs are checked**: the verifier pattern (`src/replay.ts`, `sample-run.ts`) and the bots that prove fairness (`test/support/`).
 
+## The second quest, built the same way
+
+**Defu's Lair** follows the Dungeon Quest in this game (and can be started by itself; `src/rules/quests.ts` says where each begins). It
+shows how far a quest can go from the first one's shape while the dragon, its moves, the page and the checking stay the same, and leaves
+parts another quest can take:
+
+- **A chase** at the wheel (`road.ts`, `chase.ts`, `on-road.ts`; `src/view/road/`): a road laid out by the run's own dice, five kinds of
+  weather that change how it drives, things to pick up, burn, hop and dodge. A sled, a raft or a minecart is the same rules with another
+  look.
+- **Guards** to be freed rather than beaten, **riddles** of two kinds (lamps in an order; a question with three answers), **keys**, **lifts**
+  and floors one above another (`guards.ts`, `riddles.ts`, `lair.ts`, `places.ts`).
+- **A villain** who acts and speaks in scenes and fights back in the last room (`defu.ts`, `src/view/lair/queen/`, `acting.ts`), with a
+  countdown behind her.
+- **A secret place** opened by doing everything (`loft.ts`), and **finds held up close** (`src/view/close-up/`).
+
 ## What each quest swaps
 
 | Part            | Dungeon Quest                                                                | What another quest puts there                                   |

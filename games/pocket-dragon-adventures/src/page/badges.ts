@@ -5,7 +5,10 @@ import {
   type Metal,
 } from "@frostbite/game-sdk/emblems";
 
+import { inScene } from "../rules/guide.ts";
 import { milestoneIds } from "../rules/milestones.ts";
+import { inMoment } from "../rules/moments.ts";
+import type { PlayState } from "../rules/types.ts";
 import { element } from "./elements.ts";
 
 // The medallion each milestone is struck as when it is earned (`@frostbite/game-sdk/badges`): it lands big over the picture, spins with a
@@ -20,18 +23,19 @@ export const markNames: Readonly<Record<string, readonly [EmblemName, Metal]>> =
     "crossing-ring": ["coin", "silver"],
     "crypt-lit": ["lantern", "gold"],
     "cyan-egg": ["egg", "gold"],
+    "defus-lair": ["moon", "ice"],
+    "diesel-dragon": ["lightning", "iris"],
     "double-nova": ["atom", "iris"],
+    "eggs-saved": ["egg", "iris"],
     escaped: ["mountain", "gold"],
     "fire-breather": ["flame", "gold"],
     "first-brazier": ["lantern", "silver"],
     "first-flame": ["flame", "silver"],
-    "first-hop": ["lightning", "silver"],
     "first-plasma": ["atom", "silver"],
+    "first-rocket": ["rocket", "iris"],
     "first-roll": ["wave", "silver"],
     "first-rune": ["key", "silver"],
     "first-shard": ["diamond", "silver"],
-    "first-trap": ["moon", "silver"],
-    "first-vine": ["leaf", "silver"],
     hatched: ["egg", "iris"],
     "healthy-escape": ["heart", "ice"],
     "heart-egg": ["heart", "gold"],
@@ -43,12 +47,11 @@ export const markNames: Readonly<Record<string, readonly [EmblemName, Metal]>> =
     "outran-it": ["rocket", "ice"],
     "plasma-hoard": ["atom", "gold"],
     "plasma-trail": ["coin", "gold"],
-    "potion-found": ["heart", "silver"],
     "rune-scholar": ["key", "gold"],
     "runes-dark": ["moon", "gold"],
     "shard-dozen": ["diamond", "gold"],
     "shrine-open": ["crown", "silver"],
-    supercharged: ["atom", "gold"],
+    "sky-garden": ["leaf", "iris"],
     "sure-footed": ["leaf", "ice"],
     swift: ["hourglass", "iris"],
     untouched: ["star", "iris"],
@@ -63,6 +66,23 @@ export const attachBadges = (): Badges =>
     total: milestoneIds.length,
     tray: element("readouts", "p"),
   });
+
+// Badges earned while a scene plays, words are read or a find is held up wait until it is over, so they never cover it.
+export interface Medals {
+  earn(id: string): void;
+  // Each frame: shows what waits, if nothing is in its way.
+  show(state: PlayState, held: boolean): void;
+}
+export function holdBadges(give: (id: string) => void): Medals {
+  const waiting: string[] = [];
+  return {
+    earn: (id) => void waiting.push(id),
+    show(state, held) {
+      if (held || (!state.ended && (inMoment(state) || inScene(state)))) return;
+      for (const id of waiting.splice(0)) give(id);
+    },
+  };
+}
 
 // The badges the platform lists as already earned.
 export const unlockedOf = (

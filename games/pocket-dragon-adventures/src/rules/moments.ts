@@ -26,7 +26,17 @@ export type Moment =
   | "shake"
   | "scroll"
   | "ring"
-  | "inscription";
+  | "inscription"
+  | "vault"
+  | "climb"
+  | "defu"
+  | "door"
+  | "boss"
+  | "launch"
+  | "spill"
+  | "kart"
+  | "arrive"
+  | "riddle";
 export const momentNames: readonly Moment[] = [
   "none",
   "fires",
@@ -48,14 +58,29 @@ export const momentNames: readonly Moment[] = [
   "ring",
   "ring",
   "inscription",
+  "vault",
+  "climb",
+  "defu",
+  "door",
+  "boss",
+  "launch",
+  "spill",
+  "kart",
+  "arrive",
+  "riddle",
+  "riddle",
+  "riddle",
+  "riddle",
+  "riddle",
+  "riddle",
 ];
 // Reading: ticks before the first word, for each word (about ninety-five a minute), and the longest the words wait to be let go of.
 export const readLead = 36;
 export const readPace = 19;
 export const readHold = 600;
-// How many words there are to read on each of the three stones and the six scrolls, and along the whole flute.
+// How many words there are to read on each of the three stones and the six scrolls, along the whole flute, and in each riddle.
 export const wordCounts: readonly number[] = [
-  11, 16, 16, 18, 20, 12, 22, 14, 19, 19,
+  11, 16, 16, 18, 20, 12, 22, 14, 19, 19, 20, 15, 16, 17, 17, 15,
 ];
 const readTicks = wordCounts.map((words) => readLead + words * readPace);
 const reads = readTicks.map((ticks) => ticks + readHold);
@@ -65,7 +90,9 @@ export const momentTicks: readonly number[] = [
   ...[270, 285],
   ...reads.slice(3, 9),
   ...[138, 138],
-  ...reads.slice(9),
+  ...reads.slice(9, 10),
+  ...[225, 90, 345, 96, 285, 285, 510, 180, 270],
+  ...reads.slice(10),
 ];
 export const callMoment = 4;
 // The first of the three stones' moments, and the first of the two eggs'.
@@ -78,6 +105,19 @@ export const ringMoment = 17;
 // What is written along the flute, read once it is whole.
 export const fluteMoment = 3;
 export const inscriptionMoment = 19;
+// The ceiling of the Crossing coming down to the flute, and the climb up its vines (or down them); then those of the second quest: Defu
+// seeing the dragon has got away and sending her guards, a door gone through, her rocket, the rocket gone into the sun, the rocket cracked
+// open; the go-kart coughing up out of the dust, and skidding in at the Lair; and the riddle outside, then the five the hall may ask, each read as the stones are.
+export const vaultMoment = 20;
+export const climbMoment = 21;
+export const defuMoment = 22;
+export const doorMoment = 23;
+export const bossMoment = 24;
+export const launchMoment = 25;
+export const spillMoment = 26;
+export const kartMoment = 27;
+export const arriveMoment = 28;
+export const riddleMoment = 29;
 // How long one of those plays before it may be cut short: a reading long enough that a hurried tap does not lose it.
 const leastTicks = 18;
 const leastRead = 45;
@@ -87,13 +127,15 @@ export const inMoment = (state: PlayState): boolean =>
   state.moment > 0 && state.tick - state.momentAt < lengthOf(state.moment);
 // How many words a moment has to read, or null for one with nothing to read.
 export const wordsOfMoment = (moment: number): number | null =>
-  moment === inscriptionMoment
-    ? (wordCounts[9] ?? null)
-    : moment >= scrollMoment && moment < ringMoment
-      ? (wordCounts[moment - scrollMoment + 3] ?? null)
-      : moment >= readMoment && moment < shakeMoment
-        ? (wordCounts[moment - readMoment] ?? null)
-        : null;
+  moment >= riddleMoment
+    ? (wordCounts[moment - riddleMoment + 10] ?? null)
+    : moment === inscriptionMoment
+      ? (wordCounts[9] ?? null)
+      : moment >= scrollMoment && moment < ringMoment
+        ? (wordCounts[moment - scrollMoment + 3] ?? null)
+        : moment >= readMoment && moment < shakeMoment
+          ? (wordCounts[moment - readMoment] ?? null)
+          : null;
 export const isReading = (state: PlayState): boolean =>
   inMoment(state) && wordsOfMoment(state.moment) !== null;
 // Whether everything there is to read has been, and the page waits for the player.
@@ -108,6 +150,8 @@ export const momentOf = (state: PlayState): Moment =>
 export const mayCut = (state: PlayState): boolean =>
   inMoment(state) &&
   state.moment >= readMoment &&
+  state.moment !== climbMoment &&
+  state.moment !== doorMoment &&
   state.tick - state.momentAt >=
     (wordsOfMoment(state.moment) === null ? leastTicks : leastRead);
 export const cutMoment = (state: PlayState): PlayState => ({
@@ -159,7 +203,13 @@ const inscriptionDue = (state: PlayState): boolean =>
 
 // Starts the first moment that is due and has not yet played, unless one is playing or the eggs are hatching.
 export function startMoments(state: PlayState): PlayState {
-  if (state.phase === "hatching" || inMoment(state) || inScene(state))
+  if (
+    state.phase === "hatching" ||
+    state.phase === "lair" ||
+    state.phase === "chase" ||
+    inMoment(state) ||
+    inScene(state)
+  )
     return state;
   const ring = dueRing(state);
   const due =

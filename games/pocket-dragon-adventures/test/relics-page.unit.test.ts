@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe("the relic shelf", () => {
   it("lists every relic, named once found, and counts them", () => {
-    const shelf = createRelicShelf();
+    const shelf = createRelicShelf(() => undefined);
     shelf.show(start);
     expect(byId("pack-relic-count").textContent).toBe("0/13");
     const items = byId("pack-relics").querySelectorAll("li");
@@ -43,7 +43,7 @@ describe("the relic shelf", () => {
   });
 
   it("shows the flute's pieces, then that it is ready, then its rest", () => {
-    const shelf = createRelicShelf();
+    const shelf = createRelicShelf(() => undefined);
     const flute = byId("flute");
     shelf.show(start);
     expect(flute.hidden).toBe(true);
@@ -60,7 +60,7 @@ describe("the relic shelf", () => {
   });
 
   it("captions each moment while it plays", () => {
-    const shelf = createRelicShelf();
+    const shelf = createRelicShelf(() => undefined);
     const caption = (): HTMLElement => byId("moment");
     shelf.show({ ...start, moment: 1, momentAt: 90 });
     expect(caption().hidden).toBe(false);

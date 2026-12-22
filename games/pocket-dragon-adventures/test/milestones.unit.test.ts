@@ -2,21 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import {
   breathCount,
-  healthyOut,
   hoardCount,
   maxTicks,
   parTicks,
 } from "../src/rules/constants.ts";
 import {
-  allPotions,
   allRunes,
   allTraps,
   allVines,
   crossingBraziers,
   crossingRing,
   cryptBraziers,
+  depthsPotions,
 } from "../src/rules/level.ts";
 import { earnedBy, milestoneIds } from "../src/rules/milestones.ts";
+import { startChase } from "../src/rules/chase.ts";
+import { startLair } from "../src/rules/quests.ts";
 import { scoreOf } from "../src/rules/score.ts";
 import { startRun } from "../src/rules/state.ts";
 import type { PlayState } from "../src/rules/types.ts";
@@ -28,8 +29,10 @@ const base = startRun(11);
 const earns = (more: Partial<PlayState>): readonly string[] =>
   earnedBy({ ...base, ...more });
 const hatched: Partial<PlayState> = {
-  cause: "hatched",
-  ended: true,
+  bornAt: 9_000,
+  bornDry: true,
+  bornHealth: 600,
+  bornTick: 9_400,
   outAt: 100,
 };
 
@@ -52,17 +55,13 @@ describe("the milestones", () => {
       "light-the-way",
     ]);
     expect(earns({ rolls: 1 })).toEqual(["first-roll"]);
-    expect(earns({ dark: 0b1 })).toEqual(["first-trap"]);
     expect(earns({ dodgedLaser: true })).toEqual(["laser-dodger"]);
-    expect(earns({ dark: allTraps })).toEqual(["first-trap", "runes-dark"]);
+    expect(earns({ dark: allTraps })).toEqual(["runes-dark"]);
     expect(earns({ eggs: 0b001 })).toEqual(["violet-egg"]);
-    expect(earns({ found: 0b01 })).toEqual(["potion-found"]);
-    expect(earns({ found: allPotions })).toEqual([
-      "potion-found",
-      "both-potions",
-    ]);
-    expect(earns({ burnt: 0b1 })).toEqual(["first-vine"]);
-    expect(earns({ burnt: allVines })).toEqual(["first-vine", "vine-burner"]);
+    expect(earns({ found: 0b01 })).toEqual([]);
+    expect(earns({ found: depthsPotions })).toEqual(["both-potions"]);
+    expect(earns({ burnt: 0b1 })).toEqual([]);
+    expect(earns({ burnt: allVines })).toEqual(["vine-burner"]);
     expect(earns({ lit: cryptBraziers })).toEqual([
       "first-brazier",
       "crypt-lit",
@@ -79,7 +78,6 @@ describe("the milestones", () => {
     ]);
     expect(earns({ shards: 2 ** 11 - 1 })).toEqual(["first-shard"]);
     expect(earns({ shards: 2 ** 24 - 1 })).toContain("all-shards");
-    expect(earns({ hops: 1 })).toEqual(["first-hop"]);
     expect(earns({ hoppedLava: true })).toEqual(["hopper"]);
     expect(earns({ dodgedBlade: true })).toEqual(["blade-roll"]);
     expect(earns({ breaths: breathCount - 1 })).toEqual([]);
@@ -107,25 +105,20 @@ describe("the milestones", () => {
       "plasma-trail",
       "plasma-hoard",
     ]);
-    expect(earns({ bestBlast: 2, novas: 1 })).toEqual(["supercharged"]);
-    expect(earns({ bestBlast: 3, novas: 1 })).toEqual([
-      "supercharged",
-      "nova-blast",
-    ]);
-    expect(earns({ novas: 2 })).toEqual(["supercharged", "double-nova"]);
+    expect(earns({ bestBlast: 2, novas: 1 })).toEqual([]);
+    expect(earns({ bestBlast: 3, novas: 1 })).toEqual(["nova-blast"]);
+    expect(earns({ novas: 2 })).toEqual(["double-nova"]);
   });
 
   it("judge the way out and the hatching", () => {
-    expect(earns({ outAt: 50 })).toEqual([
+    expect(earns({ outAt: 50, well: true })).toEqual([
       "escaped",
       "outran-it",
       "sure-footed",
       "untouched",
       "healthy-escape",
     ]);
-    expect(earns({ health: healthyOut - 1, outAt: 50 })).not.toContain(
-      "healthy-escape",
-    );
+    expect(earns({ outAt: 50 })).not.toContain("healthy-escape");
     expect(
       earns({
         caught: 1,
@@ -140,13 +133,46 @@ describe("the milestones", () => {
       "outran-it",
       "sure-footed",
     ]);
-    expect(earns({ ...hatched, tick: maxTicks - 10 })).toContain("hatched");
-    expect(earns({ ...hatched, drunk: 1, tick: maxTicks - 10 })).not.toContain(
+    // Judged as it was when they hatched, whatever happens after.
+    expect(earns({ ...hatched, drunk: 3, tick: maxTicks - 10 })).toEqual([
+      "escaped",
+      "outran-it",
+      "sure-footed",
+      "untouched",
+      "hatched",
       "no-potion",
-    );
-    expect(earns({ ...hatched, tick: 9_000 })).toContain("swift");
-    expect(earns({ ...hatched, tick: 15_000 })).not.toContain("swift");
+      "swift",
+    ]);
+    expect(earns({ ...hatched, bornDry: false })).not.toContain("no-potion");
+    expect(earns({ ...hatched, bornAt: 15_000 })).not.toContain("swift");
     expect(earns({ cause: "fainted", ended: true })).toEqual([]);
+  });
+});
+
+describe("the second quest's milestones", () => {
+  const { chase, lair } = startLair(4);
+  it("are earned by getting there, driving there, and what becomes of the rocket", () => {
+    expect(earns({ climbs: 1 })).toEqual(["sky-garden"]);
+    expect(earnedBy(startLair(4))).toEqual(["defus-lair"]);
+    if (lair === null) throw new Error("there is no Lair");
+    const { chase: driven } = startChase({ ...startLair(4), moment: 0 });
+    expect(chase).toBeNull();
+    expect(earns({ chase: driven, lair, phase: "chase" })).toEqual([
+      "defus-lair",
+    ]);
+    expect(earns({ chase: driven, lair, phase: "lair" })).toEqual([
+      "defus-lair",
+      "diesel-dragon",
+    ]);
+    expect(earns({ lair: { ...lair, rockets: 1, spilled: true } })).toEqual([
+      "defus-lair",
+      "eggs-saved",
+    ]);
+    expect(earns({ lair: { ...lair, spilled: true } })).toEqual([
+      "defus-lair",
+      "eggs-saved",
+      "first-rocket",
+    ]);
   });
 });
 
@@ -158,12 +184,7 @@ describe("the score", () => {
     ).toBe(3_000 + 80 + 150 + 150);
     expect(scoreOf({ ...base, burnt: 0b1, dark: 0b11 })).toBe(90);
     expect(scoreOf({ ...base, outAt: 5 })).toBe(1_500);
-    const won = scoreOf({
-      ...base,
-      ...hatched,
-      health: 600,
-      tick: parTicks - 1_500,
-    });
+    const won = scoreOf({ ...base, ...hatched, bornAt: parTicks - 1_500 });
     expect(won).toBe(1_500 + 2_000 + 300 + 100);
   });
 });

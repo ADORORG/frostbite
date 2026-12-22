@@ -9,6 +9,7 @@ import { inScene } from "../rules/guide.ts";
 import { allRead, inMoment, mayCut } from "../rules/moments.ts";
 import { createCue } from "./cue.ts";
 import { createLifeWarning } from "./life.ts";
+import { createGauges } from "./gauges.ts";
 import { type Ground, north } from "./steer.ts";
 import { element } from "./elements.ts";
 import { readingNow } from "../view/reading.ts";
@@ -62,6 +63,7 @@ export function createHud(): Hud {
   const map = element("minimap", "canvas");
   const cue = createCue();
   const warnOfLife = createLifeWarning();
+  const gauges = createGauges();
   const mapContext = map.getContext("2d");
   const shown = new Map<HTMLElement, string>();
   const write = (into: HTMLElement, text: string): void => {
@@ -150,11 +152,14 @@ export function createHud(): Hud {
         hold.textContent = stability[shaken] ?? "";
       }
       hold.hidden =
-        shaken === 0 || state.phase === "out" || state.phase === "hatching";
+        shaken === 0 ||
+        (state.phase !== "explore" && state.phase !== "escape") ||
+        state.aloft;
       toast.hidden = time > toastUntil;
       clue.hidden = time > clueUntil;
       cue.show(state, forward);
       warnOfLife(state);
+      gauges(state);
       // Bars across the picture while the escape's opening scene plays.
       danger.parentElement?.classList.toggle(
         "cinema",
@@ -176,7 +181,7 @@ export function createHud(): Hud {
         else wakingUntil = time + wakingMs;
       }
       over?.classList.toggle("waking", time < wakingUntil);
-      const cut = mayCut(state);
+      const cut = mayCut(state) && !state.ended;
       if (cut) {
         const [keyed, tapped] = skipWords[allRead(state) ? "read" : "skip"];
         write(skip, byInput(keyed, tapped));

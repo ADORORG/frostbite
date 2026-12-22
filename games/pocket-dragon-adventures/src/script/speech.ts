@@ -6,6 +6,8 @@ export interface Line {
   // What it says on a touch screen, where it names a button and not a key.
   readonly touch?: string;
   readonly mood: Mood;
+  // Whose words they are, when they are not the dragon's.
+  readonly who?: "defu";
 }
 
 const calm = (text: string): Line => ({ mood: "calm", text });

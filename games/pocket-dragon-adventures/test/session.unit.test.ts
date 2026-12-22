@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { maxTicks } from "../src/rules/constants.ts";
 import { dragonRules } from "../src/rules/index.ts";
+import { movesOf } from "../src/rules/moves.ts";
 import { sampleRun, sampleSeed } from "../src/sample-run.ts";
 import { createRunSession } from "../src/session.ts";
 
@@ -24,12 +25,12 @@ describe("a run session", () => {
     expect(told).toEqual(["first-flame"]);
     expect(session.earned()).toEqual(["first-flame"]);
     const record = session.record();
-    expect(record.inputs.map((input) => input.type)).toEqual([
-      "fire",
-      "fire",
-      "end",
+    expect(record.inputs).toEqual([{ data: "f12f0e", type: "moves" }]);
+    expect(movesOf(record.inputs)).toEqual([
+      { data: { on: 1, tick: 0 }, type: "fire" },
+      { data: { on: 0, tick: 2 }, type: "fire" },
+      { data: { tick: 2 }, type: "end" },
     ]);
-    expect(record.inputs[1]?.data).toEqual({ on: 0, tick: 2 });
     expect(session.state()).toMatchObject({ cause: "left", ended: true });
     expect(session.input("move", { way: 0 })).toMatchObject({
       ok: false,
@@ -52,7 +53,7 @@ describe("a run session", () => {
       tick: maxTicks,
     });
     const record = session.record();
-    expect(record.inputs.at(-1)).toEqual({
+    expect(movesOf(record.inputs).at(-1)).toEqual({
       data: { tick: maxTicks },
       type: "end",
     });

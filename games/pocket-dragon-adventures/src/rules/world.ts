@@ -23,6 +23,30 @@ import {
 } from "./level.ts";
 import { gateOpensAt } from "./constants.ts";
 import { box, type Box, inside, type Point, touches } from "./geometry.ts";
+import {
+  answerStones,
+  balcony,
+  balconySize,
+  coreSize,
+  cores,
+  floorsOf,
+  groundRocks,
+  grounds,
+  holeSize,
+  lampSize,
+  lamps,
+  loft,
+  loftHole,
+  loftTree,
+  pumpSize,
+  pumps,
+  riddleStone,
+  shaftSize,
+  shafts,
+  stoneSize,
+  tablet,
+  treeSize,
+} from "./places.ts";
 import { wallsStanding } from "./secrets.ts";
 import { gateShut } from "./snare.ts";
 import { has } from "./state.ts";
@@ -65,7 +89,26 @@ export const fixedSolids: readonly Box[] = [
   around(incubator, incubatorSize),
 ];
 
+// What stands in the sky garden, and in the places of the second quest.
+export const loftSolids: readonly Box[] = [
+  around(loftHole, holeSize),
+  around(loftTree, treeSize),
+];
+export const lairSolids: readonly Box[] = [
+  ...groundRocks,
+  around(riddleStone, stoneSize),
+  ...lamps.map((point) => around(point, lampSize)),
+  around(tablet, stoneSize),
+  ...answerStones.map((point) => around(point, stoneSize)),
+  ...shafts.map((point) => around(point, shaftSize)),
+  ...pumps.map((point) => around(point, pumpSize)),
+  around(balcony, balconySize),
+  ...cores.map((point) => around(point, coreSize)),
+];
+
 export function solids(state: PlayState): readonly Box[] {
+  if (state.phase === "lair") return lairSolids;
+  if (state.aloft) return loftSolids;
   const now: Box[] = [...fixedSolids];
   vines.forEach((vine, index) => {
     if (!has(state.burnt, index)) now.push(vine);
@@ -78,7 +121,12 @@ export function solids(state: PlayState): readonly Box[] {
   return now;
 }
 
-const roomList = roomIds.map((id) => rooms[id]);
+const roomList = [
+  ...roomIds.map((id) => rooms[id]),
+  loft,
+  grounds,
+  ...floorsOf,
+];
 
 // Whether the dragon can stand at a point: inside some room, touching nothing solid.
 export function standable(point: Point, blocking: readonly Box[]): boolean {

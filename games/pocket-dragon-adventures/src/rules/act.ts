@@ -13,11 +13,25 @@ import {
 import { distanceSquared, type Point, within } from "./geometry.ts";
 import { collapseStart } from "./escape.ts";
 import { eggs, incubator, potions, runeStones, shards } from "./level.ts";
+import { climb } from "./loft.ts";
+import { allKeys, mayRise, nextStage } from "./lair.ts";
+import {
+  answerStones,
+  holeSize,
+  lairGate,
+  lifts,
+  loftHole,
+  riddleStone,
+  tablet,
+  vaultSpot,
+} from "./places.ts";
+import { answer, riddleNow } from "./riddles.ts";
 import {
   cutMoment,
   inMoment,
   mayCut,
   readMoment,
+  riddleMoment,
   shakeMoment,
 } from "./moments.ts";
 import { countOf, has } from "./state.ts";
@@ -31,7 +45,16 @@ export type Reachable =
   | { readonly kind: "egg"; readonly index: number }
   | { readonly kind: "rune"; readonly index: number }
   | { readonly kind: "nest" }
+  | { readonly kind: "vines" }
+  | { readonly kind: "riddle" }
+  | { readonly kind: "answer"; readonly index: number }
+  | { readonly kind: "door" }
   | { readonly kind: "incubator" };
+
+// How near the hole in the garden's floor the dragon must be to go down.
+const holeReach = holeSize + 1_300;
+const stoneReach = 1_700;
+const doorReach = 2_000;
 
 interface Candidate {
   readonly thing: Reachable;
@@ -39,12 +62,53 @@ interface Candidate {
   readonly reach: number;
 }
 
-export function candidates(state: PlayState): readonly Candidate[] {
-  if (state.phase === "out")
+// What there is to reach for in the Lair: outside, the riddle stone, and the door once the dragon has the three keys; on the
+// engine floor, the tablet and its three answers; and on each floor the lift, once there is power to it.
+function lairCandidates(state: PlayState): readonly Candidate[] {
+  const { lair } = state;
+  if (lair === null || lair.stage === 3) return [];
+  if (lair.stage === 0)
     return [
-      { reach: incubatorReach, thing: { kind: "incubator" }, where: incubator },
+      { reach: stoneReach, thing: { kind: "riddle" }, where: riddleStone },
+      ...(lair.keys === allKeys
+        ? [
+            {
+              reach: doorReach,
+              thing: { kind: "door" } as const,
+              where: lairGate,
+            },
+          ]
+        : []),
     ];
+  const up = lifts[lair.stage - 1];
+  if (up !== undefined && mayRise(lair))
+    return [{ reach: doorReach, thing: { kind: "door" }, where: up }];
+  if (lair.stage === 2) return [];
+  return [
+    { reach: stoneReach, thing: { kind: "riddle" }, where: tablet },
+    ...answerStones.map((where, index) => ({
+      reach: stoneReach,
+      thing: { index, kind: "answer" } as const,
+      where,
+    })),
+  ];
+}
+
+export function candidates(state: PlayState): readonly Candidate[] {
+  if (state.phase === "lair") return lairCandidates(state);
+  if (state.phase === "out")
+    return state.bornTick >= 0
+      ? []
+      : [
+          {
+            reach: incubatorReach,
+            thing: { kind: "incubator" },
+            where: incubator,
+          },
+        ];
   if (state.phase !== "explore") return [];
+  if (state.aloft)
+    return [{ reach: holeReach, thing: { kind: "vines" }, where: loftHole }];
   const list: Candidate[] = [];
   eggs.slice(0, 2).forEach((where, index) => {
     if (!has(state.eggs, index))
@@ -54,6 +118,8 @@ export function candidates(state: PlayState): readonly Candidate[] {
     if (!has(state.read, index))
       list.push({ reach: actReach, thing: { index, kind: "rune" }, where });
   });
+  if (state.vault)
+    list.push({ reach: actReach, thing: { kind: "vines" }, where: vaultSpot });
   const nest = eggs[2];
   if (nest !== undefined && shrineOpen(state))
     list.push({ reach: nestReach, thing: { kind: "nest" }, where: nest });
@@ -103,6 +169,25 @@ export function act(state: PlayState): Stepped<PlayState> {
           read: state.read | (1 << thing.index),
         },
       };
+    case "vines":
+      return { ok: true, state: climb(state) };
+    case "riddle":
+      return {
+        ok: true,
+        state: {
+          ...state,
+          moment:
+            riddleMoment +
+            (state.lair === null || state.lair.stage === 0
+              ? 0
+              : 1 + riddleNow(state.lair)),
+          momentAt: state.tick,
+        },
+      };
+    case "answer":
+      return { ok: true, state: answer(state, thing.index) };
+    case "door":
+      return { ok: true, state: nextStage(state) };
     case "nest":
       // The Heart Egg is lifted from its nest, and the shrine starts to come down.
       return {

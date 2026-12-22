@@ -4,7 +4,6 @@ import {
   collapseHurt,
   collapseShove,
   collapseStep,
-  hatchTicks,
   rockEvery,
   rockWarning,
 } from "./constants.ts";
@@ -56,11 +55,4 @@ export function rocksFall(state: PlayState): PlayState {
 export function getOut(state: PlayState): PlayState {
   if (state.phase !== "escape" || state.x >= exitLine) return state;
   return { ...state, outAt: state.tick, phase: "out", rocks: [] };
-}
-
-// The eggs hatch a while after they go into the incubator, and the run is won.
-export function hatching(state: PlayState): PlayState {
-  if (state.phase !== "hatching" || state.tick - state.hatchAt < hatchTicks)
-    return state;
-  return { ...state, cause: "hatched", ended: true };
 }

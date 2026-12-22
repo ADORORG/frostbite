@@ -1,3 +1,4 @@
+import { openVault, vaultDue } from "./loft.ts";
 import { callMoment, inMoment } from "./moments.ts";
 import { burst } from "./powers.ts";
 import { callRest, fluteWhole, helperReach, helperTicks } from "./relics.ts";
@@ -13,6 +14,12 @@ export function callInput(
     return { ok: false, reason: "the flute is not whole" };
   if (state.callRest > 0) return { ok: false, reason: "the flute must rest" };
   if (inMoment(state)) return { ok: false, reason: "the dragon is watching" };
+  // With all it takes to open the way up, that is what the flute does.
+  if (vaultDue(state))
+    return {
+      ok: true,
+      state: openVault({ ...state, callRest, calls: state.calls + 1 }),
+    };
   const called = burst(
     {
       ...state,

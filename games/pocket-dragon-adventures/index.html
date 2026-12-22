@@ -47,6 +47,12 @@
           <p id="opening-skip" class="opening-skip"></p>
         </div>
         <div id="lobby" class="lobby" hidden>
+          <div
+            id="lobby-quests"
+            class="lobby-quests"
+            role="radiogroup"
+            aria-label="Quest"
+          ></div>
           <button
             id="lobby-prev"
             class="lobby-arrow"
@@ -81,6 +87,7 @@
           </button>
         </div>
         <p id="flash" class="flash" aria-hidden="true"></p>
+        <p id="veil" class="veil" aria-hidden="true" hidden></p>
         <div class="overlay">
           <div class="corner">
             <canvas
@@ -121,6 +128,19 @@
             </p>
           </div>
           <p id="skip" class="skip" hidden></p>
+          <div id="drive" class="drive" data-weather="dry" hidden>
+            <p id="drive-weather" class="drive-weather" aria-live="polite"></p>
+            <p class="drive-dials">
+              <span class="drive-tank" role="img" aria-label="Diesel"
+                ><span id="drive-fuel"></span
+              ></span>
+              <span class="drive-pace"
+                ><strong id="drive-speed">0</strong> mph</span
+              >
+              <span id="drive-far" class="drive-far"></span>
+            </p>
+          </div>
+          <p id="launch" class="launch" hidden></p>
           <div id="cue" class="cue" data-cue="run" hidden>
             <span id="cue-key" class="cue-key"></span>
             <span id="cue-word" class="cue-word"></span>
@@ -284,6 +304,31 @@
             <span class="flute-icon" aria-hidden="true"></span
             ><strong id="flute-word">0/4</strong>
           </p>
+        </div>
+        <div
+          id="examine"
+          class="examine"
+          role="dialog"
+          aria-labelledby="examine-name"
+          aria-describedby="examine-does"
+          hidden
+        >
+          <div class="examine-card">
+            <p id="examine-kind" class="examine-kind"></p>
+            <h2 id="examine-name" class="examine-name"></h2>
+            <p id="examine-does" class="examine-does"></p>
+            <p id="examine-look" class="examine-look"></p>
+            <div class="examine-buttons">
+              <button id="examine-previous" type="button">‹</button>
+              <button id="examine-stash" type="button"></button>
+              <button id="examine-next" type="button">›</button>
+            </div>
+            <p id="examine-hint" class="examine-hint"></p>
+            <label class="examine-auto"
+              ><input id="examine-auto" type="checkbox" checked />
+              <span id="examine-auto-word"></span
+            ></label>
+          </div>
         </div>
       </div>
       <div class="foot">
