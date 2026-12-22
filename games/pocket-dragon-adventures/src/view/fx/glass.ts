@@ -1,13 +1,12 @@
 import { Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
 
 import { ease } from "../beast/stance.ts";
-import { beats } from "./blinky.ts";
 
-// The screen itself, as if it were a pane of glass between Blinky and whoever is watching: where his paws land they leave their prints,
-// which smear as they slide off; his breath mists it; and his tongue goes up it, wiping the mist and leaving it streaked and running.
+// The screen itself, as if it were a pane of glass between a dragon and whoever is watching: where its paws land they leave their prints,
+// which smear as they slide off; its breath mists it; and its tongue goes up it, wiping the mist and leaving it streaked and running.
 export interface Glass {
   readonly mesh: Mesh;
-  // `q` seconds after the title came in; where his paws and his mouth are on the picture (-1 to 1 each way), and how wide it is against
+  // `q` seconds into the visit; where its paws and its mouth are on the picture (-1 to 1 each way), and how wide it is against
   // its height.
   update(
     q: number,
@@ -109,13 +108,15 @@ void main() {
     float sway = tongue.x + 0.03 * sin(p.y * 6.0) * smoothstep(0.0, 0.5, t);
     float wideness = 0.125 * (0.72 + 0.34 * smoothstep(0.0, 0.7, t)) * tongue.w;
     float tip = tongue.z - wideness;
-    float d = p.y > tip ? length(vec2(p.x - sway, p.y - tip)) : abs(p.x - sway);
-    float body = (1.0 - smoothstep(wideness - 0.006, wideness, d)) * step(tongue.y, p.y);
+    float root = min(tip, tongue.y + wideness * 0.8);
+    float d = p.y > tip ? length(vec2(p.x - sway, p.y - tip)) : p.y < root ? length(vec2(p.x - sway, (p.y - root) * 1.2)) : abs(p.x - sway);
+    // It comes up out of the dark of the mouth.
+    float body = (1.0 - smoothstep(wideness - 0.006, wideness, d)) * smoothstep(-0.02, 0.05, p.y - tongue.y);
     float k = d / wideness;
     float groove = 1.0 - smoothstep(0.0, 0.05, abs(p.x - sway) / wideness * 0.35) * 0.9;
     float buds = noise(p * 120.0) * 0.6 + noise(p * 60.0) * 0.4;
     vec3 pink = mix(vec3(0.86, 0.22, 0.30), vec3(1.0, 0.52, 0.56), smoothstep(0.35, 0.95, k) * 0.75 + 0.25 * smoothstep(0.4, 1.0, t));
-    pink *= (0.86 + 0.2 * buds) * (1.0 - 0.4 * groove * smoothstep(0.05, 0.3, t)) * (0.55 + 0.45 * smoothstep(-0.05, 0.25, t));
+    pink *= (0.86 + 0.2 * buds) * (1.0 - 0.4 * groove * smoothstep(0.05, 0.3, t)) * (0.16 + 0.84 * smoothstep(0.0, 0.17, p.y - tongue.y));
     pink += vec3(0.5) * smoothstep(0.80, 0.90, noise(vec2(p.x * 26.0, p.y * 9.0 - seconds * 2.0))) * smoothstep(0.2, 0.7, t);
     colour = mix(colour, pink, body);
     alpha = mix(alpha, 0.97, body);
@@ -124,10 +125,18 @@ void main() {
   gl_FragColor = vec4(colour, alpha);
 }`;
 
+// When each paw lands, from when to when it licks, and when it gets down (seconds).
+export interface Visit {
+  readonly paws: readonly [number, number];
+  readonly lick: readonly [number, number];
+  readonly off: number;
+}
+
 // How far apart his paws land on a wide screen (against half its height).
 const pawsApart = 0.92;
 
-export function createGlass(): Glass {
+// `keeps`: how much of the prints is left on it for good.
+export function createGlass(beats: Visit, keeps = 0.25): Glass {
   const uniforms = {
     aspect: { value: 1 },
     grown: { value: 1 },
@@ -173,7 +182,7 @@ export function createGlass(): Glass {
       const grown = Math.max(0.35, Math.min(1.4, wide / pawsApart));
       uniforms.grown.value = grown;
       // They stay where they landed, and fade slowly once he has gone.
-      const left = 1 - 0.75 * ease((q - beats.off) / 1.4);
+      const left = 1 - (1 - keeps) * ease((q - beats.off) / 1.4);
       [uniforms.pawA, uniforms.pawB].forEach((paw, k) => {
         const since = q - (beats.paws[k] ?? 0);
         const here = paws[k];
@@ -199,7 +208,9 @@ export function createGlass(): Glass {
         at.x,
         at.y - 0.42,
         at.y - 0.42 + 1.15 * licked,
-        q < from + 0.1 ? 0 : 1 - 0.85 * ease((q - to - 0.5) / 1.8),
+        q < from + 0.1
+          ? 0
+          : 1 - (0.85 + 0.15 * (1 - 4 * keeps)) * ease((q - to - 0.5) / 1.8),
       ];
       // It goes up with the lick and slips back in at the top of it.
       const tip = at.y - 0.3 + 1.03 * licked;

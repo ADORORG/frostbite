@@ -6,7 +6,7 @@ import { createRunner, type Runner } from "../cast/runner.ts";
 import type { DragonId } from "../dragons/catalog.ts";
 import type { Glows } from "../fx/glow.ts";
 import { sitFloor } from "../hero.ts";
-import { createIdling, type Idling } from "../idling.ts";
+import { atEase, createIdling, type Idling } from "../idling.ts";
 import type { Lamp } from "../lights.ts";
 import type { Burnt } from "../opening/burnt.ts";
 import type { CastModel } from "../opening/opening.ts";
@@ -76,7 +76,7 @@ export function createLobby(
     );
     set.group.add(runner.rig.root);
     // Each starts its idles at its own point, so the ring never moves as one.
-    const idling = createIdling();
+    const idling = createIdling(atEase);
     for (let k = 0; k < 20 + i * 13; k += 1) idling.update(0.1, true);
     return { dress: "bare", idling, runner };
   });

@@ -13,6 +13,8 @@ import {
   type DragonId,
   dragons,
 } from "../dragons/catalog.ts";
+import { createGlass } from "../fx/glass.ts";
+import { beats } from "./blinky.ts";
 import type { DragonModel } from "../dragons/load.ts";
 import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
@@ -25,7 +27,6 @@ import { createImpacts, impacts } from "./impacts.ts";
 import { createPainter } from "./painter.ts";
 import { drawCharge } from "./charge.ts";
 import { createCracks } from "./crack.ts";
-import { createGlass } from "./glass.ts";
 import { castOf, placeAt, vinesBurstAt, vinesZ } from "./plan.ts";
 import { buildOpeningSet } from "./set.ts";
 import {
@@ -122,7 +123,7 @@ export function createOpening(
   const wallLamp = lamp(new Vector3(), "#ffa044", 18, 12);
   const dangerLamp = lamp(new Vector3(), "#ff8a34", 0, 7);
   const portalLamp = lamp(set.portal, "#ff9a4a", 7, 8);
-  const glass = createGlass();
+  const glass = createGlass(beats);
   const cracks = createCracks(burnt);
   set.group.add(glass.mesh, cracks.group);
   const blinky = runners.find((runner) => runner.id === "blinky") ?? null;

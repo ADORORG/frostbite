@@ -76,7 +76,8 @@ void main() {
   tint = mix(tint, vec3(0.98, 0.34, 0.03), smoothstep(0.22, 0.52, heat));
   tint = mix(tint, vec3(1.02, 0.66, 0.16), smoothstep(0.50, 0.82, heat));
   tint = mix(tint, vec3(1.0, 0.90, 0.66), smoothstep(0.80, 1.0, heat) * (1.0 - smoothstep(0.0, 0.30, t)));
-  a *= power * mix(0.62, 0.9, 1.0 - vSkin);
+  // What of it is about to go past the lens thins away.
+  a *= power * mix(0.62, 0.9, 1.0 - vSkin) * smoothstep(0.3, 0.95, length(vEye));
   gl_FragColor = vec4(tint * a, a * 0.85);
 }`,
       side: DoubleSide,

@@ -5,7 +5,7 @@ import { inMoment } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createStartled, startleOf } from "./startle.ts";
 import { acted } from "./beast/acts.ts";
-import { antic, anticTurn } from "./beast/antics.ts";
+import { antic, anticTurn, atCamera } from "./beast/antics.ts";
 import { gaitStance, strideRate } from "./beast/gait.ts";
 import { createIdlePlayer } from "./beast/idle.ts";
 import type { OutfitId } from "./beast/outfit.ts";
@@ -267,7 +267,12 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
         group.position.y +=
           heroScale *
           (sitFloor * idle.weight + 0.05 * Math.sin(Math.PI * idle.weight));
-      const spun = idle?.antic ? anticTurn(idle.antic.name, idle.antic.t) : 0;
+      // It comes round to the camera for what it does to the lens.
+      const spun = !idle?.antic
+        ? 0
+        : atCamera(idle.antic.name)
+          ? view.toward * idle.antic.weight
+          : anticTurn(idle.antic.name, idle.antic.t);
       group.rotation.set(0, Math.PI - yaw + spun, 0, "YXZ");
       // Up on end against the vines, hand over hand.
       if (climbing !== null) {

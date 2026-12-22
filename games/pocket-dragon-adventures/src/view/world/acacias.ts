@@ -90,7 +90,12 @@ export function dryGrass(
 }
 
 // The flat-topped trees, each one of two that were grown in Blender, bark and all, turned and sized its own way.
-export function acacias(places: readonly Vector3[], amount: number): Group {
+export function acacias(
+  places: readonly Vector3[],
+  amount: number,
+  // How high the ground is there.
+  ground: (place: Vector3) => number = ({ x, z }) => heightAt(x, z),
+): Group {
   const group = new Group();
   (["AcaciaA", "AcaciaB"] as const).forEach((kind, which) => {
     const mine = places.filter((_, k) => k % 2 === which);
@@ -121,7 +126,7 @@ export function acacias(places: readonly Vector3[], amount: number): Group {
           trees.setMatrixAt(
             k,
             matrix.compose(
-              new Vector3(place.x, heightAt(place.x, place.z), place.z),
+              new Vector3(place.x, ground(place), place.z),
               turn.setFromAxisAngle(up, random(k * 3 + which) * 6.28),
               new Vector3(size, size, size),
             ),

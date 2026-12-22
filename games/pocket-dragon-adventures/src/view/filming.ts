@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Vector3 } from "three";
+import { type Group, PerspectiveCamera, Vector3 } from "three";
 
 import { exitRubble } from "../rules/level.ts";
 import type { PlayState } from "../rules/types.ts";
@@ -9,11 +9,14 @@ import { spotHero } from "../spot.ts";
 import { readThroughEyes } from "./eyes.ts";
 import type { Page } from "./fx/page.ts";
 import type { Hero } from "./hero.ts";
+import { createLens } from "./lens.ts";
 import { shotFor } from "./shots.ts";
 
 // The camera on each frame: the rig that follows the dragon, then whatever takes over from it (the dragon's own eyes as it reads, the
 // Depths' moments, the escape's opening), shaken by everything that shakes.
 export interface Filming {
+  // What is on the lens itself.
+  readonly group: Group;
   forward(): { readonly x: number; readonly z: number };
   // Places the camera; returns whether it looks through the dragon's own eyes.
   film(
@@ -36,11 +39,13 @@ export interface Filming {
 
 export function createFilming(page: Page): Filming {
   const rig = createCameraRig();
+  const lens = createLens();
   const centre = new Vector3();
   const seen = new Vector3();
   const turn = new PerspectiveCamera();
   let up = 0;
   return {
+    group: lens.group,
     film(
       camera,
       state,
@@ -85,6 +90,7 @@ export function createFilming(page: Page): Filming {
             gate !== exitRubble || hero.at.x < exitRubble.x0 / 1000 - 3.8,
         ),
       );
+      lens.film(camera, hero, dt);
       // It looks up after what goes over, and back to the dragon.
       up += ((glance === null ? 0 : 1) - up) * (1 - Math.exp(-2.2 * dt));
       if (glance !== null) seen.copy(glance);

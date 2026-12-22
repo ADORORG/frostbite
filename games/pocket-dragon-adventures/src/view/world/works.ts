@@ -1,7 +1,9 @@
 import {
-  type BufferGeometry,
+  BufferGeometry,
   Color,
   Float32BufferAttribute,
+  InstancedMesh,
+  type Matrix4,
   Mesh,
   MeshStandardMaterial,
   type MeshStandardMaterialParameters,
@@ -10,22 +12,28 @@ import {
 import { readModels } from "../treasures/load.ts";
 import { dressed } from "../treasures/looks.ts";
 import { bakedLook, type Pictures } from "./baked.ts";
-import tiles from "./data/works.json" with { type: "json" };
-import yard from "./data/yard.json" with { type: "json" };
+import road from "./data/road.json" with { type: "json" };
+import works from "./data/works.json" with { type: "json" };
+import machines from "./data/yard.json" with { type: "json" };
 
 // What Defu's works are made of. Surfaces that repeat, each made from one map of its heights, so its rust, its dirt and its bumps agree: the
 // Lair's bolted walls and tread-plate decks, the iron scales on its outside, the black crust over the acid, basalt, and the painted
 // plates of her rocket. And its machines, modelled in Blender: the rocket's engine and fins, the fuel tanks, the clamps, the coils and the
-// gantry.
-type Surface = keyof typeof tiles;
+// gantry. And her canyon road: old asphalt, desert dirt and beds of sandstone, with what stands and lies along it.
+const tiles = { ...works, ...road.tiles };
+const yard = { ...machines, ...road.things };
+export type Surface = keyof typeof tiles;
 // How many metres one picture covers, across and up.
 export const surfaceSpan: Readonly<Record<Surface, readonly [number, number]>> =
   {
+    asphalt: [3, 3],
     basalt: [3, 3],
     decks: [4, 4],
+    dirt: [3, 3],
     ground: [6, 6],
     nose: [3.6, 5.2],
     scales: [4, 4],
+    strata: [8, 8],
     tank: [4.24, 7.29],
     walls: [4, 4],
   };
@@ -40,14 +48,21 @@ export function surfaced(
   return glow === "" ? look : dressed(look, glow, {}, declared);
 }
 
-type Machine = keyof typeof yard;
+export type Machine = keyof typeof yard;
+// The light those that have any give off.
+const glows: Readonly<Partial<Record<Machine, string>>> = {
+  crate: "#ffd45a",
+  plate: "#ff3a1a",
+  tank: "#ff7a1c",
+};
 const looks = new Map<Machine, MeshStandardMaterial>();
 export function machineLook(name: Machine): MeshStandardMaterial {
   const known = looks.get(name);
   if (known !== undefined) return known;
   const pictures: Pictures = yard[name];
   const look = bakedLook(pictures, { envMapIntensity: 1.9 });
-  if (name === "tank") look.emissive = new Color("#ff7a1c");
+  const glow = glows[name];
+  if (glow !== undefined) look.emissive = new Color(glow);
   looks.set(name, look);
   return look;
 }
@@ -63,6 +78,28 @@ export function machineShape(name: Machine): Promise<BufferGeometry | null> {
   });
   shapes.set(name, read);
   return read;
+}
+
+// Many of one, set down as soon as it is read.
+export function rowOf(
+  name: Machine,
+  places: readonly Matrix4[],
+): InstancedMesh {
+  const all = new InstancedMesh(
+    new BufferGeometry(),
+    machineLook(name),
+    places.length,
+  );
+  places.forEach((place, k) => {
+    all.setMatrixAt(k, place);
+  });
+  all.castShadow = true;
+  all.receiveShadow = true;
+  all.frustumCulled = false;
+  void machineShape(name).then((shape) => {
+    if (shape !== null) all.geometry = shape;
+  });
+  return all;
 }
 
 // Gives a flat shape its picture by where each point is, metres, seen from above.
@@ -81,12 +118,17 @@ export function warmWorks(): void {
   for (const pictures of [...Object.values(tiles), ...Object.values(yard)])
     bakedLook(pictures, {}, true);
   for (const name of [
-    "engine",
-    "fin",
-    "tank",
+    "boulder",
+    "cactus",
     "clamp",
     "coil",
+    "crate",
+    "engine",
+    "fin",
     "gantry",
+    "jaw",
+    "plate",
+    "tank",
   ] as const) {
     machineLook(name);
     void machineShape(name);

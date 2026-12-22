@@ -5,6 +5,7 @@ float bit_(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
 float wave_(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(bit_(i), bit_(i + vec2(1.0, 0.0)), f.x), mix(bit_(i + vec2(0.0, 1.0)), bit_(i + vec2(1.0, 1.0)), f.x), f.y); }
 uniform vec4 zoneA[6];
+uniform sampler2D dirtMap;
 // How wet, how icy, how white and how strewn a place is, by how far along it lies.
 vec4 lies_(float s) {
   vec4 all_ = vec4(0.0);
@@ -24,11 +25,10 @@ export const paving = `
   vec4 w = lies_(s);
   vec2 p = vec2(a, s);
   float grit = wave_(p * 9.0) * 0.5 + wave_(p * 27.0) * 0.5;
-  float patch_ = smoothstep(0.56, 0.62, wave_(p * vec2(0.45, 0.16) + 7.0));
-  float crackle = abs(wave_(p * 1.5) - 0.5) + 0.6 * abs(wave_(p * 4.3 + 3.0) - 0.5);
-  float crack = 1.0 - smoothstep(0.012, 0.05, crackle);
-  vec3 tar = mix(vec3(0.050, 0.048, 0.050), vec3(0.105, 0.098, 0.094), grit) * (1.0 - 0.45 * patch_);
-  tar = mix(tar, vec3(0.012), crack * 0.8);
+  // Its own picture, and the same laid larger over it, so that it never repeats itself in plain sight.
+  vec3 tar = texture2D(map, p / 3.0).rgb;
+  float far_ = dot(texture2D(map, p.yx * 0.071 + 0.3).rgb, vec3(0.5));
+  tar *= 0.55 + 4.6 * far_;
   float edge = abs(a);
   // Paint, worn: a broken yellow line down the middle and a white one along each edge.
   float worn = smoothstep(0.30, 0.55, wave_(p * 5.0) * 0.7 + wave_(p * 19.0) * 0.3);
@@ -40,13 +40,13 @@ export const paving = `
   float strip = smoothstep(4.26, 4.32, edge) * (1.0 - smoothstep(4.86, 4.92, edge));
   tar = mix(tar, mix(vec3(0.50, 0.05, 0.035), vec3(0.58, 0.55, 0.50), step(0.5, fract(s / 2.4))) * (0.6 + 0.5 * grit), strip * (0.55 + 0.45 * worn));
   float dirt = smoothstep(4.8, 5.3, edge + 0.7 * (wave_(p * 1.1) - 0.5));
-  vec3 earth = mix(vec3(0.17, 0.075, 0.040), vec3(0.34, 0.17, 0.095), grit * 0.6 + wave_(p * 0.7) * 0.4);
+  vec3 earth = texture2D(dirtMap, p / 3.0).rgb * (0.62 + 1.9 * dot(texture2D(dirtMap, p.yx * 0.063 + 0.2).rgb, vec3(0.35)));
   float blown = smoothstep(0.62, 0.86, wave_(p * vec2(0.30, 0.09)) + 0.05 * edge) * (1.0 - w.x) * 0.75;
   vec3 ground = mix(tar, earth, max(dirt, blown));
   // Rain: darker, and it shines; ruts of water.
   float pool = smoothstep(0.50, 0.66, wave_(p * vec2(0.55, 0.16) + 3.0));
   ground *= 1.0 - 0.45 * w.x;
-  roughnessFactor = mix(0.92 - 0.15 * grit, mix(0.34, 0.06, pool), w.x);
+  roughnessFactor = mix(max(roughnessFactor, 0.74), mix(0.34, 0.06, pool), w.x);
   // Sleet: a skin of ice, grey and glassy.
   float glaze = w.y * (0.55 + 0.45 * pool);
   ground = mix(ground, vec3(0.30, 0.37, 0.44) * (0.7 + 0.5 * grit), glaze * 0.55);
@@ -74,14 +74,13 @@ export const cliff = `
   float up = vColor.b * 40.0;
   vec4 w = lies_(s);
   vec3 q = vOwn;
-  float bend_ = 1.3 * wave_(vec2(s * 0.05, up * 0.1)) + 0.4 * wave_(vec2(s * 0.3, up));
-  float layer = fract((up + bend_) * 0.62);
-  float band = wave_(vec2(floor((up + bend_) * 0.62) * 3.7, 1.0));
-  float grit = wave_(vec2(s * 3.0, up * 3.0)) * 0.55 + wave_(vec2(s * 11.0, up * 11.0)) * 0.45;
-  vec3 rock = mix(vec3(0.20, 0.065, 0.038), vec3(0.50, 0.235, 0.130), band) * (0.55 + 0.75 * grit);
-  rock *= 0.55 + 0.45 * smoothstep(0.0, 0.16, layer);
+  vec3 rock = texture2D(map, vMapUv).rgb;
+  // Great patches lighter and darker, and the wall's foot dusted over.
+  rock *= 0.55 + 0.85 * wave_(vec2(s * 0.035, up * 0.09)) * (0.6 + 0.8 * wave_(vec2(s * 0.13 + 9.0, up * 0.2)));
+  rock *= 1.25;
+  float layer = fract(up * 0.31 + 0.5 * wave_(vec2(s * 0.05, up * 0.1)));
   rock *= 1.0 - 0.45 * w.x;
-  roughnessFactor = mix(0.95, 0.5, w.x);
+  roughnessFactor = mix(roughnessFactor, 0.45, w.x);
   float ledge = smoothstep(0.35, 0.75, normalize(normal).y * 0.0 + smoothstep(0.80, 0.98, layer) + 0.55 * wave_(vec2(s * 0.8, up * 1.7)));
   rock = mix(rock, vec3(0.80, 0.85, 0.95), clamp(w.z * ledge + w.y * ledge * 0.5, 0.0, 1.0));
   diffuseColor.rgb = rock;

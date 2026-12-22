@@ -81,8 +81,9 @@ export function createDepthView(
     hero.flame.mesh,
   ];
   const page = createPage();
-  scene.add(...world, glows.mesh, smoke.mesh, lighting.group, page.group);
   const filming = createFilming(page);
+  scene.add(...world, glows.mesh, smoke.mesh, lighting.group);
+  scene.add(page.group, filming.group);
   const animator = createAnimator(depths);
   const sources = createSources(depths);
   const lamps: Lamp[] = [];

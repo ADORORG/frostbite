@@ -1,15 +1,14 @@
 import {
   BoxGeometry,
+  BufferGeometry,
   CircleGeometry,
   Color,
-  ConeGeometry,
   CylinderGeometry,
   Group,
   InstancedMesh,
   type Material,
   Mesh,
   MeshStandardMaterial,
-  PlaneGeometry,
   SphereGeometry,
   TorusGeometry,
 } from "three";
@@ -23,11 +22,18 @@ import {
   pupilsAt,
   yellow,
 } from "../fx/banana-shape.ts";
-import { rockShape } from "../fx/rocks.ts";
 import { groundNoise } from "../lair/build.ts";
 import { dressed } from "../treasures/looks.ts";
+import { loadHoard } from "../treasures/hoard.ts";
 import { loadLab } from "../world/lab.ts";
-import { glass, pad, question, slime, water } from "./lying.ts";
+import {
+  laidFlat,
+  type Machine,
+  machineLook,
+  machineShape,
+  surfaced,
+} from "../world/works.ts";
+import { glass, pad, slime, water } from "./lying.ts";
 
 // What the things on the road are made of. Those there are many of are instanced; those with moving parts (a peeler's legs, a snare's jaws)
 // or models of their own are a few copies each, set down wherever they are wanted.
@@ -113,48 +119,19 @@ function peeler(): Copy {
   };
 }
 
-// Two half rings of blunt teeth on a hinge, lying open till something comes near.
+// A spring trap, lying open till something comes near: two iron half rings of teeth on a hinge, and the plate that sets them off.
 function snare(): Copy {
   const one = new Group();
-  const iron = new MeshStandardMaterial({
-    color: "#4a4450",
-    metalness: 0.8,
-    roughness: 0.4,
-  });
-  const tooth = new MeshStandardMaterial({
-    color: "#ff3aa8",
-    emissive: "#ff1a80",
-    emissiveIntensity: 0.9,
-    roughness: 0.4,
-  });
   const jaws = [1, -1].map((side) => {
     const jaw = new Group();
-    const rim = new Mesh(new TorusGeometry(0.72, 0.06, 8, 24, Math.PI), iron);
-    rim.castShadow = true;
-    jaw.add(rim);
-    for (let k = 0; k < 7; k += 1) {
-      const a = (Math.PI * (k + 0.5)) / 7;
-      const cone = new Mesh(
-        new ConeGeometry(0.075, 0.24, 8).translate(0, 0.1, 0),
-        tooth,
-      );
-      cone.position.set(0.72 * Math.cos(a), 0.72 * Math.sin(a), 0);
-      cone.rotation.x = side * 1.45;
-      jaw.add(cone);
-    }
+    const turned = new Group();
+    turned.rotation.y = side > 0 ? 0 : Math.PI;
+    turned.add(machine("jaw"));
+    jaw.add(turned);
     one.add(jaw);
     return { jaw, side };
   });
-  const plate = new Mesh(
-    new CylinderGeometry(0.26, 0.3, 0.07, 16),
-    new MeshStandardMaterial({
-      color: "#1a0a14",
-      emissive: "#ff2a16",
-      emissiveIntensity: 1.6,
-    }),
-  );
-  plate.position.y = 0.05;
-  one.add(plate);
+  one.add(machine("plate"));
   return {
     one,
     stir(time, near) {
@@ -164,6 +141,15 @@ function snare(): Copy {
         jaw.rotation.x = side * (1.46 - 0.9 * gnash);
     },
   };
+}
+
+function machine(name: Machine): Mesh {
+  const mesh = new Mesh(new BufferGeometry(), machineLook(name));
+  mesh.castShadow = true;
+  void machineShape(name).then((shape) => {
+    if (shape !== null) mesh.geometry = shape;
+  });
+  return mesh;
 }
 
 function modelled(name: string, scale: number): Copy {
@@ -190,6 +176,27 @@ export function buildThings(): Things {
     group.add(mesh);
     return mesh;
   };
+  // One of the machines, by the dozen, at a size.
+  const machined = (name: Machine, size: number): InstancedMesh => {
+    const mesh = make(new BufferGeometry(), machineLook(name), true);
+    mesh.receiveShadow = true;
+    void machineShape(name).then((shape) => {
+      if (shape !== null) mesh.geometry = shape.clone().scale(size, size, size);
+    });
+    return mesh;
+  };
+  // The same $DUN as everywhere, as big as a wheel, standing on its edge.
+  const struck = (): InstancedMesh => {
+    const mesh = make(new BufferGeometry(), new MeshStandardMaterial(), true);
+    void loadHoard().then(({ coin }) => {
+      mesh.geometry = coin.geometry
+        .clone()
+        .scale(6.6, 6.6, 6.6)
+        .rotateX(Math.PI / 2);
+      mesh.material = coin.material;
+    });
+    return mesh;
+  };
   const lying = (glow: string): Material =>
     dressed(
       new MeshStandardMaterial({
@@ -214,29 +221,16 @@ export function buildThings(): Things {
       }),
       true,
     ),
-    boost: make(new PlaneGeometry(2.2, 3).rotateX(-Math.PI / 2), lying(pad)),
-    box: make(
-      new BoxGeometry(0.8, 0.8, 0.8),
-      dressed(new MeshStandardMaterial({ roughness: 0.35 }), question),
+    boost: make(
+      laidFlat(new BoxGeometry(2.2, 0.09, 3).translate(0, 0.045, 0), "decks"),
+      surfaced("decks", { envMapIntensity: 1.8 }, pad, groundNoise),
       true,
     ),
-    coin: make(
-      new CylinderGeometry(0.33, 0.33, 0.07, 28).rotateX(Math.PI / 2),
-      new MeshStandardMaterial({
-        color: "#ffc940",
-        emissive: "#8a5200",
-        metalness: 0.9,
-        roughness: 0.25,
-      }),
-      true,
-    ),
+    box: machined("crate", 0.84),
+    coin: struck(),
     ice: make(flat(1.7), lying(glass)),
     puddle: make(flat(1.75), lying(water)),
-    rock: make(
-      rockShape(0.72, 11, 0.4, 2),
-      new MeshStandardMaterial({ color: "#7a4632", roughness: 0.95 }),
-      true,
-    ),
+    rock: machined("boulder", 0.74),
     shield: make(
       new TorusGeometry(0.42, 0.07, 10, 34),
       new MeshStandardMaterial({

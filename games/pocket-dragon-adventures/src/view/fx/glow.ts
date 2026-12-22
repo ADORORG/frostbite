@@ -36,6 +36,8 @@ const vertex = /* glsl */ `
     vAge = kind.y;
     vSeed = kind.z < 0.0 ? fract(spot.x * 13.1 + spot.z * 7.7) : kind.z;
     vec4 centre = modelViewMatrix * vec4(spot.xyz, 1.0);
+    // One about to go through the lens thins away.
+    vTint.a *= smoothstep(0.3 + spot.w * 0.3, 0.9 + spot.w * 1.6, -centre.z);
     vec2 corner = position.xy;
     #ifdef SMOKE
       // No two puffs the same way up, or the same way round.
@@ -97,7 +99,7 @@ const fragment = /* glsl */ `
 `;
 
 let films: { readonly fire: Texture; readonly puff: Texture } | null = null;
-const filmOf = (name: "fire" | "puff"): Texture => {
+export const filmOf = (name: "fire" | "puff"): Texture => {
   films ??= {
     fire: pictured(baked.fire, false, false),
     puff: pictured(baked.puff, false, false),

@@ -10,7 +10,7 @@ import {
 } from "three";
 
 import { storey } from "./lift.ts";
-import { rowOf } from "./tanks.ts";
+import { rowOf } from "../world/works.ts";
 
 // What holds the rocket till it goes: two bridges of red girders running in to it high overhead from either wall, cables hanging in loops
 // under them to its side; and at the end of every fin a great yellow jaw bolted to the floor.

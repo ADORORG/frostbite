@@ -3,7 +3,7 @@ import { Group, Vector3 } from "three";
 import type { PlayState } from "../rules/types.ts";
 import { createArrows } from "./fx/arrows.ts";
 import { createBeacons } from "./beacons.ts";
-import { breatheFrom, breatheTo } from "./beast/bold.ts";
+import { scorchFrom, scorchTo } from "./beast/lens.ts";
 import { breathe } from "./framing.ts";
 import { createButterfly } from "./fx/butterfly.ts";
 import { createGlows } from "./fx/glow.ts";
@@ -125,8 +125,8 @@ export function createExtras(depths: Depths, detail: number): Extras {
       );
       if (
         antic?.name === "breathe" &&
-        antic.t > breatheFrom &&
-        antic.t < breatheTo
+        antic.t > scorchFrom &&
+        antic.t < scorchTo
       )
         breathe(hero, fire, time, into, dust);
       return shake;

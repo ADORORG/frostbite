@@ -1,11 +1,11 @@
-import { type Antic, anticSeconds } from "./beast/antics.ts";
+import { type Antic, anticSeconds, atCamera } from "./beast/antics.ts";
 import { clipSeconds } from "./beast/clips.ts";
 import { type ClipName, idleClipNames } from "./dragons/load.ts";
 
 // Keeps time for the dragon's idles: once it has stood still for a moment it sits down into the official Sit_Idle, which loops for as long
 // as it stays; and every little while something else plays once over it, eased in from the loop and back out to it, in order and round
 // again: the bigger official idles (surprised, a yawn, a scratch, a sneeze) taking turns with the dragon's own antics (a play bow, a
-// growl, breathing fire, chasing a butterfly, its cutest face, chasing its tail), for which it gets up off its haunches and sits back
+// growl, breathing fire over the lens, licking it, chasing a butterfly, its cutest face, chasing its tail), for which it gets up off its haunches and sits back
 // after. Anything it does (a step, an action) brings it up off its haunches at once, and the next time it sits it carries
 // on with the one after.
 export interface IdleNow {
@@ -43,15 +43,16 @@ export const idleEase = 0.45;
 export type Turn = { readonly clip: ClipName } | { readonly antic: Antic };
 export const idleTurns: readonly Turn[] = [
   { antic: "play" },
+  { antic: "lick" },
   { clip: "Sit_Surprised" },
+  { antic: "breathe" },
   { antic: "butterfly" },
   { clip: "Yawn" },
-  { antic: "growl" },
-  { clip: "Scratch" },
-  { antic: "cute" },
-  { clip: "Sit_Sneeze" },
-  { antic: "breathe" },
   { antic: "chase" },
+  { clip: "Scratch" },
+  { antic: "growl" },
+  { clip: "Sit_Sneeze" },
+  { antic: "cute" },
 ];
 // The official clips among them.
 export const overNames: readonly ClipName[] = idleClipNames.filter((name) =>
@@ -67,7 +68,12 @@ const smooth = (t: number): number => {
   return x * x * x * (x * (x * 6 - 15) + 10);
 };
 
-export function createIdling(): Idling {
+// For a dragon no camera comes up to, as in the ring of them to choose from.
+export const atEase = idleTurns.filter(
+  (turn) => "clip" in turn || !atCamera(turn.antic),
+);
+
+export function createIdling(turns: readonly Turn[] = idleTurns): Idling {
   let still = 0;
   let next = 0;
   // Seconds since it sat, and since the one playing over the loop began (or the gap before it).
@@ -81,7 +87,7 @@ export function createIdling(): Idling {
     still: () => still,
     update(dt, free) {
       if (!free) {
-        if (playing !== null) next = (next + 1) % idleTurns.length;
+        if (playing !== null) next = (next + 1) % turns.length;
         still = 0;
         sat = 0;
         since = 0;
@@ -96,7 +102,7 @@ export function createIdling(): Idling {
       let over: IdleNow["over"] = null;
       let antic: IdleNow["antic"] = null;
       if (playing === null && since >= idleGap) {
-        playing = idleTurns[next % idleTurns.length] ?? null;
+        playing = turns[next % turns.length] ?? null;
         since = 0;
       }
       if (playing !== null) {
@@ -104,7 +110,7 @@ export function createIdling(): Idling {
         if (since >= length) {
           playing = null;
           since = 0;
-          next = (next + 1) % idleTurns.length;
+          next = (next + 1) % turns.length;
         } else if ("clip" in playing)
           over = {
             name: playing.clip,

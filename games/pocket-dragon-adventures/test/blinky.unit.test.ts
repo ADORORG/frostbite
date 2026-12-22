@@ -6,7 +6,7 @@ import { buildBeast } from "../src/view/beast/rig.ts";
 import { type DragonModel, loadDragon } from "../src/view/dragons/load.ts";
 import { atGlass, beats, blinkyAt } from "../src/view/opening/blinky.ts";
 import { burstAt, landsAt, rushFrom } from "../src/view/opening/charge.ts";
-import { createGlass } from "../src/view/opening/glass.ts";
+import { createGlass } from "../src/view/fx/glass.ts";
 import { createGlows } from "../src/view/fx/glow.ts";
 import { createParticles } from "../src/view/fx/particles.ts";
 import { loadBurnt } from "../src/view/opening/burnt.ts";
@@ -132,7 +132,7 @@ describe("left behind with the title and the screen", () => {
   });
 
   it("leaves his prints, his breath and a lick on the glass", () => {
-    const glass = createGlass();
+    const glass = createGlass(beats);
     const paws = [new Vector2(-0.3, -0.4), new Vector2(0.3, -0.4)] as const;
     const mouth = new Vector2(0, -0.35);
     glass.update(1, paws, mouth, 1.8);

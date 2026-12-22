@@ -102,8 +102,9 @@ describe("a dragon idling for a minute and more", () => {
       paws.forEach((name, i) => {
         bones[name].getWorldPosition(now);
         const moved = now.distanceTo(was[i] ?? now);
-        // Its spin after its tail carries its paws round; nothing else moves them far in a frame.
-        if (frame > 0 && idle?.antic?.name !== "chase")
+        // Its spin after its tail carries its paws round, and it jumps up at the glass; nothing else moves them far in a frame.
+        const doing = idle?.antic?.name;
+        if (frame > 0 && doing !== "chase" && doing !== "lick")
           farthest = Math.max(farthest, moved);
         if (sitting && frame > 0) slid = Math.max(slid, moved);
         was[i]?.copy(now);

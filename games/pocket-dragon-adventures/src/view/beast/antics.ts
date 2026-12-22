@@ -1,23 +1,26 @@
 import type { Vector3 } from "three";
 
-import { breathe, growl, play } from "./bold.ts";
+import { growl, play } from "./bold.ts";
+import { chase, chaseSeconds, chaseTurn } from "./chase.ts";
+import { atGlass, scorch, scorchSeconds, visitSeconds } from "./lens.ts";
 import { arrive, frontPaws, hump, wave } from "./shapes.ts";
 import { ease, neutral, type Stance } from "./stance.ts";
 
 // The dragon's own idles, played between the official ones while it waits: it drops into a play bow, wiggles and bounces, growls low
-// with its ears back, rears up and breathes fire at the vault, chases a butterfly round its head and bats at it, makes its cutest face,
-// and spins round after its own tail till it is dizzy. Each is a stance at its time t (0 to 1), told as a body tells it: a wind-up the
+// with its ears back, breathes fire in the camera's face, comes up and licks the lens, chases a butterfly round its head and bats at it, makes its cutest
+// face, and goes after its own tail, both ways, till it is dizzy. Each is a stance at its time t (0 to 1), told as a body tells it: a wind-up the
 // other way first, the move with its parts coming one after another, a little too far, and a settling back; the idling clock eases it in
 // and out, and the dragon's follow-through (`flow.ts`) carries it on from there.
 export type Antic =
-  "play" | "growl" | "breathe" | "butterfly" | "cute" | "chase";
+  "play" | "growl" | "breathe" | "butterfly" | "cute" | "chase" | "lick";
 
 export const anticSeconds: Readonly<Record<Antic, number>> = {
-  breathe: 3.1,
+  breathe: scorchSeconds,
   butterfly: 4.6,
-  chase: 4,
+  chase: chaseSeconds,
   cute: 3.4,
   growl: 2.8,
+  lick: visitSeconds,
   play: 3.4,
 };
 
@@ -115,51 +118,13 @@ function cute(t: number): Stance {
   return s;
 }
 
-// When its spin after its tail begins and ends; after that it is dizzy.
-const spinFrom = 0.1;
-const spinTo = 0.76;
-
-function chase(t: number, time: number): Stance {
-  const s = neutral();
-  // It spots its tail, crouches, and goes round after it (its turning round is the whole dragon's, `anticTurn`), leaning in; stops, and
-  // sways on its paws till its head stops going round.
-  const spot = hump(t, 0, 0.16);
-  const run = ease((t - 0.06) / 0.14) * (1 - ease((t - 0.7) / 0.1));
-  const since = Math.max(0, t - spinTo);
-  const dizzy = since > 0 ? Math.exp(-since * 9) * ease(since / 0.03) : 0;
-  const reel = Math.sin(since * 46);
-  const reelLate = Math.sin(since * 46 - 1.1);
-  s.lean = 0.3 * run - 0.1 * dizzy * reelLate;
-  s.sink = 0.03 * spot + 0.02 * run;
-  s.shift = 0.03 * dizzy * reelLate;
-  s.headYaw = -0.8 * Math.max(run, spot) + 0.15 * dizzy * reel;
-  s.headRoll = 0.12 * run + 0.42 * dizzy * reel;
-  s.twist = -0.3 * run;
-  s.neck = -0.1 * run - 0.12 * dizzy;
-  s.head = 0.12 * dizzy * reelLate;
-  s.ears = 0.6 * run + 0.5 * spot - 0.7 * dizzy;
-  s.jaw = 0.32 * run + 0.25 * dizzy;
-  s.lids = -0.3 * run + 0.55 * dizzy;
-  s.tailSwing = 0.95 * run + 0.4 * dizzy * reel;
-  s.tailLift = 0.5 * run;
-  s.wings = 0.35 * run + 0.4 * dizzy;
-  s.paws.forEach((paw, index) => {
-    const step = Math.max(0, Math.sin(time * 18 + (index * Math.PI) / 2));
-    paw.free = step * run;
-    paw.y = 0.045 * step * run;
-    // Its paws spread to stop it falling over.
-    paw.x = 0.022 * dizzy;
-  });
-  return s;
-}
-
-// How far round the whole dragon has turned in an antic (radians): two turns after its tail, fastest in the middle, a touch too far and
-// back; none for the rest.
+// How far round the whole dragon has turned in an antic (radians): only after its tail.
 export const anticTurn = (name: Antic, t: number): number =>
-  name === "chase"
-    ? ease((t - spinFrom) / (spinTo - spinFrom)) * Math.PI * 4 +
-      0.22 * hump(t, spinTo - 0.03, spinTo + 0.12)
-    : 0;
+  name === "chase" ? chaseTurn(t) : 0;
+
+// The two it does to whoever is watching, close up to the camera and facing it.
+export const atCamera = (name: Antic): boolean =>
+  name === "breathe" || name === "lick";
 
 export function antic(name: Antic, t: number, time: number): Stance {
   switch (name) {
@@ -168,11 +133,13 @@ export function antic(name: Antic, t: number, time: number): Stance {
     case "growl":
       return growl(t, time);
     case "breathe":
-      return breathe(t);
+      return scorch(t);
     case "butterfly":
       return butterfly(t);
     case "cute":
       return cute(t);
+    case "lick":
+      return atGlass(t * visitSeconds).stance;
     case "chase":
       return chase(t, time);
   }

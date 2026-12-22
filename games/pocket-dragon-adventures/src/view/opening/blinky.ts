@@ -9,6 +9,7 @@ import {
   pawHR,
   type Stance,
 } from "../beast/stance.ts";
+import { onGlass } from "../beast/lens.ts";
 import type { Over } from "../cast/runner.ts";
 import { rescue, rushFrom } from "./charge.ts";
 import { hidden, type Placed } from "./placed.ts";
@@ -41,33 +42,6 @@ const placed = (at: Vector3, heading: number, over: Over): Placed => ({
   over,
   shown: true,
 });
-
-// Up on his hind legs with his paws flat on the screen, `press` (0 to 1) hard against it; his face stays level, turned a little by `peer`.
-function onGlass(press: number, peer: number, low: number): Stance {
-  const s = neutral();
-  s.rear = 1.02 * press;
-  s.sink = 0.05 * press;
-  s.neck = -0.5 * press;
-  s.head = -0.42 * press;
-  s.headYaw = 0.35 * peer;
-  s.headRoll = -0.3 * peer;
-  s.ears = 0.8;
-  s.lids = -0.75;
-  s.tailLift = -0.2;
-  for (const index of [pawFL, pawFR]) {
-    const paw = s.paws[index];
-    if (paw === undefined) continue;
-    paw.y = (0.6 - 0.22 * low) * press;
-    paw.z = 0.13 * press;
-    paw.x = 0.13 * press;
-    paw.pitch = -1.45 * press;
-  }
-  for (const index of [pawHL, pawHR]) {
-    const paw = s.paws[index];
-    if (paw !== undefined) paw.z = 0.07 * press;
-  }
-  return s;
-}
 
 // Rearing up to bat at the title, one paw after the other.
 function swatting(q: number): Stance {

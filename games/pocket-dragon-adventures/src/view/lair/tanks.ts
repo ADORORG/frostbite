@@ -1,9 +1,7 @@
 import {
-  BufferGeometry,
   CatmullRomCurve3,
   Color,
   Group,
-  InstancedMesh,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
@@ -17,7 +15,7 @@ import { shafts } from "../../rules/places.ts";
 import { tanks } from "../../rules/scenery.ts";
 import type { Lamp } from "../lights.ts";
 import { dressed } from "../treasures/looks.ts";
-import { machineLook, machineShape } from "../world/works.ts";
+import { rowOf } from "../world/works.ts";
 import { type Arc, arcs, sparking } from "./arcs.ts";
 import { metres } from "./build.ts";
 import { brass } from "./rocket-paint.ts";
@@ -33,28 +31,6 @@ export interface Yard {
 
 const up = new Vector3(0, 1, 0);
 const top = 5.2;
-
-// Many of one machine, once it is read.
-export function rowOf(
-  name: "clamp" | "coil" | "gantry" | "tank",
-  places: readonly Matrix4[],
-): InstancedMesh {
-  const all = new InstancedMesh(
-    new BufferGeometry(),
-    machineLook(name),
-    places.length,
-  );
-  places.forEach((place, k) => {
-    all.setMatrixAt(k, place);
-  });
-  all.castShadow = true;
-  all.receiveShadow = true;
-  all.frustumCulled = false;
-  void machineShape(name).then((shape) => {
-    if (shape !== null) all.geometry = shape;
-  });
-  return all;
-}
 
 export function buildTanks(): Yard {
   const group = new Group();

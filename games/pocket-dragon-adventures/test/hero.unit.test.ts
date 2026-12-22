@@ -126,7 +126,7 @@ describe("the hero", () => {
     const state = startRun(2);
     const seen = new Set<string>();
     let spun = false;
-    for (let frame = 0; frame < 3_600; frame += 1) {
+    for (let frame = 0; frame < 4_200; frame += 1) {
       hero.update(state, state, 1, 1 / 30, frame / 30, {
         ...live,
         toward: Math.sin(frame / 50) * 2,
@@ -138,8 +138,8 @@ describe("the hero", () => {
       if (idle?.antic?.name === "chase" && idle.antic.t > 0.4)
         spun ||= Math.abs(hero.group.rotation.y - (Math.PI - hero.yaw())) > 0.5;
     }
-    // The loop, the four bigger official idles and the six antics.
-    expect(seen.size).toBe(11);
+    // The loop, the four bigger official idles and the seven antics.
+    expect(seen.size).toBe(12);
     expect(spun).toBe(true);
     expect(hero.group.position.y).toBeGreaterThan(0.05);
     expect(hero.still()).toBeGreaterThan(60);
@@ -247,7 +247,7 @@ describe("the idling clock", () => {
       "clip" in turn ? turn.clip : turn.antic,
     );
     expect(seen.slice(0, turns.length)).toEqual(turns);
-    expect(turns).toHaveLength(10);
+    expect(turns).toHaveLength(11);
     expect(overNames).toEqual([
       "Sit_Surprised",
       "Sit_Sneeze",
@@ -269,6 +269,7 @@ describe("the idling clock", () => {
       "butterfly",
       "cute",
       "chase",
+      "lick",
     ] as const;
     for (const name of names) {
       const mid = antic(name, 0.55, 1.3);
@@ -279,9 +280,12 @@ describe("the idling clock", () => {
           mid[key as keyof typeof rest] !== rest[key as keyof typeof rest],
       );
       expect(moved.length).toBeGreaterThan(3);
-      expect(anticTurn(name, 1)).toBe(name === "chase" ? Math.PI * 4 : 0);
+      expect(anticTurn(name, 1)).toBeCloseTo(
+        name === "chase" ? Math.PI * 2 : 0,
+        5,
+      );
     }
-    expect(antic("breathe", 0.5, 0).jaw).toBeGreaterThan(0.9);
+    expect(antic("breathe", 0.4, 0).jaw).toBeGreaterThan(0.9);
     expect(butterflyAt(0.25, new Vector3()).y).toBeGreaterThan(0.3);
   });
 });
