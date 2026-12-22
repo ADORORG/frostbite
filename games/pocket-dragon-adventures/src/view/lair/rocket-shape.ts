@@ -1,8 +1,7 @@
 import {
-  type BufferGeometry,
+  BufferGeometry,
   CatmullRomCurve3,
   CylinderGeometry,
-  ExtrudeGeometry,
   Group,
   InstancedMesh,
   LatheGeometry,
@@ -10,7 +9,6 @@ import {
   Mesh,
   MeshStandardMaterial,
   Quaternion,
-  Shape,
   SphereGeometry,
   TorusGeometry,
   TubeGeometry,
@@ -18,7 +16,11 @@ import {
   Vector3,
 } from "three";
 
-import { brass, harlequin, painted, stripes } from "./rocket-paint.ts";
+import { dressed } from "../treasures/looks.ts";
+import { bakedLook } from "../world/baked.ts";
+import yard from "../world/data/yard.json" with { type: "json" };
+import { machineLook, machineShape, surfaced } from "../world/works.ts";
+import { brass } from "./rocket-paint.ts";
 
 // What Defu's rocket is made of: thirty metres of it, from the five bells of its engine by way of a harlequin tank and a long glass belly
 // ribbed in gold to a striped nose. Metres, standing on the ground.
@@ -55,53 +57,64 @@ const ringAt = (y: number, r: number, thick: number): Mesh => {
   return ring;
 };
 
-// One fin: out from the hull in a long curl to a point that hooks up.
-function finShape(): BufferGeometry {
-  const shape = new Shape();
-  shape.moveTo(2.2, 7.8);
-  shape.bezierCurveTo(3.3, 6.4, 4.7, 5.2, 4.85, 3.4);
-  shape.bezierCurveTo(4.95, 2.2, 4.7, 1.2, 4.3, 0.02);
-  shape.bezierCurveTo(4.0, 1.1, 3.4, 1.9, 2.5, 2.3);
-  shape.bezierCurveTo(2.0, 2.5, 1.7, 2.6, 1.4, 2.6);
-  shape.lineTo(1.9, 5);
-  shape.closePath();
-  return new ExtrudeGeometry(shape, {
-    bevelEnabled: true,
-    bevelSegments: 3,
-    bevelSize: 0.07,
-    bevelThickness: 0.1,
-    curveSegments: 14,
-    depth: 0.12,
-  }).translate(0, 0, -0.06);
+// A quarter of the hull's plates is one picture, wound round it four times: how far round from the front, and how far down from the top.
+function plated(
+  shape: BufferGeometry,
+  from: number,
+  to: number,
+): BufferGeometry {
+  const at = shape.getAttribute("position");
+  const uv = shape.getAttribute("uv");
+  for (let i = 0; i < at.count; i += 1)
+    uv.setXY(i, uv.getX(i) * 4, (to - at.getY(i)) / (to - from));
+  return shape;
+}
+
+// Sets a machine down in a mesh of its own as soon as it is read.
+function machine(name: "engine" | "fin", look = machineLook(name)): Mesh {
+  const mesh = new Mesh(new BufferGeometry(), look);
+  void machineShape(name).then((shape) => {
+    if (shape !== null) mesh.geometry = shape;
+  });
+  return mesh;
 }
 
 export function buildHull(): {
   readonly group: Group;
   readonly glass: Mesh;
-  readonly bells: MeshStandardMaterial;
+  // How hot its engines are (0 cold to 1).
+  readonly heat: { value: number };
 } {
   const group = new Group();
   const tank = new Mesh(
-    lathe([
-      [1.0, 1.7],
-      [1.55, 2.2],
-      [2.12, 3.6],
-      [2.5, 5.6],
-      [2.66, 7.6],
-      [2.7, belly.from],
-    ]),
-    painted(harlequin),
+    plated(
+      lathe([
+        [1.0, 1.7],
+        [1.55, 2.2],
+        [2.12, 3.6],
+        [2.5, 5.6],
+        [2.66, 7.6],
+        [2.7, belly.from],
+      ]),
+      1.7,
+      belly.from,
+    ),
+    surfaced("tank", { envMapIntensity: 1.5 }),
   );
   const nose = new Mesh(
-    lathe([
-      [bellyWide(belly.to), belly.to],
-      [2.12, 25.4],
-      [1.72, 26.8],
-      [1.12, 28.1],
-      [0.5, 29],
-      [0.02, noseTop],
-    ]),
-    painted(stripes),
+    plated(
+      lathe([
+        [bellyWide(belly.to), belly.to],
+        [2.12, 25.4],
+        [1.72, 26.8],
+        [1.12, 28.1],
+        [0.5, 29],
+        [0.02, noseTop],
+      ]),
+      belly.to,
+      noseTop,
+    ),
+    surfaced("nose", { envMapIntensity: 1.5 }),
   );
   const floor = new Mesh(
     new CylinderGeometry(2.62, 2.62, 0.12, 48),
@@ -147,45 +160,33 @@ export function buildHull(): {
     one.rotation.y = (k / 8) * Math.PI * 2;
     group.add(one);
   }
-  // Four fins, on the diagonals.
-  const fin = finShape();
-  const enamel = new MeshStandardMaterial({
-    color: "#b3121f",
-    emissive: "#2a0206",
-    metalness: 0.35,
-    roughness: 0.32,
-  });
+  // Four fins, on the diagonals, each with its foot in the jaws of a clamp.
   for (let k = 0; k < 4; k += 1) {
-    const one = new Mesh(fin, enamel);
+    const one = machine("fin");
     one.rotation.y = Math.PI / 4 + (k * Math.PI) / 2;
     group.add(one);
   }
-  // Its engine: one great bell and four round it, glowing inside.
-  const bell = lathe(
-    [
-      [0.3, 1.5],
-      [0.34, 1.2],
-      [0.62, 0.55],
-      [0.82, 0],
-    ],
-    28,
+  // Its engines: one great bell and four round it, white-hot inside as they burn.
+  const heat = { value: 0 };
+  const burning = dressed(
+    bakedLook(yard.engine, { envMapIntensity: 1.9, side: 2 }),
+    `
+  float deep_ = gl_FrontFacing ? 0.0 : 1.0;
+  float low_ = smoothstep(1.35, 0.0, vOwn.y);
+  float waver = 0.85 + 0.15 * sin(treasureTime * 23.0 + vOwn.y * 9.0);
+  totalEmissiveRadiance += vec3(1.0, 0.34, 0.06) * low_ * low_ * heat * (0.25 + 1.5 * deep_) * waver + vec3(1.0, 0.75, 0.4) * deep_ * heat * heat * 1.6;`,
+    { heat },
+    "uniform float heat;",
   );
-  const bells = new MeshStandardMaterial({
-    color: "#4a3a34",
-    emissive: "#ff5a16",
-    emissiveIntensity: 0.12,
-    metalness: 0.85,
-    roughness: 0.35,
-    side: 2,
-  });
   for (let k = 0; k < 5; k += 1) {
-    const one = new Mesh(bell, bells);
-    const a = (k * Math.PI) / 2;
+    const one = machine("engine", burning);
+    const a = (k * Math.PI) / 2 + 0.4;
     one.position.set(
-      k === 4 ? 0 : Math.cos(a) * 1.02,
-      k === 4 ? 0.35 : 0.6,
-      k === 4 ? 0 : Math.sin(a) * 1.02,
+      k === 4 ? 0 : Math.cos(a) * 1.16,
+      k === 4 ? -0.12 : 0.55,
+      k === 4 ? 0 : Math.sin(a) * 1.16,
     );
+    one.rotation.y = -a + 1.9;
     one.scale.setScalar(k === 4 ? 1 : 0.62);
     group.add(one);
   }
@@ -255,5 +256,5 @@ export function buildHull(): {
       part.receiveShadow = true;
     }
   });
-  return { bells, glass, group };
+  return { glass, group, heat };
 }

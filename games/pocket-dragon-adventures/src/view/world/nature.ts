@@ -4,6 +4,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   ShaderChunk,
+  Vector2,
 } from "three";
 
 import { readModels } from "../treasures/load.ts";
@@ -73,6 +74,7 @@ export const leafLook = (more: Leafy): MeshStandardMaterial =>
       alphaTest: 0.42,
       map: leaves.map,
       normalMap: leaves.normal,
+      normalScale: new Vector2(1, -1),
       roughness: 0.72,
       side: DoubleSide,
     }),

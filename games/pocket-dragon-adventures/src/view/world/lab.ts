@@ -4,6 +4,8 @@ import type { Group } from "three";
 import { readModels } from "../treasures/load.ts";
 import { dressed, treasureClock } from "../treasures/looks.ts";
 import baked from "./data/lab.json" with { type: "json" };
+import works from "./data/works.json" with { type: "json" };
+import { pictured } from "./stone.ts";
 
 // The machinery modelled in Blender: the old incubator, and what stands in Defu's Lair. Each model carries its own colours; on old metal
 // the alpha says how far the rust has got, and the rust's edge is found here, dot by dot, so the paint flakes instead of fading.
@@ -47,6 +49,15 @@ const pearl = `
   vec3 turning = 0.5 + 0.5 * cos(6.2832 * (lean * 0.8 + vec3(0.62, 0.78, 0.92) + vOwn.y * 0.05));
   totalEmissiveRadiance += diffuseColor.rgb * 0.35 + turning * pow(lean, 2.6) * 0.20 * step(vColor.r, 0.4);
   diffuseColor.a = 1.0;
+  // Beaten iron scales under the lacquer, which is worn through on them here and there.
+  vec3 face_ = abs(normalize(cross(dFdx(vOwn), dFdy(vOwn))));
+  face_ = pow(face_, vec3(4.0)); face_ /= dot(face_, vec3(1.0));
+  vec3 q = vOwn * ironSpan;
+  vec3 iron_ = texture2D(ironMap, q.zy).rgb * face_.x + texture2D(ironMap, q.xz).rgb * face_.y + texture2D(ironMap, q.xy).rgb * face_.z;
+  float lum_ = dot(iron_, vec3(0.35, 0.45, 0.2));
+  float worn_ = smoothstep(0.03, 0.16, lum_);
+  diffuseColor.rgb = mix(diffuseColor.rgb * (0.35 + 9.0 * lum_), iron_ * 1.7, 0.45 * worn_ * step(vColor.r, 0.4));
+  roughnessFactor = clamp(roughnessFactor + 0.25 * worn_, 0.05, 1.0);
 }`;
 
 const makers: Readonly<Record<string, () => MeshStandardMaterial>> = {
@@ -85,6 +96,11 @@ const makers: Readonly<Record<string, () => MeshStandardMaterial>> = {
         vertexColors: true,
       }),
       pearl,
+      {
+        ironMap: { value: pictured(works.scales.map, true) },
+        ironSpan: { value: 0.34 },
+      },
+      "uniform sampler2D ironMap; uniform float ironSpan;",
     ),
   LB_Glow: () =>
     dressed(

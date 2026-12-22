@@ -2,6 +2,7 @@ import {
   Color,
   MeshStandardMaterial,
   type MeshStandardMaterialParameters,
+  Vector2,
 } from "three";
 
 import { pictured } from "./stone.ts";
@@ -23,6 +24,8 @@ export function bakedLook(
   const look = new MeshStandardMaterial({
     map: pictured(map, true, repeats),
     normalMap: pictured(normal, false, repeats),
+    // The pictures are kept top row first, so a bump's up is their down.
+    normalScale: new Vector2(1, -1),
     roughness: 0.88,
   });
   if (orm !== undefined) {

@@ -4,7 +4,6 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
   Quaternion,
   ShaderMaterial,
   SphereGeometry,
@@ -14,6 +13,8 @@ import {
 import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import { dressed, treasureClock } from "../treasures/looks.ts";
+import { bakedLook } from "../world/baked.ts";
+import shells from "../world/data/eggs.json" with { type: "json" };
 import { eggShape, neon } from "../world/eggs.ts";
 import { neonColours } from "./build.ts";
 import { belly, bellyWide, buildHull } from "./rocket-shape.ts";
@@ -31,12 +32,14 @@ const chance = (k: number): number => {
 // A pile of eggs, each its own neon, that glow by themselves. `place` puts them.
 export function eggPile(count: number): InstancedMesh {
   const pile = new InstancedMesh(
-    eggShape(16),
+    eggShape(18),
     dressed(
-      new MeshStandardMaterial({ roughness: 0.28 }),
+      bakedLook(shells.scales, { envMapIntensity: 1.8 }),
       `
-  float swirl_ = 0.5 + 0.5 * sin(vOwn.y * 17.0 + 3.0 * sin(atan(vOwn.z, vOwn.x) * 3.0 + vOwn.y * 7.0) + treasureTime * 0.7 + vSeed * 30.0);
-  totalEmissiveRadiance += diffuseColor.rgb * (0.30 + 0.75 * swirl_ * swirl_);`,
+  // The pictures give the shell; its own colour is in the light between its scales.
+  float dark_ = dot(texture2D(map, vMapUv).rgb, vec3(0.4));
+  diffuseColor.rgb = texture2D(map, vMapUv).rgb * 1.3;
+  totalEmissiveRadiance = vColor.rgb * (emissiveColor.rgb * (1.7 + 0.5 * sin(treasureTime * 1.3 + vSeed * 30.0)) + 0.10 + 0.5 * dark_);`,
     ),
     count,
   );
@@ -78,7 +81,7 @@ const hotWhite = new Color("#fff2c8");
 const axis = new Vector3();
 
 export function buildRocket(): Rocket {
-  const { bells, glass, group } = buildHull();
+  const { glass, group, heat } = buildHull();
   const eggs = eggPile(bellyEggs);
   group.add(eggs);
   const strength = { value: 1 };
@@ -152,7 +155,7 @@ void main() { vAt = position; vec4 e = modelViewMatrix * vec4(position, 1.0); vF
         glows.set(glow, at, 2.4 + 2.6 * now.hot, cracksAt, 0.5 * now.hot, 0);
         glow += 1;
       }
-      bells.emissiveIntensity = 0.12 + 3 * now.thrust;
+      heat.value = 0.32 + 0.08 * Math.sin(time * 13) + 1.6 * now.thrust;
       if (now.thrust > 0) {
         for (let k = 0; k < 26; k += 1) {
           const down = (time * 4 + k * 0.137) % 1;

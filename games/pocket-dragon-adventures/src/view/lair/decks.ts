@@ -13,14 +13,9 @@ import {
 } from "three";
 
 import { lifts, shafts } from "../../rules/places.ts";
-import { dressed, treasureClock } from "../treasures/looks.ts";
-import {
-  floorGlow,
-  groundNoise,
-  lightOf,
-  metres,
-  neonColours,
-} from "./build.ts";
+import { treasureClock } from "../treasures/looks.ts";
+import { laidFlat, surfaced } from "../world/works.ts";
+import { groundNoise, lightOf, metres, neonColours } from "./build.ts";
 import { storey } from "./lift.ts";
 import { brass } from "./rocket-paint.ts";
 
@@ -69,21 +64,27 @@ export function deck(level: number): Mesh {
       ? ""
       : `if (length(vOwn.xz - vec2(${up.x.toFixed(2)}, ${up.z.toFixed(2)})) < ${(padWide + 0.04).toFixed(2)}) discard;`;
   const floor = new Mesh(
-    new PlaneGeometry(half * 2 + 1.6, half * 2 + 1.6).rotateX(-Math.PI / 2),
-    dressed(
-      new MeshStandardMaterial({ metalness: 0.2, side: 2 }),
+    laidFlat(
+      new PlaneGeometry(half * 2 + 1.6, half * 2 + 1.6).rotateX(-Math.PI / 2),
+      "decks",
+    ),
+    surfaced(
+      "decks",
+      { envMapIntensity: 1.5, side: 2 },
       `
   float out_ = length(vOwn.xz);
   if (out_ < ${open.toFixed(2)}) discard;
   ${cut}
-  ${floorGlow(accents[level] ?? accents[0])}
   // Warning stripes round the shaft, and rings of light going out from it.
   float rim_ = 1.0 - smoothstep(${(open + 0.75).toFixed(2)}, ${(open + 0.8).toFixed(2)}, out_);
   float slant = step(0.5, fract(atan(vOwn.z, vOwn.x) * 7.0 + out_ * 0.9));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.03), vec3(0.75, 0.42, 0.03), slant), rim_ * 0.9);
+  // Worn paint: it keeps the plate's own scratches and dirt.
+  float worn_ = smoothstep(0.02, 0.10, dot(diffuseColor.rgb, vec3(0.4)) + 0.05 * wave_(vOwn.xz * 9.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.02), vec3(0.62, 0.34, 0.03), slant), rim_ * (0.35 + 0.5 * worn_));
+  // Old scorch marks round the pit.
+  diffuseColor.rgb *= mix(1.0, 0.28, smoothstep(9.0, 3.6, out_ + 2.6 * wave_(vOwn.xz * 0.9)) * ${level === 0 ? "1.0" : "0.25"});
   float ring_ = exp(-pow((fract(out_ * 0.10 - treasureTime * 0.22) - 0.5) * 26.0, 2.0)) * smoothstep(17.0, 6.0, out_);
   totalEmissiveRadiance += ${accents[level] ?? accents[0]} * ring_ * 0.10;`,
-      {},
       groundNoise,
     ),
   );
@@ -123,7 +124,7 @@ export function rails(level: number): Group {
   );
   // Arms that hold the rocket: four, from the rail in to its side.
   const arms = new InstancedMesh(
-    new CylinderGeometry(0.12, 0.17, 1.5, 8)
+    new CylinderGeometry(0.12, 0.17, 1.5, 12)
       .rotateZ(Math.PI / 2)
       .translate(3.45, 0.2, 0),
     brass,

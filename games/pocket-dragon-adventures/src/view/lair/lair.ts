@@ -21,21 +21,12 @@ import { createBrood } from "./brood.ts";
 import { metres } from "./build.ts";
 import { momentSeconds } from "./cinema.ts";
 import { balconyAt, rocketGoes } from "./climb-film.ts";
-import { createDefu } from "./defu.ts";
-import { createFight } from "./fight.ts";
-import { createGiant } from "./giant.ts";
-import { buildGrounds } from "./grounds.ts";
-import { createGuards } from "./guards.ts";
-import { buildHall } from "./hall.ts";
-import { buildKeys, layKeys } from "./keys.ts";
+import { layKeys } from "./keys.ts";
 import { ridden } from "./lift.ts";
-import { buildLoaders } from "./loaders.ts";
-import { buildRocket } from "./rocket.ts";
 import { createShip, flyOver } from "./ship.ts";
-import { buildSilo } from "./silo.ts";
-import { buildTopFloor } from "./top-floor.ts";
-import { buildTower } from "./tower.ts";
 import { tower } from "./tower-draw.ts";
+import { buildParts, type LairParts } from "./parts.ts";
+import { warmWorks } from "../world/works.ts";
 
 // The second quest in three dimensions: everything in this folder, made when it is first needed (as the eggs hatch, or at once for a run
 // that starts there), shown a place at a time, and moved on with the run. On the savanna it is only the hatchlings at play and Defu's ship
@@ -75,39 +66,7 @@ export function createLairView(detail: number): LairView {
   const ship = createShip();
   group.add(brood.group, ship.group);
   brood.hide();
-  const build = () => {
-    const defu = createDefu(detail);
-    const made = {
-      defu,
-      fight: createFight(),
-      giant: createGiant(detail),
-      grounds: buildGrounds(detail),
-      guards: createGuards(detail),
-      hall: buildHall(),
-      keys: buildKeys(),
-      loaders: buildLoaders(),
-      rocket: buildRocket(),
-      silo: buildSilo(),
-      top: buildTopFloor(),
-      tower: buildTower(),
-    };
-    group.add(
-      defu.group,
-      made.fight.group,
-      made.giant.group,
-      made.grounds.group,
-      made.guards.group,
-      made.hall.group,
-      ...made.keys,
-      made.loaders.group,
-      made.rocket.group,
-      made.silo.group,
-      made.top.group,
-      made.tower.group,
-    );
-    return made;
-  };
-  let parts: ReturnType<typeof build> | null = null;
+  let parts: LairParts | null = null;
   let doorOpened = 0;
   let flying = false;
 
@@ -118,7 +77,7 @@ export function createLairView(detail: number): LairView {
       ship.group.visible = false;
       return { glows: from, shake: 0 };
     }
-    parts ??= build();
+    parts ??= buildParts(group, detail);
     for (const part of [
       parts.defu,
       parts.fight,
@@ -159,6 +118,7 @@ export function createLairView(detail: number): LairView {
     group,
     overhead: () => (flying ? ship.group.position : null),
     prepare: () => {
+      warmWorks();
       brood.prepare();
     },
     update(draw) {
@@ -166,7 +126,7 @@ export function createLairView(detail: number): LairView {
         draw;
       const { lair } = state;
       if (state.phase !== "lair" || lair === null) return outside(draw);
-      parts ??= build();
+      parts ??= buildParts(group, detail);
       const now = parts;
       now.guards.prepare();
       now.giant.prepare();
@@ -185,6 +145,19 @@ export function createLairView(detail: number): LairView {
       now.rocket.group.visible = stage > 0;
       let glow = from;
       let shake = 0;
+      const guarded = (first: number): number =>
+        now.guards.update(
+          state,
+          lair,
+          alpha,
+          time,
+          dt,
+          hero,
+          glows,
+          first,
+          fire,
+          dust,
+        );
       ship.group.visible = false;
       if (inTower) glow = now.tower.update(s, time, dt, glows, glow, lamps);
       glow = layKeys(now.keys, lair, !inTower, time, glows, glow);
@@ -194,25 +167,24 @@ export function createLairView(detail: number): LairView {
         const wide = lair.keys === allKeys && at < 5 ? 1 : 0;
         doorOpened += (wide * 0.35 - doorOpened) * (1 - Math.exp(-dt * 2.5));
         now.grounds.open(doorOpened);
-        glow = now.grounds.update(state, lair, time, dt, glows, glow, lamps);
+        glow = now.grounds.update(
+          state,
+          lair,
+          time,
+          dt,
+          glows,
+          glow,
+          lamps,
+          dust,
+          fire,
+        );
         // As the kart comes in they are still coming down out of the ship, which hangs over the Lair.
         const arriving = film && state.moment === arriveMoment;
         const down = arriving
           ? Math.max(0, 1 - (s - arriveBeats.ship - 0.4) / 2.4)
           : 0;
         now.guards.descend(11 * down * down);
-        glow = now.guards.update(
-          state,
-          lair,
-          alpha,
-          time,
-          dt,
-          hero,
-          glows,
-          glow,
-          fire,
-          dust,
-        );
+        glow = guarded(glow);
         if (arriving)
           glow = ship.fly(
             shipHangs,
@@ -228,7 +200,17 @@ export function createLairView(detail: number): LairView {
       if (stage === 1 || stage === 2) {
         glow =
           stage === 1
-            ? now.hall.update(state, lair, time, dt, glows, glow, lamps)
+            ? now.hall.update(
+                state,
+                lair,
+                time,
+                dt,
+                glows,
+                glow,
+                lamps,
+                dust,
+                fire,
+              )
             : now.loaders.update(
                 state,
                 lair,
@@ -240,18 +222,7 @@ export function createLairView(detail: number): LairView {
                 dust,
               );
         now.guards.descend(0);
-        glow = now.guards.update(
-          state,
-          lair,
-          alpha,
-          time,
-          dt,
-          hero,
-          glows,
-          glow,
-          fire,
-          dust,
-        );
+        glow = guarded(glow);
       }
       direct(now.defu, draw, lair, film, s);
       now.fight.group.visible = stage === 3 && !film;

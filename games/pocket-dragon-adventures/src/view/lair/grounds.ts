@@ -1,11 +1,9 @@
 import {
   Color,
-  ConeGeometry,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
   type Object3D,
   Quaternion,
   Vector3,
@@ -23,14 +21,17 @@ import { has } from "../../rules/state.ts";
 import type { Lair, PlayState } from "../../rules/types.ts";
 import { lampSigns } from "../../script/riddles.ts";
 import type { Glows } from "../fx/glow.ts";
+import { acidPits } from "../../rules/acid.ts";
+import type { Particles } from "../fx/particles.ts";
 import { rockShape } from "../fx/rocks.ts";
 import type { Lamp } from "../lights.ts";
-import { dressed } from "../treasures/looks.ts";
 import { floorOf, metres, neonColours, setDown } from "./build.ts";
 import { acidPools } from "./acid-pools.ts";
 import { ground } from "./grounds-look.ts";
 import { nightSky } from "./night.ts";
 import { buildOutsideTower } from "./outside-tower.ts";
+import { surfaced } from "../world/works.ts";
+import { thorns } from "./spikes.ts";
 import { buildSign } from "./signs.ts";
 
 // Outside Defu's Lair, by night: cracked black ground with acid glowing down in its cracks, pools of it round the edges, crooked crystals,
@@ -47,6 +48,8 @@ export interface Place {
     glows: Glows,
     from: number,
     lamps: Lamp[],
+    dust: Particles,
+    fire: Particles,
   ): number;
 }
 
@@ -73,7 +76,7 @@ export function buildGrounds(detail: number): Place & {
     z0: grounds.z0 - 30_000,
     z1: grounds.z1 + 40_000,
   };
-  const floor = floorOf(wide, "vec3(0.0)", ground);
+  const floor = floorOf(wide, "ground", ground);
   group.add(sky, floor);
   // The Lair's front, its mouth over the door.
   const front = setDown("Fortress", { x: 0, z: lairGate.z - 1_600 });
@@ -94,10 +97,7 @@ export function buildGrounds(detail: number): Place & {
   });
   const stone = setDown("Monolith", riddleStone);
   group.add(stone);
-  const dark = dressed(
-    new MeshStandardMaterial({ color: "#2a2440", roughness: 0.5 }),
-    "float lean_ = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n  totalEmissiveRadiance += vec3(0.35, 0.18, 0.7) * lean_ * 0.35;",
-  );
+  const dark = surfaced("basalt", { envMapIntensity: 1.6 });
   // The rocks nothing walks through, and a jagged rim of more beyond the edge of the ground.
   groundRocks.forEach((box, k) => {
     for (let j = 0; j < 4; j += 1) {
@@ -115,39 +115,60 @@ export function buildGrounds(detail: number): Place & {
       group.add(rock);
     }
   });
-  const shards = new InstancedMesh(
-    new ConeGeometry(0.5, 1, 5),
-    dark,
-    Math.round(90 + 60 * detail),
-  );
-  const matrix = new Matrix4();
+  // Thorns of basalt outside the ground's west, south and east sides, small ones at the foot of big ones; and loose stones all over.
   const turn = new Quaternion();
   const size = new Vector3();
-  for (let k = 0; k < shards.count; k += 1) {
-    // Along the west, south and east sides, just outside the ground.
-    const t = k / shards.count;
+  const standing: Matrix4[] = [];
+  const many = Math.round(130 + 90 * detail);
+  for (let k = 0; k < many; k += 1) {
+    const t = k / many;
     const side = Math.floor(t * 3);
     const u = (t * 3) % 1;
-    const off = 0.6 + chance(k) * 7;
-    const x = side === 0 ? -18 - off : side === 1 ? 18 + off : -20 + 40 * u;
+    const off = 0.7 + chance(k) * 9;
+    const x = side === 0 ? -18 - off : side === 1 ? 18 + off : -24 + 48 * u;
     const z =
-      side === 2 ? metres(grounds.z1) + off : metres(grounds.z0) + 36 * u;
-    if (side === 2 && Math.abs(x) < 3) continue;
-    const tall = 1.2 + 3.6 * chance(k + 40) * Math.min(1, off / 3 + 0.4);
-    turn.setFromAxisAngle(
-      spot.set(chance(k + 2) - 0.5, 0, chance(k + 3) - 0.5).normalize(),
-      0.5 * chance(k + 4),
-    );
-    shards.setMatrixAt(
-      k,
-      matrix.compose(
-        new Vector3(x, tall * 0.42, z),
+      side === 2 ? metres(grounds.z1) + off : metres(grounds.z0) + 40 * u;
+    if (side === 2 && Math.abs(x) < 3.4) continue;
+    const tall = 1.1 + 5.2 * chance(k + 40) ** 1.7 * Math.min(1, off / 3 + 0.4);
+    const wide = (0.75 + 0.9 * chance(k + 5)) * (0.75 + tall * 0.19);
+    turn.setFromAxisAngle(spot.set(0, 1, 0), chance(k + 2) * 6.28);
+    standing.push(
+      new Matrix4().compose(
+        new Vector3(x, 0, z),
         turn,
-        size.set(0.8 + chance(k + 5), tall, 0.8 + chance(k + 6)),
+        size.set(wide, tall, wide),
       ),
     );
   }
-  group.add(shards);
+  group.add(...thorns(standing, dark));
+  const stones = new InstancedMesh(
+    rockShape(1, 11, 0.8, 1),
+    dark,
+    Math.round(160 + 160 * detail),
+  );
+  const middleZ = metres(grounds.z0 + grounds.z1) / 2;
+  const deep = metres(grounds.z1 - grounds.z0);
+  for (let k = 0; k < stones.count; k += 1) {
+    const x = (chance(k + 300) - 0.5) * 44;
+    const z = middleZ + (chance(k + 500) - 0.5) * (deep + 8);
+    const big = 0.03 + 0.13 * chance(k + 700) ** 3;
+    const wet = acidPits.some(
+      ({ at, wide }) =>
+        Math.hypot(x - metres(at.x), z - metres(at.z)) < metres(wide) * 0.9,
+    );
+    turn.setFromAxisAngle(spot.set(0.3, 1, 0.2).normalize(), k * 1.7);
+    stones.setMatrixAt(
+      k,
+      new Matrix4().compose(
+        spot.set(x, big * 0.3, z),
+        turn,
+        size.setScalar(wet ? 0 : big),
+      ),
+    );
+  }
+  stones.receiveShadow = true;
+  stones.frustumCulled = false;
+  group.add(stones);
   const pools = acidPools();
   group.add(pools.group);
   // The four lamps, each with its sign, and whether it burns.
@@ -190,7 +211,7 @@ export function buildGrounds(detail: number): Place & {
       lock.position.y = 3.6 * share;
       lock.visible = share < 0.95;
     },
-    update(state, lair, time, _dt, glows, from, lights) {
+    update(state, lair, time, dt, glows, from, lights, dust, fire) {
       let glow = from;
       lamps.forEach((_, k) => {
         const lit = has(lair.lamps, k);
@@ -230,7 +251,7 @@ export function buildGrounds(detail: number): Place & {
       keysIn.forEach((key, k) => {
         key.visible = has(lair.keys, k);
       });
-      glow = pools.update(time, glows, glow);
+      glow = pools.update(state, time, dt, glows, glow, dust, fire);
       lights.push(doorLamp, stoneLamp);
       // All three lamps lit, the riddle is done with.
       stoneLamp.power =
@@ -239,7 +260,6 @@ export function buildGrounds(detail: number): Place & {
           : 3.4 + 0.6 * Math.sin(time * 2);
       doorLamp.power =
         6 + (lair.keys === 7 ? 4 * Math.abs(Math.sin(time * 3)) : 0);
-      void state;
       return glow;
     },
   };

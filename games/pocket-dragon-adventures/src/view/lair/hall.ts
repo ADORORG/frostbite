@@ -32,12 +32,12 @@ export function buildHall(): Place {
   const group = new Group();
   group.name = "hall";
   const tanks = buildTanks();
-  tanks.position.z = middle;
+  tanks.group.position.z = middle;
   const stone = setDown("Monolith", tablet, 0, 0.92);
   const doorZ = floorOne.z1 + 350;
   const back = setDown("DoorL", { x: 0, z: doorZ }, Math.PI, 1.15);
   const back2 = setDown("DoorR", { x: 0, z: doorZ }, Math.PI, 1.15);
-  group.add(tanks, stone, back, back2);
+  group.add(tanks.group, stone, back, back2);
   const seals = [0, 1].map((k) => {
     const ring = tubeOf(
       Array.from({ length: 24 }, (_, j) => {
@@ -112,6 +112,7 @@ export function buildHall(): Place {
           mark.position.y = 1.5 + 0.05 * Math.sin(time * 1.7 + j);
         }
       });
+      tanks.update(time, lights);
       let glow = from;
       orbs.forEach((orb, k) => {
         orb.visible = asking >= 0;

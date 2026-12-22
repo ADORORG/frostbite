@@ -12,6 +12,9 @@ import { box } from "../../rules/geometry.ts";
 import { shafts } from "../../rules/places.ts";
 import type { Glows } from "../fx/glow.ts";
 import type { Lamp } from "../lights.ts";
+import { dressed } from "../treasures/looks.ts";
+import { bakedLook } from "../world/baked.ts";
+import works from "../world/data/works.json" with { type: "json" };
 import { lightOf, metres, neonColours, shell } from "./build.ts";
 import {
   accents,
@@ -22,6 +25,7 @@ import {
   rails,
   shaftOf,
 } from "./decks.ts";
+import { buildGantry } from "./gantry.ts";
 import { storey } from "./lift.ts";
 import { brass } from "./rocket-paint.ts";
 import { buildRoof } from "./roof.ts";
@@ -75,13 +79,21 @@ export function buildSilo(): Silo {
   roof.group.position.y = storey * 3 - 0.1;
   group.add(roof.group);
   // The pit under the engine.
-  const glowing = new MeshStandardMaterial({
-    color: "#120a08",
-    emissive: "#ff4a12",
-    emissiveIntensity: 0.5,
-    side: 2,
-  });
-  const pit = new Mesh(new CylinderGeometry(3.4, 2.6, 7, 48, 1, true), glowing);
+  const burning = { value: 0.4 };
+  const glowing = dressed(
+    bakedLook(works.scales, { envMapIntensity: 1.2, side: 2 }, true),
+    `
+  diffuseColor.rgb *= 0.32;
+  float deep_ = smoothstep(0.6, -3.6, vOwn.y);
+  totalEmissiveRadiance += vec3(1.0, 0.27, 0.04) * deep_ * deep_ * burning * (0.85 + 0.15 * sin(treasureTime * 9.0 + vOwn.x * 2.0));`,
+    { burning },
+    "uniform float burning;",
+  );
+  const wall = new CylinderGeometry(3.4, 2.6, 7, 48, 4, true);
+  const wound = wall.getAttribute("uv");
+  for (let i = 0; i < wound.count; i += 1)
+    wound.setXY(i, wound.getX(i) * 5, wound.getY(i) * 1.75);
+  const pit = new Mesh(wall, glowing);
   pit.position.y = -3.52;
   const bottom = new Mesh(new CylinderGeometry(2.7, 2.7, 0.2, 40), glowing);
   bottom.position.y = -6.8;
@@ -90,7 +102,7 @@ export function buildSilo(): Silo {
     brass,
   );
   curb.position.y = 0.08;
-  group.add(pit, bottom, curb);
+  group.add(pit, bottom, curb, buildGantry());
   // The lifts: a disc each, and the posts of light it runs between.
   const pads = liftAt.map((at, k) => {
     const pad = new Group();
@@ -149,12 +161,24 @@ export function buildSilo(): Silo {
       const level = stage - 1;
       group.position.set(0, -level * storey, middleOf(stage));
       roof.open(open);
-      glowing.emissiveIntensity =
-        0.45 + 0.12 * Math.sin(time * 2.3) + 5 * thrust;
+      burning.value = 0.8 + 0.15 * Math.sin(time * 2.3) + 5 * thrust;
       group.traverse((part) => {
         if (part.name === "arms") part.visible = thrust < 0.5;
       });
       let glow = from;
+      // Its pilot flames, licking up out of the pit.
+      if (level === 0)
+        for (let k = 0; k < 9; k += 1) {
+          const a = k * 2.4;
+          const r = k === 0 ? 0 : 1.1 + 0.9 * ((k * 0.37) % 1);
+          spot.set(
+            Math.cos(a) * r,
+            -2.5 - 0.5 * ((k * 0.61) % 1),
+            middleOf(stage) + Math.sin(a) * r,
+          );
+          glows.set(glow, spot, 1.7 + 0.5 * ((k * 0.43) % 1), ember, 0.62, 1);
+          glow += 1;
+        }
       pads.forEach(({ light, pad, shaft }, k) => {
         // Up behind the dragon it stays up; before that it waits on its own floor.
         const risen = level > k + 1 ? 1 : level === k + 1 ? (ride ?? 1) : 0;

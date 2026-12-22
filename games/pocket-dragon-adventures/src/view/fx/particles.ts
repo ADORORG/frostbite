@@ -18,6 +18,7 @@ interface Bit {
   rise: number;
   drag: number;
   kind: 0 | 1;
+  seed: number;
 }
 
 export interface Spray {
@@ -70,6 +71,7 @@ export function createParticles(
         kind: spray.kind,
         life: spray.life * (0.75 + random() * 0.5),
         rise: spray.rise,
+        seed: random(),
         size: spray.size * (0.8 + random() * 0.4),
         strength: spray.strength,
         to: spray.to,
@@ -100,6 +102,8 @@ export function createParticles(
           colour,
           bit.strength * fade,
           bit.kind,
+          t,
+          bit.seed,
         );
         written += 1;
       }

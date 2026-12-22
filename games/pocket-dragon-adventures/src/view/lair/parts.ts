@@ -1,0 +1,49 @@
+import type { Group } from "three";
+
+import { createDefu } from "./defu.ts";
+import { createFight } from "./fight.ts";
+import { createGiant } from "./giant.ts";
+import { buildGrounds } from "./grounds.ts";
+import { createGuards } from "./guards.ts";
+import { buildHall } from "./hall.ts";
+import { buildKeys } from "./keys.ts";
+import { buildLoaders } from "./loaders.ts";
+import { buildRocket } from "./rocket.ts";
+import { buildSilo } from "./silo.ts";
+import { buildTopFloor } from "./top-floor.ts";
+import { buildTower } from "./tower.ts";
+
+// Everything Defu's Lair is made of, built once, when it is first wanted, and stood in `group`.
+export function buildParts(group: Group, detail: number) {
+  const defu = createDefu(detail);
+  const made = {
+    defu,
+    fight: createFight(),
+    giant: createGiant(detail),
+    grounds: buildGrounds(detail),
+    guards: createGuards(detail),
+    hall: buildHall(),
+    keys: buildKeys(),
+    loaders: buildLoaders(),
+    rocket: buildRocket(),
+    silo: buildSilo(),
+    top: buildTopFloor(),
+    tower: buildTower(),
+  };
+  group.add(
+    defu.group,
+    made.fight.group,
+    made.giant.group,
+    made.grounds.group,
+    made.guards.group,
+    made.hall.group,
+    ...made.keys,
+    made.loaders.group,
+    made.rocket.group,
+    made.silo.group,
+    made.top.group,
+    made.tower.group,
+  );
+  return made;
+}
+export type LairParts = ReturnType<typeof buildParts>;

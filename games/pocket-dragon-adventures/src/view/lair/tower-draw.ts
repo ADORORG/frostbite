@@ -3,6 +3,7 @@ import { mayRise } from "../../rules/lair.ts";
 import { coreHeat, countOf } from "../../rules/state.ts";
 import type { Lair } from "../../rules/types.ts";
 import type { LairDraw } from "./lair.ts";
+import { launchSmoke } from "./launch-smoke.ts";
 import { ridden, storey } from "./lift.ts";
 import type { Rocket } from "./rocket.ts";
 import { middleOf, type Silo } from "./silo.ts";
@@ -35,7 +36,7 @@ export function tower(
   spilt: number,
   from: number,
 ): number {
-  const { alpha, fire, glows, lamps, state, time } = draw;
+  const { alpha, dt, dust, fire, glows, lamps, state, time } = draw;
   const full = stage === 3 ? fullOf(lair, state.world) : 0;
   // With a quarter of the time left the roof begins to open; at the end it is wide open, one way or the other.
   const roof =
@@ -63,6 +64,18 @@ export function tower(
     Math.sin(time * 61) * shudder,
     0.05 + going.high - (stage - 1) * storey,
     middleOf(stage),
+  );
+  launchSmoke(
+    {
+      foot: now.rocket.group.position,
+      near: full,
+      stage,
+      thrust: going.thrust,
+    },
+    time,
+    dt,
+    dust,
+    fire,
   );
   glow = now.rocket.update(
     time,

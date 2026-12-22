@@ -1,14 +1,7 @@
-import {
-  Group,
-  LatheGeometry,
-  Mesh,
-  MeshStandardMaterial,
-  TorusGeometry,
-  Vector2,
-} from "three";
+import { Group, LatheGeometry, Mesh, TorusGeometry, Vector2 } from "three";
 
 import { lairGate } from "../../rules/places.ts";
-import { dressed } from "../treasures/looks.ts";
+import { surfaced } from "../world/works.ts";
 import { groundNoise, lightOf, metres, neonColours } from "./build.ts";
 import { buildRoof } from "./roof.ts";
 
@@ -28,20 +21,25 @@ export function buildOutsideTower(): Group {
     [18.9, 29],
     [18.1, 31],
   ] as const;
+  const round = new LatheGeometry(
+    profile.map(([r, y]) => new Vector2(r, y)),
+    96,
+  );
+  const at = round.getAttribute("position");
+  const uv = round.getAttribute("uv");
+  for (let i = 0; i < uv.count; i += 1)
+    uv.setXY(i, uv.getX(i) * 30, -at.getY(i) / 4);
   const wall = new Mesh(
-    new LatheGeometry(
-      profile.map(([r, y]) => new Vector2(r, y)),
-      96,
-    ),
-    dressed(
-      new MeshStandardMaterial({ metalness: 0.4, roughness: 0.42, side: 2 }),
+    round,
+    surfaced(
+      "scales",
+      { envMapIntensity: 1.7, side: 2 },
       `
 {
   float a = atan(vOwn.z, vOwn.x) / 6.28318;
   float y = vOwn.y;
   float grime = wave_(vec2(a * 70.0, y * 0.6)) * 0.6 + wave_(vec2(a * 260.0, y * 2.0)) * 0.4;
-  float seam = 1.0 - smoothstep(0.0, 0.03, abs(fract(a * 48.0) - 0.5) - 0.475);
-  diffuseColor.rgb = mix(vec3(0.040, 0.032, 0.085), vec3(0.115, 0.085, 0.19), grime) * (0.55 + 0.45 * seam);
+  diffuseColor.rgb *= mix(vec3(0.75, 0.65, 1.05), vec3(1.55, 1.30, 1.90), grime);
   float floor_ = floor(y / 10.0);
   float up = y - floor_ * 10.0;
   // Windows, round, two rows to a floor, some lit and some not.
@@ -56,14 +54,22 @@ export function buildOutsideTower(): Group {
     float shade = 0.5 + 0.5 * sin(treasureTime * (0.4 + bit_(cell)) + bit_(cell + 3.0) * 20.0);
     vec3 tint = bit_(cell + 11.0) < 0.55 ? vec3(0.10, 0.80, 0.78) : vec3(0.55, 1.0, 0.20);
     float pane = 1.0 - smoothstep(-0.05, 0.0, d);
-    float ring = 1.0 - smoothstep(0.02, 0.07, abs(d - 0.06));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.03, 0.05), pane);
-    totalEmissiveRadiance += tint * (pane * on_ * (0.16 + 0.22 * shade) * (0.7 + 0.5 * wave_(p * 1.4 + treasureTime * 0.3)) + ring * (0.35 + 0.5 * on_));
+    // Each set in a heavy bolted ring, its glass dirty, crossed by bars, brighter toward its middle.
+    float ring = 1.0 - smoothstep(0.11, 0.14, abs(d - 0.13));
+    float turn_ = atan(p.y, p.x);
+    float bolt = smoothstep(0.80, 0.90, cos(turn_ * 14.0)) * (1.0 - smoothstep(0.03, 0.05, abs(d - 0.14)));
+    float bars = smoothstep(0.035, 0.05, min(abs(p.x), abs(p.y)));
+    float dirt_ = 0.45 + 0.75 * wave_(p * 2.3 + cell) * wave_(p * 7.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.085, 0.10) * (0.6 + 0.6 * grime) + 0.10 * bolt, ring);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.010, 0.014, 0.020), pane);
+    roughnessFactor = mix(roughnessFactor, mix(0.8, 0.12, bars), pane);
+    metalnessFactor = mix(metalnessFactor, 0.0, pane);
+    totalEmissiveRadiance += tint * pane * bars * on_ * dirt_ * (0.10 + 0.42 * exp(-dot(p, p) * 1.3) + 0.16 * shade);
+    totalEmissiveRadiance += tint * exp(-max(d, 0.0) * 5.0) * (1.0 - pane) * on_ * 0.05;
   }
   float wave = up - 0.7 - 0.35 * sin(a * 6.28318 * 9.0);
   totalEmissiveRadiance += vec3(1.0, 0.16, 0.62) * exp(-wave * wave * 260.0) * 1.1;
 }`,
-      {},
       groundNoise,
     ),
   );

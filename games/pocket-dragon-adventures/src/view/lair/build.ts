@@ -9,15 +9,15 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   type Object3D,
   TubeGeometry,
   type Vector3,
 } from "three";
 
 import type { Box, Point } from "../../rules/geometry.ts";
-import { dressed } from "../treasures/looks.ts";
 import { loadLab } from "../world/lab.ts";
+import { laidFlat, surfaced } from "../world/works.ts";
+import { fittings } from "./fittings.ts";
 
 // What the second quest's places are built with: models set down where the rules have them, light bent into tubes, and the curved, seamless
 // shells of Defu's halls, their panels, their neon and the screens in their walls all drawn in the shader.
@@ -115,15 +115,17 @@ const wallGlow = (accent: string) => `
   float up = vColor.g * 10.0;
   float cell = floor(along / 2.6);
   float in_ = along / 2.6 - cell;
-  float seam = smoothstep(0.022, 0.0, abs(in_ - 0.5) - 0.468 + 0.0) ;
-  seam = 1.0 - smoothstep(0.0, 0.02, min(in_, 1.0 - in_));
-  float rows = 1.0 - smoothstep(0.0, 0.03, abs(fract(up / 1.7 + 0.12 * sin(along * 0.6)) - 0.5) - 0.46);
-  diffuseColor.rgb = mix(vec3(0.050, 0.045, 0.085), vec3(0.11, 0.10, 0.19), wave_(vec2(along * 0.7, up * 1.1))) * (0.55 + 0.45 * rows) * (1.0 - 0.75 * seam);
-  float swoop = up - 3.35 - 0.34 * sin(along * 0.42);
-  float line = exp(-swoop * swoop * 900.0) + 0.10 * exp(-swoop * swoop * 18.0);
+  // The plate's own paint (the colours on the shape only say where on the wall this is), darker toward the floor and the roof.
+  diffuseColor.rgb = texture2D(map, vMapUv).rgb * (0.62 + 0.5 * wave_(vec2(along * 0.16, up * 0.3))) * smoothstep(-0.8, 1.2, up);
+  // No two lengths of it quite the same.
+  vec2 sheet = floor(vec2(along, up) / 4.0);
+  diffuseColor.rgb *= 0.72 + 0.5 * bit_(sheet + 2.0);
+  totalEmissiveRadiance *= vec3(1.0, 0.55, 0.16) * step(0.62, bit_(sheet + 5.0)) * (0.5 + 0.2 * sin(treasureTime * 3.0 + sheet.x));
+  float swoop = up - 3.35;
+  float line = exp(-swoop * swoop * 1600.0) + 0.09 * exp(-swoop * swoop * 14.0);
   float low = up - 0.16;
   float foot = exp(-low * low * 2500.0) + 0.12 * exp(-low * low * 30.0);
-  totalEmissiveRadiance += ${accent} * line * (1.5 + 0.2 * sin(treasureTime * 2.0 + along)) + vec3(0.10, 0.88, 0.84) * foot * 1.2;
+  totalEmissiveRadiance += ${accent} * line * (1.2 + 0.2 * sin(treasureTime * 2.0 + along)) * step(0.04, fract(along / 5.2)) + vec3(0.10, 0.88, 0.84) * foot * 1.2;
   // Screens and lights, as in a cockpit: some panels have them.
   float has_ = step(0.52, bit_(vec2(cell, 3.0)));
   vec2 s = vec2((in_ - 0.5) * 2.6 / 0.92, (up - 1.72) / 0.52);
@@ -135,21 +137,18 @@ const wallGlow = (accent: string) => `
   vec3 tint = kind < 0.4 ? vec3(0.10, 0.62, 1.0) : kind < 0.72 ? vec3(1.0, 0.20, 0.12) : vec3(1.0, 0.62, 0.12);
   float shown = kind < 0.4 ? trace : kind < 0.72 ? bars * 0.8 : dots;
   totalEmissiveRadiance += tint * screen * (0.10 + 0.95 * shown) * (0.82 + 0.18 * sin(up * 160.0));
-  roughnessFactor = mix(0.36, 0.12, screen);
+  float frame_ = has_ * (1.0 - smoothstep(0.02, 0.06, abs(max(abs(s.x) * 0.92, abs(s.y) * 0.52 + 0.40) - 0.96)));
+  diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.05, 0.05, 0.06), frame_), vec3(0.01), screen);
+  roughnessFactor = mix(roughnessFactor, 0.10, screen);
+  metalnessFactor *= 1.0 - screen;
   diffuseColor.a = 1.0;
 }`;
-export const floorGlow = (accent: string) => `
+export const floorGlow = (accent: string): string => `
 {
-  vec2 p = vOwn.xz;
-  vec2 q = p / 1.6;
-  q.x += 0.5 * mod(floor(q.y), 2.0);
-  vec2 f = fract(q) - 0.5;
-  float joint = 1.0 - smoothstep(0.0, 0.035, 0.5 - max(abs(f.x), abs(f.y)));
-  float worn = wave_(p * 1.7) * 0.6 + wave_(p * 6.0) * 0.4;
-  diffuseColor.rgb = mix(vec3(0.045, 0.045, 0.075), vec3(0.10, 0.10, 0.15), worn) * (1.0 - 0.6 * joint);
-  float lit_ = step(0.86, bit_(floor(q) + 3.0));
-  totalEmissiveRadiance += ${accent} * joint * lit_ * (0.35 + 0.25 * sin(treasureTime * 1.6 + floor(q.x) * 2.0));
-  roughnessFactor = 0.22 + 0.45 * worn;
+  vec2 q = vOwn.xz / 4.0;
+  vec2 f = abs(fract(q) - 0.5);
+  float joint = 1.0 - smoothstep(0.0, 0.006, 0.5 - max(f.x, f.y));
+  totalEmissiveRadiance += ${accent} * joint * step(0.7, bit_(floor(q) + 3.0)) * (0.35 + 0.25 * sin(treasureTime * 1.6 + floor(q.x) * 2.0));
 }`;
 
 // A hall's shell: up from a rounded oblong round `area` to `high`, curving in over it by `closing` of the way, with a floor or without.
@@ -174,6 +173,7 @@ export function shell(
   const rows = 14;
   const at: number[] = [];
   const colour: number[] = [];
+  const uv: number[] = [];
   const index: number[] = [];
   let along = 0;
   let last: [number, number] | null = null;
@@ -194,6 +194,7 @@ export function shell(
         1 + 0.05 * Math.sin(t * Math.PI) - closing * Math.pow(t, 3.4);
       at.push(middle.x + px * lean, t * high, middle.z + pz * lean);
       colour.push(along / 100, (t * high) / 10, 0);
+      uv.push(along / 4, -(t * high) / 4);
       if (k < round && j < rows) {
         const n = k * (rows + 1) + j;
         index.push(n, n + 1, n + rows + 1, n + 1, n + rows + 2, n + rows + 1);
@@ -203,32 +204,35 @@ export function shell(
   const walls = new BufferGeometry();
   walls.setAttribute("position", new Float32BufferAttribute(at, 3));
   walls.setAttribute("color", new Float32BufferAttribute(colour, 3));
+  walls.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   walls.setIndex(index);
   walls.computeVertexNormals();
   group.add(
     new Mesh(
       walls,
-      dressed(
-        new MeshStandardMaterial({
-          metalness: 0.3,
-          roughness: 0.36,
+      surfaced(
+        "walls",
+        {
+          emissiveIntensity: 0.9,
+          envMapIntensity: 1.6,
           side: DoubleSide,
           vertexColors: true,
-        }),
+        },
         wallGlow(accent),
-        {},
         hash,
       ),
     ),
   );
-  if (floored) group.add(floorOf(area, accent));
+  if (floored) group.add(floorOf(area, "decks", floorGlow(accent)));
+  // Only the great halls have girders and pipes.
+  else group.add(fittings(rim, middle, high));
   return group;
 }
 
 export function floorOf(
   area: Box,
-  accent: string,
-  glow = floorGlow(accent),
+  surface: "decks" | "ground",
+  glow: string,
 ): Mesh {
   const [x0, x1, z0, z1] = [area.x0, area.x1, area.z0, area.z1].map(metres);
   const [a, b, c, d] = [
@@ -248,8 +252,8 @@ export function floorOf(
   );
   flat.setIndex([0, 2, 1, 0, 3, 2]);
   const floor = new Mesh(
-    flat,
-    dressed(new MeshStandardMaterial({ metalness: 0.2 }), glow, {}, hash),
+    laidFlat(flat, surface),
+    surfaced(surface, { envMapIntensity: 1.4 }, glow, hash),
   );
   floor.receiveShadow = true;
   return floor;

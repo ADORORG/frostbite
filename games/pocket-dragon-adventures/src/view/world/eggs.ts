@@ -4,6 +4,7 @@ import {
   Float32BufferAttribute,
   MeshPhysicalMaterial,
   type Texture,
+  Vector2,
 } from "three";
 
 import type { Rgb } from "../paint.ts";
@@ -144,6 +145,7 @@ export function eggMaterial(colour: Rgb): MeshPhysicalMaterial {
     metalness: 0.8,
     metalnessMap: orm,
     normalMap: normal,
+    normalScale: new Vector2(1, -1),
     roughness: 1,
     roughnessMap: orm,
   });

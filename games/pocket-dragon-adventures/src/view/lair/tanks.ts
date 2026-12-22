@@ -1,6 +1,7 @@
 import {
-  CapsuleGeometry,
+  BufferGeometry,
   CatmullRomCurve3,
+  Color,
   Group,
   InstancedMesh,
   Matrix4,
@@ -12,85 +13,144 @@ import {
   Vector3,
 } from "three";
 
-import { dressed } from "../treasures/looks.ts";
 import { shafts } from "../../rules/places.ts";
 import { tanks } from "../../rules/scenery.ts";
-import { groundNoise, metres } from "./build.ts";
+import type { Lamp } from "../lights.ts";
+import { dressed } from "../treasures/looks.ts";
+import { machineLook, machineShape } from "../world/works.ts";
+import { type Arc, arcs, sparking } from "./arcs.ts";
+import { metres } from "./build.ts";
 import { brass } from "./rocket-paint.ts";
 
-// The engine floor's machinery: fuel tanks standing round the walls, banded in brass with a window that shows how full each is, and a fat
-// hose from every one, sagging across the floor and in over the edge of the blast pit to the rocket.
-export function buildTanks(): Group {
+// The engine floor's machinery: fuel tanks standing round the walls with their sight glasses alight, a coil on the head of each that throws
+// sparks to its neighbour and across to the rocket, and from every tank a fat ribbed hose, sagging over the floor and in over the edge of the
+// blast pit, with static crawling along it.
+export interface Yard {
+  readonly group: Group;
+  // Adds the light the sparks throw.
+  update(time: number, lamps: Lamp[]): void;
+}
+
+const up = new Vector3(0, 1, 0);
+const top = 5.2;
+
+// Many of one machine, once it is read.
+export function rowOf(
+  name: "clamp" | "coil" | "gantry" | "tank",
+  places: readonly Matrix4[],
+): InstancedMesh {
+  const all = new InstancedMesh(
+    new BufferGeometry(),
+    machineLook(name),
+    places.length,
+  );
+  places.forEach((place, k) => {
+    all.setMatrixAt(k, place);
+  });
+  all.castShadow = true;
+  all.receiveShadow = true;
+  all.frustumCulled = false;
+  void machineShape(name).then((shape) => {
+    if (shape !== null) all.geometry = shape;
+  });
+  return all;
+}
+
+export function buildTanks(): Yard {
   const group = new Group();
   group.name = "tanks";
   const middle = metres(shafts[0]?.z ?? 0);
   const places = tanks.map(
-    (tank) => [metres(tank.x), metres(tank.z) - middle] as const,
+    (tank) => new Vector3(metres(tank.x), 0, metres(tank.z) - middle),
   );
-  const body = new InstancedMesh(
-    new CapsuleGeometry(1.25, 3.4, 10, 32),
-    dressed(
-      new MeshStandardMaterial({ metalness: 0.45, roughness: 0.4 }),
-      `
-  float a = atan(vOwn.z, vOwn.x);
-  float grime = wave_(vec2(a * 4.0, vOwn.y * 1.4)) * 0.6 + wave_(vec2(a * 15.0, vOwn.y * 6.0)) * 0.4;
-  float seam = 1.0 - smoothstep(0.0, 0.03, abs(fract(a * 1.27) - 0.5) - 0.47);
-  vec3 coat = mix(vec3(0.42, 0.07, 0.03), vec3(0.62, 0.16, 0.05), grime);
-  coat = mix(coat, vec3(0.72, 0.52, 0.10), step(abs(vOwn.y + 0.9), 0.24) * step(0.5, fract(a * 3.0 + vOwn.y * 1.6)));
-  diffuseColor.rgb = coat * (0.55 + 0.45 * seam) * (0.7 + 0.4 * grime);
-  // The window, and what is in the tank bubbling.
-  float window_ = (1.0 - smoothstep(0.10, 0.12, abs(vOwn.x * -sign(vOwn.x)) * 0.0 + abs(vOwn.z))) * step(abs(vOwn.y), 1.35);
-  float level_ = 0.55 + 0.25 * sin(treasureTime * 0.5 + vSeed * 20.0) + 0.05 * sin(treasureTime * 6.0 + vOwn.z * 30.0);
-  totalEmissiveRadiance += window_ * mix(vec3(0.02, 0.05, 0.08), vec3(1.0, 0.42, 0.06) * (0.9 + 0.5 * wave_(vec2(vOwn.z * 20.0, vOwn.y * 8.0 - treasureTime * 2.0))), step(vOwn.y / 1.35, level_));`,
-      {},
-      groundNoise,
-    ),
-    places.length,
-  );
-  body.castShadow = true;
-  body.frustumCulled = false;
-  const bands = new InstancedMesh(
-    new TorusGeometry(1.27, 0.07, 8, 40).rotateX(Math.PI / 2),
-    brass,
-    places.length * 2,
-  );
-  bands.frustumCulled = false;
-  const matrix = new Matrix4();
-  const still = new Quaternion();
   const one = new Vector3(1, 1, 1);
-  const rubber = new MeshStandardMaterial({
-    color: "#1a1620",
-    roughness: 0.7,
-  });
-  places.forEach(([x, z], k) => {
-    body.setMatrixAt(k, matrix.compose(new Vector3(x, 2.75, z), still, one));
-    for (const [j, y] of [1.35, 4.15].entries())
-      bands.setMatrixAt(
-        k * 2 + j,
-        matrix.compose(new Vector3(x, y, z), still, one),
+  const small = new Vector3(0.72, 0.72, 0.72);
+  const facing = (place: Vector3): Quaternion =>
+    new Quaternion().setFromAxisAngle(up, Math.atan2(-place.x, -place.z));
+  group.add(
+    rowOf(
+      "tank",
+      places.map((place) => new Matrix4().compose(place, facing(place), one)),
+    ),
+    rowOf(
+      "coil",
+      places.map((place) =>
+        new Matrix4().compose(place.clone().setY(top), facing(place), small),
+      ),
+    ),
+  );
+  const rubber = dressed(
+    new MeshStandardMaterial({ color: "#1b1820", roughness: 0.62 }),
+    `
+  float ring_ = 0.5 + 0.5 * sin(vUv.x * 620.0);
+  diffuseColor.rgb *= 0.35 + 0.85 * ring_;
+  roughnessFactor = 0.42 + 0.4 * (1.0 - ring_);`,
+  );
+  rubber.defines = { ...rubber.defines, USE_UV: "" };
+  const sparks: Arc[] = [];
+  const heads = places.map((place) => place.clone().setY(top + 1.5));
+  heads.forEach((head, k) => {
+    // To the next one along its wall, and across to the rocket's side.
+    const next = heads[k + 1];
+    if (next !== undefined && Math.sign(next.x) === Math.sign(head.x))
+      sparks.push(
+        { from: head, often: 0.34, to: next, wild: 0.62 },
+        { from: next, often: 0.2, to: head, wild: 0.8 },
       );
-    // Its hose.
+    const side = Math.atan2(head.z, head.x);
+    sparks.push({
+      from: head,
+      often: 0.16,
+      to: new Vector3(Math.cos(side) * 2.6, 6.4, Math.sin(side) * 2.6),
+      wild: 1.1,
+    });
+  });
+  places.forEach(({ x, z }, k) => {
     const side = Math.sign(x);
     const angle = Math.atan2(z, x);
     const hose = new CatmullRomCurve3([
-      new Vector3(x - side * 1.1, 0.9, z),
-      new Vector3(x - side * 2.6, 0.16, z + 0.4),
-      new Vector3(x * 0.55, 0.15, z * 0.75 + 0.5 * Math.sin(k * 2.3)),
-      new Vector3(Math.cos(angle) * 4.3, 0.2, Math.sin(angle) * 4.3),
+      new Vector3(x - side * 1.5, 0.35, z + 0.5),
+      new Vector3(x - side * 2.8, 0.18, z + 0.4),
+      new Vector3(x * 0.55, 0.17, z * 0.75 + 0.5 * Math.sin(k * 2.3)),
+      new Vector3(Math.cos(angle) * 4.3, 0.22, Math.sin(angle) * 4.3),
       new Vector3(Math.cos(angle) * 3.2, 0.75, Math.sin(angle) * 3.2),
       new Vector3(Math.cos(angle) * 1.9, 2.9, Math.sin(angle) * 1.9),
     ]);
-    const tube = new Mesh(new TubeGeometry(hose, 60, 0.15, 9), rubber);
+    const tube = new Mesh(new TubeGeometry(hose, 70, 0.16, 10), rubber);
     tube.castShadow = true;
+    tube.receiveShadow = true;
     group.add(tube);
     for (let j = 1; j < 6; j += 1) {
-      const clip = new Mesh(new TorusGeometry(0.17, 0.035, 6, 16), brass);
+      const clip = new Mesh(new TorusGeometry(0.18, 0.04, 7, 18), brass);
       const t = j / 6;
       clip.position.copy(hose.getPointAt(t));
       clip.lookAt(clip.position.clone().add(hose.getTangentAt(t)));
       group.add(clip);
     }
+    // Static, running along it from clip to clip.
+    for (let j = 0; j < 7; j += 1)
+      sparks.push({
+        from: hose.getPointAt(j / 7).add(new Vector3(0, 0.17, 0)),
+        often: 0.13,
+        to: hose.getPointAt((j + 1) / 7).add(new Vector3(0, 0.17, 0)),
+        wild: 0.16,
+      });
   });
-  group.add(body, bands);
-  return group;
+  group.add(arcs(sparks));
+  const flash = [-1, 1].map((side) => ({
+    at: new Vector3(side * 11.5, 5.6, middle),
+    colour: new Color("#8fbcff"),
+    flicker: 0,
+    power: 0,
+    reach: 15,
+  }));
+  return {
+    group,
+    update(time, lamps) {
+      flash.forEach((lamp, k) => {
+        lamp.power = 34 * sparking(time, k + 1, 0.3);
+        if (lamp.power > 0) lamps.push(lamp);
+      });
+    },
+  };
 }

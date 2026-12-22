@@ -38,12 +38,20 @@ async function fill(texture: Texture, data: string): Promise<void> {
   texture.needsUpdate = true;
 }
 
+// One picture is read and sent to the graphics once, however many things wear it.
+const seen = new Map<string, Map<string, Texture>>();
 export function pictured(
   data: string,
   colour: boolean,
   repeats = true,
 ): Texture {
+  const way = `${String(colour)}${String(repeats)}`;
+  const same = seen.get(way) ?? new Map<string, Texture>();
+  seen.set(way, same);
+  const known = same.get(data);
+  if (known !== undefined) return known;
   const texture = new Texture();
+  same.set(data, texture);
   texture.flipY = false;
   if (repeats) {
     texture.wrapS = RepeatWrapping;
