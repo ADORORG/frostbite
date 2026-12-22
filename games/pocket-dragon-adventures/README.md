@@ -83,8 +83,9 @@ shielded while it does; then the plasma has to settle for five seconds. Health, 
 three bars: running, rolling and hopping spend stamina, breathing spends fire, and each comes back at rest. The health and fire bars
 carry two short extensions, the plasma (tap it for a nova) and the charged blast; the stamina bar ends in the dragon-vision eye.
 
-- **Charged blast**: hold B and the dragon locks on to the nearest thing it can burn (a falling rock, or a banana) in front of it, a ring
-  of light closing round it as the charge builds at its mouth (spending fire as it goes): a white-hot core that swells, a bubble that
+- **Charged blast**: hold B and the dragon locks on to whatever it is aimed at that it can burn (in the Lair, a pump, a core or the rocket
+  before anything else), under a mark as big as its target that boils up with the charge (`src/view/fx/lock.ts`). The
+  charge gathers at the dragon's mouth (spending fire as it goes): a white-hot core that swells, a bubble that
   bends the light round a darkened middle and draws in, rings of energy closing on it, sparks and dust pulled in from all round and
   lightning crackling off it, the camera trembling, a flash at full charge; a shock ring races out where it bursts. Let go and a fireball flies there and bursts: it lights,
   burns and puts out whatever is in reach, and blows falling rocks apart. The longer the charge, the wider the burst.
@@ -94,8 +95,11 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   eight seconds after.
 - **Skills that grow, and combos**: held after a hop, Space (or the Hop button) flaps to fly, for a second and a half and a second
   more for each flight level (every ten hops, five levels), spending stamina. It starts with one hop and one dash (a roll in the air)
-  in each jump, and every eight rolls teaches one more of each (three at most). Three moves or more in one jump (the hop, hops and
-  dashes in the air, flying, a blast thrown) make a combo, worth honor. The backpack lists every skill, and a toast says when one grows.
+  in each jump, and every eight rolls teaches one more of each (three at most). Each step up is felt: with the dragon on its feet and nothing else going on, the world stops, it
+  crouches round the power as the floor splits, is thrown up in it with its wings, its legs or its eyes ablaze, slams down and roars, and a
+  card says what it can do now (`src/rules/strength.ts`, `src/view/beast/surge.ts`, `fx/surge.ts`; E cuts it short). Three moves or more in one jump (the hop, hops and
+  dashes in the air, flying, a blast thrown) make a combo, worth honor. The backpack lists every skill, and where there is no time to
+  stop, a toast says when one grows.
 - **Hurt slows it down**: the lower its health, the slower it walks and runs (to six tenths of its pace). When its health runs out the
   camera comes in close as it lies down and its eyes close.
 - **Secrets**: three weak walls close three nooks. Each is the hall's own rock, stone for stone, with a fault run through it: cracks forking out from
@@ -132,6 +136,9 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   shoulders), flicks an ear, shuffles its wings, waves its tail and blinks by a clock of its own (`src/view/beast/life.ts`); every joint
   follows through on a spring of its own (`flow.ts`) while its paws stay planted (`plant.ts`); and its antics wind up, overlap and settle
   (`antics.ts`, `bold.ts`). `test/idle.unit.test.ts` fails if anything snaps, freezes or slides.
+  Left standing, it also turns on whoever is watching (`src/view/beast/lens.ts`, `chase.ts`, `src/view/lens.ts`): it breathes fire full on
+  the camera, which chars, glows in its cracks and burns clean with cinders and smoke; it comes up, puts both paws on the glass, breathes
+  on it and licks it; and it hunts its own tail, over one shoulder and then the other, round and back again.
 - **Thirteen relics** lie about the Depths, three of them behind cracked walls, each picked up by walking over it (and each flies to
   the backpack, where all thirteen are listed with what they do). Four are the pieces of the **Dragon Flute**: whole, it is played with
   Z (or a tap on it) to call another Pocket Dragon down, grown and a strong flier, never the one being played; it dives in, breathes a
@@ -198,9 +205,17 @@ It goes on from the hatching, or starts by itself: the card where a dragon is ch
   stolen eggs up into the rocket, and her guards mind them: burn all three out. On the top floor three power cores hold the rocket's
   shield up while Defu fights back from her balcony (`defu.ts`): a red line from her eyes that follows, stops and burns (roll through it)
   and a stamp that sends a ring over the floor (hop it).
-- **The rocket**: the roof folds open as it gets ready to go. Break the cores (each holds the launch back) and crack it: the eggs
-  spill out, hatch, run together into one giant dragon, and Defu flees. Too slow, or knocked out, and it goes up through the roof into
-  the sun; she has three. The third one gone, the quest is lost.
+- **The rocket**: the roof folds open as it gets ready to go. Break the cores (each holds the launch back) and crack it open. Too slow, or
+  knocked out, and it goes up through the roof into the sun; she has three. The third one gone, the quest is lost.
+- **The end** (`src/view/lair/ending.ts`, `giant.ts`, `rescue.ts`; `src/view/elder/`): the eggs burst out, hatch, and their lights run
+  together into one **ancient dragon**, eight metres high, older than the stars: a broken horn, a beard, moss, gold rings, and the eggs'
+  neon still glowing in the cracks of its hide. It roars at Defu; she is frightened, calls two dragons, and they carry her off over the
+  wall, everything she had on her falling as she kicks.
+- **After the end** (`src/encore.ts`, `src/page/after.ts`, `credits.ts`): the run is over, scored and sent, and the player stays, by the
+  same rules, for as long as they like, while the credits and what they did go up beside the picture. Nothing there is recorded, and
+  nothing can hurt or be lost. The ancient one bows when the little one comes up, lifts it on its brow to the stars (E), answers its fire
+  with its own (hold F) and laughs when it hops; and Defu's codex, mirror, rocket plans, sack of $DUN and teddy are there to be found.
+  "Choose a new dragon" goes back to the carousel, "Play again" starts another run with the same one.
 
 ## Looking closely
 
@@ -251,7 +266,8 @@ backpack, which moves to the top right, and the action buttons show only while a
   (`lobby.ts`) and the choosing (`chooser.ts`), joining the platform (`connect.ts`) and the guard (`guard.ts`, below).
   `src/script/` holds every word the game says, once (`second.ts` the garden's and the second quest's, `finds.ts` what is written beside
   a find). The second quest's own parts: `second-quest.ts` (tracker and arrow), `gauges.ts` (diesel, speed, weather, the launch),
-  `second-news.ts`, `sounding-second.ts` (engine, weather, rocket), `talk/second.ts` and `talk/defu-face.ts`.
+  `second-news.ts`, `sounding-second.ts` (engine, weather, rocket), `talk/second.ts` and `talk/faces.ts`.
+  `keeping.ts` holds what the platform is asked to remember.
 - `src/view/`: the 3D view (three.js). `dragons/` holds the official models (`data/`, one file each, and the official clips),
   the catalogue of names, blurbs and stats, the rig's map and loading. `beast/` makes a dragon from a model (`rig.ts`), its outfits
   (`outfit.ts`, `wardrobe.ts`, `jewellery.ts`, with cloth cut from its own skin in `cloth.ts`), the hologram (`holo.ts`), and how it
@@ -296,6 +312,19 @@ glTF-Transform step, and replace `model.json`. Fur depth (shells), stripes, eyes
 Her body, skin map and rig begin from MakeHuman's base (CC0), shaped, painted and dressed by scripts kept outside this repository; her
 hair, eyes, jewellery and movement are this game's own (`src/view/lair/queen/`). The kart, the ship, the rocket's fittings, the keys and
 the garden's gifts are modelled in Blender by scripts, and packed in `src/view/world/data/lab.json`.
+
+## The ancient dragon, and everything else that is modelled
+
+The ancient dragon is this game's own, and begins from no other model. It was sculpted as one signed distance field (its body, scales,
+wrinkles, scars and broken horn as arithmetic), meshed, taken down to twenty-two thousand triangles, and its colour, bumps, shine and glow
+worked out again from the field for every texel; then given bones, wings, claws, hair and rings, and packed in
+`src/view/elder/data/elder.json`.
+
+The rest of the world was modelled with Blender by scripts, a detailed shape baked down to a light one, and packed as geometry with WebP
+pictures in `src/view/world/data/`: `works.json` (the Lair and the rocket), `yard.json` (outside it), `road.json` (the canyon), `nature.json`
+(trees and vines), `cave.json` (the ceiling, broken by a simulation of real weights), `eggs.json`, `nest.json`,
+`hoard.json`, `drops.json` (what Defu drops), `billows.json` (fire and smoke solved in three dimensions) and `char.json` (the burnt lens).
+The scripts are kept outside this repository.
 
 ## How runs are checked
 
@@ -348,7 +377,7 @@ stand-in renderer (the opening, the carousel, both quests frame by frame, plasma
 and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the rock and
 its faults, the reading and the fright, the beacons, Blinky's charge, the cracked screen and the glass, the relic core's timetable, the
 snare and the holes in the floor, the incubator and its bubbles, the sounds that go on, the low-life warning, the dragon's words and
-remarks, the liquid buttons, the milestone drawings
+remarks, the liquid buttons, a skill growing, the ending and what comes after it, the credits, the milestone drawings
 through the platform's own checker, and the bundled page against a simulated platform.
 
 ## Dependency
@@ -361,8 +390,8 @@ The Pocket Dragons (every dragon in the opening, the carousel and the Depths, an
 Pocket Dragons artwork, used with their permission: <https://pocketdragons.io/creator-kit>. Their models and artwork are all rights
 reserved by Pocket Dragons and are not covered by this repository's software licence. A Pocket Dragons community project; not an
 official Pocket Dragons product. The level, the outfits, the opening and carousel, their words, the stats, the milestones and their
-drawings are a draft for the owner. Defu, her Lair and her rocket are this game's own; the Light dragon at the end, the ghost and acid
-dragons on guard and the hatchlings are Pocket Dragons' models.
+drawings are a draft for the owner. Defu, her Lair, her rocket and the ancient dragon at the end are this game's own; the ghost and acid
+dragons and the hatchlings are Pocket Dragons' models.
 
 Defu's body begins from the MakeHuman community's base mesh, skin and rig (<https://static.makehumancommunity.org>), as packed by
 humanforge; both give them freely (CC0).
