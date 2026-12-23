@@ -1,0 +1,143 @@
+import type { CardFacts } from "../card/facts.ts";
+import { type CardId, cardWords, lineOf, playAt } from "../script/cards.ts";
+import type { Cards } from "./cards.ts";
+import { element } from "./elements.ts";
+
+// The album: one card at a time, as a picture, to save, to share, or to send with the link to where the game is played. The platform's frame
+// may forbid downloads, sharing and the clipboard, so whatever happens it says how to save the picture by hand (the browser's own menu on
+// a picture works in any frame), and the link is there to select.
+export interface Album {
+  open(id: CardId): void;
+  isOpen(): boolean;
+}
+
+export function createAlbum(
+  cards: () => Cards,
+  onOpen: () => void,
+  onClose: () => void,
+): Album {
+  const box = element("album", "div");
+  const image = element("album-image", "img");
+  const hint = element("album-hint", "p");
+  const link = element("album-link", "input");
+  const save = element("album-save", "button");
+  const send = element("album-share", "button");
+  const copy = element("album-copy", "button");
+  const shut = element("album-close", "button");
+  const previous = element("album-previous", "button");
+  const next = element("album-next", "button");
+  save.textContent = cardWords.save;
+  send.textContent = cardWords.share;
+  copy.textContent = cardWords.copy;
+  shut.textContent = cardWords.close;
+  link.value = playAt;
+  send.hidden = typeof navigator.share !== "function";
+  let shown: CardFacts | null = null;
+  let file: File | null = null;
+  let asked = 0;
+  const nameOf = (card: CardFacts): string =>
+    `pocket-dragon-adventures-${card.id}.png`;
+  const show = async (card: CardFacts): Promise<void> => {
+    shown = card;
+    file = null;
+    const ticket = (asked += 1);
+    hint.textContent = cardWords.hint;
+    const drawn = await cards().picture(card);
+    if (ticket !== asked) return;
+    image.hidden = drawn === null;
+    if (drawn === null) return;
+    image.src = drawn.toDataURL("image/png");
+    image.alt = `${cards().titleOf(card.id)}. ${lineOf(card.id)}`;
+    drawn.toBlob((blob) => {
+      if (blob !== null && ticket === asked)
+        file = new File([blob], nameOf(card), { type: "image/png" });
+    }, "image/png");
+  };
+  const turn = (by: number): void => {
+    const all = cards().list();
+    const at = all.findIndex((card) => card.id === shown?.id);
+    const other = all[(at + by + all.length) % all.length];
+    if (other !== undefined) void show(other);
+  };
+  const close = (): void => {
+    box.hidden = true;
+    onClose();
+    shown = null;
+    asked += 1;
+  };
+  previous.addEventListener("click", () => turn(-1));
+  next.addEventListener("click", () => turn(1));
+  shut.addEventListener("click", close);
+  save.addEventListener("click", () => {
+    if (shown === null || image.src === "") return;
+    const anchor = document.createElement("a");
+    anchor.href = image.src;
+    anchor.download = nameOf(shown);
+    anchor.hidden = true;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    hint.textContent = cardWords.saved;
+  });
+  send.addEventListener("click", () => {
+    if (shown === null) return;
+    const data: ShareData = {
+      text: `${lineOf(shown.id)} ${cardWords.play} ${playAt}`,
+      title: `${cardWords.game[0]} ${cardWords.game[1]}`,
+      ...(file === null ? {} : { files: [file] }),
+    };
+    void navigator.share(data).then(
+      () => (hint.textContent = cardWords.shared),
+      (error: unknown) => {
+        const left =
+          error instanceof DOMException && error.name === "AbortError";
+        hint.textContent = left ? cardWords.hint : cardWords.unshared;
+      },
+    );
+  });
+  copy.addEventListener("click", () => {
+    const byHand = (): void => {
+      link.focus();
+      link.select();
+      hint.textContent = cardWords.select;
+    };
+    try {
+      navigator.clipboard
+        .writeText(playAt)
+        .then(() => (hint.textContent = cardWords.copied), byHand);
+    } catch {
+      byHand();
+    }
+  });
+  // Its keys are its own: the arrows turn the cards, Escape shuts it, and nothing reaches the game.
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (box.hidden) return;
+      event.stopImmediatePropagation();
+      if (event.code === "Escape") close();
+      else if (event.target !== link && event.code === "ArrowLeft") turn(-1);
+      else if (event.target !== link && event.code === "ArrowRight") turn(1);
+    },
+    true,
+  );
+  box.addEventListener("click", (event) => {
+    if (event.target === box) close();
+  });
+  return {
+    isOpen: () => !box.hidden,
+    open(id) {
+      const card = cards()
+        .list()
+        .find((one) => one.id === id);
+      if (card === undefined) return;
+      onOpen();
+      const more = cards().list().length > 1;
+      previous.hidden = !more;
+      next.hidden = !more;
+      box.hidden = false;
+      shut.focus({ preventScroll: true });
+      void show(card);
+    },
+  };
+}

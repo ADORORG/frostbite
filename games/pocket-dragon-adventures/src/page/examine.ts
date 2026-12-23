@@ -1,8 +1,11 @@
+import { inEncore } from "../encore.ts";
 import { byInput } from "@frostbite/game-sdk/touch";
 
 import type { EffectName } from "../audio.ts";
 import { inMoment } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
+import { type CardFace, idOf, isFace } from "../card/faces.ts";
+import { cardWords, lineOf } from "../script/cards.ts";
 import { examineWords, type Find, findWords } from "../script/finds.ts";
 import type { CloseUp } from "../view/close-up/close-up.ts";
 import { element } from "./elements.ts";
@@ -15,10 +18,27 @@ import { findsIn, newFinds } from "./finds.ts";
 export interface Examiner {
   opened(): boolean;
   // Holds one up now (from the backpack).
-  open(find: Find): void;
+  open(find: Held): void;
+  // A card just won: held up as soon as there is a quiet moment for it.
+  deal(card: CardFace): void;
   // Each frame: what is newly found is held up as soon as the player is free to look. What to draw, or null.
   frame(state: PlayState, time: number, playing: boolean): CloseUp | null;
 }
+
+export type Held = CardFace | Find;
+// The player's cards, which are held up here too: drawn when they are wanted, and shared from here.
+export interface CardShelf {
+  faces(): readonly CardFace[];
+  draw(face: CardFace): Promise<void>;
+  title(face: CardFace): string;
+  share(face: CardFace): void;
+}
+const noCards: CardShelf = {
+  draw: () => Promise.resolve(),
+  faces: () => [],
+  share: () => {},
+  title: idOf,
+};
 
 export const stashMs = 420;
 const nearest = 2.4;
@@ -26,11 +46,15 @@ const farthest = 0.75;
 const calm = (state: PlayState): boolean =>
   !state.ended &&
   !inMoment(state) &&
-  (state.phase === "explore" ||
+  (inEncore(state) ||
+    state.phase === "explore" ||
     state.phase === "out" ||
     (state.phase === "lair" && state.lair?.stage !== 3));
 
-export function createExaminer(sfx: (effect: EffectName) => void): Examiner {
+export function createExaminer(
+  sfx: (effect: EffectName) => void,
+  cards: CardShelf = noCards,
+): Examiner {
   const box = element("examine", "div");
   const kind = element("examine-kind", "p");
   const name = element("examine-name", "h2");
@@ -40,13 +64,17 @@ export function createExaminer(sfx: (effect: EffectName) => void): Examiner {
   const stash = element("examine-stash", "button");
   const previous = element("examine-previous", "button");
   const next = element("examine-next", "button");
+  const share = element("examine-share", "button");
+  share.textContent = cardWords.shareCard;
   const auto = element("examine-auto", "input");
   element("examine-auto-word", "span").textContent = examineWords.auto;
   previous.setAttribute("aria-label", examineWords.previous);
   next.setAttribute("aria-label", examineWords.next);
   const queue: Find[] = [];
-  let shelf: readonly Find[] = [];
-  let find: Find | null = null;
+  const dealt: CardFace[] = [];
+  let finds: readonly Find[] = [];
+  let shelf: readonly Held[] = [];
+  let find: Held | null = null;
   let last: PlayState | null = null;
   let now = 0;
   let openedAt = 0;
@@ -61,16 +89,28 @@ export function createExaminer(sfx: (effect: EffectName) => void): Examiner {
   const pointers = new Map<number, { x: number; y: number }>();
   let pinched = 0;
 
-  const hold = (thing: Find): void => {
+  const wordsOf = (thing: Held): ReturnType<typeof findWords> =>
+    isFace(thing)
+      ? {
+          does: lineOf(idOf(thing)),
+          kind: cardWords.kind,
+          look: `${cardWords.does}. ${cardWords.look}`,
+          name: cards.title(thing),
+        }
+      : findWords(thing);
+  const hold = (thing: Held): void => {
     find = thing;
     openedAt = now;
     stashedAt = Number.NaN;
     round = -0.5;
     over = 0.12;
     near = 1;
-    spin = 0.5;
+    // (A card does not turn its back: it is tipped to the light, one way and the other.)
+    spin = isFace(thing) ? 0 : 0.5;
     touched = false;
-    const words = findWords(thing);
+    const words = wordsOf(thing);
+    share.hidden = !isFace(thing);
+    shelf = isFace(thing) ? cards.faces() : finds;
     kind.textContent = words.kind;
     name.textContent = words.name;
     does.textContent = words.does;
@@ -92,7 +132,9 @@ export function createExaminer(sfx: (effect: EffectName) => void): Examiner {
     if (find === null || shelf.length < 2) return;
     const at = shelf.indexOf(find);
     const other = shelf[(at + by + shelf.length) % shelf.length];
-    if (other !== undefined) hold(other);
+    if (other === undefined) return;
+    if (isFace(other)) void cards.draw(other).then(() => hold(other));
+    else hold(other);
   };
   const away = (): void => {
     if (find === null || !Number.isNaN(stashedAt)) return;
@@ -107,6 +149,9 @@ export function createExaminer(sfx: (effect: EffectName) => void): Examiner {
     spin = 0;
   };
   stash.addEventListener("click", away);
+  share.addEventListener("click", () => {
+    if (find !== null && isFace(find)) cards.share(find);
+  });
   previous.addEventListener("click", () => turnTo(-1));
   next.addEventListener("click", () => turnTo(1));
   box.addEventListener("pointerdown", (event) => {
@@ -197,13 +242,16 @@ export function createExaminer(sfx: (effect: EffectName) => void): Examiner {
       if (last !== null && state !== last && playing && auto.checked)
         for (const thing of newFinds(last, state))
           if (state.phase !== "escape") queue.push(thing);
-      if (last === null || state.tick < last.tick || state.phase === "escape")
-        queue.length = 0;
+      // (The end is still this run, whatever its clock says.)
+      const again = last === null || state.tick < last.tick;
+      if (again && !inEncore(state)) dealt.length = 0;
+      if (again || state.phase === "escape") queue.length = 0;
       last = state;
-      shelf = findsIn(state);
+      finds = findsIn(state);
+      if (find === null || !isFace(find)) shelf = finds;
       if (find === null) {
-        if (!playing || queue.length === 0 || !calm(state)) return null;
-        const thing = queue.shift();
+        if (!playing || !calm(state)) return null;
+        const thing = queue.shift() ?? dealt.shift();
         if (thing === undefined) return null;
         hold(thing);
       }
@@ -232,10 +280,17 @@ export function createExaminer(sfx: (effect: EffectName) => void): Examiner {
         find,
         near,
         over,
-        round,
+        round:
+          round +
+          (isFace(find) && !touched
+            ? 0.42 * Math.sin((time - openedAt) / 1_050)
+            : 0),
         since: (time - openedAt) / 1_000,
         stashed,
       };
+    },
+    deal(card) {
+      if (auto.checked) dealt.push(card);
     },
     open(thing) {
       if (find === null) hold(thing);

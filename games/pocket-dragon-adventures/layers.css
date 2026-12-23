@@ -1,0 +1,183 @@
+/* Who may speak when: words never lie over other words. The dragon's bubble comes before what to press (it says so itself); a scene's, a
+   skill's and the leaderboard's words before all of those; and with the backpack open, only the backpack. And the backpack's own scroll
+   bar, always there to be seen and pulled. */
+.overlay:has(> .speech:not([hidden])) > .prompt,
+.overlay:has(> .grown:not([hidden])) > :is(.prompt, .toast, .clue, .speech),
+.overlay:has(> .moment:not([hidden])) > :is(.toast, .clue),
+.overlay:has(> .clue:not([hidden])) > .toast,
+.overlay:has(.pack[data-open="true"])
+  > :is(.speech, .prompt, .toast, .clue, .skip) {
+  visibility: hidden;
+}
+/* The cue on the way out stands where a toast does. */
+.overlay:has(> .cue:not([hidden])) > :is(.toast, .clue) {
+  visibility: hidden;
+}
+.pack-panel {
+  box-sizing: border-box;
+  inline-size: min(26em, 78cqi);
+  max-inline-size: none;
+  max-block-size: calc(82cqb - 9em);
+  padding: 0.6em 0.4em 0.6em 0.8em;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  border: 0.0625rem solid rgb(255 207 106 / 0.45);
+  background: rgb(14 10 8 / 0.95);
+  pointer-events: auto;
+}
+.pack-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.15em 0.6em;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  list-style: none;
+  font-size: 0.85em;
+}
+.pack-panel::-webkit-scrollbar {
+  inline-size: 0.85rem;
+}
+.pack-panel::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+}
+.pack-panel::-webkit-scrollbar-thumb {
+  min-block-size: 3rem;
+  border: 0.125rem solid rgb(14 10 8);
+  border-radius: 999px;
+  background: linear-gradient(#ffd86a, #ff9a2a);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .pack-panel {
+    scrollbar-color: #ffb23a rgb(255 255 255 / 0.12);
+  }
+}
+/* The great card of the second quest: at the foot of the credits, and beside the last title. */
+.credits-card {
+  display: block;
+  inline-size: min(100%, 20em);
+  margin: 2em auto 0;
+  border-radius: 1em;
+  box-shadow: 0 0 2em rgb(255 122 216 / 0.55);
+}
+.finale-card {
+  max-inline-size: 100%;
+  border-radius: 1.2em;
+  box-shadow:
+    0 0 1.2em rgb(255 214 120 / 0.8),
+    0 0 4em rgb(255 122 216 / 0.65);
+  animation: finale-card 1.3s cubic-bezier(0.2, 1.4, 0.4, 1) 1.2s both;
+}
+.finale-card[hidden],
+.credits-card[hidden] {
+  display: none;
+}
+@keyframes finale-card {
+  from {
+    opacity: 0;
+    transform: perspective(60em) rotateY(-70deg) scale(0.6);
+  }
+}
+@container stage (min-aspect-ratio: 6 / 5) {
+  .finale:has(.finale-card:not([hidden])) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 4cqi;
+    padding-inline: 5cqi;
+  }
+  .finale:has(.finale-card:not([hidden])) > * {
+    grid-column: 2;
+  }
+  .finale:has(.finale-card:not([hidden])) > .finale-card {
+    grid-area: 1 / 1 / span 8;
+    align-self: center;
+    max-inline-size: 38cqi;
+    max-block-size: 90cqb;
+  }
+  .finale:has(.finale-card:not([hidden])) .opening-pocket {
+    font-size: clamp(1rem, min(4.6cqi, 15cqb), 4.6rem);
+  }
+  .finale:has(.finale-card:not([hidden])) .opening-adventures {
+    font-size: clamp(0.8rem, min(3.6cqi, 11cqb), 3.4rem);
+  }
+}
+@container stage (max-aspect-ratio: 6 / 5) {
+  .finale-card {
+    max-block-size: 48cqb;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale-card {
+    animation: none;
+  }
+}
+/* In a short window the picture comes first: while a run is played the line of keys and the row of buttons they stand for give up their
+   place to it (they are all on the keyboard), and what lies over the picture says less. */
+@media (pointer: fine) and (max-height: 44.9rem) {
+  main:is([data-phase="running"], [data-phase="after"])
+    :is(#note, .earned, .actions button:not(#pause, #end, #dragons, #start)) {
+    display: none;
+  }
+}
+@container stage (max-height: 27rem) {
+  .overlay .quest-steps .done,
+  .overlay .txs {
+    display: none;
+  }
+}
+@container stage (max-height: 17rem) {
+  .overlay .quest-steps {
+    display: none;
+  }
+}
+/* Where there is not room for both, the great card that says what to do now takes the place of the list of what there is to do. */
+@container stage (max-width: 62rem) {
+  .overlay:has(> .cue:not([hidden])) .quest {
+    visibility: hidden;
+  }
+}
+/* A scene's caption gives way to anybody speaking; and after the end, what there is to do keeps clear of the credits going up. */
+.overlay:has(> .speech:not([hidden])) > .moment {
+  visibility: hidden;
+}
+@container stage (min-aspect-ratio: 4 / 5) {
+  .after-hint {
+    inset-inline: 2% calc(min(25em, 38%) + 1em);
+  }
+  .after-corner {
+    max-inline-size: calc(98% - min(25em, 38%) - 1em);
+  }
+}
+.overlay:has(> :is(.speech, .cue):not([hidden])) > .danger,
+main[data-mood="title"] .overlay > .speech {
+  visibility: hidden;
+}
+/* On a phone held sideways the bubble and the great card would share the top of the picture: the card is the one that saves the dragon. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .overlay:has(> .cue:not([hidden])) > .speech {
+    visibility: hidden;
+  }
+  .credits {
+    inset-block: 17% 54%;
+  }
+}
+/* With something held up close, only its own words: the credits wait for it. */
+.stage:has(> .examine:not([hidden])) > :is(.after, .overlay) {
+  visibility: hidden;
+}
+.stage:has(> .examine:not([hidden])) .credits-roll.rolling {
+  animation-play-state: paused;
+}
+/* Honor and $DUN come up at the other side, clear of everything, where the picture is not tall enough for them to stay under the list of
+   what there is to do. */
+@container stage (max-height: 40rem) {
+  .overlay .txs {
+    inset-block-end: 34%;
+    inset-inline: auto 3%;
+    justify-items: end;
+  }
+}
+.stage:has(.lobby:not([hidden])) .opening-skip {
+  visibility: hidden;
+}

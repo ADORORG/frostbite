@@ -203,7 +203,8 @@ export function lookNamed(name: string): Material | null {
 
 const flutes = new Map<boolean, MeshStandardMaterial>();
 // The flute: bone, gold, bronze, horn and stones, each told apart by its mask (red for metal, green for roughness, blue for its writing).
-// `before` is for one held up before the dragon's eyes, drawn over the dark that falls while it reads.
+// `before` is for one held up before the dragon's eyes, drawn over the dark that falls while it reads, and with a light of its own, so the
+// whole length of it is seen from the first.
 export function fluteLook(before = false): MeshStandardMaterial {
   const known = flutes.get(before);
   if (known !== undefined) return known;
@@ -223,7 +224,7 @@ export function fluteLook(before = false): MeshStandardMaterial {
   metalnessFactor = is.r * 0.72;
   roughnessFactor = max(0.12, is.g);
   float warm_ = pow(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5))), 2.0);
-  totalEmissiveRadiance += diffuseColor.rgb * (0.16 + 0.55 * is.r * warm_ + 0.22 * warm_);
+  totalEmissiveRadiance += diffuseColor.rgb * (${before ? "0.62" : "0.16"} + 0.55 * is.r * warm_ + 0.22 * warm_);
   // The writing fills with light from the mouthpiece on, burning at its edge.
   float along = vOwn.y / 1.2;
   float lit_ = smoothstep(along - 0.03, along + 0.03, fluteLight * 1.06);

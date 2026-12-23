@@ -38,6 +38,8 @@ export interface CameraRig {
     speed?: number,
     shut?: readonly Box[],
   ): void;
+  // Swings it round behind the dragon at once, for a moment (the dragon has been turned about).
+  hurry(): void;
   // The way the camera looks across the ground, for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
 }
@@ -89,7 +91,11 @@ export function createCameraRig(): CameraRig {
   // How far it has swung aside for want of room behind the dragon.
   let swung = 0;
   const anchor = new Vector3();
+  let hurried = 0;
   return {
+    hurry() {
+      hurried = 0.7;
+    },
     forward() {
       const x = target.x - position.x;
       const z = target.z - position.z;
@@ -111,8 +117,11 @@ export function createCameraRig(): CameraRig {
       const framing = framings[shot];
       const step = started ? dt : 10;
       lag = wrap(
-        lag + wrap(yaw - lag) * ease(shot === "follow" ? 2.1 : 4, step),
+        lag +
+          wrap(yaw - lag) *
+            ease(hurried > 0 ? 9 : shot === "follow" ? 2.1 : 4, step),
       );
+      hurried = Math.max(0, hurried - step);
       const close = shot === "idle" || shot === "faint";
       if (close && !settled) side = roomFor(at, lag, framing, fence, shut);
       settled = close;

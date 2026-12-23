@@ -104,8 +104,8 @@ export function inCone(
   return dot * dot >= cone * cone * far;
 }
 
-// The heading from one point to another, the nearest of the sixteen; used by the bots and by the page's compass, never by the rules'
-// own judgement of a run.
+// The heading from one point to another, the nearest of the sixteen; used by the bots, by the page's compass, and to turn the
+// dragon to the way out.
 export function headingTo(from: Point, to: Point): number {
   let best = 0;
   let bestScore = Number.NEGATIVE_INFINITY;

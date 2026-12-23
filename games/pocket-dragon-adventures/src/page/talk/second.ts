@@ -98,6 +98,13 @@ function inside(before: Lair, now: Lair, state: PlayState): Happening | null {
       return heard("wrong", lines.wrong, true);
     return null;
   }
+  if (now.stage === 2 && now.stones !== null) {
+    const home = countOf(now.stones.set);
+    if (home === countOf(before.stones?.set ?? 0)) return null;
+    return home === 1
+      ? heard("rock1", lines.rockFirst)
+      : heard("rock2", lines.rockSecond);
+  }
   if (now.stage === 2)
     return now.pumps !== before.pumps && now.pumps !== allPumps
       ? heard("pump", lines.pumpFirst)
@@ -174,6 +181,9 @@ export function secondNudge(state: PlayState): Happening | null {
         : null;
   if (mayRise(lair)) return heard("nudge:lift", lines.liftReady);
   if (lair.stage === 1) return heard("nudge:riddle", lines.riddleHint);
-  if (lair.stage === 2) return heard("nudge:pumps", lines.pumpsHint);
+  if (lair.stage === 2)
+    return lair.stones === null
+      ? heard("nudge:pumps", lines.pumpsHint)
+      : heard("nudge:rocks", lines.rocksHint);
   return null;
 }

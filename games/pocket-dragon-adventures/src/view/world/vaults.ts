@@ -11,6 +11,9 @@ const metres = (mm: number): number => mm / 1000;
 // The ceiling's box: the room's own, cut back wherever a taller room overlaps one of its ends.
 export function ceilingBox(id: RoomId): Box {
   let box = rooms[id];
+  // Nothing of a roof stands out of the cliff into the open.
+  const open = rooms.outside.x1 - 200;
+  if (id !== "outside" && box.x0 < open) box = { ...box, x0: open };
   for (const other of roomIds) {
     if (other === id || heights[other] <= heights[id]) continue;
     const them = rooms[other];
@@ -65,7 +68,9 @@ export function ribsOf(id: RoomId, pieces: BufferGeometry[]): void {
   const rise = Math.min(radius, height - 2.4);
   const count = Math.max(1, Math.floor(length / 4.5));
   for (let i = 0; i <= count; i += 1) {
-    const t = metres(alongX ? room.x0 : room.z0) + (length * i) / count;
+    const at = metres(alongX ? room.x0 : room.z0) + (length * i) / count;
+    // (The last of the Fire Run's stands inside the cliff, not out in front of it.)
+    const t = alongX ? Math.max(at, metres(rooms.outside.x1) + 0.35) : at;
     const middle = metres(
       alongX ? (room.z0 + room.z1) / 2 : (room.x0 + room.x1) / 2,
     );

@@ -1,17 +1,16 @@
 import { createGameClient } from "@frostbite/game-sdk/client";
-import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
+import { createPause } from "@frostbite/game-sdk/pause";
 import { type PlatformPlay, sendRun } from "@frostbite/game-sdk/play";
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 
 import { heard } from "./heard.ts";
 import { createAfter } from "./page/after.ts";
-import { attachBadges, holdBadges, listEarned } from "./page/badges.ts";
-import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
+import { attachBadges, listEarned } from "./page/badges.ts";
+import { attachButtons, type Phase, sayPaused } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
 import { attachChooser } from "./page/chooser.ts";
 import { joinPlatform } from "./page/connect.ts";
-import { createExaminer } from "./page/examine.ts";
 import { createFirstScreen } from "./page/first-screen.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
 import { joinHands, tappedHands } from "./page/hands.ts";
@@ -25,19 +24,18 @@ import { createPack } from "./page/pack.ts";
 import { createScreen } from "./page/screen.ts";
 import { createSounding } from "./page/sounding.ts";
 import { createSpeech } from "./page/speech.ts";
+import { createWinnings } from "./page/winnings.ts";
 import { ticksPerSecond } from "./rules/constants.ts";
 import { scoreOf } from "./rules/score.ts";
 import { startRun } from "./rules/state.ts";
 import type { PlayState } from "./rules/types.ts";
 import { resultOf } from "./screen/result.ts";
 
-// The page of the game: the Forgotten Depths in three dimensions (or, where there is no WebGL 2, a flat map), the quest's tracker and bars
-// over them, the player's hands, and the platform asked to remember. It saves nothing itself and asks nothing of the network. The rules,
-// the session, the view and the page's parts are in their own modules; this only joins them.
+// The page of the game, which only joins its parts: the rules and the session, the view in three dimensions (or, where there is no WebGL 2,
+// a flat map), the readouts, the player's hands, and the platform asked to remember. It asks nothing of the network.
 const client = createGameClient();
 const main = element("main", "main");
 const status = element("status", "p");
-const note = element("note", "p");
 const earnedList = element("earned", "ul");
 const badges = attachBadges();
 const now = (): number => performance.now();
@@ -51,9 +49,8 @@ let titles = new Map<string, string>();
 let offeredSince = Number.POSITIVE_INFINITY;
 let tickedAt = now();
 let endingUntil = 0;
-// What is shown before a first run: the dragon in its beam of light, waiting. It is never played and never recorded.
+// (What is shown before a first run, and never played.)
 const waiting = startRun(1);
-
 const pause = createPause();
 const keeping = createKeeping(client, pause);
 const { sound } = keeping;
@@ -64,11 +61,17 @@ const running = (): boolean =>
 const shownState = (): PlayState => current?.state() ?? waiting;
 const hud = createHud();
 const hear = createHearing((effect) => sound.sfx(effect), sounding, hud, now);
-const medals = holdBadges((id) => {
-  sound.sfx("milestone");
-  badges.earn(id, titles.get(id) ?? id);
+const { cards, examiner, finished, medals } = createWinnings({
+  badges,
+  choice: () => chooser.choice(),
+  figure: (choice) => screen.figure(choice),
+  keeping,
+  pause,
+  running: () => loop.running(),
+  sfx: (effect) => sound.sfx(effect),
+  state: shownState,
+  titles: () => titles,
 });
-const examiner = createExaminer((effect) => sound.sfx(effect));
 const screen = createScreen(
   hud,
   createPack((find) => {
@@ -76,7 +79,7 @@ const screen = createScreen(
   }),
   createSpeech((effect) => sound.sfx(effect)),
 );
-// Anything that takes one of the hidden code-only quests is shut out: the run stops, nothing more is earned or sent.
+// Anything that takes a hidden code-only quest is shut out: the run stops, nothing more is earned or sent.
 const guard = attachGuard(() => {
   current = null;
   loop.stop();
@@ -84,7 +87,7 @@ const guard = attachGuard(() => {
   buttons.start.disabled = true;
   status.textContent = lockedNote;
 });
-// The carousel before a run; after one, the Dragons button goes back to it.
+// The carousel before a run; after one, the Dragons button goes back to it, and so does the last title.
 const chooser = attachChooser(
   () => start(),
   (choice) => screen.choose(choice),
@@ -93,7 +96,6 @@ const chooser = attachChooser(
     else if (phase === "over") setPhase("ready");
   },
 );
-// After the end: back to the dragons, or round again with the same one.
 const leave = (): void => {
   loop.stop();
   sound.music(false);
@@ -107,6 +109,7 @@ const after = createAfter(
     loop.stop();
     void begin();
   },
+  () => current?.act(),
 );
 const opening = createOpeningShow();
 const front = createFirstScreen(opening);
@@ -118,7 +121,7 @@ function setPhase(next: Phase): void {
   chooser.phase(next, keeping.lair());
   if (next !== "after") after.end();
   if (next !== "running") offeredSince = now();
-  note.textContent = noteFor(next);
+  sayPaused(false, next);
 }
 
 const animate = (): void => {
@@ -159,11 +162,7 @@ const animate = (): void => {
   if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
 };
 
-pause.subscribe((paused) => {
-  const word = paused ? pauseCopy.resume : pauseCopy.pause;
-  element("pause", "button").textContent = word;
-  note.textContent = paused ? pauseCopy.paused : noteFor(phase);
-});
+pause.subscribe((paused) => sayPaused(paused, phase));
 
 const loop = createRunLoop({
   frame(ticks) {
@@ -187,7 +186,7 @@ const loop = createRunLoop({
 async function finish(run: Play): Promise<void> {
   if (pause.paused()) pause.set(false);
   const state = run.state();
-  newBest = keeping.finish(scoreOf(state));
+  newBest = finished(state);
   // The quest done, the dragon stays with the ancient one while the credits go by; Defu has won, and it is back to the dragons.
   if (state.cause === "hatched" && screen.deep()) {
     screen.rest(state, keeping.best(), now());
@@ -241,7 +240,7 @@ function start(): void {
     return;
   }
   if (phase === "after") {
-    leave();
+    if (!after.skip()) leave();
     return;
   }
   if (phase === "running" || buttons.start.disabled || guard.locked()) return;
@@ -283,7 +282,8 @@ attachTouch(
 async function connect(): Promise<void> {
   const joined = await joinPlatform(client, badges);
   ({ play, titles } = joined);
-  keeping.join(joined.progress, joined.lair);
+  keeping.join(joined.progress, joined.lair, joined.cards, joined.runs);
+  cards.join(joined.cards);
   status.textContent = joined.message;
   buttons.start.disabled = guard.locked();
   setPhase(phase);

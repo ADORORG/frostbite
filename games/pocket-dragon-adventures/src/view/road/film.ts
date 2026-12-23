@@ -15,7 +15,6 @@ export interface RoadCamera {
     time: number,
     shake: number,
   ): number;
-  forward(): { readonly x: number; readonly z: number };
 }
 
 export function createRoadCamera(): RoadCamera {
@@ -88,6 +87,5 @@ export function createRoadCamera(): RoadCamera {
       if (s > 6) camera.rotateZ(-pose.drift * 0.00018);
       return s < 6 ? 46 + 10 * ease((s - 4.4) / 1.6) : 56 + pose.speed * 0.012;
     },
-    forward: () => ({ x: 0, z: -1 }),
   };
 }

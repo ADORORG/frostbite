@@ -68,6 +68,7 @@ export const secondSteps = {
   play: "Play with the hatchlings",
   playFlute: "Play the Dragon Flute",
   pumps: "Burn out the pumps",
+  rocks: "Push the rocks onto their matching shapes",
   tank: "Keep diesel in the tank",
 } as const;
 
@@ -77,7 +78,9 @@ export const pointWords = {
   door: ["E", "TAP", "TO THE DOOR"],
   follow: ["SHIFT", "DRAG FAR", "FOLLOW THE SHIP"],
   lift: ["E", "TAP", "TO THE LIFT"],
+  home: ["WALK", "DRAG", "PUSH IT HERE"],
   key: ["RUN", "DRAG", "GET THE KEY"],
+  rock: ["RUN", "DRAG", "PUSH THIS ROCK"],
 } as const;
 export type PointKey = keyof typeof pointWords;
 
@@ -104,6 +107,12 @@ export const sceneLines = {
   arrive: [
     [0.5, say("calm", "SCREECH! We made it. That place is HUGE!")],
     [3.7, say("worried", "Her guards are coming down. Get ready!")],
+  ],
+  babies: [
+    [0.5, say("worried", "Knock, knock? Something's moving in there!")],
+    [2.6, say("calm", "They're not rocks. They're EGGS!")],
+    [5, say("calm", "Hello, little ones! Stay close to me.")],
+    [7.4, say("calm", "Look! The lift has power now. Up we go!")],
   ],
   boss: [
     [0.4, say("calm", "Top floor! There's the nose of the rocket.")],
@@ -150,9 +159,16 @@ export const sceneLines = {
     [4.3, say("calm", "Look! They're hatching. All of them!")],
     [8.9, say("urgent", "WHOA! They turned into ONE ANCIENT DRAGON!")],
     [12.9, defu("worried", "It's huge! It's looking right at me!")],
-    [15.1, defu("urgent", "Ghost! Acid! Get me out of here!")],
-    [19.3, defu("worried", "My bag! My codex! My TEDDY! Oh no!")],
-    [23.9, say("calm", "It's bowing. To US. Whoa.")],
+    [15.1, defu("urgent", "Ghost! Acid! Bring my chariot! NOW!")],
+    [22.1, defu("worried", "My bag! My codex! My TEDDY! Oh no!")],
+    [26.9, say("calm", "It's bowing. To US. Whoa.")],
+  ],
+  stones: [
+    [0.6, say("worried", "Whoa! Something's coming up!")],
+    [
+      3.1,
+      say("calm", "Three rocks, three shapes! Push each rock to its match."),
+    ],
   ],
   vault: [
     [7.4, say("worried", "Uh oh. Something's moving up there!")],
@@ -212,6 +228,12 @@ export const secondLines = {
     "calm",
     "See the pumps? Hold F and burn them out!",
     "See the pumps? Hold Fire and burn them out!",
+  ),
+  rockFirst: say("calm", "It fits! Two more to go."),
+  rockSecond: say("calm", "Another match! One more rock."),
+  rocksHint: say(
+    "calm",
+    "Walk into a rock to push it. Match its color and shape!",
   ),
   riddleHint: say(
     "calm",

@@ -17,6 +17,7 @@ import {
   loftHole,
   pumps,
   riddleStone,
+  sockets,
   tablet,
 } from "../rules/places.ts";
 import {
@@ -28,6 +29,7 @@ import {
   roadX,
 } from "../rules/road.ts";
 import { has } from "../rules/state.ts";
+import { stoneColours } from "../view/lair/stone-colours.ts";
 import type { Chase, Lair, PlayState } from "../rules/types.ts";
 import { lairSolids, loftSolids } from "../rules/world.ts";
 
@@ -126,6 +128,14 @@ function lairDots(state: PlayState, lair: Lair): readonly Dot[] {
     pumps.forEach((pump, index) =>
       put(pump, 3, has(lair.pumps, index) ? "#5f6a78" : tints.bad),
     );
+  const { stones } = lair;
+  if (lair.stage === 2 && stones !== null && stones.born < 0)
+    stones.at.forEach((stone, k) => {
+      const hue = stoneColours[k] ?? tints.good;
+      const home = sockets[stones.pattern.indexOf(k)];
+      if (home !== undefined) put(home, 1.6, hue);
+      if (!has(stones.set, k)) put(stone, 3, hue);
+    });
   if (lair.stage === 3) {
     cores.forEach((core, index) =>
       put(core, 3, has(lair.cores, index) ? "#5f6a78" : tints.good),

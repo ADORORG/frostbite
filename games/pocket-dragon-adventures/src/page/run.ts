@@ -9,7 +9,7 @@ import {
   type RunSession,
 } from "../session.ts";
 import { type News, newsOf } from "./news.ts";
-import { type Ground, wayFor } from "./steer.ts";
+import { type Ground, north, wayFor } from "./steer.ts";
 
 // One run as the page plays it: the session, with the player's hands turned into the rules' inputs. A way to walk is fixed when the
 // player's push changes (seen from where the camera looked then), so a camera swinging round behind the dragon never bends a straight walk.
@@ -80,7 +80,8 @@ export function startEncore(won: Play, onNews?: (news: News) => void): Play {
   };
 }
 
-function playOn(
+// The player's hands on anything that steps.
+export function playOn(
   session: Steps,
   onNews?: (news: News) => void,
 ): Omit<Play, "record" | "scene"> {
@@ -131,7 +132,9 @@ function playOn(
     roll: () => input("roll"),
     state: () => session.state(),
     steer(push, forward, hurry = false) {
-      wanted = push === null ? -1 : wayFor(push, forward);
+      // On the road, up is down the road and right is right, wherever the camera was before.
+      const facing = session.state().phase === "chase" ? north : forward;
+      wanted = push === null ? -1 : wayFor(push, facing);
       fast = hurry;
       keepWalking();
     },

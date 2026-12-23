@@ -4,7 +4,7 @@ import { ticksPerSecond } from "../../rules/constants.ts";
 import { lostMoment } from "../../rules/moments.ts";
 import type { PlayState } from "../../rules/types.ts";
 import type { KeyLight, Lamp } from "../lights.ts";
-import { lostSet } from "./beats.ts";
+import { lostAt, lostSet } from "./beats.ts";
 import { lostShot } from "./shots.ts";
 
 // The light in each of its places.
@@ -38,15 +38,32 @@ const lights = {
 export const lostLight = (s: number): LostLight =>
   lights[lostSet(s) ?? "inside"];
 
-// While the film of the last rocket is on, away from the Lair: its light, and its lens. Null at any other time.
+// The light and the air of a film set far from everywhere, the lens it is seen through, what the light falls on, and whether the dragon is in it.
+export interface LostAir extends LostLight {
+  readonly air: Color;
+  readonly thick: number;
+  readonly focus: Vector3;
+  readonly lens: number;
+  readonly withHero: boolean;
+}
+const black = new Color("#000103");
+
+// While the film of the last rocket is on, away from the Lair. Null at any other time.
 export function lostAir(
   state: PlayState,
   alpha: number,
   time: number,
-): (LostLight & { readonly lens: number }) | null {
+): LostAir | null {
   const s = (state.tick - state.momentAt + alpha) / ticksPerSecond;
   if (state.moment !== lostMoment || lostSet(s) === null) return null;
-  return { ...lostLight(s), lens: lostShot(s, time) };
+  return {
+    ...lostLight(s),
+    air: black,
+    focus: lostAt,
+    lens: lostShot(s, time),
+    thick: 0,
+    withHero: false,
+  };
 }
 
 export const cyan = new Color("#38f3ff");

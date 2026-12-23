@@ -6,12 +6,14 @@ import { createCameraRig, gates } from "./camera.ts";
 import { aimCutscene } from "./cutscene.ts";
 import type { Scene } from "../encore.ts";
 import { eye, filmLair, look } from "./lair/cinema.ts";
-import { aimAloft } from "./lair/aloft.ts";
+import { filmFlight } from "./flight/leaving.ts";
+import { createAloft } from "./lair/aloft.ts";
 import { spotHero } from "../spot.ts";
 import { readThroughEyes } from "./eyes.ts";
 import type { Page } from "./fx/page.ts";
 import type { Hero } from "./hero.ts";
 import { createLens } from "./lens.ts";
+import { filmDrink } from "./drink-shot.ts";
 import { filmPiper } from "./piper-shot.ts";
 import { shotFor } from "./shots.ts";
 import { createSurgeShot } from "./surge-shot.ts";
@@ -46,11 +48,14 @@ export interface Filming {
 export function createFilming(page: Page): Filming {
   const rig = createCameraRig();
   const lens = createLens();
+  const aloft = createAloft();
   const surge = createSurgeShot();
   const centre = new Vector3();
   const seen = new Vector3();
   const turn = new PerspectiveCamera();
   let up = 0;
+  let onRoad = false;
+  let visions = 0;
   return {
     group: lens.group,
     film(
@@ -68,6 +73,10 @@ export function createFilming(page: Page): Filming {
       after = 0,
       scene = null,
     ) {
+      onRoad = state.phase === "chase";
+      // Dragon vision has turned the dragon to the way out: the camera goes round with it.
+      if (state.phase === "escape" && state.visions > visions) rig.hurry();
+      visions = state.visions;
       const shot = shotFor(state, running, hero.still() > 2.2);
       const focus =
         shot === "hatch"
@@ -119,11 +128,25 @@ export function createFilming(page: Page): Filming {
         camera.rotateZ(Math.sin(time * 39) * shake * 0.5);
         return false;
       }
-      if (filmPiper(camera, state, alpha, hero, gates(state))) {
+      if (
+        filmPiper(camera, state, alpha, hero, gates(state)) ||
+        filmDrink(camera, state, alpha, hero, gates(state))
+      ) {
         spotHero(camera, hero.at);
         return false;
       }
-      if (scene?.mood === "lift") aimAloft(camera, scene, hero.at, time);
+      if (scene !== null && filmFlight(camera, scene, alpha, hero.at)) {
+        spotHero(camera, hero.at);
+        camera.position.x += Math.sin(time * 61) * shake * 0.6;
+        camera.position.y += Math.sin(time * 47) * shake;
+        return false;
+      }
+      if (aloft.aim(camera, scene, hero.at, dt)) {
+        spotHero(camera, hero.at);
+        camera.position.x += Math.sin(time * 61) * shake * 0.6;
+        camera.position.y += Math.sin(time * 47) * shake;
+        return false;
+      }
       if (filmLair(state, alpha, hero.at, after)) {
         camera.position.copy(eye);
         camera.lookAt(look);
@@ -141,6 +164,8 @@ export function createFilming(page: Page): Filming {
       }
       return false;
     },
-    forward: () => rig.forward(),
+    // (On the road there is another camera (`road/film.ts`), which looks down it.)
+    forward: () =>
+      onRoad ? { x: 0, z: -1 } : (aloft.forward() ?? rig.forward()),
   };
 }

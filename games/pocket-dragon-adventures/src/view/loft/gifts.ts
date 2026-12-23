@@ -16,7 +16,8 @@ import { rockShape } from "../fx/rocks.ts";
 import { loadHoard } from "../treasures/hoard.ts";
 import { metres, setDown } from "../lair/build.ts";
 import type { Kit } from "../world/kit.ts";
-import { potionFlask } from "../world/props.ts";
+import { createFlask } from "../world/flask.ts";
+import { createWell, type Well } from "../world/well.ts";
 
 // The sky garden's seven gifts, each over its own mossy stone in a ring of light; picked up, one spins away upward in sparks.
 export interface Gifts {
@@ -32,7 +33,6 @@ export interface Gifts {
 
 const models = {
   life: "GiftHeart",
-  plasma: "GiftWell",
   star: "GiftFlame",
 } as const;
 export const giftColours = {
@@ -45,8 +45,9 @@ export const giftColours = {
 const spot = new Vector3();
 const push = new Vector3();
 
-function modelOf(kind: (typeof gifts)[number]["kind"], kit: Kit): Group {
-  if (kind === "potion") return potionFlask(kit);
+type Kind = (typeof gifts)[number]["kind"];
+function modelOf(kind: Exclude<Kind, "plasma">): Group {
+  if (kind === "potion") return createFlask().group;
   if (kind !== "chest") return setDown(models[kind], null);
   const chest = new Group();
   void loadHoard().then((hoard) => {
@@ -72,11 +73,20 @@ export function buildGifts(kit: Kit): Gifts {
       }),
     );
     ring.position.set(metres(where.x), 0.06, metres(where.z));
-    const model = modelOf(kind, kit);
-    model.position.set(metres(where.x), 0.55, metres(where.z));
+    // (The well stands on the ground by itself, in a wider ring.)
+    const well: Well | null = kind === "plasma" ? createWell() : null;
+    stand.visible = kind !== "plasma";
+    if (kind === "plasma") ring.scale.setScalar(1.15);
+    const model =
+      kind === "plasma" ? (well?.group ?? new Group()) : modelOf(kind);
+    model.position.set(
+      metres(where.x),
+      well === null ? 0.55 : 0,
+      metres(where.z),
+    );
     model.scale.setScalar(kind === "potion" ? 1.5 : 1);
     group.add(stand, ring, model);
-    return { kind, model, ring, takenAt: Number.NaN };
+    return { kind, model, ring, takenAt: Number.NaN, well };
   });
   return {
     group,
@@ -96,8 +106,22 @@ export function buildGifts(kit: Kit): Gifts {
         }
         if (!taken) gift.takenAt = Number.NaN;
         const t = taken ? Math.min(1, (time - gift.takenAt) / 0.6) : 0;
-        gift.model.visible = t < 1;
         gift.ring.visible = !taken;
+        if (gift.well !== null) {
+          gift.well.update(time, taken);
+          if (taken) return;
+          glows.set(
+            glow,
+            spot.copy(gift.model.position).setY(0.72),
+            1.7,
+            giftColours.plasma,
+            0.1 + 0.03 * Math.sin(time * 2.2),
+            0,
+          );
+          glow += 1;
+          return;
+        }
+        gift.model.visible = t < 1;
         if (!gift.model.visible) return;
         gift.model.position.y =
           0.55 + 0.08 * Math.sin(time * 1.8 + k) + t * 1.6;

@@ -98,6 +98,17 @@ export function tower(
     fire,
   );
   if (stage === 3)
-    glow = now.top.update(state, lair, time, roof, glows, glow, lamps, fire);
+    glow = now.top.update(
+      state,
+      lair,
+      time,
+      roof,
+      // Once the ancient one is made its light is gone, and it goes down: the rest is by the moon.
+      ease((spilt - 10) / 6),
+      glows,
+      glow,
+      lamps,
+      fire,
+    );
   return glow;
 }

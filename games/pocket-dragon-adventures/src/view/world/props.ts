@@ -1,11 +1,4 @@
-import {
-  Color,
-  CylinderGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  Vector3,
-} from "three";
+import { CylinderGeometry, Group, Mesh, Vector3 } from "three";
 
 import {
   braziers,
@@ -16,6 +9,7 @@ import {
 } from "../../rules/level.ts";
 import { eggMaterial, eggShape, neon } from "./eggs.ts";
 import { brazier, runeStone } from "./furniture.ts";
+import { createFlask } from "./flask.ts";
 import { heights } from "./halls.ts";
 import { type Kit, solid, turned } from "./kit.ts";
 
@@ -62,41 +56,6 @@ function pillar(kit: Kit, height: number): Mesh {
     16,
   );
   return solid([shaft, base, capital], kit.stone);
-}
-
-// A flask of healing potion, corked.
-export function potionFlask(kit: Kit): Group {
-  const potionGlass = new MeshStandardMaterial({
-    color: "#ff3550",
-    emissive: new Color("#ff1030"),
-    emissiveIntensity: 0.9,
-    metalness: 0.1,
-    roughness: 0.15,
-  });
-  const flask = new Group();
-  const glass = solid(
-    [
-      turned(
-        [
-          [0.001, 0],
-          [0.09, 0.01],
-          [0.12, 0.08],
-          [0.1, 0.17],
-          [0.035, 0.22],
-          [0.035, 0.29],
-          [0.001, 0.29],
-        ],
-        14,
-      ),
-    ],
-    potionGlass,
-  );
-  const cork = solid(
-    [new CylinderGeometry(0.04, 0.035, 0.06, 8).translate(0, 0.31, 0)],
-    kit.wood,
-  );
-  flask.add(glass, cork);
-  return flask;
 }
 
 export function buildProps(kit: Kit): Props {
@@ -157,7 +116,7 @@ export function buildProps(kit: Kit): Props {
     group.add(column);
   }
   const potionGroups = potions.map((point) => {
-    const flask = potionFlask(kit);
+    const flask = createFlask().group;
     flask.position.set(metres(point.x), 0, metres(point.z));
     group.add(flask);
     return flask;

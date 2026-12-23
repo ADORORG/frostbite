@@ -9,6 +9,7 @@ import { startEncore, startPlay } from "../src/page/run.ts";
 import { createSpeech } from "../src/page/speech.ts";
 import { speakers } from "../src/page/talk/faces.ts";
 import { scoreOf } from "../src/rules/score.ts";
+import { seated } from "../src/riding.ts";
 import { startRun } from "../src/rules/state.ts";
 import {
   credits,
@@ -29,11 +30,14 @@ beforeEach(() => {
   );
 });
 const at = (more: Partial<Scene> = {}): Scene => ({
+  behind: false,
+  blowing: false,
   got: 0,
   gotAt: -999,
   mood: "rest",
   said: 0,
   since: 0,
+  stead: seated,
   ticks: 1,
   ...more,
 });
@@ -53,7 +57,7 @@ describe("the credits", () => {
       deedsOf({ ...startRun(1), bornAt: 1 }, 0, false).map(([name]) => name),
     ).not.toContain("Keys");
 
-    const after = createAfter(vi.fn(), vi.fn(), vi.fn());
+    const after = createAfter(vi.fn(), vi.fn(), vi.fn(), vi.fn());
     after.begin(state, 0, true, "Tiger");
     expect(byId("after").hidden).toBe(false);
     const roll = byId("credits-roll").textContent;
@@ -71,7 +75,7 @@ describe("the credits", () => {
   it("offer the way back to the dragons, and another go", () => {
     const choose = vi.fn();
     const again = vi.fn();
-    createAfter(vi.fn(), choose, again);
+    createAfter(vi.fn(), choose, again, vi.fn());
     expect(byId("after-dragon").textContent).toBe(encoreWords.dragon);
     byId("after-dragon").click();
     byId("after-again").click();
@@ -82,7 +86,7 @@ describe("the credits", () => {
 
 describe("what goes on beside them", () => {
   it("says what to press for each thing there is to do, with the key as a button", () => {
-    const after = createAfter(vi.fn(), vi.fn(), vi.fn());
+    const after = createAfter(vi.fn(), vi.fn(), vi.fn(), vi.fn());
     after.show(at());
     expect(byId("after-hint").textContent).toBe(encoreHints.rest[0]);
     after.show(at({ mood: "bow" }));
@@ -90,14 +94,14 @@ describe("what goes on beside them", () => {
       [...byId("after-hint").querySelectorAll("kbd")].map(
         (key) => key.textContent,
       ),
-    ).toEqual(["E", "F"]);
+    ).toEqual(["E"]);
     after.show(at({ mood: "fire" }));
     expect(byId("after-hint").hidden).toBe(true);
   });
 
   it("has a word for each thing Defu dropped, and one for all of them, and the ancient one's own", () => {
     const sfx = vi.fn<(effect: EffectName) => void>();
-    const after = createAfter(sfx, vi.fn(), vi.fn());
+    const after = createAfter(sfx, vi.fn(), vi.fn(), vi.fn());
     expect(after.show(at())).toBeNull();
     let got = 0;
     dropNames.forEach((name, k) => {

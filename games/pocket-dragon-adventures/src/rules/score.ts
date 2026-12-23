@@ -23,7 +23,10 @@ function lairScore(state: PlayState): number {
     lair.toasted +
     worthOf(lair.guards) +
     (countOf(lair.keys) + lair.answered) * 300 +
-    (countOf(lair.pumps) + countOf(lair.cores)) * 250 +
+    (countOf(lair.pumps) +
+      countOf(lair.stones?.set ?? 0) +
+      countOf(lair.cores)) *
+      250 +
     saved
   );
 }
@@ -36,7 +39,7 @@ function lairScore(state: PlayState): number {
 // (reading takes none). On the road, twenty for each
 // coin, fifteen for each thing burnt off it and six hundred for getting to the end. Above the Depths, four hundred for the way up and a hundred for each gift. In Defu's Lair, a
 // hundred for each guard toasted (ten for a banana), three hundred for each key and each riddle answered, two hundred and fifty for each
-// pump stopped and power core broken, and for cracking the rocket open four thousand, half the health left and ten for every second it had still
+// pump stopped, stone pushed home and power core broken, and for cracking the rocket open four thousand, half the health left and ten for every second it had still
 // to wait, less a thousand for each rocket that got away first.
 export function scoreOf(state: PlayState): number {
   const found =

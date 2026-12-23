@@ -1,3 +1,4 @@
+import { pauseCopy } from "@frostbite/game-sdk/pause";
 import { byInput } from "@frostbite/game-sdk/touch";
 
 import type { Hands } from "./controls.ts";
@@ -71,4 +72,12 @@ export function noteFor(phase: Phase): string {
     "Press Enter to start the quest.",
     "Tap the screen to start the quest.",
   );
+}
+
+// The Pause button's word and the line beside it, as the run stops and goes on.
+export function sayPaused(paused: boolean, phase: Phase): void {
+  element("pause", "button").textContent = paused
+    ? pauseCopy.resume
+    : pauseCopy.pause;
+  element("note", "p").textContent = paused ? pauseCopy.paused : noteFor(phase);
 }

@@ -10,6 +10,7 @@ import {
   walkStep,
 } from "./constants.ts";
 import { type Box, headingCount, type Point, stepFrom } from "./geometry.ts";
+import { tripped } from "./hoses.ts";
 import type { PlayState } from "./types.ts";
 import { solids, standable } from "./world.ts";
 
@@ -22,6 +23,8 @@ export function slide(
   heading: number,
   size: number,
   blocking: readonly Box[],
+  // Anything else a step may be stopped by.
+  barred: (to: Point) => boolean = () => false,
 ): Point {
   const tries: Point[] = [];
   for (const part of [size, Math.floor(size / 2)]) {
@@ -36,7 +39,8 @@ export function slide(
     tries.find(
       (point) =>
         (point.x !== from.x || point.z !== from.z) &&
-        standable(point, blocking),
+        standable(point, blocking) &&
+        !barred(point),
     ) ?? from
   );
 }
@@ -94,6 +98,8 @@ export function moveDragon(state: PlayState): PlayState {
       ? state.stamina
       : Math.min(full, state.stamina + staminaBack);
   if (size === 0) return { ...state, stamina };
-  const next = slide(state, heading, size, solids(state));
+  const next = slide(state, heading, size, solids(state), (to) =>
+    tripped(state, to),
+  );
   return { ...state, facing: heading, stamina, x: next.x, z: next.z };
 }

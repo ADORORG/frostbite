@@ -20,18 +20,19 @@ import {
   CylinderGeometry,
 } from "three";
 
+import type { CardFace } from "../../card/faces.ts";
 import type { Find } from "../../script/finds.ts";
 import { seeded } from "../seeded.ts";
 import { aspect, type Stage } from "../stage.ts";
 import { treasureClock } from "../treasures/looks.ts";
-import { closeLooks, closeModel } from "./subjects.ts";
+import { closeModel, lookOf } from "./subjects.ts";
 
 // A find held up close, on a small stage of its own: it floats over a disc of dark polished stone with a ring of light in it, a warm light
 // from one side, a cool one behind to draw its edge, dust hanging in the air, and the dark behind it tinted by its own glow. The page says
 // how far it has been turned and how close to look; it swells into place as it is picked up, and shrinks away toward the backpack as it is
 // stashed.
 export interface CloseUp {
-  readonly find: Find;
+  readonly find: CardFace | Find;
   // How far it has been turned, in radians: round, and over.
   readonly round: number;
   readonly over: number;
@@ -175,11 +176,11 @@ export function createCloseUp(stage: Stage, room: Texture | null): CloseStage {
     dust(),
     new HemisphereLight("#6fb8c4", "#2a1c10", 0.7),
   );
-  const models = new Map<Find, Group>();
+  const models = new Map<CardFace | Find, Group>();
   let shown: Group | null = null;
   return {
     show(close, time) {
-      const look = closeLooks[close.find];
+      const look = lookOf(close.find);
       let model = models.get(close.find);
       if (model === undefined) {
         const holder = new Group();

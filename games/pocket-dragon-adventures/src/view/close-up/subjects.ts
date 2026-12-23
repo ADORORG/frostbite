@@ -7,6 +7,9 @@ import {
   Sphere,
 } from "three";
 
+import { type CardFace, idOf, isFace } from "../../card/faces.ts";
+import { markOf } from "../../card/marks.ts";
+import { metals } from "../../card/metals.ts";
 import type { Find } from "../../script/finds.ts";
 import { gemLook } from "../treasures/looks.ts";
 import {
@@ -15,8 +18,10 @@ import {
   wholeFlute,
 } from "../treasures/load.ts";
 import { eggMaterial, eggShape, neon } from "../world/eggs.ts";
+import { loadFlask } from "../world/flask.ts";
 import { loadLab } from "../world/lab.ts";
 import { heap } from "../world/satchel.ts";
+import { cardModel } from "./card-model.ts";
 import { enliven, finePotion } from "./fine.ts";
 
 // What each find looks like held up close: the same models as lie about the Depths, brought to their own middle and to one size, how each
@@ -56,6 +61,12 @@ export const closeLooks: Readonly<Record<Find, Look>> = {
   stops: { glow: "#ffcf6a", tilt: 0.5 },
   tide: { glow: "#4ac8ff", tilt: 0.25 },
 };
+
+// How each is lit and stands; a card, with the light of its own metal, and nearly straight on.
+export const lookOf = (find: CardFace | Find): Look =>
+  isFace(find)
+    ? { glow: metals[markOf(idOf(find))[2]].glow, size: 1.38, turn: 0.42 }
+    : closeLooks[find];
 
 const treasures: Readonly<Partial<Record<Find, TreasureName>>> = {
   bell: "Flute3",
@@ -101,6 +112,7 @@ async function shapeOf(find: Find): Promise<Object3D | null> {
     case "flute":
       return wholeFlute(all);
     case "potion":
+      await loadFlask();
       return finePotion();
     case "satchel": {
       const { material } = all.mesh("Coin");
@@ -118,11 +130,11 @@ async function shapeOf(find: Find): Promise<Object3D | null> {
 const box = new Box3();
 const ball = new Sphere();
 // One find, its middle at the group's own and one metre from middle to edge, leaning as it is best seen.
-export async function closeModel(find: Find): Promise<Group> {
+export async function closeModel(find: CardFace | Find): Promise<Group> {
   const whole = new Group();
-  const shape = await shapeOf(find);
+  const shape = isFace(find) ? cardModel(find) : await shapeOf(find);
   if (shape === null) return whole;
-  const look = closeLooks[find];
+  const look = lookOf(find);
   shape.updateMatrixWorld(true);
   box.setFromObject(shape).getBoundingSphere(ball);
   const grow = (look.size ?? 1) / Math.max(1e-3, ball.radius);

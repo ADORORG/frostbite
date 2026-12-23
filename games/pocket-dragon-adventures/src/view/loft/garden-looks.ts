@@ -25,5 +25,7 @@ export const cloud = `
   float litUp = clamp((puff - high) * 2.4 + 0.5, 0.0, 1.0);
   diffuseColor.rgb = vec3(0.0);
   totalEmissiveRadiance = mix(vec3(0.045, 0.050, 0.13), vec3(0.36, 0.40, 0.66), smoothstep(0.30, 0.78, puff) * (0.35 + 0.65 * litUp));
+  // Its far edge goes away into the haze of the sky.
+  diffuseColor.a = 1.0 - smoothstep(52.0, 104.0, length(vOwn.xz) + 9.0 * puff);
   roughnessFactor = 1.0;
 }`;

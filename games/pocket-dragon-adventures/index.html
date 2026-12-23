@@ -61,6 +61,13 @@
               aria-label="Quest"
             ></div>
             <p id="lobby-news" class="lobby-news" role="status" hidden></p>
+            <button
+              class="lobby-cards"
+              type="button"
+              data-cards
+              hidden
+            ></button>
+            <button class="lobby-board" type="button" data-board></button>
           </div>
           <button
             id="lobby-prev"
@@ -286,9 +293,14 @@
                   <span class="slot relic" aria-label="Relics"
                     ><strong id="pack-relic-count">0/13</strong></span
                   >
+                  <span class="slot card" aria-label="Cards"
+                    ><strong id="pack-card-count">0/40</strong></span
+                  >
                 </p>
                 <p id="pack-relics-head" class="pack-head"></p>
                 <ul id="pack-relics" class="pack-relics"></ul>
+                <p id="pack-cards-head" class="pack-head"></p>
+                <ul id="pack-cards" class="pack-cards"></ul>
                 <p id="pack-skills-head" class="pack-head"></p>
                 <ul id="pack-skills" class="pack-skills"></ul>
                 <p id="pack-clues-head" class="pack-head"></p>
@@ -334,12 +346,38 @@
             <p class="after-buttons">
               <button id="after-again" type="button"></button>
               <button id="after-dragon" type="button"></button>
+              <button
+                class="after-cards"
+                type="button"
+                data-cards
+                hidden
+              ></button>
+              <button class="after-board" type="button" data-board></button>
             </p>
           </div>
           <div class="credits">
             <div id="credits-roll" class="credits-roll"></div>
           </div>
           <p id="after-hint" class="after-hint" aria-live="polite" hidden></p>
+        </section>
+        <section id="finale" class="finale" aria-label="The end" hidden>
+          <img
+            id="finale-card"
+            class="finale-card"
+            alt=""
+            data-ultimate
+            hidden
+          />
+          <p id="finale-end" class="finale-end"></p>
+          <h2 class="finale-title">
+            <span class="opening-pocket">Pocket Dragon</span
+            ><span class="opening-adventures">Adventures</span>
+          </h2>
+          <p class="finale-quest">Dungeon Quest</p>
+          <p id="finale-safe" class="finale-safe"></p>
+          <p id="finale-score" class="finale-score"></p>
+          <p id="finale-thanks" class="finale-thanks"></p>
+          <button id="finale-on" type="button"></button>
         </section>
         <div
           id="examine"
@@ -359,12 +397,62 @@
               <button id="examine-stash" type="button"></button>
               <button id="examine-next" type="button">›</button>
             </div>
+            <button
+              id="examine-share"
+              class="examine-share"
+              type="button"
+              hidden
+            ></button>
             <p id="examine-hint" class="examine-hint"></p>
             <label class="examine-auto"
               ><input id="examine-auto" type="checkbox" checked />
               <span id="examine-auto-word"></span
             ></label>
           </div>
+        </div>
+      </div>
+      <div
+        id="album"
+        class="album"
+        role="dialog"
+        aria-modal="true"
+        aria-label="My cards"
+        hidden
+      >
+        <button id="album-previous" class="album-turn" type="button">‹</button>
+        <img id="album-image" class="album-image" alt="" />
+        <button id="album-next" class="album-turn" type="button">›</button>
+        <div class="album-side">
+          <button id="album-save" type="button"></button>
+          <button id="album-share" type="button"></button>
+          <button id="album-copy" type="button"></button>
+          <button id="album-close" type="button"></button>
+          <input
+            id="album-link"
+            class="album-link"
+            type="text"
+            readonly
+            aria-label="Where to play"
+          />
+          <p id="album-hint" class="album-hint" aria-live="polite"></p>
+        </div>
+      </div>
+      <div
+        id="board"
+        class="board"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="board-title"
+        hidden
+      >
+        <div class="board-card">
+          <h2 id="board-title"></h2>
+          <div id="board-tabs" class="board-tabs" role="tablist"></div>
+          <p id="board-what" class="board-what"></p>
+          <ol id="board-list" class="board-list" tabindex="0"></ol>
+          <dl id="board-marks" class="board-marks" hidden></dl>
+          <p id="board-note" class="board-note"></p>
+          <button id="board-close" class="board-close" type="button"></button>
         </div>
       </div>
       <div class="foot">

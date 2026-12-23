@@ -19,6 +19,7 @@ import { lightOf, metres, neonColours, shell } from "./build.ts";
 import {
   accents,
   deck,
+  eaves,
   half,
   liftAt,
   padWide,
@@ -75,9 +76,12 @@ export function buildSilo(): Silo {
     group.add(walls, deck(level));
     if (level > 0) group.add(rails(level));
   }
-  const roof = buildRoof(half * 1.06);
+  const wide = half * 1.06;
+  const roof = buildRoof(wide);
   roof.group.position.y = storey * 3 - 0.1;
-  group.add(roof.group);
+  const under = eaves(wide);
+  under.position.y = storey * 3 - 0.16;
+  group.add(roof.group, under);
   // The pit under the engine.
   const burning = { value: 0.4 };
   const glowing = dressed(

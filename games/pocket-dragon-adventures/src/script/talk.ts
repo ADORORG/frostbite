@@ -176,6 +176,11 @@ export const lowLife = {
 } as const;
 
 // When and where dragon vision is worth it.
+// Help, for the way out.
+export const carryLine = urgent(
+  "Press Z! A friend will fly us over the traps!",
+  "Tap the flute! A friend will fly us over the traps!",
+);
 export const visions = {
   lasers: calm(
     "Press V now! Dragon vision slows the lasers down.",
@@ -186,8 +191,8 @@ export const visions = {
     "My dragon vision is ready again. Tap the glowing eye!",
   ),
   run: urgent(
-    "Press V! Dragon vision slows the falling rocks!",
-    "Tap the eye! Dragon vision slows the falling rocks!",
+    "Lost? Press V! It slows the rocks and turns us to the way out!",
+    "Lost? Tap the eye! It slows the rocks and turns us to the way out!",
   ),
   secrets: calm(
     "Something's hidden near here. Press V to see it glow!",

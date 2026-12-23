@@ -5,7 +5,7 @@ import { countOf, has } from "../rules/state.ts";
 import type { Chase, Lair, PlayState } from "../rules/types.ts";
 
 // What has just happened in the secret garden and the second quest, for a sound and a word or two: what the kart ran over, picked up or
-// burnt; guards sent home, lamps, keys, answers, pumps and cores; the garden's gifts; a lift, a launch.
+// burnt; guards sent home, lamps, keys, answers, pumps, stones and cores; the garden's gifts; a lift, a launch.
 export type SecondNews =
   | "answer"
   | "boost"
@@ -17,6 +17,7 @@ export type SecondNews =
   | "crash"
   | "freed"
   | "garden"
+  | "placed"
   | "gift"
   | "key"
   | "lamp"
@@ -85,6 +86,8 @@ function lairNews(before: Lair, now: Lair, state: PlayState): SecondNews[] {
   )
     news.push("wrong");
   if (countOf(now.pumps) > countOf(before.pumps)) news.push("pump");
+  if (countOf(now.stones?.set ?? 0) > countOf(before.stones?.set ?? 0))
+    news.push("placed");
   if (countOf(now.cores) > countOf(before.cores)) news.push("core");
   if (now.rockets > before.rockets) news.push("rocketOut");
   if (now.stage === 3 && before.stage === 3) {

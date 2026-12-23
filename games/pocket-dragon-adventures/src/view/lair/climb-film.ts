@@ -4,12 +4,15 @@ import { lifts, rocket } from "../../rules/places.ts";
 import { metres } from "./build.ts";
 import { balconyAt, giantAt, giantBeats } from "./giant-beats.ts";
 import { storey } from "./lift.ts";
-import { carried } from "./rescue.ts";
+import { createHung, hangs } from "./chariot.ts";
+import { screenHigh, screenPlaces } from "./screens.ts";
+import { middleOf } from "./silo.ts";
 
 // The films inside the Lair, as places for the camera: riding the lift up past the rocket; Defu at the top; the rocket going up through the
 // roof; and how it ends. (`cinema.ts` says when each plays.)
 export const eye = new Vector3();
 export const look = new Vector3();
+const hung = createHung();
 const ease = (t: number): number => {
   const u = Math.max(0, Math.min(1, t));
   return u * u * (3 - 2 * u);
@@ -25,6 +28,27 @@ export function liftShot(s: number, low: number, hero: Vector3): void {
     hero.z + back * (1.9 + 1.4 * Math.sin(round)),
   );
   look.set(hero.x - 0.8, 0.95 - low + 0.09 * low, hero.z - back * 0.9);
+}
+
+// Come on to one of her floors: past the dragon at the great screens at its far end; and then close under one of them, and her.
+export function screenShot(s: number, stage: 1 | 2, hero: Vector3): void {
+  const ahead = stage === 1 ? -1 : 1;
+  const [x, along] = screenPlaces[stage === 1 ? 1 : 2];
+  const z = middleOf(stage) + along;
+  if (s < 3.2) {
+    const t = ease(s / 3.2);
+    eye.set(
+      hero.x - 1.7 + 0.4 * t,
+      0.7 + 0.15 * t,
+      hero.z - ahead * (1.25 - 0.3 * t),
+    );
+    look.set(hero.x + 2.4, 1.7 + 0.8 * t, hero.z + ahead * 12);
+  } else {
+    const t = Math.min(1, (s - 3.2) / 3);
+    const far = 8.4 - 1.5 * ease(t);
+    eye.set(x * 0.42 + 0.7 * t, 2.1 + 0.6 * t, z - ahead * far);
+    look.set(x, screenHigh - 0.25, z);
+  }
 }
 
 export function bossShot(s: number, low: number, hero: Vector3): void {
@@ -107,15 +131,26 @@ export function spillShot(s: number, time = s): void {
     const t = ease((s - beats.scared) / 2.2);
     eye.set(bx - 0.08 - 0.12 * t, 3.4, bz + 0.62 - 0.14 * t);
     look.set(bx - 0.33, 3.33, bz - 0.25);
-  } else if (s < beats.taken + 0.5) {
-    // From below, the sky over her, and what comes down out of it.
-    const t = ease((s - beats.calls) / (beats.taken - beats.calls));
-    eye.set(bx + 2.5 - 0.3 * t, 2.1, bz + 3.7 - 0.4 * t);
-    look.set(bx - 0.3, 4 + 1.7 * t, bz - 0.4);
+  } else if (s < beats.boards - 0.15) {
+    // From below, the sky over her, and what is let down out of it.
+    const t = ease((s - beats.calls) / (beats.boards - beats.calls));
+    hangs(s, time, hung);
+    eye.set(bx + 1.5 + 0.7 * t, 1.7 + 0.5 * t, bz + 6.6 - 0.8 * t);
+    look.set(
+      bx + 0.2 + 1.35 * t,
+      3.9 + 0.35 * Math.min(3.4, hung.at.y - 1.46) - 0.7 * t,
+      bz - 0.2,
+    );
+  } else if (s < beats.taken + 0.25) {
+    // Over the rail and in, in one bound.
+    const t = ease((s - beats.boards) / 1.5);
+    eye.set(bx + 4.9 - 0.5 * t, 2.55 + 0.2 * t, bz + 4.4 - 0.3 * t);
+    look.set(bx + 1.2 + 1.3 * t, 2.75 - 0.05 * t, bz + 0.1);
   } else if (s < beats.floor) {
-    carried(s, time, look);
-    eye.set(bx + 4.4, 1.3, bz + 6.2);
-    look.set(look.x * 0.75 + bx * 0.25, 3.4 + (look.y - 1.46) * 0.8, look.z);
+    hangs(s, time, hung);
+    eye.set(bx + 5.2, 1.3, bz + 7.4);
+    look.copy(hung.at);
+    look.y = 2.7 + (hung.at.y - 1.46) * 0.92;
   } else if (s < beats.turns) {
     // Down on the floor among what she had.
     const t = ease((s - beats.floor) / (beats.turns - beats.floor));

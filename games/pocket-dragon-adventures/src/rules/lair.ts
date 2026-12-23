@@ -26,7 +26,6 @@ import {
   spillMoment,
 } from "./moments.ts";
 import {
-  allPumps,
   groundsIn,
   hallIn,
   lairDoor,
@@ -37,6 +36,7 @@ import {
 import { pickRiddles, riddleNow } from "./riddles.ts";
 import { timeOf } from "./score.ts";
 import { coreHeat, has } from "./state.ts";
+import { allHome, stonesTick } from "./stones.ts";
 import type { Lair, PlayState } from "./types.ts";
 
 // The second quest, Defu's Lair. The eggs hatch, and while the hatchlings play Defu's ship comes over; the dragon follows its trail off the
@@ -44,7 +44,7 @@ import type { Lair, PlayState } from "./types.ts";
 // (`guards.ts`) and the stone's riddle worked out with its lamps (`riddles.ts`): that is three keys, and the door opens. Inside, the
 // Lair goes up three floors round one enormous rocket that Defu is loading with stolen neon eggs, to blast them out through the roof and into
 // the sun. By its engines, a tablet's riddles are answered, and the lift has power. On the loading floor her guards mind three pumps that
-// push the eggs up into it: with all three stopped the lift goes on to the top, where Defu is.
+// push the eggs up into it: with all three stopped, and the stones that come up after them hatched (`stones.ts`), the lift goes on to the top, where Defu is.
 // There three power cores hold up its shield: fire breaks them (or the charged blast, the nova or the flute's helper, a few to each), and each
 // one broken holds the launch back a little. With all three out the rocket itself can be cracked open, while Defu fights back (`defu.ts`).
 // If the rocket fills, or the dragon can go no further, it flies off into the sun and she starts on the next: she has three. Knocked out
@@ -57,11 +57,9 @@ const doors: readonly (Point & { readonly facing: number })[] = [
   { ...loadingIn, facing: 8 },
   { ...lairDoor, facing: 0 },
 ];
-// Whether there is power to this floor's lift: the riddles all answered, or the pumps all stopped.
+// Whether there is power to this floor's lift: the riddles all answered, or the coloured stones all home.
 export const mayRise = (lair: Lair): boolean =>
-  lair.stage === 1
-    ? riddleNow(lair) < 0
-    : lair.stage === 2 && lair.pumps === allPumps;
+  lair.stage === 1 ? riddleNow(lair) < 0 : lair.stage === 2 && allHome(lair);
 
 const freshLair = (state: PlayState): Lair => ({
   aim: null,
@@ -81,6 +79,7 @@ const freshLair = (state: PlayState): Lair => ({
   rockets: 0,
   spilled: false,
   stage: 0,
+  stones: null,
   toasted: 0,
   tumbles: 0,
   waveAt: 0,
@@ -257,7 +256,7 @@ export function lairTick(state: PlayState, held: boolean): PlayState {
   if (lair.spilled) return play(state, spillMoment);
   const next = pickUp(state);
   if (held) return next;
-  if (lair.stage < 3) return guardsTick(acidBurns(next));
+  if (lair.stage < 3) return stonesTick(guardsTick(acidBurns(next)));
   if (state.world >= lair.launchAt) return launch(next);
   const seen = next.lair === null ? next : eyes(next, next.lair);
   return seen.lair === null ? seen : stamp(seen, seen.lair);

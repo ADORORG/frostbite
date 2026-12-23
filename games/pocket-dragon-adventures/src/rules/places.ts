@@ -99,6 +99,21 @@ export const pumps: readonly Point[] = [
 ];
 export const pumpSize = 1_150;
 export const allPumps = 0b111;
+// Its coloured stones, once the pumps are stopped: where they come up, the three sockets they are to be pushed into, and the floor they may
+// be pushed about on.
+export const stoneStarts: readonly Point[] = [
+  at(6_500, -211_900),
+  at(9_700, -212_900),
+  at(12_900, -211_700),
+];
+export const sockets: readonly Point[] = [
+  at(5_000, -206_300),
+  at(8_600, -206_300),
+  at(12_200, -206_300),
+];
+// Where the dragon stands back to see them hatch.
+export const lookOn: Point = at(8_600, -209_300);
+export const stoneFloor = box(900, -213_600, 14_300, -203_700);
 export const crewPosts: readonly Point[] = [
   at(-9_000, -214_000),
   at(9_000, -211_500),

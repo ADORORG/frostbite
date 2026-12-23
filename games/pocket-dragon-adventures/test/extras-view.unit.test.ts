@@ -123,7 +123,7 @@ describe("the ground underfoot", () => {
 });
 
 describe("the guide, the butterfly and the escape's opening scene", () => {
-  it("draws chevrons and a ring in the escape and nothing outside it", () => {
+  it("lights a ring where to go in the escape and nothing outside it", () => {
     const glows = createGlows(64);
     expect(drawGuide(startRun(1), 0, glows)).toBe(0);
     const escaping: PlayState = {
@@ -135,7 +135,7 @@ describe("the guide, the butterfly and the escape's opening scene", () => {
       x: -16_200,
       z: -40_000,
     };
-    expect(drawGuide(escaping, 0, glows)).toBeGreaterThan(20);
+    expect(drawGuide(escaping, 0, glows)).toBeGreaterThan(10);
   });
 
   it("flutters the butterfly round the dragon's head, and hides it after", () => {

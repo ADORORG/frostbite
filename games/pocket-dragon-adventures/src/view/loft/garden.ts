@@ -80,9 +80,15 @@ export function buildGarden(amount: number): Garden {
   top.receiveShadow = true;
   const clouds = new Mesh(
     new CircleGeometry(110, 40).rotateX(-Math.PI / 2),
-    dressed(new MeshStandardMaterial({ fog: false }), cloud, {}, groundNoise),
+    dressed(
+      new MeshStandardMaterial({ fog: false, transparent: true }),
+      cloud,
+      {},
+      groundNoise,
+    ),
   );
   clouds.position.copy(at).setY(-7.5);
+  clouds.renderOrder = -1;
   // The tower's broken head, going down into the cloud.
   const drum = new Mesh(
     new CylinderGeometry(radius * 1.005, radius * 0.86, 8, 48, 6, true),

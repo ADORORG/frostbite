@@ -12,6 +12,8 @@ import { flutePieces, helperTicks } from "../../rules/relics.ts";
 import { countOf } from "../../rules/state.ts";
 import { ticksPerSecond } from "../../rules/constants.ts";
 import type { PlayState } from "../../rules/types.ts";
+import { borneNow } from "../beast/borne.ts";
+import { ease } from "../beast/stance.ts";
 import { createRunner, type Runner } from "../cast/runner.ts";
 import { dragons, type DragonId } from "../dragons/catalog.ts";
 import { loadDragon } from "../dragons/load.ts";
@@ -20,7 +22,8 @@ import { type Particles, sprays } from "./particles.ts";
 
 // The dragon the flute calls: one of the strongest fliers among the Pocket Dragons (never the one being played), a new one each call, and
 // grown (bigger than the dragon). It dives in from high behind it, breathes a ring of fire round the dragon (the rules' burst), circles
-// it while a shield of light holds round it, then climbs away the way it came. Its model is read once the flute is nearly whole, so it never stalls the call.
+// it while a shield of light holds round it, then climbs away the way it came. Called while the Depths come down it picks the dragon up and
+// flies it over the next few traps. Its model is read once the flute is nearly whole, so it never stalls the call.
 export interface Helper {
   readonly group: Group;
   update(
@@ -105,6 +108,7 @@ export function createHelper(detail: number): Helper {
   const asked = new Set<DragonId>();
   const at = new Vector3();
   const last = new Vector3();
+  const held = new Vector3();
   const mouth = new Vector3();
   const push = new Vector3();
   let flying: Runner | null = null;
@@ -142,11 +146,22 @@ export function createHelper(detail: number): Helper {
       shield.position.set(hero.at.x, hero.at.y + 0.5, hero.at.z);
       shield.visible = material.opacity > 0.005;
       if (flying === null) return;
-      flying.rig.root.visible = since < helperSeconds;
+      flying.rig.root.visible = since < helperSeconds || borneNow(state) > 0;
       if (!flying.rig.root.visible) return;
       last.copy(at);
-      const breathes = helperPath(since, hero.at, hero.yaw(), at);
-      const heading = Math.atan2(at.x - last.x, -(at.z - last.z));
+      const holds = borneNow(state);
+      const breathes =
+        helperPath(since, hero.at, hero.yaw(), at) && holds === 0;
+      // On the way out it does not circle: it takes hold, and flies ahead with the dragon in its claws.
+      if (holds > 0)
+        at.lerp(
+          held.set(hero.at.x - 0.05, hero.at.y + 1.28 * holds + 0.7, hero.at.z),
+          ease(holds),
+        );
+      const heading =
+        holds > 0.5
+          ? -Math.PI / 2
+          : Math.atan2(at.x - last.x, -(at.z - last.z));
       flying.step(at, Number.isFinite(heading) ? heading : 0, dt, time, {
         fly: 1,
       });

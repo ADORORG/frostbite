@@ -8,6 +8,7 @@ import {
   within,
 } from "../../src/rules/geometry.ts";
 import { about, solidNow } from "../../src/rules/guards.ts";
+import { hoseAhead } from "../../src/rules/hoses.ts";
 import { reachable } from "../../src/rules/act.ts";
 import { allKeys } from "../../src/rules/lair.ts";
 import { allRead, inMoment } from "../../src/rules/moments.ts";
@@ -32,6 +33,7 @@ import type { Lair, PlayState } from "../../src/rules/types.ts";
 import type { BotHands } from "./bot.ts";
 import { chaseMove } from "./chase-bot.ts";
 import { walkTo } from "./detour.ts";
+import { pushStones } from "./stone-bot.ts";
 
 // The bot in the second quest: off the savanna along the ship's trail; outside the Lair it turns on whichever guard is nearest, keeps off
 // the acid, lights the lamps in the riddle's order and gathers the keys; it answers the hall's riddles; and by the rocket it breaks the
@@ -105,6 +107,10 @@ function rise(hands: BotHands, state: PlayState, lair: Lair): void {
 }
 
 function loading(hands: BotHands, state: PlayState, lair: Lair): void {
+  if (lair.stones !== null && lair.stones.born < 0) {
+    pushStones(hands, state, lair.stones);
+    return;
+  }
   if (guarded(hands, state, lair)) return;
   const [pump] = pumps
     .filter((_, index) => !has(lair.pumps, index))
@@ -115,6 +121,7 @@ function loading(hands: BotHands, state: PlayState, lair: Lair): void {
 
 function inside(hands: BotHands, state: PlayState, lair: Lair): void {
   hands.fire(false);
+  if (state.airborne === 0 && hoseAhead(state, 700)) hands.send("hop");
   const riddle = riddleNow(lair);
   const stone = answerStones[riddleAnswers[riddle] ?? -1];
   if (stone === undefined) {

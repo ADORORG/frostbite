@@ -250,6 +250,17 @@
   border-radius: 40% 40% 45% 45% / 30% 30% 60% 60%;
   background: radial-gradient(circle at 40% 60%, #ff8a9a, #ff1030 60%, #7a0010);
 }
+.slot.card::before {
+  border-radius: 0.14em;
+  transform: rotate(-9deg) scale(0.8, 1.05);
+  background: linear-gradient(
+    135deg,
+    #fff3c4,
+    #ff8ad0 40%,
+    #5ae0ff 75%,
+    #ffcf5a
+  );
+}
 .glyph::before {
   border-radius: 0.15em;
   background: linear-gradient(#7ff4ff, #1a6a7a);

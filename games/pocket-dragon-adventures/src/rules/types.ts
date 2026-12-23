@@ -76,6 +76,15 @@ export interface Chase {
 // (bits). In the hall: the riddles it asks, how many are answered. By the rocket: the world's tick this one started to fill on, and the
 // one it leaves on; the power cores broken (bits); how many rockets have flown; what has been picked up (bits); the tick Defu's eyes light
 // on next and where their beam is aimed; the tick of her next stamp; and whether the rocket has been cracked open.
+// The loading floor's coloured stones: where each stands, which are home (bits), which colour each socket wants, and the tick they hatched on
+// (-1 before).
+export interface Stones {
+  readonly at: readonly { readonly x: number; readonly z: number }[];
+  readonly set: number;
+  readonly pattern: readonly number[];
+  readonly born: number;
+}
+
 export interface Lair {
   readonly stage: 0 | 1 | 2 | 3;
   readonly tumbles: number;
@@ -91,6 +100,8 @@ export interface Lair {
   readonly answered: number;
   // On the loading floor: the pumps stopped (bits); and what the guards of the floors behind it came to, for the score.
   readonly pumps: number;
+  // Its coloured stones (null until they come up).
+  readonly stones: Stones | null;
   readonly toasted: number;
   readonly at: number;
   readonly launchAt: number;

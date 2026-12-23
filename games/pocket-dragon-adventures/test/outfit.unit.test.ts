@@ -65,7 +65,8 @@ describe("the outfits", () => {
     const rig = buildBeast(tiger, "tiger", "hero", 0, "street");
     const names: string[] = [];
     rig.root.traverse((part) => names.push(part.name));
-    expect(names.filter((name) => name === "Cloth")).toHaveLength(2);
+    // The shirt and the bandana, and the gold that lies on its skin: the chain, and a pair of bangles for each front leg.
+    expect(names.filter((name) => name === "Cloth")).toHaveLength(5);
     const piecesOf = (root: typeof rig.root): number => {
       let pieces = 0;
       root.traverse((part) => {
@@ -73,9 +74,9 @@ describe("the outfits", () => {
       });
       return pieces;
     };
-    // The button, the medallion's rim and stone, the chain and the two bracelets.
+    // The button, and the medallion's ring, frame and stone.
     const plain = piecesOf(rig.root);
-    expect(plain).toBeGreaterThanOrEqual(5);
+    expect(plain).toBeGreaterThanOrEqual(4);
     // Only the girls' bandana is tied in a bow: two lobes and two tails more.
     expect(girls).toEqual(["pinky"]);
     const bowed = buildBeast(tiger, "pinky", "hero", 0, "street");

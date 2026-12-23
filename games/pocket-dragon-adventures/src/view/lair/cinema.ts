@@ -15,6 +15,8 @@ import {
   pipeTicks,
   spillMoment,
   vaultMoment,
+  babiesMoment,
+  stonesMoment,
 } from "../../rules/moments.ts";
 import { vaultSpot } from "../../rules/places.ts";
 import type { PlayState } from "../../rules/types.ts";
@@ -29,8 +31,10 @@ import {
   launchShot,
   liftShot,
   look,
+  screenShot,
   spillShot,
 } from "./climb-film.ts";
+import { hatchShot, risingShot } from "./stones-film.ts";
 import { lowOf, ridden } from "./lift.ts";
 import { lostSet } from "../lost/beats.ts";
 import { lostEye, lostLook, lostShot, lostVeil } from "../lost/shots.ts";
@@ -144,9 +148,9 @@ export function filmLair(
       arriveShot(s);
       return true;
     case doorMoment:
-      if (state.lair?.stage !== 2 || ridden(state, alpha) === null)
-        return false;
-      liftShot(s, lowOf(state, alpha), hero);
+      if (ridden(state, alpha) === null)
+        screenShot(s, state.lair?.stage === 2 ? 2 : 1, hero);
+      else liftShot(s, lowOf(state, alpha), hero);
       return true;
     case bossMoment:
       bossShot(s, lowOf(state, alpha), hero);
@@ -167,6 +171,12 @@ export function filmLair(
       return true;
     case vaultMoment:
       vaultShot(s - pipeTicks / ticksPerSecond);
+      return true;
+    case stonesMoment:
+      risingShot(s);
+      return true;
+    case babiesMoment:
+      hatchShot(s, state.lair?.stones?.pattern ?? []);
       return true;
     case climbMoment:
       climbShot(
@@ -207,8 +217,13 @@ export function defuActs(
         : s < giantBeats.calls
           ? { mood: "scared", speaking: s < giantBeats.scared + 2 }
           : s < giantBeats.taken
-            ? { mood: "calling", speaking: s < giantBeats.calls + 2 }
-            : { mood: "carried", speaking: s < giantBeats.floor };
+            ? s < giantBeats.boards
+              ? {
+                  mood: s < giantBeats.low - 0.6 ? "calling" : "scared",
+                  speaking: s < giantBeats.calls + 2,
+                }
+              : { mood: "fleeing", speaking: false }
+            : { mood: "riding", speaking: s < giantBeats.floor + 1 };
     default:
       return null;
   }

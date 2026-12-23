@@ -77,7 +77,7 @@ the Dragons button goes back to the carousel. Which dragon leads is only how it 
   beamed in (`hatch-times.ts`), and three hatchlings break out of their shells. The first quest is won, and the hatchlings play.
 
 Crystal shards (twenty-four: twenty-two in the Depths, and the last two down the Fire Run, as the dragon says once it has the rest) and
-healing potions lie about the Depths, picked up by walking over them. Each shard stands in a tall beam of its own light, and once only a
+healing potions lie about the Depths, picked up by walking over them. A potion drunk is filmed close, cork to last drop (`src/view/drink-shot.ts`). Each shard stands in a tall beam of its own light, and once only a
 few are left the beams shine through the walls and those shards beat on the map (`src/hunting.ts`, `src/view/world/beacons.ts`). There are also motes of plasma (ninety-four), which hang
 in the air along the way and are gathered by coming near. Twenty of them buy a **plasma nova**: the dragon rears up, wings wide, and
 slams down in a ring of light that lights every brazier, burns every vine and puts out every laser rune within seven metres at once,
@@ -99,7 +99,7 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   more for each flight level (every ten hops, five levels), spending stamina. It starts with one hop and one dash (a roll in the air)
   in each jump, and every eight rolls teaches one more of each (three at most). Each step up is felt: with the dragon on its feet and nothing else going on, the world stops, it
   crouches round the power as the floor splits, is thrown up in it with its wings, its legs or its eyes ablaze, slams down and roars, and a
-  card says what it can do now and stays up until the player presses E, for as long as fifteen seconds (`src/rules/strength.ts`, `src/view/beast/surge.ts`, `fx/surge.ts`). Three moves or more in one jump (the hop, hops and
+  card says what it can do now and stays up for six seconds (`src/rules/strength.ts`, `src/view/beast/surge.ts`, `fx/surge.ts`). Three moves or more in one jump (the hop, hops and
   dashes in the air, flying, a blast thrown) make a combo, worth honor. The backpack lists every skill, and where there is no time to
   stop, a toast says when one grows.
 - **Hurt slows it down**: the lower its health, the slower it walks and runs (to six tenths of its pace). When its health runs out the
@@ -111,8 +111,8 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
   scrolls lie about (three in the open, one in each nook), picked up by walking over them.
 - **The guided escape**: taking the Heart Egg plays a five-second scene (the rules hold the world still): close on the dragon as the
   shrine shakes, the shrine coming down, the wall onto the Fire Run bursting, a flight down the Fire Run to the way out, then the camera
-  pulls back to the dragon. The world stays slowed a few seconds more, and again whenever a danger is upon it; glowing chevrons on the
-  floor point the way out, and a flashing card names the next danger and its key (HOP THE CRACK, ROLL THROUGH, GET CLEAR OF THE ROCK).
+  pulls back to the dragon. The world stays slowed a few seconds more, and again whenever a danger is upon it; great
+  arrows of light on the floor and along the walls run toward the way out (brighter when the dragon has its back to it; `fx/tunnel.ts`), and a flashing card names the next danger and its key (HOP THE CRACK, ROLL THROUGH, GET CLEAR OF THE ROCK).
 - **The rock**: the halls are walls of rough split stone and floors of dirt, moss, gravel and half-buried rock. Each was painted by a
   script (kept outside this repository, as the burnt forest's were) from one height map, so its colour, bumps and shape agree, and is
   packed in `src/view/world/data/stone.json` with the way rock breaks and a coarse grid of the heights, which the walls and the ground are
@@ -179,8 +179,8 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 
 With every shard that can be reached before the escape, all sixteen bananas toasted and the whole flute, the dragon says so, the flute's
 button shines brighter than anything else on the screen, and playing it anywhere in the Depths (Z, or a tap) is a scene of its own, filmed
-as close as a camera goes: the dragon sits up with the flute in its paws, breathes in, shuts its eyes and plays, notes of light going up
-round it, until the stone shudders and its eyes fly open (`src/view/beast/piping.ts`, `fx/piper.ts`, `piper-shot.ts`). Then the ceiling of
+as close as a camera goes: the dragon sits up, the flute floats to its lips by itself on a ribbon of light, and it breathes in, shuts its
+eyes and plays, no paws at all: the flute swings in the air as it sways, and notes of light go up out of it, until the stone shudders and its eyes fly open (`src/view/beast/piping.ts`, `fx/piper.ts`, `piper-shot.ts`). Then the ceiling of
 the Crossing comes down and long vines in after it (`src/rules/loft.ts`). Climb them (E) to a **sky garden** on a broken tower above the clouds,
 where seven gifts wait: a second heart (one more life), star fire (the dragon's fire burns twice as hot), three potions, a well of plasma
 and a chest. What is still wanted for it is listed under the quest once the dragon is well on the way.
@@ -204,9 +204,12 @@ both quests (Q, or a tap), the second with a padlock on it until then.
 - **Outside**: guards under her spell. Fire shakes it off (a guard sparkles, loops for joy and flies home; nobody is hurt); ghosts can be
   toasted only while they can be seen (dragon vision always finds them), acid dragons spit where the dragon stands. The last of each
   kind drops a key; the riddle stone's four lamps, lit in the right order, give the third. Three keys open her door.
+- **The Lair from outside**: its front is one hoard of ancient gems, cut as brilliants and set edge to edge (`src/view/world/ancient.ts`), with
+  black hills all round (`hills.ts`). On great screens inside, Defu says her mantra over and over (`screens.ts`, `src/script/mantra.ts`).
 - **Up through the tower** (`src/rules/lair.ts`, `riddles.ts`, `guards.ts`; `src/view/lair/`): three wide floors round a shaft
   with one enormous rocket in it, thirty metres from its bells on the bottom floor to its nose under the
-  roof. The engine floor's tablet asks two of five riddles, each with three stones to choose from. On the loading floor three pumps push
+  roof. The engine floor's tablet asks two of five riddles, each with three stones to choose from. Fat fuel hoses
+  run across that floor and must be hopped (`src/rules/hoses.ts`). On the loading floor three pumps push
   stolen eggs up into the rocket, and her guards mind them: burn all three out. On the top floor three power cores hold the rocket's
   shield up while Defu fights back from her balcony (`defu.ts`): a red line from her eyes that follows, stops and burns (roll through it)
   and a stamp that sends a ring over the floor (hop it).
@@ -219,13 +222,42 @@ both quests (Q, or a tap), the second with a padlock on it until then.
   went and what they scored, with both quests open. E cuts the film short.
 - **The end** (`src/view/lair/ending.ts`, `giant.ts`, `rescue.ts`; `src/view/elder/`): the eggs burst out, hatch, and their lights run
   together into one **ancient dragon**, eight metres high, older than the stars: a broken horn, a beard, moss, gold rings, and the eggs'
-  neon still glowing in the cracks of its hide. It roars at Defu; she is frightened, calls two dragons, and they carry her off over the
-  wall, everything she had on her falling as she kicks.
+  neon still glowing in the cracks of its hide. It roars at Defu; she is frightened, scrambles into a chariot let down on chains out
+  of the night (`chariot.ts`), and is carried off over the wall, everything she had on her falling as she goes.
 - **After the end** (`src/encore.ts`, `src/page/after.ts`, `credits.ts`): the run is over, scored and sent, and the player stays, by the
   same rules, for as long as they like, while the credits and what they did go up beside the picture. Nothing there is recorded, and
-  nothing can hurt or be lost. The ancient one bows when the little one comes up, lifts it on its brow to the stars (E), answers its fire
-  with its own (hold F) and laughs when it hops; and Defu's codex, mirror, rocket plans, sack of $DUN and teddy are there to be found.
+  nothing can hurt or be lost. The ancient one bows when the little one comes up, takes it up on its brow, or up its back by the tail (E),
+  walks and burns where it is told, laughs when it hops, and flies it home over the land to the last title (Space); and Defu's codex, mirror, rocket plans, sack of $DUN and teddy are there to be found.
   "Choose a new dragon" goes back to the carousel, "Play again" starts another run with the same one.
+
+## The coloured stones
+
+Once the loading floor's guards are free and its pumps are out, three rough geodes come up through the floor, orange, blue and violet, each
+with its own shape cut as a gem in its side (heart, moon, star), and over the shaft a picture of the order they are wanted in. Walk into one
+to push it: they roll, shove and slide round each other, and can never be got stuck (`src/rules/stones.ts`; `test/stones.unit.test.ts` leaves
+them in every corner and gets them home). Each settles in the socket of its own shape. All three home, they crack open and three more baby
+dragons hatch and follow; only then does the lift go up.
+
+## Cards, the final score and the leaderboard
+
+- **A card for everything worth bragging about** (`src/card/`, `src/script/cards.ts`): every milestone, every step up of every skill, the
+  whole flute, the first full bar of plasma, every secret, the go-kart's time, and three at the end (the rocket stopped, Defu beaten, the
+  ancient dragon). Each quest finished gives the grandest, a great card with its own burst of light; the second quest's hangs in the credits
+  and on the last title. A card shows the player's own dragon in its own outfit, how the run stood and where to play. The big ones are held
+  up; all are kept in the backpack, can be turned over, and can be saved or shared (where the frame allows).
+- **The final score** (`src/page/grade.ts`) is out of ten thousand: thirty parts in a hundred for how far through the two quests the dragon
+  got, twenty for speed, twenty for what it found, fifteen for milestones and fifteen for the health it had left. It gives a rank (S, Ancient
+  Legend, down to E, Little Spark) and has a card of its own, held up last, which only a better one replaces. It is the page's own sum: the
+  platform reads the score, which a replay checks.
+- **The leaderboard** (`src/page/board.ts`, `runs.ts`) opens from the carousel and the credits: the final score with its rank and its five
+  marks, then the score, each quest's time, the go-kart's, things found, $DUN and milestones. They are the player's own runs: the best
+  hundred of the last twelve months, thirty-five letters to a run, so under four thousand in all of the sixty-four thousand a game may
+  save. The best five on every board are always among them. The platform's own board ranks every player.
+
+## Lost on the way out
+
+With its back to the way out the page says so. **Dragon vision** (V) turns the dragon to face it, and the **flute** (Z) calls a friend that
+takes the dragon in its claws, flies it over the next few traps and sets it down on good floor (`src/rules/carry.ts`).
 
 ## Looking closely
 
@@ -321,7 +353,8 @@ glTF-Transform step, and replace `model.json`. Fur depth (shells), stripes, eyes
 
 Her body, skin map and rig begin from MakeHuman's base (CC0), shaped, painted and dressed by scripts kept outside this repository; her
 hair, eyes, jewellery and movement are this game's own (`src/view/lair/queen/`). The kart, the ship, the rocket's fittings, the keys and
-the garden's gifts are modelled in Blender by scripts, and packed in `src/view/world/data/lab.json`.
+the garden's gifts are modelled in Blender by scripts, and packed in `src/view/world/data/lab.json` (the plasma well, with its three little
+dragons, in `well.json`; the healing potion in `flask.json`; the coloured stones in `stones.json`).
 
 ## Glitchy, and the man's hands
 
@@ -395,7 +428,7 @@ and blink, the outfits and their cloth, every pose, weight and breath, the cast,
 its faults, the reading and the fright, the beacons, Blinky's charge, the cracked screen and the glass, the relic core's timetable, the
 snare and the holes in the floor, the incubator and its bubbles, the sounds that go on, the low-life warning, the dragon's words and
 remarks, the liquid buttons, a skill growing, the flute played close up, the ending and what comes after it, the film for when Defu wins, the shards still to be found, the
-credits, the milestone drawings
+credits, the hoses and the friend that carries, the coloured stones, the cards, the final score and the leaderboard, the milestone drawings
 through the platform's own checker, and the bundled page against a simulated platform.
 
 ## Dependency

@@ -228,16 +228,6 @@ export function powersTick(state: PlayState): PlayState {
 export const visionFor = (state: PlayState): number =>
   visionTicks + visionGain * Math.min(visionLevels, state.visions);
 
-export function visionInput(state: PlayState): Stepped<PlayState> {
-  if (state.phase === "hatching") return refuse("the eggs are hatching");
-  if (state.vision > 0 || state.visionRest > 0)
-    return refuse("dragon vision is resting");
-  return {
-    ok: true,
-    state: { ...state, vision: visionFor(state), visions: state.visions + 1 },
-  };
-}
-
 // The skills: how long a hop flies, and how many hops it may take in the air.
 export const flightOf = (state: PlayState): number =>
   hopTicks +

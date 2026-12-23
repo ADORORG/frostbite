@@ -54,6 +54,8 @@ export interface Screen {
   readonly lobbyReady: () => boolean;
   // Leads with a dragon in an outfit.
   readonly choose: (choice: Choice) => void;
+  // The whole of a dragon in an outfit, for a card.
+  readonly figure: (choice: Choice) => Promise<ImageData | null>;
   // Whether there is a view to hold a find up in.
   readonly deep: () => boolean;
 }
@@ -93,7 +95,7 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
         });
       else if (flat !== null) drawMap(flat, frame.state, frame.time / 1000);
       // The face in the corner is painted again whenever the chosen dragon changes.
-      const next = depth?.portrait() ?? null;
+      const next = depth?.face.now() ?? null;
       if (next !== face && showPortrait(next)) face = next;
       // While something is held up, the readouts, the backpack and the dragon's words wait behind it.
       if (frame.close !== undefined) return;
@@ -117,6 +119,7 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
       speech.speaker(dragonOf(choice.dragon).name);
     },
     deep: () => depth !== null,
+    figure: (choice) => depth?.face.figure(choice) ?? Promise.resolve(null),
     lobbyReady: () => depth?.lobbyReady() ?? false,
     openingReady: () => depth?.openingReady() ?? false,
   };

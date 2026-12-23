@@ -64,7 +64,7 @@ export function restMatrix(body: SkinnedMesh): Matrix4 {
 }
 
 // The bone that moves a point most.
-function boneOf(
+export function boneOf(
   joints: BufferAttribute | InterleavedBufferAttribute,
   weights: BufferAttribute | InterleavedBufferAttribute,
   i: number,

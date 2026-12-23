@@ -53,6 +53,7 @@ import {
   lifts,
   pumps,
   rocket,
+  sockets,
   trailEnd,
 } from "../src/rules/places.ts";
 import {
@@ -62,7 +63,7 @@ import {
   riddleNow,
 } from "../src/rules/riddles.ts";
 import { scoreOf } from "../src/rules/score.ts";
-import { has, startRun } from "../src/rules/state.ts";
+import { startRun } from "../src/rules/state.ts";
 import { advanceTo } from "../src/rules/tick.ts";
 import type { Lair, PlayState } from "../src/rules/types.ts";
 import {
@@ -145,7 +146,7 @@ describe("the engine floor", () => {
 });
 
 describe("the loading floor", () => {
-  it("lets the lift go once the three pumps are stopped, each letting a banana loose", () => {
+  it("has three pumps to stop, each letting a banana loose, and then a lift to the top", () => {
     let state = inLair(2, { guards: [], pumps: 0 });
     const heat = [...state.heat];
     for (const pump of pumps) {
@@ -156,6 +157,12 @@ describe("the loading floor", () => {
     }
     expect(lairOf(state).pumps).toBe(allPumps);
     expect(lairOf(state).guards).toHaveLength(3);
+    // (The coloured stones come first: `stones.unit.test.ts`.)
+    expect(mayRise(lairOf(state))).toBe(false);
+    state = inLair(2, {
+      pumps: allPumps,
+      stones: { at: sockets, born: 1, pattern: [0, 1, 2], set: 0b111 },
+    });
     expect(mayRise(lairOf(state))).toBe(true);
     const lift = lifts[1] ?? rocket;
     const top = acted({ ...state, ...standing(lift) });
@@ -288,7 +295,6 @@ describe("being knocked out", () => {
     const depths = startRun(4);
     expect(knockedOut(depths)).toBe(depths);
     expect(nextStage(depths)).toBe(depths);
-    expect(has(lairOf(woken).pumps, 1)).toBe(true);
     expect(lairOf(enterLair(depths)).stage).toBe(0);
   });
 });

@@ -6,8 +6,8 @@ import { groundNoise, lightOf, metres, neonColours } from "./build.ts";
 import { buildRoof } from "./roof.ts";
 
 // The Lair from outside: the great tower standing up behind its front, three floors of round windows with something moving behind them, a
-// band of light round each floor, and its shut roof.
-export function buildOutsideTower(): Group {
+// band of light round each floor, and its roof, shut or `open` (0 to 1).
+export function buildOutsideTower(open = 0): Group {
   const group = new Group();
   group.name = "outside-tower";
   const profile = [
@@ -88,7 +88,7 @@ export function buildOutsideTower(): Group {
   }
   const roof = buildRoof(18.2);
   roof.group.position.y = 30.8;
-  roof.open(0);
+  roof.open(open);
   group.add(roof.group);
   group.position.set(0, 0, metres(lairGate.z) - 21.5);
   return group;

@@ -20,7 +20,7 @@ import { type Route, routeTo } from "./route.ts";
 const many = 16;
 const spacing = 1_150;
 
-function chevron(): ShapeGeometry {
+export function chevron(): ShapeGeometry {
   const shape = new Shape();
   // Pointing along +y, laid flat so that is the way it points on the ground.
   shape.moveTo(0, 0.34);

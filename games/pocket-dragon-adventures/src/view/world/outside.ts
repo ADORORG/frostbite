@@ -12,7 +12,13 @@ import { rockShape } from "../fx/rocks.ts";
 import { acacias, dryGrass } from "./acacias.ts";
 import { buildIncubator, type Incubator } from "./incubator.ts";
 import { type Kit, solid, turned } from "./kit.ts";
-import { cliffFace, redBoulders, redRock, savannaGround } from "./savanna.ts";
+import {
+  cliffFace,
+  mouthLining,
+  redBoulders,
+  redRock,
+  savannaGround,
+} from "./savanna.ts";
 import { sunsetSky } from "./sunset.ts";
 
 // Outside the Depths: a savanna at sunset, stony red earth and dry gold grass under a burning sky, flat-topped trees, red boulders at the
@@ -84,6 +90,7 @@ export function buildOutside(kit: Kit, amount: number, detail = 1): Outside {
     savannaGround(area, detail),
     sky,
     cliffFace(area, rock),
+    mouthLining(area, rock),
     redBoulders(area, rock),
     acacias(
       [

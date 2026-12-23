@@ -1,0 +1,83 @@
+/* The album: one of the player's cards at a time over the dark, with what can be done with it beside it (under it, on a tall screen). */
+.album {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) auto minmax(0, 17rem);
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 0.75rem;
+  background: rgb(6 3 10 / 0.9);
+  color: var(--cream);
+}
+.album[hidden],
+.album [hidden] {
+  display: none;
+}
+.album-image {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: calc(100dvh - 1.5rem);
+  border-radius: 1.2rem;
+  box-shadow: 0 0.6rem 2.6rem rgb(255 150 60 / 0.35);
+  /* So it can be pressed and held, or right-clicked, to save it. */
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+.album-turn {
+  min-inline-size: 2.9rem;
+  min-block-size: 2.9rem;
+  border-radius: 50%;
+  font-size: 1.4rem;
+}
+.album-side {
+  display: grid;
+  gap: 0.6rem;
+}
+.album-side button {
+  min-block-size: 2.75rem;
+}
+.album-hint {
+  min-block-size: 3.6em;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.album-link {
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 0.5);
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.85rem;
+}
+@media (max-aspect-ratio: 1 / 1) {
+  .album {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+  }
+  .album-image {
+    max-block-size: calc(100dvh - 17rem);
+    margin-inline: auto;
+  }
+  .album-side {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+  .album-hint,
+  .album-link {
+    grid-column: 1 / -1;
+  }
+}
+.lobby-cards,
+.after-cards {
+  pointer-events: auto;
+}
+.pack-cards {
+  max-block-size: 9em;
+  overflow-y: auto;
+}

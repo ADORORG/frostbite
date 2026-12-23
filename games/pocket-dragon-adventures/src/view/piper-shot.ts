@@ -7,8 +7,9 @@ import { ease } from "./beast/stance.ts";
 import { pulledIn } from "./camera.ts";
 import type { Hero } from "./hero.ts";
 
-// The flute played, filmed as close as a camera goes: its eyes as the gold of the flute comes up into them; its lips on the mouthpiece and
-// its paws along the stops; back up the flute from the bell, rings of sound going by; and its eyes again, shut, until it hears.
+// The flute played, filmed from the side of its face, so the whole of it is seen, lips to bell, and the dragon's face over it: round from
+// before it as the flute comes up; along its side as it plays, the notes going by; past the bell with rings of sound coming out; and in on
+// its eyes, shut, until it hears.
 const lips = new Vector3();
 const way = new Vector3();
 const want = new Vector3();
@@ -31,19 +32,19 @@ const place = (
 function shotAt(s: number): Shot {
   if (s < b.plays) {
     const t = ease(s / b.plays);
-    return [0.24 - 0.12 * t, 0.66 - 0.1 * t, 0.2 - 0.04 * t, 0, 0, 0.11];
+    return [0.55 + 0.35 * t, 1.25 + 0.15 * t, 0.22, 0, 0.14, 0.04];
   }
   if (s < b.down) {
     const t = (s - b.plays) / (b.down - b.plays);
-    return [0.95 - 0.35 * t, 0.6 - 0.05 * t, 0.02 + 0.07 * t, 0, 0.05, -0.05];
+    return [0.9 + 0.2 * t, 1.4 - 0.12 * t, 0.22 + 0.04 * t, 0, 0.24, 0.06];
   }
   if (s < b.close) {
     const t = (s - b.down) / (b.close - b.down);
-    return [-0.34 + 0.26 * t, 0.86 + 0.08 * t, -0.13 + 0.05 * t, 0, 0.08, 0.02];
+    return [-0.75 + 0.12 * t, 1.42 - 0.1 * t, 0.2, 0, 0.24, 0.08];
   }
   const t = ease((s - b.close) / 0.9);
   const jolt = ease((s - b.hears) / 0.14);
-  return [-0.2 + 0.1 * t, 0.5 - 0.05 * t + 0.1 * jolt, 0.17, 0, 0, 0.13];
+  return [-0.95 + 0.14 * t, 1.24 - 0.1 * t - 0.3 * jolt, 0.24, 0, 0.14, 0.09];
 }
 
 export function filmPiper(

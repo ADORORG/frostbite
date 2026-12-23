@@ -7,12 +7,14 @@ import {
   lairGate,
   lifts,
   loftHole,
+  sockets,
   trailEnd,
   vaultSpot,
 } from "../rules/places.ts";
 import { riddlesAsked } from "../rules/riddles.ts";
 import { flutePieces } from "../rules/relics.ts";
 import { countOf, has } from "../rules/state.ts";
+import { stoneCount } from "../rules/stones.ts";
 import type { Lair, PlayState } from "../rules/types.ts";
 import {
   type PointKey,
@@ -65,6 +67,7 @@ function lairQuest(lair: Lair): Quest {
             all.length,
           ),
           counted(steps.pumps, countOf(lair.pumps), 3),
+          counted(steps.rocks, countOf(lair.stones?.set ?? 0), stoneCount),
           step(steps.lift),
         ],
         title: titles.loaders,
@@ -160,6 +163,23 @@ export function pointedAt(state: PlayState): Pointed | null {
     );
     if (key !== undefined && key !== null) return to(key, "key");
     return lair.keys === allKeys ? to(lairGate, "door") : null;
+  }
+  const { stones } = lair;
+  if (stones !== null && stones.born < 0) {
+    // The nearest stone not yet home; and once the dragon is at it, where it goes.
+    const [next] = stones.at
+      .map((at, k) => ({
+        at,
+        far: Math.hypot(at.x - state.x, at.z - state.z),
+        k,
+      }))
+      .filter(({ k }) => !has(stones.set, k))
+      .sort((a, b) => a.far - b.far);
+    if (next === undefined) return null;
+    const home = sockets[stones.pattern.indexOf(next.k)];
+    return next.far < 1_700 && home !== undefined
+      ? to(home, "home")
+      : to(next.at, "rock");
   }
   const lift = lifts[lair.stage - 1];
   return lift !== undefined && mayRise(lair) ? to(lift, "lift") : null;

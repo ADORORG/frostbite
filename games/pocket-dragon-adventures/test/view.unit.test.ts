@@ -200,7 +200,7 @@ describe("the three-dimensional view", () => {
       time: 13_000,
     });
     expect(made.renders).toBe(frames + 9);
-    expect(view.portrait()).toBeNull();
+    expect(view.face.now()).toBeNull();
     view.dispose();
   }, 60_000);
 

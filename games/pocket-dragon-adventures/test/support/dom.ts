@@ -43,17 +43,23 @@ export function pointer(
 }
 
 // A stand-in for a 2D canvas context: it notes each shape filled or stroked and the colour it was drawn in, measures text roughly, and
-// does nothing else (any other call is taken and ignored).
+// does nothing else (any other call is taken and ignored). What is written is kept too.
 export function recorder(): {
   readonly context: CanvasRenderingContext2D;
   readonly fills: { colour: string; kind: string }[];
+  readonly texts: string[];
 } {
+  const texts: string[] = [];
   const fills: { colour: string; kind: string }[] = [];
   const style = { fillStyle: "", strokeStyle: "" };
   const known: Record<string, unknown> = {
     fill: () => fills.push({ colour: style.fillStyle, kind: "shape" }),
     fillRect: () => fills.push({ colour: style.fillStyle, kind: "box" }),
-    fillText: () => fills.push({ colour: style.fillStyle, kind: "text" }),
+    fillText: (text: string) => {
+      texts.push(text);
+      fills.push({ colour: style.fillStyle, kind: "text" });
+    },
+    createLinearGradient: () => ({ addColorStop: () => undefined }),
     createRadialGradient: () => ({ addColorStop: () => undefined }),
     measureText: (text: string) => ({ width: text.length * 6 }),
     stroke: () => fills.push({ colour: style.strokeStyle, kind: "line" }),
@@ -72,5 +78,9 @@ export function recorder(): {
     },
   });
   // A partial context is all the maps and the card layer use; the test names what it stands in for.
-  return { context: context as unknown as CanvasRenderingContext2D, fills };
+  return {
+    context: context as unknown as CanvasRenderingContext2D,
+    fills,
+    texts,
+  };
 }

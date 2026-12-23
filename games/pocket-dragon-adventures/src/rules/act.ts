@@ -28,6 +28,7 @@ import {
 import { answer, riddleNow } from "./riddles.ts";
 import {
   cutMoment,
+  drinkMoment,
   inMoment,
   mayCut,
   readMoment,
@@ -237,13 +238,30 @@ export function gather(state: PlayState): PlayState {
 export function drink(state: PlayState): Stepped<PlayState> {
   if (state.potions === 0) return refuse("no potion left");
   if (state.health >= full) return refuse("health is full");
+  const drunk = {
+    ...state,
+    drunk: state.drunk + 1,
+    health: Math.min(full, state.health + potionHeals),
+    potions: state.potions - 1,
+  };
+  // On its feet, and with nothing else going on, everything waits for it while it does; at the wheel or in the air it is down in one.
+  const settled =
+    !inMoment(state) &&
+    state.phase !== "chase" &&
+    state.airborne === 0 &&
+    state.falling === 0 &&
+    state.rolling === 0;
   return {
     ok: true,
-    state: {
-      ...state,
-      drunk: state.drunk + 1,
-      health: Math.min(full, state.health + potionHeals),
-      potions: state.potions - 1,
-    },
+    state: settled
+      ? {
+          ...drunk,
+          breathing: false,
+          charge: 0,
+          charging: false,
+          moment: drinkMoment,
+          momentAt: state.tick,
+        }
+      : drunk,
   };
 }

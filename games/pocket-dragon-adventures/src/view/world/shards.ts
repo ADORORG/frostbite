@@ -22,7 +22,7 @@ import { buildBeacons } from "./beacons.ts";
 import { heightAt } from "./relief.ts";
 
 // The crystal shards, cut gems in four cuts, turning where they float: every colour runs through them, each sheds a glow of the colour it is
-// showing and stands in a tall light of it, and gathered it bursts into sparks of all of them. The last few shine brighter, through the walls.
+// showing and stands in a shimmer of it, and gathered it bursts into sparks of all of them. The last few shine brighter, through the walls.
 export interface Shards {
   readonly group: Group;
   // Draws them, their glows written from glow `first` on; returns how many it wrote.
@@ -144,14 +144,17 @@ export function buildShards(): Shards {
         const beat = 0.8 + 0.2 * Math.sin(time * 3.4 + index);
         // It dims as the dragon comes right up to it, so the gem itself is seen.
         const near = Math.min(1, Math.max(0.25, (far - 0.6) / 3));
-        beacons.set(index, spot, hue, (last ? 1.5 : 0.62) * beat * near);
+        // Outside, or running for its life, the dragon is past looking for them.
+        const lit =
+          state.phase === "explore" ? (last ? 1.6 : 0.9) * beat * near : 0;
+        beacons.set(index, spot, hue, lit);
         if (far > seen) return;
         glows.set(
           first + written,
           spot,
-          last ? 1.3 * beat : 0.85,
+          last ? 1.1 * beat : 0.75,
           hue,
-          last ? 0.42 : 0.24,
+          last ? 0.26 : 0.15,
           0,
         );
         written += 1;

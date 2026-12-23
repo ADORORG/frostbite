@@ -29,14 +29,20 @@ export const dropsDone = calm(
 
 // What there is to do, on a keyboard and on a touch screen.
 export const encoreHints = {
-  bow: [
-    "E: climb onto its brow. Hold F: breathe fire with it.",
-    "Tap: climb onto its brow. Hold Fire: breathe fire with it.",
-  ],
+  bow: ["E: climb onto its head", "Tap: climb onto its head"],
+  climb: ["", ""],
   fire: ["", ""],
   laugh: ["", ""],
-  lift: ["E: climb down", "Tap: climb down"],
-  rest: ["Go up to the ancient dragon", "Go up to the ancient dragon"],
+  fly: ["E: skip", "Tap: skip"],
+  rest: [
+    "Go up to the ancient dragon. E by its tail: climb its back.",
+    "Go up to the ancient dragon. Tap by its tail: climb its back.",
+  ],
+  ride: [
+    "Arrows: walk. Shift: hurry. F: fire. E: climb down. Space: FLY!",
+    "Drag: walk. Hold Fire: breathe fire. Tap: climb down. Hop: FLY!",
+  ],
+  title: ["", ""],
 } as const;
 
 export const encoreWords = {

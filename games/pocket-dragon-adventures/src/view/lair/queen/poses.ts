@@ -50,7 +50,7 @@ export type Mood =
   | "fleeing"
   | "scared"
   | "calling"
-  | "carried";
+  | "riding";
 
 const atHip: ArmPose = {
   curl: 0.42,
@@ -224,35 +224,34 @@ export const moods: Readonly<Record<Mood, Bearing>> = {
     sway: 0.04,
     tilt: -0.08,
   },
-  // Hung by both wrists.
-  carried: {
+  // In her chariot: one hand holding on to its rail for dear life, the other shaking its fist at everybody.
+  riding: {
     ...calm,
-    face: { browDown: 0.35, browUp: 0.3, ee: 0.3, open: 0.65, wide: 0.5 },
-    fury: 0,
-    lean: 0.08,
+    face: { browDown: 0.75, ee: 0.35, open: 0.5, sneer: 0.35, wide: 0.35 },
+    fury: 0.3,
+    lean: 0.12,
     left: {
-      curl: 0.5,
-      fore: [0.1, 1, 0.04],
-      hand: [0.02, 1, 0],
-      palm: [-0.6, 0, 0.8],
+      curl: 1.3,
+      fore: [0.12, -0.18, 0.96],
+      hand: [0.05, -0.3, 0.95],
+      palm: [0, -1, -0.2],
       point: 0,
-      spread: 0.2,
-      upper: [0.3, 0.95, 0.06],
+      spread: 0.1,
+      upper: [0.42, -0.72, 0.52],
     },
-    lift: 0.3,
-    nod: 0.16,
+    nod: 0.12,
     right: {
-      curl: 0.5,
-      fore: [0.1, 1, 0.04],
-      hand: [0.02, 1, 0],
-      palm: [-0.6, 0, 0.8],
+      curl: 1.5,
+      fore: [0.05, 0.96, 0.26],
+      hand: [0, 1, 0.08],
+      palm: [-0.4, 0, 0.9],
       point: 0,
-      spread: 0.2,
-      upper: [0.3, 0.95, 0.06],
+      spread: 0,
+      upper: [0.72, 0.4, 0.5],
     },
-    sway: 0,
-    tilt: 0,
-    twist: 0,
+    sway: 0.06,
+    tilt: -0.05,
+    twist: 0.15,
   },
   shocked: {
     ...calm,

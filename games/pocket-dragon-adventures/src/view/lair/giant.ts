@@ -4,6 +4,10 @@ import { rocket } from "../../rules/places.ts";
 import { createElder, type Elder } from "../elder/elder.ts";
 import { idleElder, mixPose, roarPose } from "../elder/poses.ts";
 import type { Scene } from "../../encore.ts";
+import { elderAt } from "../../riding.ts";
+import { createTread } from "../elder/tread.ts";
+import { trod } from "../elder/trod.ts";
+import { createElderBreath } from "../elder/breath.ts";
 import { createElderLight } from "../elder/light.ts";
 import { createMinding } from "../elder/minding.ts";
 import type { Glows } from "../fx/glow.ts";
@@ -24,6 +28,8 @@ export interface Giant {
   readonly group: Group;
   prepare(): void;
   hide(): void;
+  // Its fire is out (somebody else has it in hand from here).
+  hush(): void;
   // `s` seconds since the rocket cracked. Returns the glows after, and how hard to shake the camera.
   update(
     s: number,
@@ -33,6 +39,7 @@ export interface Giant {
     from: number,
     lamps: Lamp[],
     fire: Particles,
+    dust: Particles,
     // After the end: what it is about, and the little one at its feet.
     after?: { readonly hero: Vector3; readonly scene: Scene },
   ): { readonly glows: number; readonly shake: number };
@@ -63,6 +70,9 @@ export function createGiant(): Giant {
   group.add(eggs);
   const elder = createElder();
   const minding = createMinding();
+  const tread = createTread();
+  // Where it is, eased between ticks.
+  const stands = { face: facesHero, x: giantAt.x, z: giantAt.z };
   group.add(elder.group);
   const lamp = {
     at: new Vector3(),
@@ -83,6 +93,8 @@ export function createGiant(): Giant {
   });
   let last = -1;
   const light = createElderLight(elder);
+  const breath = createElderBreath(elder);
+  group.add(breath.group);
   return {
     elder,
     group,
@@ -90,11 +102,15 @@ export function createGiant(): Giant {
       group.visible = false;
       last = -1;
     },
+    hush() {
+      breath.group.visible = false;
+    },
     prepare: () => {
       elder.prepare();
     },
-    update(s, time, dt, glows, from, lamps, fire, after) {
+    update(s, time, dt, glows, from, lamps, fire, dust, after) {
       group.visible = true;
+      breath.group.visible = true;
       let glow = from;
       let shake = s < 1.2 ? 0.09 * (1 - s / 1.2) : 0;
       for (let k = 0; k < count; k += 1) {
@@ -189,8 +205,18 @@ export function createGiant(): Giant {
       elder.group.visible = old;
       if (old) {
         const turned = ease((s - giantBeats.turns) / 0.01);
-        elder.group.position.copy(giantAt);
-        elder.group.rotation.y = turned > 0.5 ? facesHero : facesDefu;
+        const stead = after?.scene.stead;
+        const near = stead === undefined ? 1 : 1 - Math.exp(-14 * dt);
+        stands.x += (metres(stead?.x ?? elderAt.x) - stands.x) * near;
+        stands.z += (metres(stead?.z ?? elderAt.z) - stands.z) * near;
+        const faces = stead?.face ?? (turned > 0.5 ? facesHero : facesDefu);
+        stands.face +=
+          Math.atan2(
+            Math.sin(faces - stands.face),
+            Math.cos(faces - stands.face),
+          ) * near;
+        elder.group.position.set(stands.x, 0, stands.z);
+        elder.group.rotation.y = stands.face;
         elder.clock.time.value = time;
         // All light at first; it cools to hide and horn, from the claws up.
         elder.clock.heat.value = 1 - ease((made - 0.2) / 2.1);
@@ -216,11 +242,21 @@ export function createGiant(): Giant {
                 after.scene,
                 time,
                 dt,
-                giantAt,
-                facesHero,
+                elder.group.position,
+                stands.face,
                 after.hero,
               );
-        elder.pose(mind?.pose ?? pose, dt);
+        const up = mind?.pose ?? pose;
+        const steps = tread.update(
+          elder.group.position,
+          stands.face,
+          up.stand,
+          0,
+          dt,
+        );
+        if (after === undefined) tread.settle();
+        elder.pose(up, dt, time, steps);
+        shake += trod(steps.falls, dust);
         if (made > 0) glow = light.haloed(time, glows, glow, lamps);
         const roar =
           mind?.fire ??
@@ -228,7 +264,7 @@ export function createGiant(): Giant {
             ? ease((roared - 0.25) / 0.07) * (1 - ease((roared - 0.8) / 0.2))
             : 0);
         shake += mind?.shake ?? 0.1 * roar;
-        if (roar > 0.05) glow = light.breathed(roar, time, glows, glow, fire);
+        glow = breath.update(roar, time, dt, glows, glow, lamps, fire, dust);
       }
       last = s;
       return { glows: glow, shake };

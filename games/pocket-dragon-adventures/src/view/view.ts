@@ -135,7 +135,7 @@ export function createDepthView(
     forward: () => filming.forward(),
     lobbyReady: () => scenes.lobbyReady(),
     openingReady: () => scenes.openingReady(),
-    portrait: () => face.now(),
+    face,
     show(frame) {
       const { state } = frame;
       const seconds = frame.time / 1000;

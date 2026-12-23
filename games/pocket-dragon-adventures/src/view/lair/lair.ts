@@ -10,14 +10,16 @@ import {
   spillMoment,
 } from "../../rules/moments.ts";
 import { allKeys } from "../../rules/lair.ts";
+import { flightBeats, flightSeconds, inFlight } from "../flight/path.ts";
 import { lostSet } from "../lost/beats.ts";
 import { lairGate } from "../../rules/places.ts";
-import { inEncore, type Scene } from "../../encore.ts";
+import { aloft, inEncore, type Scene } from "../../encore.ts";
 import type { PlayState } from "../../rules/types.ts";
 import type { Glows } from "../fx/glow.ts";
 import type { Particles } from "../fx/particles.ts";
 import type { Hero } from "../hero.ts";
 import type { Lamp } from "../lights.ts";
+import { mantraOf } from "../../script/mantra.ts";
 import { arriveBeats } from "../road/pose.ts";
 import { direct } from "./acting.ts";
 import { createBrood } from "./brood.ts";
@@ -25,6 +27,7 @@ import { metres } from "./build.ts";
 import { momentSeconds } from "./cinema.ts";
 import { rocketGoes } from "./climb-film.ts";
 import { finish } from "./ending.ts";
+import { lowerFloor } from "./floors.ts";
 import { layKeys } from "./keys.ts";
 import { ridden } from "./lift.ts";
 import { createShip, flyOver } from "./ship.ts";
@@ -134,12 +137,22 @@ export function createLairView(detail: number): LairView {
         return now.lost.update(draw, s, now.rocket);
       }
       now.lost.hide(now.rocket);
+      // Nor is the hall there any more, once the ancient dragon has flown out of it.
+      const { scene } = draw;
+      if (inFlight(scene) && flightSeconds(scene) >= flightBeats.out) {
+        for (const part of group.children) part.visible = false;
+        now.giant.group.visible = true;
+        const flown = finish(now, draw, Infinity, from);
+        brood.update(state, hero, time, dt, 0, true);
+        return flown;
+      }
       const inTower = film && state.moment === defuMoment;
       const { stage } = lair;
       now.tower.group.visible = inTower;
       now.grounds.group.visible = stage === 0 && !inTower;
       now.hall.group.visible = stage === 1;
       now.loaders.group.visible = stage === 2;
+      now.stones.group.visible = stage === 2 && lair.stones !== null;
       now.top.group.visible = stage === 3;
       now.silo.group.visible = stage > 0;
       now.rocket.group.visible = stage > 0;
@@ -198,33 +211,21 @@ export function createLairView(detail: number): LairView {
           );
       }
       if (stage === 1 || stage === 2) {
-        glow =
-          stage === 1
-            ? now.hall.update(
-                state,
-                lair,
-                time,
-                dt,
-                glows,
-                glow,
-                lamps,
-                dust,
-                fire,
-              )
-            : now.loaders.update(
-                state,
-                lair,
-                time,
-                glows,
-                glow,
-                lamps,
-                fire,
-                dust,
-              );
+        const alive = lowerFloor(now, draw, lair, glow);
+        glow = alive.glows;
+        shake += alive.shake;
         now.guards.descend(0);
         glow = guarded(glow);
       }
-      direct(now.defu, draw, lair, film, s);
+      // On the floors below her she is only ever seen on her screens.
+      const screened = stage === 1 || stage === 2;
+      now.screens.group.visible = screened;
+      if (screened)
+        now.screens.update(now.defu, stage, mantraOf(state), time, dt, lamps);
+      else {
+        if (now.defu.group.parent !== group) group.add(now.defu.group);
+        direct(now.defu, draw, lair, film, s);
+      }
       const encore = inEncore(state);
       now.fight.group.visible = stage === 3 && !film && !encore;
       const spilling = state.moment === spillMoment && lair.spilled && !encore;
@@ -266,7 +267,10 @@ export function createLairView(detail: number): LairView {
       glow = end.glows;
       shake += end.shake;
       if (inTower || ridden(state, alpha) !== null) brood.hide();
-      else brood.update(state, hero, time, dt, 0);
+      else {
+        const flying = scene !== null && aloft(scene.mood);
+        brood.update(state, hero, time, dt, 0, flying, alpha);
+      }
       return { glows: glow, shake };
     },
     within: (state) => state.phase === "lair",

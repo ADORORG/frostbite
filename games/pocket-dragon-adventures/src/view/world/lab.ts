@@ -2,9 +2,10 @@ import { DoubleSide, type Material, MeshStandardMaterial } from "three";
 import type { Group } from "three";
 
 import { readModels } from "../treasures/load.ts";
-import { dressed, treasureClock } from "../treasures/looks.ts";
+import { dressed, gemLook, treasureClock } from "../treasures/looks.ts";
 import baked from "./data/lab.json" with { type: "json" };
 import works from "./data/works.json" with { type: "json" };
+import { ancient } from "./ancient.ts";
 import { pictured } from "./stone.ts";
 
 // The machinery modelled in Blender: the old incubator, and what stands in Defu's Lair. Each model carries its own colours; on old metal
@@ -69,6 +70,20 @@ const makers: Readonly<Record<string, () => MeshStandardMaterial>> = {
         vertexColors: true,
       }),
       satin,
+    ),
+  LB_Cut: () => gemLook(false),
+  LB_Gem: () =>
+    dressed(
+      new MeshStandardMaterial({
+        envMapIntensity: 2.6,
+        flatShading: true,
+        metalness: 0.05,
+        roughness: 0.2,
+        vertexColors: true,
+      }),
+      ancient,
+      {},
+      noise,
     ),
   LB_Gold: () =>
     dressed(
@@ -141,7 +156,7 @@ export const labClock = treasureClock;
 let loading: Promise<ReadonlyMap<string, Group>> | null = null;
 export function loadLab(): Promise<ReadonlyMap<string, Group>> {
   loading ??= Promise.all(
-    [baked.incubator, baked.props, baked.kart].map((glb) =>
+    [baked.incubator, baked.props, baked.kart, baked.fortress].map((glb) =>
       readModels(glb, labLook),
     ),
   ).then((sets) => new Map(sets.flatMap((set) => [...set])));

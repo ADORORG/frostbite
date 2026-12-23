@@ -5,7 +5,7 @@ import { inMoment } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { createStartled, startleOf } from "./startle.ts";
 import { acted } from "./beast/acts.ts";
-import { piped, pipingAt } from "./beast/piping.ts";
+import { sipping } from "./beast/sipping.ts";
 import { surged } from "./beast/surge.ts";
 import { surgeAt } from "./fx/surge.ts";
 import { antic, anticTurn, atCamera } from "./beast/antics.ts";
@@ -28,10 +28,10 @@ import { climbOf } from "./loft/climb.ts";
 import { drive, seatOf, strolling } from "./road/driver.ts";
 import { wheelPose } from "./road/pose.ts";
 
-// The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves on four legs. Where it is and which way it
-// faces come from the rules; how fast it goes is measured from where it has been, so a blocked walk is a standstill; its stride runs on
-// with the ground covered; what it is doing (landing from the beam, rolling, hopping, breathing fire, flinching, reaching for an egg,
-// cheering the hatchlings) is laid over the gait; and left standing it plays its idles. Its eyes go to the nearest thing worth a look.
+// The tiger dragon in the Depths: the run's state, eased between ticks, turned into how it moves on four legs. Where it is and faces come
+// from the rules; how fast it goes is measured from where it has been, so a blocked walk is a standstill; what it is doing (landing from the
+// beam, rolling, hopping, breathing fire, flinching, reaching for an egg, cheering the hatchlings) is laid over the gait; and left standing
+// it plays its idles. Its eyes go to the nearest thing worth a look.
 export interface Hero {
   readonly group: Group;
   // Where it stands, in metres, and the way it faces (radians clockwise from north).
@@ -246,7 +246,7 @@ export function createHero(detail: number, choice: Choice = firstChoice): Hero {
         stance.lift += Math.sin(Math.PI * Math.min(1, doing.t)) * 0.3;
       stance.lids = Math.max(stance.lids + 0.12, blinkAt(time));
       startled(stance, startleOf(state, alpha), time, dt, view.toward);
-      piped(stance, pipingAt(state, alpha), time);
+      sipping(stance, state, alpha, time);
       const climbing = climbOf(state, alpha);
       if (climbing !== null)
         blendInto(stance, gaitStance(1.3, climbing.stride, 0, time), 1);

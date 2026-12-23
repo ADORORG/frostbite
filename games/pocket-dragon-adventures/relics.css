@@ -48,7 +48,7 @@
       0.35em repeat-x,
     linear-gradient(90deg, #8a5a1a, #ffd27a 60%, #c8902e);
 }
-.flute[data-state="ready"] {
+.flute:is([data-state="ready"], [data-state="carry"]) {
   border-color: #ffd27a;
   box-shadow: 0 0 0.8em #ffb04a;
   animation: charged 900ms ease-in-out infinite alternate;
@@ -222,7 +222,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flute[data-state="ready"],
+  .flute:is([data-state="ready"], [data-state="carry"]),
   .moment,
   .pack-toggle.caught {
     animation: none;

@@ -12,8 +12,9 @@ import {
   type Stance,
 } from "./stance.ts";
 
-// The Dragon Flute played for the way up into the sky: the dragon sits up, lifts it in both paws, breathes in, shuts its eyes and plays,
-// swaying; and at the first shudder of the stone over its head its eyes fly open. When each part of that comes, in seconds.
+// The Dragon Flute played for the way up into the sky: the dragon sits up, and the flute floats up to its lips by itself; it breathes in,
+// shuts its eyes and plays, no paws at all, swaying with it, its paws keeping the beat; and at the first shudder of the stone over its head
+// its eyes fly open. When each part of that comes, in seconds.
 export const pipeBeats = {
   lifts: 0.25,
   breath: 1.1,
@@ -38,6 +39,20 @@ export const blowing = (s: number): number =>
     ? 0
     : 0.55 + 0.45 * Math.abs(Math.sin((s - pipeBeats.plays) * 4.1));
 
+// How the flute swings in the air before its lips as it is played: round to its left (+) and right, and up, in radians.
+export const swinging = (
+  s: number,
+  time: number,
+): readonly [number, number] => {
+  const loose =
+    ease((s - pipeBeats.plays + 0.3) / 0.8) *
+    (1 - ease((s - pipeBeats.hears) / 0.2));
+  return [
+    0.5 * Math.sin(time * 1.6) * loose,
+    0.06 + 0.17 * Math.sin(time * 3.2 + 0.7) * loose,
+  ];
+};
+
 // Lays that over how it stands.
 export function piped(stance: Stance, s: number | null, time: number): void {
   if (s === null) return;
@@ -49,12 +64,14 @@ export function piped(stance: Stance, s: number | null, time: number): void {
   const pose = neutral();
   pose.rear = 0.92;
   pose.sink = 0.05;
-  pose.neck = -0.4 + 0.1 * breath;
-  pose.head = -0.3 + 0.16 * breath + 0.06 * Math.sin(time * 2.1) * playing;
-  pose.head += 0.34 * heard;
-  pose.headRoll = 0.1 * Math.sin(time * 1.6) * playing;
-  pose.twist = 0.07 * Math.sin(time * 1.6 + 0.6) * playing;
-  pose.shift = 0.012 * Math.sin(time * 1.6) * playing;
+  // Chin up, so the flute stands straight out before it and its face is seen over it.
+  pose.neck = -0.3 + 0.1 * breath;
+  pose.head = -0.24 + 0.14 * breath + 0.05 * Math.sin(time * 2.1) * playing;
+  pose.head += 0.2 * heard;
+  pose.headRoll = 0.13 * Math.sin(time * 1.6) * playing;
+  pose.headYaw = 0.1 * Math.sin(time * 1.6) * playing;
+  pose.twist = 0.12 * Math.sin(time * 1.6 + 0.6) * playing;
+  pose.shift = 0.022 * Math.sin(time * 1.6) * playing;
   pose.breath = breath * 1.2 - 0.5 * playing;
   pose.jaw = 0.1 * breath + 0.05 * playing + 0.32 * heard;
   // Shut to play; and wide.
@@ -74,14 +91,13 @@ export function piped(stance: Stance, s: number | null, time: number): void {
   for (const index of [pawFL, pawFR]) {
     const paw = pose.paws[index];
     if (paw === undefined) continue;
-    const near = index === pawFL ? 1 : 0;
-    // One paw above the other along the flute, each pressing and lifting in its turn.
-    const press = Math.max(0, Math.sin(time * 8.2 + index * 1.9)) * playing;
+    // Held out at its sides, open, one up as the other goes down.
+    const beat = Math.sin(time * 3.2 + index * Math.PI);
     paw.free = 1;
-    paw.x = -0.085;
-    paw.y = 0.085 + 0.035 * near + 0.008 * press;
-    paw.z = 0.225 - 0.045 * near;
-    paw.pitch = 0.5;
+    paw.x = 0.1 + 0.03 * beat * playing;
+    paw.y = 0.13 + (0.05 + 0.055 * beat) * playing + 0.06 * heard;
+    paw.z = 0.07;
+    paw.pitch = 0.5 - 0.35 * beat * playing;
   }
   blendInto(stance, pose, up);
 }

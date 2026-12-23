@@ -3,6 +3,7 @@ import type { PlayState } from "../rules/types.ts";
 import type { CloseUp } from "./close-up/close-up.ts";
 import type { Choice } from "./hero.ts";
 import type { LobbyChoice } from "./lobby/lobby.ts";
+import type { Face } from "./portrait.ts";
 
 // What the view is shown each frame, and what the page can ask of it.
 export interface DepthFrame {
@@ -32,7 +33,7 @@ export interface DepthView {
   // The way the camera looks across the ground, for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
   // The chosen dragon's face for the corner of the screen, once its model is read and painted (null until then, or where it cannot be).
-  portrait(): ImageData | null;
+  readonly face: Face;
   // Leads with a dragon in an outfit (the hero changes, and its face is painted again).
   choose(choice: Choice): void;
   // Whether the opening is ready to play (every model is read); false once it has been played.

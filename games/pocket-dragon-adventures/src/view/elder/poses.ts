@@ -19,6 +19,9 @@ export interface ElderPose {
   beat: number;
   tail: number;
   breath: number;
+  // How far it is up on its four legs (0 sitting, 1 standing), and how far stretched out flying (0 to 1).
+  stand: number;
+  fly: number;
 }
 
 export const atRest = (): ElderPose => ({
@@ -26,9 +29,11 @@ export const atRest = (): ElderPose => ({
   bow: 0,
   breath: 0,
   coil: 0,
+  fly: 0,
   jaw: 0,
   lids: 0.18,
   nod: 0,
+  stand: 0,
   tail: 0,
   tilt: 0,
   turn: 0,

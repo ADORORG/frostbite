@@ -11,6 +11,7 @@ export const dunFor = {
   egg: 50,
   gift: 40,
   key: 50,
+  baby: 60,
   pump: 40,
   rescue: 1_000,
   glyph: 10,
@@ -30,6 +31,7 @@ export const honorFor = {
   // For each ten points a guard sent home was worth: twenty for a ghost, two for a banana.
   guard: 2,
   key: 40,
+  baby: 100,
   pump: 60,
   rescue: 1_000,
   egg: 100,
@@ -63,6 +65,8 @@ export interface Counts {
   readonly guards: number;
   readonly keys: number;
   readonly pumps: number;
+  // The stones pushed home, and so the hatchlings out of them.
+  readonly babies: number;
   readonly cores: number;
   readonly rescued: number;
 }
@@ -90,6 +94,7 @@ export const countsOf = (state: PlayState): Counts => ({
   keys:
     state.lair === null ? 0 : countOf(state.lair.keys) + state.lair.answered,
   pumps: countOf(state.lair?.pumps ?? 0),
+  babies: countOf(state.lair?.stones?.set ?? 0),
   cores: countOf(state.lair?.cores ?? 0),
   rescued: state.lair?.spilled === true ? 1 : 0,
 });
@@ -108,6 +113,7 @@ export const purseOf = (c: Counts): number =>
   c.coins * dunFor.coin +
   c.keys * dunFor.key +
   c.pumps * dunFor.pump +
+  c.babies * dunFor.baby +
   c.cores * dunFor.core +
   c.rescued * dunFor.rescue;
 
@@ -126,6 +132,7 @@ export const honorOf = (c: Counts): number =>
   c.guards * honorFor.guard +
   c.keys * honorFor.key +
   c.pumps * honorFor.pump +
+  c.babies * honorFor.baby +
   c.cores * honorFor.core +
   c.rescued * honorFor.rescue;
 

@@ -1,3 +1,4 @@
+import { carried, carry } from "./carry.ts";
 import {
   comboAt,
   flyCost,
@@ -105,7 +106,7 @@ export function stepTick(state: PlayState): PlayState {
   if (next.phase === "chase")
     return finishIfDone(lairTick(chaseTick(next), slowed));
   next = unstick(next);
-  if (!scene) next = moveDragon(next);
+  if (!scene) next = carried(next) ? carry(next) : moveDragon(next);
   next = breathe(next);
   next = powersTick(next);
   next = gather(next);

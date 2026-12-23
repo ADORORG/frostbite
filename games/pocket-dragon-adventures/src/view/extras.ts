@@ -1,6 +1,7 @@
 import { Group, Vector3 } from "three";
 
 import type { PlayState } from "../rules/types.ts";
+import { createTunnel } from "./fx/tunnel.ts";
 import { createArrows } from "./fx/arrows.ts";
 import { createBeacons } from "./beacons.ts";
 import { scorchFrom, scorchTo } from "./beast/lens.ts";
@@ -12,6 +13,7 @@ import { drawDangers, drawGuide } from "./fx/guide.ts";
 import { createBananaBunch } from "./fx/bananas.ts";
 import { createCharge } from "./fx/charge.ts";
 import { createFluteMaking } from "./fx/flute.ts";
+import { createDrinker } from "./fx/drinker.ts";
 import { createPiper } from "./fx/piper.ts";
 import { createLock } from "./fx/lock.ts";
 import { createSurge } from "./fx/surge.ts";
@@ -60,11 +62,13 @@ export function createExtras(depths: Depths, detail: number): Extras {
   const glows = createGlows(240);
   const beacons = createBeacons();
   const arrows = createArrows();
+  const tunnel = createTunnel();
   const rocks = createRocks(stone);
   const relics = buildRelics();
   const helper = createHelper(detail);
   const making = createFluteMaking();
   const piper = createPiper();
+  const drinker = createDrinker();
   const bunch = createBananaBunch();
   const satchel = buildSatchel();
   const shards = buildShards();
@@ -82,8 +86,10 @@ export function createExtras(depths: Depths, detail: number): Extras {
     rocks.mesh,
     relics.group,
     helper.group,
+    tunnel.group,
     making.group,
     piper.group,
+    drinker.group,
     bunch.group,
     satchel.group,
     shards.group,
@@ -97,7 +103,11 @@ export function createExtras(depths: Depths, detail: number): Extras {
   return {
     group,
     get lamp() {
-      return piper.lamp.power > 0 ? piper.lamp : surge.lamp;
+      return piper.lamp.power > 0
+        ? piper.lamp
+        : drinker.lamp.power > 0
+          ? drinker.lamp
+          : surge.lamp;
     },
     update(state, previous, time, dt, hero, fire, dust) {
       // A hit jolts the camera.
@@ -117,6 +127,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
       treasureClock.value = time;
       ground.update(state, previous, time, dt, dust);
       arrows.update(state, time);
+      tunnel.update(state, time, dt);
       const guided = drawGuide(state, time, glows);
       const warned = guided + drawDangers(state, time, glows, guided);
       const told =
@@ -129,6 +140,7 @@ export function createExtras(depths: Depths, detail: number): Extras {
       helper.update(state, time, dt, hero, fire);
       making.update(state, 1, hero.at);
       piper.update(state, 1, time, dt, hero, fire);
+      drinker.update(state, 1, time, dt, hero, fire);
       glows.commit(time);
       const antic = hero.idle()?.antic ?? null;
       butterfly.update(

@@ -16,6 +16,7 @@ export const secondToasts: Readonly<Partial<Record<SecondNews, string>>> = {
   lampsOut: "The lamps go out",
   life: "One more life",
   mend: "Feeling better",
+  placed: "A perfect match",
   pump: "A pump chokes and stops",
   rocketOut: "A rocket got away",
   roof: "The roof is opening",

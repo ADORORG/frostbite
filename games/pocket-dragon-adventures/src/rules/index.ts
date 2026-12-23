@@ -19,16 +19,11 @@ import {
   verifierVersion,
 } from "./constants.ts";
 import { kartHopInput, pawsFree } from "./chase.ts";
+import { visionInput } from "./carry.ts";
 import { callInput } from "./flute.ts";
 import { headingCount } from "./geometry.ts";
 import { startNova } from "./plasma.ts";
-import {
-  blastInput,
-  dashesOf,
-  flyInput,
-  hopInput,
-  visionInput,
-} from "./powers.ts";
+import { blastInput, dashesOf, flyInput, hopInput } from "./powers.ts";
 import { earnedBy } from "./milestones.ts";
 import { movesType, readMoves } from "./moves.ts";
 import { scoreOf } from "./score.ts";

@@ -99,6 +99,12 @@ export const cueKeys: Readonly<Record<Cue, readonly [string, string]>> = {
   run: ["SHIFT", "DRAG FAR"],
 };
 
+// Running the wrong way: dragon vision turns the dragon round, if it is rested.
+export const lostWords = {
+  resting: ["TURN", "TURN", "THE OTHER WAY"],
+  seeing: ["V", "TAP THE EYE", "TURN TO THE WAY OUT"],
+} as const;
+
 // What the potion says when it is wanted: on a keyboard, and on a touch screen.
 export const drinkWords = ["Q: drink", "Drink me"] as const;
 

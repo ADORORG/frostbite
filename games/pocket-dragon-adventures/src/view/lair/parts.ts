@@ -1,6 +1,7 @@
 import type { Group } from "three";
 
 import { createDefu } from "./defu.ts";
+import { createFlight } from "../flight/film.ts";
 import { createFight } from "./fight.ts";
 import { createGiant } from "./giant.ts";
 import { buildGrounds } from "./grounds.ts";
@@ -11,7 +12,9 @@ import { buildLoaders } from "./loaders.ts";
 import { createLost } from "../lost/film.ts";
 import { createRescue } from "./rescue.ts";
 import { buildRocket } from "./rocket.ts";
+import { createScreens } from "./screens.ts";
 import { buildSilo } from "./silo.ts";
+import { createStones } from "./stones.ts";
 import { createSurprises } from "./surprises.ts";
 import { buildTopFloor } from "./top-floor.ts";
 import { buildTower } from "./tower.ts";
@@ -22,6 +25,7 @@ export function buildParts(group: Group, detail: number) {
   const made = {
     defu,
     fight: createFight(),
+    flight: createFlight(detail),
     giant: createGiant(),
     grounds: buildGrounds(detail),
     guards: createGuards(detail),
@@ -31,7 +35,9 @@ export function buildParts(group: Group, detail: number) {
     lost: createLost(detail),
     rescue: createRescue(detail),
     rocket: buildRocket(),
+    screens: createScreens(),
     silo: buildSilo(),
+    stones: createStones(),
     surprises: createSurprises(),
     top: buildTopFloor(),
     tower: buildTower(),
@@ -39,6 +45,7 @@ export function buildParts(group: Group, detail: number) {
   group.add(
     defu.group,
     made.fight.group,
+    made.flight.group,
     made.giant.group,
     made.grounds.group,
     made.guards.group,
@@ -48,7 +55,9 @@ export function buildParts(group: Group, detail: number) {
     made.lost.group,
     made.rescue.group,
     made.rocket.group,
+    made.screens.group,
     made.silo.group,
+    made.stones.group,
     made.surprises.group,
     made.top.group,
     made.tower.group,

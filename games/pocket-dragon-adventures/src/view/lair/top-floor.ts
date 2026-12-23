@@ -1,11 +1,4 @@
-import {
-  Color,
-  Group,
-  IcosahedronGeometry,
-  Mesh,
-  SphereGeometry,
-  Vector3,
-} from "three";
+import { Color, Group, IcosahedronGeometry, Mesh, Vector3 } from "three";
 
 import { coresNeed } from "../../rules/constants.ts";
 import { balcony, cores, lairFinds, rocket } from "../../rules/places.ts";
@@ -15,6 +8,8 @@ import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import type { Lamp } from "../lights.ts";
 import { beamOf, metres, neonColours, setDown, tubeOf } from "./build.ts";
+import { createFlask } from "../world/flask.ts";
+import { createWell, wellColour } from "../world/well.ts";
 import { nightSky } from "./night.ts";
 import { sunBall } from "./sun.ts";
 
@@ -27,7 +22,9 @@ export interface TopFloor {
     state: PlayState,
     lair: Lair,
     time: number,
+    // How far open the roof is, and how far the sun over it has gone down (0 to 1).
     roof: number,
+    set: number,
     glows: Glows,
     from: number,
     lamps: Lamp[],
@@ -86,13 +83,12 @@ export function buildTopFloor(): TopFloor {
     };
   });
   const finds = lairFinds.map((at, k) => {
-    const find =
-      k < 2
-        ? new Mesh(new SphereGeometry(0.17, 18, 12), beamOf("#ff4a5a", 0.9))
-        : setDown("GiftWell", null, 0, 0.75);
-    find.position.set(metres(at.x), k < 2 ? 0.55 : 0, metres(at.z));
+    const well = k < 2 ? null : createWell();
+    const find = well?.group ?? createFlask().group;
+    if (well === null) find.scale.setScalar(1.7);
+    find.position.set(metres(at.x), 0, metres(at.z));
     group.add(find);
-    return find;
+    return { find, well };
   });
   const sunLamp = {
     at: new Vector3(rx + 6, 9, rz - 4),
@@ -103,11 +99,12 @@ export function buildTopFloor(): TopFloor {
   };
   return {
     group,
-    update(state, lair, time, roof, glows, from, lamps, fire) {
+    update(state, lair, time, roof, set, glows, from, lamps, fire) {
       let glow = from;
       const heat = (index: number): number => state.heat[coreHeat + index] ?? 0;
-      sun.visible = roof > 0.01;
-      sky.visible = sun.visible;
+      sky.visible = roof > 0.01;
+      sun.visible = sky.visible && set < 1;
+      sun.position.y = 138 - 172 * set;
       orbs.forEach(({ lamp, line, orb }, k) => {
         const out = has(lair.cores, k);
         const hot = Math.min(1, heat(k) / coresNeed);
@@ -139,22 +136,27 @@ export function buildTopFloor(): TopFloor {
         );
         glow += 1;
       });
-      finds.forEach((find, k) => {
-        find.visible = !has(lair.found, k);
-        if (k < 2) find.position.y = 0.55 + 0.06 * Math.sin(time * 2 + k);
-        if (!find.visible) return;
+      finds.forEach(({ find, well }, k) => {
+        const taken = has(lair.found, k);
+        well?.update(time, taken);
+        if (well === null) {
+          find.visible = !taken;
+          find.position.y = 0.4 + 0.06 * Math.sin(time * 2 + k);
+          find.rotation.y = time * 0.9;
+        }
+        if (taken) return;
         glows.set(
           glow,
-          spot.copy(find.position).setY(0.6),
-          0.9,
-          k < 2 ? heatColour : pink,
-          0.3,
+          spot.copy(find.position).setY(0.7),
+          k < 2 ? 0.9 : 1.5,
+          k < 2 ? heatColour : wellColour,
+          k < 2 ? 0.3 : 0.12,
           0,
         );
         glow += 1;
       });
-      sunLamp.power = 90 * roof;
-      if (roof > 0.02) lamps.push(sunLamp);
+      sunLamp.power = 90 * roof * (1 - set);
+      if (sunLamp.power > 1) lamps.push(sunLamp);
       return glow;
     },
   };

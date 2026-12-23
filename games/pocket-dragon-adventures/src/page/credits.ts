@@ -73,6 +73,15 @@ const table = (rows: readonly Row[]): HTMLElement => {
   return list;
 };
 
+// The player's own card, last of all (`winnings.ts` hangs it there once it is drawn).
+const picture = (): HTMLImageElement => {
+  const card = document.createElement("img");
+  card.className = "credits-card";
+  card.dataset.ultimate = "";
+  card.hidden = true;
+  return card;
+};
+
 export function fillCredits(
   roll: HTMLElement,
   deeds: readonly Row[],
@@ -89,5 +98,6 @@ export function fillCredits(
     line("head", credits.made),
     ...credits.thanks.map((text) => line("thanks", text)),
     line("last", credits.last),
+    picture(),
   );
 }

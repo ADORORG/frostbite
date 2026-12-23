@@ -16,6 +16,7 @@ import { mustFly, pitOpen } from "../../rules/pits.ts";
 import { lampsLit } from "../../rules/riddles.ts";
 import { crackedWalls } from "../../rules/secrets.ts";
 import { gateShut, gateSpot, snared } from "../../rules/snare.ts";
+import { hoseAhead } from "../../rules/hoses.ts";
 import { has } from "../../rules/state.ts";
 import type { Lair, PlayState } from "../../rules/types.ts";
 import type { NearKey } from "../../script/nearby.ts";
@@ -129,6 +130,8 @@ function inTheLair(state: PlayState, lair: Lair): readonly Found[] {
       if (!has(lair.lamps, k))
         add("lamp", `lamp${String(k)}`, point(at), 3_300);
     });
+  if (state.airborne === 0 && hoseAhead(state, 1_600))
+    found.push({ gap: 0, id: "hose", kind: "hose" });
   if (lair.stage === 2)
     pumps.forEach((at, k) => {
       if (!has(lair.pumps, k))

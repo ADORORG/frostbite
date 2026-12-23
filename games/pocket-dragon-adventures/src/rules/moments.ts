@@ -39,7 +39,10 @@ export type Moment =
   | "arrive"
   | "riddle"
   | "power"
-  | "lost";
+  | "lost"
+  | "drink"
+  | "stones"
+  | "babies";
 export const momentNames: readonly Moment[] = [
   "none",
   "fires",
@@ -78,14 +81,18 @@ export const momentNames: readonly Moment[] = [
   "riddle",
   "power",
   "lost",
+  "drink",
+  "stones",
+  "babies",
 ];
 // Reading: ticks before the first word, for each word (about ninety-five a minute), and the longest the words wait to be let go of.
 export const readLead = 36;
 export const readPace = 19;
 export const readHold = 600;
-// A skill growing: the scene of it, and then how long what it can do now stays up to be read, till the player lets go of it.
+// A skill growing: how long the scene of it is, how far in its words come up, and how long they then stay, whatever is pressed: six seconds.
 export const surgeTicks = 150;
-export const surgeHold = 450;
+export const surgeWords = 54;
+export const surgeHold = 180;
 // How many words there are to read on each of the three stones and the six scrolls, along the whole flute, and in each riddle.
 export const wordCounts: readonly number[] = [
   11, 16, 16, 18, 20, 12, 22, 14, 19, 19, 20, 15, 16, 17, 17, 15,
@@ -101,10 +108,12 @@ export const momentTicks: readonly number[] = [
   ...reads.slice(3, 9),
   ...[138, 138],
   ...reads.slice(9, 10),
-  ...[pipeTicks + 225, 90, 345, 96, 285, 285, 780, 180, 270],
+  ...[pipeTicks + 225, 90, 345, 186, 285, 285, 870, 180, 270],
   ...reads.slice(10),
-  surgeTicks + surgeHold,
+  surgeWords + surgeHold,
   1_290,
+  150,
+  ...[165, 255],
 ];
 export const callMoment = 4;
 // The first of the three stones' moments, and the first of the two eggs'.
@@ -134,11 +143,17 @@ export const riddleMoment = 29;
 export const powerMoment = 35;
 // The last of Defu's rockets gone into the sun, and what became of those in it.
 export const lostMoment = 36;
+// A potion drunk, with nothing else going on.
+export const drinkMoment = 37;
+// The loading floor's stones coming up, and hatching.
+export const stonesMoment = 38;
+export const babiesMoment = 39;
 // How long one of those plays before it may be cut short: a reading long enough that a hurried tap does not lose it.
 const leastTicks = 18;
 const leastRead = 45;
-const leastSurge = 84;
 const leastLost = 60;
+// A door gone through: the ride up is seen, and then Defu on her great screens.
+const leastDoor = 96;
 
 const lengthOf = (moment: number): number => momentTicks[moment] ?? 0;
 export const inMoment = (state: PlayState): boolean =>
@@ -156,17 +171,16 @@ export const wordsOfMoment = (moment: number): number | null =>
           : null;
 export const isReading = (state: PlayState): boolean =>
   inMoment(state) && wordsOfMoment(state.moment) !== null;
-// Whether the run's time waits for it: as it reads, and as it feels a skill grow.
+// Whether the run's time waits for it: as it reads, as it feels a skill grow, and as it drinks.
 export const isPondering = (state: PlayState): boolean =>
-  isReading(state) || (state.moment === powerMoment && inMoment(state));
+  isReading(state) ||
+  ((state.moment === powerMoment || state.moment === drinkMoment) &&
+    inMoment(state));
 // Whether everything there is to read has been, and the page waits for the player.
 export const allRead = (state: PlayState): boolean =>
-  (state.moment === powerMoment &&
-    inMoment(state) &&
-    state.tick - state.momentAt >= surgeTicks) ||
-  (isReading(state) &&
-    state.tick - state.momentAt >=
-      readLead + (wordsOfMoment(state.moment) ?? 0) * readPace);
+  isReading(state) &&
+  state.tick - state.momentAt >=
+    readLead + (wordsOfMoment(state.moment) ?? 0) * readPace;
 export const momentOf = (state: PlayState): Moment =>
   inMoment(state) ? (momentNames[state.moment] ?? "none") : "none";
 
@@ -175,12 +189,12 @@ export const mayCut = (state: PlayState): boolean =>
   inMoment(state) &&
   state.moment >= readMoment &&
   state.moment !== climbMoment &&
-  state.moment !== doorMoment &&
+  state.moment !== powerMoment &&
   state.tick - state.momentAt >=
-    (state.moment === powerMoment
-      ? leastSurge
-      : state.moment === lostMoment
-        ? leastLost
+    (state.moment === lostMoment
+      ? leastLost
+      : state.moment === doorMoment
+        ? leastDoor
         : wordsOfMoment(state.moment) === null
           ? leastTicks
           : leastRead);

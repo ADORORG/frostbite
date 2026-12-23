@@ -88,6 +88,14 @@ export const nearLines = {
       "The gate's shut! Hold Blast to smash it open!",
     ),
   },
+  hose: {
+    again: say("calm", "Another hose! Press Space.", "Another hose! Tap Hop!"),
+    first: say(
+      "calm",
+      "These hoses are fat! Press Space to hop over them.",
+      "These hoses are fat! Tap Hop to jump over them.",
+    ),
+  },
   incubator: {
     first: say(
       "calm",

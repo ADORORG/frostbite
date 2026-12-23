@@ -17,6 +17,7 @@ import type { Lamp } from "../lights.ts";
 import { dressed } from "../treasures/looks.ts";
 import { rowOf } from "../world/works.ts";
 import { type Arc, arcs, sparking } from "./arcs.ts";
+import { hoses } from "../../rules/hoses.ts";
 import { metres } from "./build.ts";
 import { brass } from "./rocket-paint.ts";
 
@@ -84,12 +85,18 @@ export function buildTanks(): Yard {
   places.forEach(({ x, z }, k) => {
     const side = Math.sign(x);
     const angle = Math.atan2(z, x);
+    // Through the places the rules know it by, and up into the rocket's side.
     const hose = new CatmullRomCurve3([
-      new Vector3(x - side * 1.5, 0.35, z + 0.5),
-      new Vector3(x - side * 2.8, 0.18, z + 0.4),
-      new Vector3(x * 0.55, 0.17, z * 0.75 + 0.5 * Math.sin(k * 2.3)),
-      new Vector3(Math.cos(angle) * 4.3, 0.22, Math.sin(angle) * 4.3),
-      new Vector3(Math.cos(angle) * 3.2, 0.75, Math.sin(angle) * 3.2),
+      new Vector3(x - side * 1.1, 0.6, z + 0.5),
+      ...(hoses[k] ?? []).map(
+        (at, j) =>
+          new Vector3(
+            metres(at.x),
+            j === 0 ? 0.35 : 0.17,
+            metres(at.z) - middle,
+          ),
+      ),
+      new Vector3(Math.cos(angle) * 2.6, 1.3, Math.sin(angle) * 2.6),
       new Vector3(Math.cos(angle) * 1.9, 2.9, Math.sin(angle) * 1.9),
     ]);
     const tube = new Mesh(new TubeGeometry(hose, 70, 0.16, 10), rubber);

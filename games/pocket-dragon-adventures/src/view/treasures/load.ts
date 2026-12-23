@@ -57,6 +57,8 @@ function trueSize(packed: BufferGeometry, place: Matrix4): BufferGeometry {
   const at = new Vector3();
   const facing = new Matrix3().getNormalMatrix(place);
   for (const name of ["position", "normal"] as const) {
+    // (What is cut in facets carries no way of facing: it is laid flat, face by face, as it is drawn.)
+    if (!packed.hasAttribute(name)) continue;
     const from = packed.getAttribute(name);
     const to = new Float32Array(from.count * 3);
     for (let i = 0; i < from.count; i += 1) {

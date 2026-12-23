@@ -3,7 +3,7 @@ import { byInput } from "@frostbite/game-sdk/touch";
 import { guideOf } from "../rules/guide.ts";
 import type { PlayState } from "../rules/types.ts";
 import { inMoment } from "../rules/moments.ts";
-import { cueKeys, cueWords } from "../script/lines.ts";
+import { cueKeys, cueWords, lostWords } from "../script/lines.ts";
 import { pointWords } from "../script/second.ts";
 import { element } from "./elements.ts";
 import { pointedAt } from "./second-quest.ts";
@@ -50,10 +50,20 @@ export function createCue(): CueCard {
         way.style.setProperty("--turn", `${String(Math.round(turned))}deg`);
       }
       const cue = out?.cue ?? "run";
+      // With its back to the way out, that comes before anything else.
+      const lost =
+        out !== null &&
+        state.phase === "escape" &&
+        Math.abs(turnTo(state, out, forward)) > 100;
+      const turn = !lost
+        ? ""
+        : state.vision === 0 && state.visionRest === 0
+          ? "seeing"
+          : "resting";
       const now =
         guide === null
           ? ""
-          : `${out?.cue ?? to?.word ?? ""}:${String(guide.now)}`;
+          : `${turn}${out?.cue ?? to?.word ?? ""}:${String(guide.now)}`;
       if (now === shown) return;
       shown = now;
       card.hidden = guide === null;
@@ -63,9 +73,11 @@ export function createCue(): CueCard {
       way.dataset.cue = cue;
       card.classList.toggle("now", guide.now);
       const [keyboard, touch, words] =
-        to === null
-          ? ([...cueKeys[cue], cueWords[cue]] as const)
-          : pointWords[to.word];
+        turn !== ""
+          ? lostWords[turn]
+          : to === null
+            ? ([...cueKeys[cue], cueWords[cue]] as const)
+            : pointWords[to.word];
       key.textContent = byInput(keyboard, touch);
       word.textContent = words;
     },

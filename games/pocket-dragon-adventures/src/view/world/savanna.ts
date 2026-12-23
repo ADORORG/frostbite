@@ -23,6 +23,9 @@ const random = (n: number): number => {
   return s - Math.floor(s);
 };
 
+// How high the tunnel's mouth is in the cliff.
+const mouthHigh = 4.35;
+
 export const redRock = (): MeshStandardMaterial =>
   new MeshStandardMaterial({ ...surfacing("rock"), color: "#ff9a6e" });
 
@@ -86,21 +89,37 @@ export function savannaGround(area: Box, detail: number): Mesh {
   return ground;
 }
 
-// The cliff: one broken face of rock standing across the savanna, ledged where its harder beds stick out, with the tunnel's mouth in it.
+// The cliff: one broken face of rock standing across the savanna, ledged where its harder beds stick out, with the tunnel's mouth in it. Far
+// off to either side it swings away, comes down in broken shoulders and goes into the ground, so it has no end to be seen.
 export function cliffFace(area: Box, rock: MeshStandardMaterial): Mesh {
   const face = metres(area.x1) - 0.35;
   const middle = metres(runMiddle);
   const half = metres(runHalf);
-  const mouthHigh = 4.35;
   const from = metres(area.z0) - 14;
   const to = metres(area.z1) + 14;
   const step = 0.42;
-  const wide = Math.round((to - from) / step);
+  const near = Math.round((to - from) / step);
+  // How far along each column stands: evenly before the dragon, wider and wider beyond.
+  const far = Array.from(
+    { length: 18 },
+    (_, k) => 0.5 * (k + 1) + 0.155 * (k + 1) ** 2,
+  );
+  const columns = [
+    ...far.map((d) => from - d).reverse(),
+    ...Array.from(
+      { length: near + 1 },
+      (_, i) => from + ((to - from) * i) / near,
+    ),
+    ...far.map((d) => to + d),
+  ];
+  const wide = columns.length - 1;
   const tall = 30;
   const positions: number[] = [];
   for (let j = 0; j <= tall; j += 1)
     for (let i = 0; i <= wide; i += 1) {
-      let z = from + ((to - from) * i) / wide;
+      let z = columns[i] ?? 0;
+      const beyond = Math.max(0, from - z, z - to);
+      const falls = smooth(2, 54, beyond);
       let y = -0.3 + j * step;
       // The points nearest the mouth are drawn onto its edge.
       const beside = Math.abs(z - middle) - half;
@@ -116,14 +135,21 @@ export function cliffFace(area: Box, rock: MeshStandardMaterial): Mesh {
         1.6,
         Math.hypot(Math.max(0, beside), Math.max(0, y - mouthHigh)),
       );
-      const top = 9.5 + 3 * noise(z * 0.22, 3, 1) - y;
+      const top =
+        (9.5 + 3 * noise(z * 0.22, 3, 1)) * (1 - falls) -
+        2.4 * falls +
+        3.4 * falls * (1 - falls) * noise(z * 0.11, 9, 2) -
+        y;
       const bed = y * 0.9 + 0.8 * noise(z * 0.2, y * 0.2, 5);
       const ledge = smooth(0.15, 0.5, bed - Math.floor(bed)) * 0.55;
       const buttress = 2.1 * noise(z * 0.23, y * 0.06, 7) - 0.5;
       const crag = 0.9 * noise(z * 0.9, y * 0.7, 11) - 0.45;
       const out = (ledge + buttress + crag - y * 0.13) * clear;
       positions.push(
-        face - Math.max(-0.4 * (1 - clear), out) + (top < 0 ? -top * 1.6 : 0),
+        face -
+          Math.max(-0.4 * (1 - clear), out) +
+          (top < 0 ? -top * 1.6 : 0) +
+          0.011 * beyond * beyond,
         Math.min(y, y + Math.min(0, top) * 0.55),
         z,
       );
@@ -149,6 +175,62 @@ export function cliffFace(area: Box, rock: MeshStandardMaterial): Mesh {
   cliff.receiveShadow = true;
   cliff.castShadow = true;
   return cliff;
+}
+
+// What lines the tunnel's mouth: the same red rock, from the cliff's edge back in along the tunnel's own walls and roof, rough, and thicker
+// than the walls are, so there is nothing to see between the two but stone.
+export function mouthLining(area: Box, rock: MeshStandardMaterial): Mesh {
+  const face = metres(area.x1) - 0.35;
+  const middle = metres(runMiddle);
+  const half = metres(runHalf);
+  // Round the mouth from the foot of one side, over, to the foot of the other; each ring of it further in.
+  const [side, over] = [11, 9];
+  const ring: { readonly y: number; readonly z: number; edge: number }[] = [];
+  for (let k = 0; k <= side; k += 1)
+    ring.push({ edge: 0, y: -0.3 + ((mouthHigh + 0.3) * k) / side, z: -half });
+  for (let k = 1; k < over; k += 1)
+    ring.push({ edge: 1, y: mouthHigh, z: -half + (2 * half * k) / over });
+  for (let k = side; k >= 0; k -= 1)
+    ring.push({ edge: 2, y: -0.3 + ((mouthHigh + 0.3) * k) / side, z: half });
+  // How far in each ring is, and how far it stands out past the tunnel's own walls (behind them at last).
+  const steps = [
+    [-0.16, 0.3],
+    [0.1, 0.02],
+    [0.5, 0.1],
+    [0.95, 0.03],
+    [1.4, 0.12],
+    [1.9, -0.05],
+    [2.6, -0.3],
+  ] as const;
+  const positions: number[] = [];
+  steps.forEach(([deep, inward], j) => {
+    for (const { edge, y, z } of ring) {
+      const rough =
+        j === 0 ? 0 : 0.16 * noise(z * 1.9 + deep * 2.3, y * 1.7 + j, 13);
+      const by = j === 0 ? -inward : inward > 0 ? inward * 0.5 + rough : inward;
+      positions.push(
+        face + deep,
+        edge === 1 ? y - by : Math.min(y, mouthHigh - by),
+        middle + (edge === 1 ? z * (1 - by / half) : z - Math.sign(z) * by),
+      );
+    }
+  });
+  const index: number[] = [];
+  const row = ring.length;
+  for (let j = 0; j + 1 < steps.length; j += 1)
+    for (let i = 0; i + 1 < row; i += 1) {
+      const a = j * row + i;
+      index.push(a, a + row, a + 1, a + 1, a + row, a + row + 1);
+    }
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  shape.setIndex(index);
+  const split = faced(shape);
+  split.computeVertexNormals();
+  const lining = new Mesh(split, rock);
+  lining.receiveShadow = true;
+  lining.castShadow = true;
+  return lining;
 }
 
 export function redBoulders(area: Box, rock: MeshStandardMaterial): Mesh {

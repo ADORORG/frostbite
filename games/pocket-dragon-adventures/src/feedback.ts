@@ -31,6 +31,7 @@ const secondSounds: Readonly<Record<SecondNews, EffectName>> = {
   lampsOut: "lampsOut",
   life: "milestone",
   mend: "shard",
+  placed: "home",
   pump: "pump",
   rocketOut: "rumble",
   roof: "roof",

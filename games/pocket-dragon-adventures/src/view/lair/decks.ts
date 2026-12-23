@@ -93,6 +93,35 @@ export function deck(level: number): Mesh {
   return floor;
 }
 
+// What closes the corners between the round roof and the square walls under it: plates, with a ring of light where the leaves are hinged.
+export function eaves(wide: number): Group {
+  const group = new Group();
+  const plates = new Mesh(
+    laidFlat(
+      new PlaneGeometry(half * 2 + 2.6, half * 2 + 2.6).rotateX(-Math.PI / 2),
+      "decks",
+    ),
+    surfaced(
+      "decks",
+      { envMapIntensity: 1.3, side: 2 },
+      `
+  float out_ = length(vOwn.xz);
+  vec2 far_ = abs(vOwn.xz) / ${(half + 1.05).toFixed(2)};
+  if (out_ < ${(wide - 0.55).toFixed(2)} || max(far_.x, far_.y) > 1.0) discard;
+  diffuseColor.rgb *= 0.55;
+  float line_ = 1.0 - smoothstep(0.04, 0.10, abs(out_ - ${(wide - 0.32).toFixed(2)}));
+  totalEmissiveRadiance += ${accents[2]} * line_ * (0.8 + 0.2 * sin(treasureTime * 2.0 + atan(vOwn.z, vOwn.x) * 6.0));`,
+      groundNoise,
+    ),
+  );
+  const ring = new Mesh(
+    new TorusGeometry(wide - 0.5, 0.17, 10, 96).rotateX(Math.PI / 2),
+    brass,
+  );
+  group.add(plates, ring);
+  return group;
+}
+
 export function rails(level: number): Group {
   const group = new Group();
   const wide = hole + 0.06;

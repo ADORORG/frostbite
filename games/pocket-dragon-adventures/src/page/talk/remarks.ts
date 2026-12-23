@@ -1,10 +1,11 @@
 import { momentOf } from "../../rules/moments.ts";
 import { inScene } from "../../rules/guide.ts";
 import { snared } from "../../rules/snare.ts";
-import { allTraps } from "../../rules/level.ts";
+import { mayCarry } from "../../rules/carry.ts";
+import { allTraps, rooms } from "../../rules/level.ts";
 import type { PlayState } from "../../rules/types.ts";
 import type { Line } from "../../script/speech.ts";
-import { visions } from "../../script/talk.ts";
+import { carryLine, visions } from "../../script/talk.ts";
 import { type Happening, happened } from "./events.ts";
 import { createPrompting } from "./prompting.ts";
 import { secondly, secondNudge } from "./second.ts";
@@ -76,6 +77,12 @@ export function createRemarks(): Remarks {
     return pick;
   };
 
+  // Whenever the flute can call somebody to carry it, on the way out: a little way in, and again each time the flute has rested.
+  const carrying = (state: PlayState) =>
+    mayCarry(state) && state.x < rooms.fireRun.x1
+      ? once(`carry${String(state.calls)}`, carryLine, true)
+      : null;
+
   return {
     clear() {
       said.clear();
@@ -113,6 +120,8 @@ export function createRemarks(): Remarks {
         if (time < until) return due;
       }
       if (after.tick < settled) return null;
+      const carry = carrying(after);
+      if (carry !== null) return carry;
       const vision = seeing(before, after, time);
       if (vision !== null) return vision;
       if (time - quietSince < breath.calm) return null;

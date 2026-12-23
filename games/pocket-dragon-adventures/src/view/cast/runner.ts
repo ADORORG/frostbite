@@ -175,6 +175,7 @@ export function createRunner(
       if (over.asleep !== undefined) closeLids(rig, over.asleep);
       if (over.tongue !== undefined)
         stickOut(rig, over.tongue.out, over.tongue.bend);
+      rig.outfit?.update(time, Math.min(1, speed / 3));
     },
   };
 }

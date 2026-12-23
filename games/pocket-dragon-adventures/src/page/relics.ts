@@ -3,6 +3,7 @@ import { byInput } from "@frostbite/game-sdk/touch";
 import { ticksPerSecond } from "../rules/constants.ts";
 import { vaultDue } from "../rules/loft.ts";
 import { momentOf } from "../rules/moments.ts";
+import { mayCarry } from "../rules/carry.ts";
 import { flutePieces, relicNames } from "../rules/relics.ts";
 import { countOf, has } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
@@ -60,13 +61,22 @@ export function createRelicShelf(look: (find: Find) => void): RelicShelf {
           ? "pieces"
           : resting > 0
             ? "resting"
-            : "ready";
+            : mayCarry(state)
+              ? "carry"
+              : "ready";
       const text =
         mode === "pieces"
           ? `${String(pieces)}/4`
           : mode === "resting"
             ? `${String(resting)}s`
-            : byInput("Z", mode === "secret" ? "SECRET" : "CALL");
+            : byInput(
+                "Z",
+                mode === "secret"
+                  ? "SECRET"
+                  : mode === "carry"
+                    ? "FLY"
+                    : "CALL",
+              );
       const key = `${mode}|${text}`;
       if (key !== fluteKey) {
         fluteKey = key;
@@ -77,7 +87,7 @@ export function createRelicShelf(look: (find: Find) => void): RelicShelf {
           "aria-label",
           mode === "secret"
             ? `${relicPack.flute}: ${relicPack.secret}`
-            : mode === "ready"
+            : mode === "ready" || mode === "carry"
               ? `${relicPack.flute}: ${relicPack.ready}`
               : `${relicPack.flute}: ${mode === "resting" ? relicPack.resting : text}`,
         );

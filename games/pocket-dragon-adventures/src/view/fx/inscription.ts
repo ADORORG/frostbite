@@ -1,4 +1,4 @@
-import { Group, Mesh } from "three";
+import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 
 import { ease } from "../beast/stance.ts";
 import { loadTreasures, wholeFlute } from "../treasures/load.ts";
@@ -22,18 +22,27 @@ export function holdFlute(): HeldFlute {
   group.visible = false;
   const rolling = new Group();
   group.add(rolling);
+  // It is right before the eyes: nothing in the room can stand in front of any of it. (This is drawn before every piece, and is not seen.)
+  const front = new Mesh(
+    new PlaneGeometry(0.01, 0.01),
+    new MeshBasicMaterial({
+      colorWrite: false,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+    }),
+  );
+  front.renderOrder = 31.5;
+  front.onBeforeRender = (renderer) => renderer.clearDepth();
+  group.add(front);
   void loadTreasures().then((treasures) => {
     const flute = wholeFlute(treasures);
     const look = fluteLook(true);
-    let first = true;
     flute.traverse((part) => {
       if (!(part instanceof Mesh)) return;
       part.material = look;
       part.renderOrder = 32;
       part.castShadow = false;
-      // It is right before the eyes: nothing in the room can stand in front of it.
-      if (first) part.onBeforeRender = (renderer) => renderer.clearDepth();
-      first = false;
     });
     flute.scale.setScalar(across / 1.2);
     rolling.add(flute);

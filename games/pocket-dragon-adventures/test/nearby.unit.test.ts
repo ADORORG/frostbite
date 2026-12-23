@@ -24,6 +24,7 @@ import {
   riddleStone,
   rocket,
   vaultSpot,
+  stoneStarts,
 } from "../src/rules/places.ts";
 import { lampsLit } from "../src/rules/riddles.ts";
 import { crackedWalls } from "../src/rules/secrets.ts";
@@ -141,7 +142,17 @@ describe("what is near", () => {
     ).toBe("guard");
     expect(kindOf(by(pumps[0], 2_500, inLair(2, { guards: [] })))).toBe("pump");
     expect(
-      kindOf(by(lifts[1], 1_500, inLair(2, { guards: [], pumps: 7 }))),
+      kindOf(
+        by(
+          lifts[1],
+          1_500,
+          inLair(2, {
+            guards: [],
+            pumps: 7,
+            stones: { at: stoneStarts, born: 90, pattern: [2, 0, 1], set: 7 },
+          }),
+        ),
+      ),
     ).toBe("lift");
     expect(kindOf(by(cores[0], 1_500, inLair(3)))).toBe("core");
     expect(kindOf(by(rocket, 5_000, inLair(3, { cores: allCores })))).toBe(

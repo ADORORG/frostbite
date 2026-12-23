@@ -28,6 +28,7 @@ import type { Lamp } from "../lights.ts";
 import { floorOf, metres, neonColours, setDown } from "./build.ts";
 import { acidPools } from "./acid-pools.ts";
 import { ground } from "./grounds-look.ts";
+import { blackHills } from "./hills.ts";
 import { nightSky } from "./night.ts";
 import { buildOutsideTower } from "./outside-tower.ts";
 import { surfaced } from "../world/works.ts";
@@ -77,7 +78,14 @@ export function buildGrounds(detail: number): Place & {
     z1: grounds.z1 + 40_000,
   };
   const floor = floorOf(wide, "ground", ground);
-  group.add(sky, floor);
+  group.add(
+    sky,
+    floor,
+    blackHills(new Vector3(0, 0, metres(wide.z0 + wide.z1) / 2), {
+      x: 60,
+      z: metres(wide.z1 - wide.z0) / 2,
+    }),
+  );
   // The Lair's front, its mouth over the door.
   const front = setDown("Fortress", { x: 0, z: lairGate.z - 1_600 });
   const doors = [

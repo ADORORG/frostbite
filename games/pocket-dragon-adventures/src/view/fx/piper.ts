@@ -1,6 +1,7 @@
 import {
   AdditiveBlending,
   BoxGeometry,
+  CatmullRomCurve3,
   Color,
   CylinderGeometry,
   Group,
@@ -9,14 +10,16 @@ import {
   Mesh,
   MeshBasicMaterial,
   Quaternion,
+  ShaderMaterial,
   SphereGeometry,
   TorusGeometry,
+  TubeGeometry,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import type { PlayState } from "../../rules/types.ts";
-import { blowing, pipeBeats, pipingAt } from "../beast/piping.ts";
+import { blowing, pipeBeats, pipingAt, swinging } from "../beast/piping.ts";
 import { ease } from "../beast/stance.ts";
 import type { Hero } from "../hero.ts";
 import type { Lamp } from "../lights.ts";
@@ -24,9 +27,9 @@ import { fluteLong, loadTreasures, wholeFlute } from "../treasures/load.ts";
 import { fluteLight } from "../treasures/looks.ts";
 import { type Particles, sprays } from "./particles.ts";
 
-// The Dragon Flute in the dragon's own paws as it plays it: from its lips along through both of them, its writing lighting from the
-// mouthpiece to the bell with every breath; rings of sound going out of the bronze dragon's jaws; and notes of light wandering up out of
-// them to the ceiling.
+// The Dragon Flute as the dragon plays it: no paws hold it. It turns over once as it floats up to the dragon's lips, a ribbon of light wound
+// about it, and swings in the air as it is played, its writing lighting from the mouthpiece to the bell with every breath; rings of sound go
+// out of the bronze dragon's jaws; and notes of light wander up out of them to the ceiling.
 export interface Piper {
   readonly group: Group;
   readonly lamp: Lamp;
@@ -84,6 +87,42 @@ export function createPiper(): Piper {
   notes.frustumCulled = false;
   for (let k = 0; k < noteCount; k += 1)
     notes.setColorAt(k, tints[k % tints.length] ?? gold);
+  // The ribbon of light that carries it.
+  const ribbonLight = { strong: { value: 0 }, time: { value: 0 } };
+  const ribbon = new Mesh(
+    new TubeGeometry(
+      new CatmullRomCurve3(
+        Array.from({ length: 41 }, (_, k) => {
+          const a = (k / 40) * Math.PI * 7;
+          const wide = 0.085 + 0.05 * Math.sin((k / 40) * Math.PI);
+          return new Vector3(
+            Math.cos(a) * wide,
+            (k / 40) * fluteLong,
+            Math.sin(a) * wide,
+          );
+        }),
+      ),
+      160,
+      0.006,
+      5,
+    ),
+    new ShaderMaterial({
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fragmentShader: `
+varying vec2 vAlong; uniform float time; uniform float strong;
+void main() {
+  float run = pow(0.5 + 0.5 * sin(vAlong.x * 22.0 - time * 7.0), 3.0) + 0.7 * pow(0.5 + 0.5 * sin(vAlong.x * 151.0 - time * 19.0), 9.0);
+  gl_FragColor = vec4(mix(vec3(1.0, 0.78, 0.35), vec3(0.35, 0.9, 1.0), vAlong.x) * run * strong * smoothstep(0.0, 0.12, vAlong.x) * smoothstep(1.0, 0.8, vAlong.x), 1.0);
+}`,
+      transparent: true,
+      uniforms: ribbonLight,
+      vertexShader: `
+varying vec2 vAlong;
+void main() { vAlong = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    }),
+  );
+  flute.add(ribbon);
   const rings = Array.from({ length: ringCount }, () => {
     const ring = new Mesh(
       new TorusGeometry(1, 0.018, 6, 48).rotateX(Math.PI / 2),
@@ -107,8 +146,6 @@ export function createPiper(): Piper {
   };
   const lips = new Vector3();
   const way = new Vector3();
-  const left = new Vector3();
-  const right = new Vector3();
   const along = new Vector3(0, 0, 1);
   const bell = new Vector3();
   const push = new Vector3();
@@ -131,16 +168,24 @@ export function createPiper(): Piper {
       const raised = ease((s - b.lifts) / 0.8);
       const blow = blowing(s);
       hero.mouth(lips, way);
-      rig.bones.frontLowL.getWorldPosition(left);
-      rig.bones.frontLowR.getWorldPosition(right);
-      // From its lips through the middle of its two paws; before they are up, straight ahead and down.
-      along.copy(left).add(right).multiplyScalar(0.5).sub(lips).normalize();
-      along.lerp(way, 0.2).normalize();
+      // Out from its lips the way it faces, swinging from side to side and up and down as it plays.
+      const yaw = hero.yaw();
+      aside.set(Math.cos(yaw), 0, Math.sin(yaw));
+      const [round, lifted] = swinging(s, time);
+      along
+        .set(Math.sin(yaw + round), lifted, -Math.cos(yaw + round))
+        .normalize();
       flute.position
         .copy(lips)
-        .addScaledVector(way, 0.02)
-        .addScaledVector(up, -0.35 * (1 - raised));
-      flute.quaternion.setFromUnitVectors(up, along);
+        .addScaledVector(way, 0.035 + 0.3 * (1 - raised))
+        .addScaledVector(up, -0.4 * (1 - raised) + 0.01 * Math.sin(time * 2.7));
+      flute.quaternion
+        .setFromAxisAngle(aside, (1 - raised) * Math.PI * 2)
+        .multiply(turn.setFromUnitVectors(up, along));
+      flute.scale.setScalar(size * (0.3 + 0.7 * raised));
+      ribbon.rotation.y = -time * 4;
+      ribbonLight.strong.value = raised * (0.45 + 0.4 * blow);
+      ribbonLight.time.value = time;
       flute.visible = raised > 0.02;
       bell.copy(flute.position).addScaledVector(along, fluteLong * size);
       // Its writing lights as the breath goes down it.
@@ -160,27 +205,31 @@ export function createPiper(): Piper {
         ring.material.opacity = 0.55 * (1 - age) ** 1.5;
       });
       for (let k = 0; k < noteCount; k += 1) {
-        // One after another out of its jaws, winding up either side of the dragon and away behind it, clear of the picture's middle.
+        // One after another out of its jaws, winding up over the flute and back past the dragon's face, swinging as they go.
         const age = s - b.plays - 0.1 - k * 0.27;
         const here = age > 0 && age < 3;
         const a = age * 2.3 + k * 2.4;
-        const out = Math.cos(a) * (0.16 + 0.17 * age);
-        aside.set(Math.cos(hero.yaw()), 0, Math.sin(hero.yaw()));
+        const out = Math.cos(a) * (0.1 + 0.15 * age);
         spot
           .copy(bell)
           .addScaledVector(aside, out)
-          .addScaledVector(way, 0.1 - 0.16 * age)
-          .addScaledVector(up, 0.4 * age);
+          .addScaledVector(way, 0.1 - 0.12 * age)
+          .addScaledVector(
+            up,
+            0.04 + 0.22 * age + 0.07 * Math.sin(age * 4 + k),
+          );
         turn.setFromAxisAngle(up, Math.PI - hero.yaw() + 0.5 * Math.sin(a));
         const big = here
-          ? 0.62 * ease(age / 0.3) * (1 - ease((age - 2.2) / 0.8))
+          ? (0.5 + 0.13 * (k % 3)) *
+            ease(age / 0.3) *
+            (1 - ease((age - 2.2) / 0.8))
           : 0;
         notes.setMatrixAt(k, matrix.compose(spot, turn, wide.setScalar(big)));
         if (
           here &&
-          Math.floor(time * 9 + k) !== Math.floor((time - dt) * 9 + k)
+          Math.floor(time * 4 + k) !== Math.floor((time - dt) * 4 + k)
         )
-          fire.emit(spot, push.set(0, -0.1, 0), sprays.pixel, 0.12);
+          fire.emit(spot, push.set(0, -0.1, 0), sprays.pixel, 0.05);
       }
       notes.instanceMatrix.needsUpdate = true;
     },

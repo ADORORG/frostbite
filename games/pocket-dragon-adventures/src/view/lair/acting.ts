@@ -6,6 +6,7 @@ import type { Lair, PlayState } from "../../rules/types.ts";
 import type { Hero } from "../hero.ts";
 import { inEncore } from "../../encore.ts";
 import { balconyAt, giantBeats } from "./giant-beats.ts";
+import { createHung, hangs } from "./chariot.ts";
 import { carried } from "./rescue.ts";
 import { defuActs, defuBeats, readsAt, seenAt } from "./cinema.ts";
 import type { Defu, Mood } from "./defu.ts";
@@ -13,6 +14,7 @@ import type { Defu, Mood } from "./defu.ts";
 // Where Defu is and what she is doing on any frame: reading high in her tower and seeing the dragon has got away; on the balcony by her
 // rocket, turned to the dragon, stamping, burning, giving orders; and, at the last, afraid, and carried off over the wall (`rescue.ts`).
 const chest = new Vector3();
+const hung = createHung();
 
 export function direct(
   defu: Defu,
@@ -55,7 +57,7 @@ export function direct(
   const mood: Mood =
     acts?.mood ??
     (lair.spilled
-      ? "carried"
+      ? "riding"
       : wave === 0
         ? "stamping"
         : phase === "burning"
@@ -71,14 +73,19 @@ export function direct(
     moment === spillMoment && film ? undefined : chest,
   );
   if (moment === spillMoment) {
-    // Afraid; and then away, hung between two of her own dragons, kicking.
+    // Afraid; and then away, in her chariot, swinging about with it.
     defu.group.position.copy(carried(s, time, chest));
-    const up = Math.max(0, s - giantBeats.taken);
-    if (up > 0) {
-      const kick = Math.exp(-up * 0.25);
-      defu.group.rotation.y = 0.5 * Math.sin(up * 1.3) * kick;
-      defu.group.rotation.z = 0.16 * Math.sin(up * 5.2) * kick;
-      defu.group.rotation.x = 0.12 * Math.sin(up * 6.7 + 1) * kick;
+    const leap = s - giantBeats.boards;
+    if (leap > 0) {
+      hangs(s, time, hung);
+      // She turns as she leaps, and lands facing its front.
+      const turned = Math.min(1, leap);
+      defu.group.rotation.set(
+        hung.pitch * turned,
+        0.3 + (hung.yaw - 0.3) * turned,
+        hung.roll * turned,
+        "YXZ",
+      );
     } else defu.group.rotation.set(0, 0.3, 0);
     defu.group.visible = !inEncore(state) && s < giantBeats.gone;
   } else defu.group.rotation.set(0, defu.group.rotation.y, 0);

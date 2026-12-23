@@ -209,7 +209,7 @@ describe("the flute, played for the way up", () => {
     expect(startled.ears).toBeGreaterThan(0.9);
   });
 
-  it("is seen in its paws, close up, with notes going up, and then the ceiling comes down", async () => {
+  it("floats and swings before its lips, close up, with notes going up, and then the ceiling comes down", async () => {
     vi.stubGlobal("WebGL2RenderingContext", FakeContext);
     const view = createDepthView(canvas, 1);
     if (view === null) throw new Error("the view was not made");

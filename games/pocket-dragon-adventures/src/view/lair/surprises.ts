@@ -13,10 +13,11 @@ import type { Glows } from "../fx/glow.ts";
 import { type Particles, sprays } from "../fx/particles.ts";
 import { loadHoard } from "../treasures/hoard.ts";
 import { type Machine, machineLook, machineShape } from "../world/works.ts";
-import { balconyAt, giantBeats } from "./giant-beats.ts";
+import { createHung, hangs } from "./chariot.ts";
+import { giantBeats } from "./giant-beats.ts";
 
 // What Defu had up her sleeves, all over the floor: her codex, a teddy dragon much loved, her mirror, the rocket's plans and a sack of
-// $DUN, shaken out of her as she is carried off. Each comes down where it will lie, bounces, rolls and settles, coins ringing after them; and
+// $DUN, shaken out of her chariot as she is carried off. Each comes down where it will lie, bounces, rolls and settles, coins ringing after them; and
 // each lies there till the little dragon walks up to it, when it leaps up, turns once in the light, and is gone into the backpack.
 export interface Surprises {
   readonly group: Group;
@@ -109,6 +110,7 @@ export function createSurprises(): Surprises {
   let rain: InstancedMesh | null = null;
   let asked = false;
   const spot = new Vector3();
+  const hung = createHung();
   const from = new Vector3();
   const push = new Vector3();
   const turn = new Quaternion();
@@ -185,14 +187,15 @@ export function createSurprises(): Surprises {
         mesh.visible = t > 0 && !(mine && taken > 0.9);
         if (!mesh.visible) return;
         const far = Math.min(1, t / 1.55);
-        // Flung out of her as she kicks, high over the balcony.
-        from.set(balconyAt.x - 1, 0, balconyAt.z - 0.4);
+        // Flung out of her chariot as it swings.
+        hangs(falls, falls, hung);
+        from.set(hung.at.x, 0, hung.at.z);
         spot
           .set(at.x / 1000, 0, at.z / 1000)
           .sub(from)
           .multiplyScalar(1 - (1 - far) ** 1.6)
           .add(from);
-        const high = 7.4 + 0.8 * chance(k);
+        const high = hung.at.y + 0.7 + 0.5 * chance(k);
         const [tip, round, roll, sunk] = lies[name];
         const y = bounced(high, t, 0.34);
         const still = Math.max(0, Math.min(1, (t - 1.5) / 1.1));

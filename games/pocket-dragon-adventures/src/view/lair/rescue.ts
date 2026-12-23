@@ -1,50 +1,67 @@
-import { Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
+import { Euler, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 
 import { neutral, ease, pawFL, pawFR } from "../beast/stance.ts";
 import { createRunner, type Runner } from "../cast/runner.ts";
 import type { DragonId } from "../dragons/catalog.ts";
 import { loadDragon } from "../dragons/load.ts";
+import type { Lamp } from "../lights.ts";
+import {
+  chariotBig,
+  createChariot,
+  createHung,
+  hangs,
+  rings,
+} from "./chariot.ts";
 import { balconyAt, giantBeats } from "./giant-beats.ts";
 
-// Defu's way out. She calls, and two of her dragons, a ghost and an acid one, come down out of the night, one from either side, back their
-// wings over her, take her by the wrists and haul her up off her balcony, dipping with the weight of her, over the wall and away.
+// Defu's way out. She calls, and two of her dragons, a ghost and an acid one, come down out of the night with her chariot hung on chains
+// between them (`chariot.ts`), back their wings while it settles by her balcony and she leaps in, and haul it up, dipping with the weight,
+// over the wall and away.
 export interface Rescue {
   readonly group: Group;
   prepare(): void;
-  update(s: number, time: number, dt: number): void;
+  update(s: number, time: number, dt: number, lamps: Lamp[]): void;
   hide(): void;
 }
 
-// Where she is, `s` seconds in: on her balcony, shaking; then hauled up, down a little, up, and away over the wall.
+// Where she is, `s` seconds in: on her balcony, shaking; in one bound over its rail into the chariot; and then wherever that goes.
+const hung = createHung();
+const seat = new Vector3();
+const lean = new Euler();
 export function carried(s: number, time: number, into: Vector3): Vector3 {
-  const u = Math.max(0, s - giantBeats.taken);
+  // Afraid, she backs away from the rail, and cannot keep still.
+  const fear = ease((s - giantBeats.scared + 1.2) / 0.8);
   into.copy(balconyAt);
-  if (u <= 0) {
-    // Afraid, she backs away from the rail, and cannot keep still.
-    const fear = ease((s - giantBeats.scared + 1.2) / 0.8);
-    into.x += fear * (-0.35 + 0.008 * Math.sin(time * 41));
-    into.z += fear * (-0.25 + 0.007 * Math.sin(time * 37 + 1));
-    return into;
-  }
-  into.x += -0.35 - 0.34 * u * u;
-  into.z += -0.25 - 0.3 * u * u;
-  into.y +=
-    0.75 * u + 0.36 * u * u - 0.5 * Math.sin(u * 4.4) * Math.exp(-u * 0.9);
+  into.x += fear * (-0.35 + 0.008 * Math.sin(time * 41));
+  into.z += fear * (-0.25 + 0.007 * Math.sin(time * 37 + 1));
+  const leap = Math.max(0, Math.min(1, (s - giantBeats.boards) / 1));
+  if (leap <= 0) return into;
+  hangs(s, time, hung);
+  seat
+    .set(0, 0.02, 0.06)
+    .multiplyScalar(chariotBig)
+    .applyEuler(lean.set(hung.pitch, hung.yaw, hung.roll, "YXZ"))
+    .add(hung.at);
+  into.lerp(seat, ease(leap));
+  into.y += 1.15 * Math.sin(leap * Math.PI);
   return into;
 }
 
+const up = new Vector3(0, 1, 0);
 const size = 2.8;
-const over = 3.75;
+const over = 4.6;
 
 export function createRescue(detail: number): Rescue {
   const group = new Group();
   group.name = "rescue";
   group.visible = false;
   const pair: (Runner | null)[] = [null, null];
+  const chariot = createChariot();
+  group.add(chariot.group);
   let asked = false;
-  const her = new Vector3();
+  const chair = createHung();
   const at = new Vector3();
-  const was = [new Vector3(), new Vector3()] as const;
+  const held = rings.map(() => new Vector3());
   return {
     group,
     hide() {
@@ -53,6 +70,7 @@ export function createRescue(detail: number): Rescue {
     prepare() {
       if (asked) return;
       asked = true;
+      chariot.prepare();
       (["ghost", "acid"] as DragonId[]).forEach((id, k) => {
         void loadDragon(id).then((model) => {
           const runner = createRunner(model, id, detail, size);
@@ -71,10 +89,10 @@ export function createRescue(detail: number): Rescue {
         });
       });
     },
-    update(s, time, dt) {
+    update(s, time, dt, lamps) {
       group.visible = s > giantBeats.calls && s < giantBeats.bows;
       if (!group.visible) return;
-      carried(s, time, her);
+      hangs(s, time, chair);
       pair.forEach((runner, k) => {
         if (runner === null) return;
         const side = k === 0 ? 1 : -1;
@@ -82,26 +100,19 @@ export function createRescue(detail: number): Rescue {
           0,
           Math.min(
             1,
-            (s - giantBeats.swoop + 0.25 * k) /
-              (giantBeats.taken - giantBeats.swoop),
+            (s - giantBeats.swoop + 0.3) /
+              (giantBeats.low - giantBeats.swoop + 0.3),
           ),
         );
-        // In from high over the wall, down in a curve, and up short over her.
+        // One over each side of it, taking its weight.
         const left = 1 - ease(come);
-        at.set(
-          her.x + side * (1.05 + 9 * left * left),
-          her.y + over + 9 * left - 1.6 * Math.sin(come * Math.PI),
-          her.z - 0.1 - 13 * left,
-        );
+        at.set(side * (1.15 + 0.5 * left), over + 0.7 * left, 0.25)
+          .applyAxisAngle(up, chair.yaw)
+          .add(chair.at);
         const gone = Math.max(0, s - giantBeats.taken);
         at.y += 0.1 * Math.sin(time * 7 + k * 2);
-        const before = was[k];
-        const heading =
-          come < 1 && before !== undefined && dt > 0
-            ? Math.atan2(at.x - before.x, at.z - before.z)
-            : // Away, turned out over the wall.
-              0.12 * side + Math.PI * 1.22 * ease((gone - 0.5) / 1.6);
-        before?.copy(at);
+        // The way its front is, and then the way they are going.
+        const heading = chair.yaw + 0.16 * side * Math.sin(time * 0.9);
         const pose = neutral();
         const beat = Math.sin(time * 15 + k * 1.4);
         pose.wings = 1.15;
@@ -113,7 +124,7 @@ export function createRescue(detail: number): Rescue {
         pose.lids = -0.4;
         pose.tailLift = -0.5;
         pose.tailSwing = 0.4 * Math.sin(time * 5 + k);
-        // Reaching down for her.
+        // A chain in each paw.
         for (const index of [pawFL, pawFR]) {
           const paw = pose.paws[index];
           if (paw === undefined) continue;
@@ -126,7 +137,14 @@ export function createRescue(detail: number): Rescue {
           fly: 1,
           pose: { stance: pose, weight: 1 },
         });
+        runner.rig.root.updateMatrixWorld(true);
+        const first = k === 0 ? 2 : 0;
+        const { frontLowL, frontLowR } = runner.rig.bones;
+        held[first]?.setFromMatrixPosition(frontLowL.matrixWorld);
+        held[first + 1]?.setFromMatrixPosition(frontLowR.matrixWorld);
       });
+      if (pair.every((runner) => runner !== null))
+        chariot.update(s, time, held, lamps);
     },
   };
 }

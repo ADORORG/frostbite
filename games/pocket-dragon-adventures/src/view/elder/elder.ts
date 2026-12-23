@@ -3,12 +3,14 @@ import {
   Group,
   Mesh,
   MeshStandardMaterial,
+  type Quaternion,
   Skeleton,
   SkinnedMesh,
   SphereGeometry,
   Vector3,
 } from "three";
 
+import { type Back, createBack } from "./back.ts";
 import { dressElder } from "./hair.ts";
 import { bonesOf, loadElder, measures, shapeOf } from "./load.ts";
 import {
@@ -19,7 +21,9 @@ import {
   hideLook,
   wingLook,
 } from "./looks.ts";
+import { type Carriage, createLegs, pitched } from "./legs.ts";
 import type { ElderPose } from "./poses.ts";
+import type { Steps } from "./tread.ts";
 
 // The ancient dragon the eggs make of themselves: eight metres of it sitting up, horned, bearded, torn-winged, moss on its shoulders, one
 // horn broken off so long ago the break is worn smooth. Its hide, wings and claws hang from one set of bones; its eyes, lids, beard, mane
@@ -30,19 +34,36 @@ export interface Elder {
   // Whether it has been read and can be shown.
   ready(): boolean;
   prepare(): void;
-  pose(pose: ElderPose, dt: number): void;
+  pose(pose: ElderPose, dt: number, time?: number, steps?: Steps): void;
   // Where its mouth is, and the way it breathes; and where its chest is.
   mouth(point: Vector3, way: Vector3): void;
   // The flat place on its brow, between its horns, and how far it is tipped (0 to 1): where a little one may stand.
-  seat(into: Vector3): Vector3;
+  seat(into: Vector3, turned?: Quaternion): Vector3;
+  // The way up its back.
+  back(): Back | null;
 }
 
-// How far each joint of its neck bends, held high and brought down to the floor, and drawn back.
+// How far each joint of its neck bends, held high and brought down to the floor, and drawn back; up out of its shoulders once it stands, and
+// out before it as it flies.
 const neck = [
-  { bow: 1.22, coil: -0.16, name: "neck1", turn: 0.26 },
-  { bow: 0.74, coil: -0.3, name: "neck2", turn: 0.26 },
-  { bow: 0.3, coil: 0.1, name: "neck3", turn: 0.22 },
-  { bow: -0.28, coil: 0.34, name: "neck4", turn: 0.16 },
+  { bow: 1.22, coil: -0.16, name: "neck1", reach: 0.2, rise: -0.3, turn: 0.26 },
+  {
+    bow: 0.74,
+    coil: -0.3,
+    name: "neck2",
+    reach: 0.12,
+    rise: -0.16,
+    turn: 0.26,
+  },
+  { bow: 0.3, coil: 0.1, name: "neck3", reach: 0, rise: 0.06, turn: 0.22 },
+  {
+    bow: -0.28,
+    coil: 0.34,
+    name: "neck4",
+    reach: -0.16,
+    rise: 0.12,
+    turn: 0.16,
+  },
 ] as const;
 
 export function createElder(): Elder {
@@ -54,6 +75,8 @@ export function createElder(): Elder {
   const lids: Mesh[] = [];
   let asked = false;
   let made = false;
+  let carry: ((now: Carriage) => void) | null = null;
+  let way: Back | null = null;
   let was = 0;
   let swing = 0;
   const build = async (): Promise<void> => {
@@ -128,6 +151,8 @@ export function createElder(): Elder {
         head.add(holder);
       });
     }
+    carry = createLegs(group, bones, joints);
+    way = createBack(group, bones, joints);
     made = true;
   };
   const turnOf = (name: string, x: number, y = 0, z = 0): void => {
@@ -147,13 +172,20 @@ export function createElder(): Elder {
       way.set(0, -0.12, 1).transformDirection(head.matrixWorld);
       point.set(0, -0.2, 1.9).applyMatrix4(head.matrixWorld);
     },
-    pose(pose, dt) {
+    pose(pose, dt, time = 0, steps) {
       if (!made) return;
       const { beat, bow, breath, coil, jaw, nod, tail, tilt, turn, wings } =
         pose;
-      let bent = 0;
+      const { fly, stand } = pose;
+      // Its back goes over as it gets up; its neck comes up out of that, and its head stays level.
+      const over = pitched(stand, fly);
+      let bent = over;
       for (const joint of neck) {
-        const x = joint.bow * bow + joint.coil * coil;
+        const x =
+          joint.bow * bow +
+          joint.coil * coil +
+          joint.rise * stand * (1 - fly) +
+          joint.reach * fly;
         bent += x;
         turnOf(joint.name, x, joint.turn * turn, 0);
       }
@@ -168,8 +200,6 @@ export function createElder(): Elder {
         for (const hung of chest.children)
           hung.scale.setScalar(1 / chest.scale.x);
       }
-      for (let k = 1; k <= 7; k += 1)
-        turnOf(`tail${String(k)}`, 0, tail * 0.05 * k * (k > 3 ? 1 : 0.3));
       const shut = 1 - wings;
       for (const side of ["L", "R"] as const) {
         const s = side === "L" ? 1 : -1;
@@ -195,15 +225,18 @@ export function createElder(): Elder {
           ? -0.62 + 1.75 * pose.lids
           : Math.PI + 0.85 - 0.45 * pose.lids;
       }
+      carry?.({ fly, stand, steps: steps ?? null, tail, time });
       const speed = dt > 0 ? (turn - was) / dt : 0;
       was = turn;
       swing += (-speed * 0.5 - swing) * (1 - Math.exp(-3 * dt));
       clock.swing.value = Math.max(-0.5, Math.min(0.5, swing));
     },
-    seat(into) {
+    back: () => way,
+    seat(into, turned) {
       const head = bones.get("head");
       if (head === undefined) return into.copy(group.position).setY(7);
       head.updateWorldMatrix(true, false);
+      if (turned !== undefined) head.getWorldQuaternion(turned);
       return into.set(0, 0.79, 0.86).applyMatrix4(head.matrixWorld);
     },
     prepare() {

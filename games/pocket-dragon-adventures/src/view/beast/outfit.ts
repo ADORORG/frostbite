@@ -25,7 +25,15 @@ import {
   wear,
 } from "./cloth.ts";
 import { type HoloUniforms, withHolo } from "./holo.ts";
-import { addGold } from "./jewellery.ts";
+import { hangLoose, type Hanging } from "./hanging.ts";
+import {
+  addGold,
+  facesOf,
+  kerchiefCloth,
+  lowest,
+  necklineOf,
+  rollRound,
+} from "./jewellery.ts";
 import { frontOf, hang, type OutfitId, styles } from "./wardrobe.ts";
 
 export {
@@ -38,7 +46,7 @@ export {
 
 // What a dragon wears. The tiger's own outfit ("street"): a peach bandana with white sparkles round its forehead (on the girls,
 // tied on top in a bow with two tails that flutter); a pale shirt with sparkles, done up with one button at the collar and open below it, its front and hem lifting in
-// the wind as the dragon runs; a gold chain round its neck with a diamond medallion that swings; and gold bracelets on its front legs.
+// the wind as the dragon runs; a gold chain that lies round its neck, with a diamond medallion hanging from it; and gold bangles on its front legs.
 // The other outfits (see `wardrobe.ts`) cut the shirt other ways (done up, or a whole costume), cover the head other ways (a ninja's hood
 // with a slit for the eyes, a banana's peel round the face) and add hats, glasses, a gas mask, a tie, a kerchief or Pinky's bow
 // (`accessories.ts`); "bare" is the dragon as it is. The cloth is cut from each dragon's own skin, so it fits every one of them.
@@ -98,6 +106,7 @@ export function dressDragon(
   const materials: Material[] = [];
   const swinging: { object: Mesh | Group; rest: Quaternion; amount: number }[] =
     [];
+  const loose: Hanging[] = [];
   // Cloth over the whole head, its edges (the eye slit, the face) cut by `trim`.
   const covered = (skin: SkinnedMesh, look: ClothLook, trim: string): void => {
     const hood = cutCloth(skin, {
@@ -209,31 +218,51 @@ export function dressDragon(
       parts.push(knot);
     }
   }
+  // What it wears round its neck lies on its own shoulders and chest.
+  const round =
+    body === null || (style.neck === null && style.gold === null)
+      ? null
+      : necklineOf(body);
   // The hat, the thing on its face and the thing at its neck.
   for (const kind of [style.hat, style.face, style.neck]) {
     if (kind === null) continue;
     const piece = makePiece(kind, holo, { geometries, materials });
+    const lies =
+      piece.bone === "chest" && round !== null
+        ? lowest(round.loop, piece.at.y)
+        : null;
+    if (lies !== null) piece.at.copy(lies.at).setZ(lies.at.z + 0.014);
     hang(
       piece.bone === "head" ? bones.head : bones.chest,
       piece.object,
       piece.at,
     );
     parts.push(piece.object);
-    if (piece.swings)
+    if (kind === "kerchief" && body !== null && round !== null) {
+      const roll = rollRound(body, round.loop, 0.0105);
+      geometries.push(roll);
+      parts.push(wear(body, roll, kerchiefCloth(holo, materials)));
+    }
+    if (piece.swings && lies !== null)
+      loose.push(
+        hangLoose(piece.object, facesOf(bones.chest), 0.06, round?.lean),
+      );
+    else if (piece.swings)
       swinging.push({
         amount: 0.2,
         object: piece.object,
         rest: piece.object.quaternion.clone(),
       });
   }
-  if (style.gold !== null)
-    addGold(bones, style.gold, style.gem, holo, {
+  if (style.gold !== null && body !== null && round !== null)
+    addGold(body, bones, round, [style.gold, style.gem], holo, {
       geometries,
+      loose,
       materials,
       parts,
-      swinging,
     });
   const swing = new Quaternion();
+  let last = 0;
   return {
     dispose: () => {
       for (const part of parts) part.removeFromParent();
@@ -247,6 +276,8 @@ export function dressDragon(
     update(time, wind) {
       weather.time.value = time;
       weather.wind.value = wind;
+      for (const one of loose) one.update(time - last);
+      last = time;
       for (const [i, piece] of swinging.entries()) {
         const angle =
           piece.amount * (0.4 + wind) * Math.sin(time * (5 + i) + i);

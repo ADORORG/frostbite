@@ -243,7 +243,7 @@ export function makePiece(
           .scale(1, 1, 0.25),
         paint("#c0182a", 0.6),
       );
-      return piece(new Vector3(0, 0.205, 0.225), "chest", true);
+      return piece(new Vector3(0, 0.185, 0.225), "chest", true);
     }
     case "bow": {
       const pink = paint("#ff6fae", 0.55);
@@ -258,21 +258,18 @@ export function makePiece(
         lobe.scale.set(1, 1, 0.45);
       }
       add(new SphereGeometry(0.014, 10, 8), paint("#ff3d8e", 0.5));
-      return piece(new Vector3(0, 0.2, 0.24), "chest");
+      return piece(new Vector3(0, 0.156, 0.24), "chest");
     }
     case "kerchief": {
+      // Its corner; the roll of it goes round the neck (`jewellery.ts`).
       add(
-        new TorusGeometry(0.1, 0.012, 6, 24).rotateX(Math.PI / 2 - 0.5),
-        paint("#b8241c", 0.9),
-      );
-      add(
-        new ConeGeometry(0.05, 0.07, 3)
+        new ConeGeometry(0.05, 0.075, 3)
           .rotateX(Math.PI)
-          .translate(0, -0.03, 0.09)
-          .scale(1, 1, 0.3),
+          .scale(1, 1, 0.16)
+          .translate(0, -0.03, 0),
         paint("#b8241c", 0.9),
       );
-      return piece(new Vector3(0, 0.215, 0.12), "chest", true);
+      return piece(new Vector3(0, 0.15, 0.12), "chest", true);
     }
   }
 }

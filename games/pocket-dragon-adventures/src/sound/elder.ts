@@ -3,6 +3,23 @@ import { tone, type Effect } from "@frostbite/game-sdk/audio/effects";
 // The ancient dragon: a hum so low that it is felt before it is heard, a roar that rolls round the hall and comes back, a laugh like rocks
 // going down a hill, wings coming in for Defu; and its slow voice, three syllables of it.
 export const elders = {
+  // Defu's chariot: chain running out over an edge; and the thing itself, timber and gold, taking a weight.
+  chains: Array.from({ length: 11 }, (_, k) =>
+    tone(
+      k % 2 === 0 ? "square" : "triangle",
+      1_500 + 340 * (k % 3),
+      900,
+      0.05,
+      0.035,
+      k * 0.085 + 0.02 * (k % 3),
+    ),
+  ),
+  chariot: [
+    tone("sine", 120, 58, 0.34, 0.26),
+    tone("noise", 0, 0, 0.12, 0.09),
+    tone("triangle", 620, 590, 0.5, 0.06, 0.03),
+    tone("sawtooth", 210, 170, 0.22, 0.03, 0.12),
+  ],
   elder: [
     tone("sine", 41, 49, 1.6, 0.34),
     tone("triangle", 82, 98, 1.5, 0.14, 0.05),

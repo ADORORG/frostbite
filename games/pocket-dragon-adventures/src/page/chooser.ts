@@ -29,6 +29,7 @@ export interface Chooser {
   turn(across: number): boolean;
   // The dragon chosen, by name; and the quest picked on the card.
   name(): string;
+  choice(): Choice;
   quest(): QuestId;
   // The run has begun.
   started(): void;
@@ -69,6 +70,7 @@ export function attachChooser(
       lobby.open(lair);
       dragons.disabled = phase !== "over" && phase !== "after";
     },
+    choice: () => lobby.choice(),
     name: () => dragonOf(lobby.choice().dragon).name,
     quest: () => lobby.quest(),
     press(time, phase) {

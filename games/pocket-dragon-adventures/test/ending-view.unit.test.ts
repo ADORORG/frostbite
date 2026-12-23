@@ -2,7 +2,14 @@ import type { Scene as World } from "three";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { chinSpot, createEncore, type Scene } from "../src/encore.ts";
+import {
+  aloft,
+  chinSpot,
+  createEncore,
+  flightFor,
+  type Scene,
+} from "../src/encore.ts";
+import { seated } from "../src/riding.ts";
 import { momentTicks, spillMoment } from "../src/rules/moments.ts";
 import type { PlayState } from "../src/rules/types.ts";
 import { giantBeats } from "../src/view/lair/giant-beats.ts";
@@ -35,7 +42,7 @@ const { createElder } = await import("../src/view/elder/elder.ts");
 const { loadElder } = await import("../src/view/elder/load.ts");
 const { createMinding } = await import("../src/view/elder/minding.ts");
 const { loadQueen } = await import("../src/view/lair/queen/load.ts");
-const { aimAloft } = await import("../src/view/lair/aloft.ts");
+const { createAloft } = await import("../src/view/lair/aloft.ts");
 const { bounced } = await import("../src/view/lair/surprises.ts");
 const { carried } = await import("../src/view/lair/rescue.ts");
 const { loadLab } = await import("../src/view/world/lab.ts");
@@ -89,7 +96,7 @@ describe("the end, in three dimensions", () => {
       });
       if (t % 200 === 0) await settle();
     }
-    // And after: it is walked up to, bows, lifts, is breathed beside, laughs.
+    // And after: it is walked up to, bows, is breathed beside, laughs, is climbed and ridden, and flies away.
     const encore = createEncore(end);
     const seen = new Set<string>();
     const go = (ticks: number, near = false): void => {
@@ -101,7 +108,7 @@ describe("the end, in three dimensions", () => {
           near && Math.hypot(dx, dz) > 900
             ? (Math.round(Math.atan2(dx, -dz) / (Math.PI / 8)) + 16) % 16
             : -1;
-        if (now.way !== way && encore.scene().mood !== "lift")
+        if (now.way !== way && !aloft(encore.scene().mood))
           encore.input("move", { way });
         encore.tick();
         seen.add(encore.scene().mood);
@@ -110,10 +117,6 @@ describe("the end, in three dimensions", () => {
     };
     go(30);
     go(200, true);
-    encore.act();
-    go(160);
-    encore.act();
-    go(60);
     encore.input("fire", { on: 1 });
     go(30);
     encore.input("fire", { on: 0 });
@@ -123,7 +126,26 @@ describe("the end, in three dimensions", () => {
       go(40);
     }
     go(60);
-    expect([...seen].sort()).toEqual(["bow", "fire", "laugh", "lift", "rest"]);
+    go(90, true);
+    encore.act();
+    expect(encore.scene().mood).toBe("ride");
+    go(60);
+    encore.input("move", { way: 4 });
+    encore.input("run", { on: 1 });
+    encore.input("fire", { on: 1 });
+    go(60);
+    encore.input("fire", { on: 0 });
+    encore.input("hop");
+    go(flightFor + 30);
+    expect([...seen].sort()).toEqual([
+      "bow",
+      "fire",
+      "fly",
+      "laugh",
+      "rest",
+      "ride",
+      "title",
+    ]);
     let shaders = 0;
     for (const scene of made.scenes) shaders += compile(scene as World);
     expect(shaders).toBeGreaterThan(20);
@@ -139,13 +161,16 @@ describe("the ancient dragon", () => {
     expect(elder.ready()).toBe(true);
     const minding = createMinding();
     const seat = new Vector3();
-    const heights = (["rest", "bow", "lift"] as const).map((mood) => {
+    const heights = (["rest", "bow", "ride"] as const).map((mood) => {
       const scene: Scene = {
+        behind: false,
+        blowing: false,
         got: 0,
         gotAt: -999,
         mood,
         said: 0,
         since: 0,
+        stead: seated,
         ticks: 300,
       };
       for (let t = 0; t < 12; t += 0.1) {
@@ -162,26 +187,46 @@ describe("the ancient dragon", () => {
       elder.group.updateMatrixWorld(true);
       return elder.seat(seat).y;
     });
-    const [rest = 0, bow = 0, lift = 0] = heights;
+    const [rest = 0, bow = 0, ride = 0] = heights;
     expect(bow).toBeLessThan(3);
     expect(rest).toBeGreaterThan(bow + 1.5);
-    expect(lift).toBeGreaterThan(bow + 3);
+    expect(ride).toBeGreaterThan(bow + 1.5);
   }, 60_000);
 
-  it("is seen from beside the little one, well off the floor, once it has been lifted", () => {
+  it("is seen from behind the little one, well off the floor, while it is ridden, and swings round after it", () => {
     const camera = new PerspectiveCamera();
+    const from = createAloft();
     const hero = new Vector3(-6, 7, -160);
     const scene: Scene = {
+      behind: false,
+      blowing: false,
       got: 0,
       gotAt: 0,
-      mood: "lift",
+      mood: "ride",
       said: 1,
       since: 0,
+      stead: seated,
       ticks: 400,
     };
-    aimAloft(camera, scene, hero, 3);
+    expect(from.aim(camera, null, hero, 0.03)).toBe(false);
+    expect(from.forward()).toBeNull();
+    for (let t = 0; t < 90; t += 1)
+      expect(from.aim(camera, scene, hero, 0.05)).toBe(true);
     expect(camera.position.y).toBeGreaterThan(5);
-    expect(camera.position.distanceTo(hero)).toBeLessThan(9);
+    expect(camera.position.distanceTo(hero)).toBeLessThan(11);
+    const was = from.forward();
+    const turned = {
+      ...scene,
+      blowing: true,
+      stead: { ...seated, face: seated.face + 1.4 },
+    };
+    for (let t = 0; t < 90; t += 1) from.aim(camera, turned, hero, 0.05);
+    expect(from.forward()?.x).not.toBeCloseTo(was?.x ?? 0, 1);
+    // Up its back, between its wings.
+    const climbing = { ...scene, mood: "climb" as const, ticks: 60 };
+    const up = createAloft();
+    for (let t = 0; t < 30; t += 1) up.aim(camera, climbing, hero, 0.05);
+    expect(camera.position.y).toBeGreaterThan(hero.y);
   });
 
   it("lets nothing that falls go through the floor, and nobody carried off come back", () => {

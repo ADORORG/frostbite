@@ -117,7 +117,7 @@ main[data-opening] .overlay {
   -webkit-text-stroke: 0.035em #2a0c04;
 }
 .opening-pocket {
-  font-size: clamp(1.9rem, 8vw, 5.6rem);
+  font-size: clamp(1.2rem, 7.4cqi, 5.6rem);
   background-image:
     linear-gradient(
       105deg,
@@ -130,7 +130,7 @@ main[data-opening] .overlay {
     drop-shadow(0 0 0.3em rgb(255 140 40 / 0.85));
 }
 .opening-adventures {
-  font-size: clamp(1.4rem, 5.6vw, 4rem);
+  font-size: clamp(0.95rem, 5.3cqi, 4rem);
   background-image:
     linear-gradient(
       105deg,
@@ -157,7 +157,7 @@ main[data-opening] .overlay {
   background-clip: text;
   color: transparent;
   text-transform: uppercase;
-  font-size: clamp(0.8rem, 2.4vw, 1.7rem);
+  font-size: clamp(0.7rem, 2.3cqi, 1.7rem);
   font-weight: 800;
   letter-spacing: 0.45em;
   opacity: 0;
@@ -167,7 +167,7 @@ main[data-opening] .overlay {
   inset-block-end: 4%;
   inset-inline-end: 3%;
   color: rgb(246 236 216 / 0.75);
-  font-size: clamp(0.65rem, 1.4vw, 0.85rem);
+  font-size: clamp(0.65rem, 1.4cqi, 0.85rem);
 }
 .opening[data-stage="title"] .opening-flash {
   animation: opening-flash 900ms ease-out forwards;

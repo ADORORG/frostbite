@@ -53,7 +53,7 @@
   box-shadow: 0 0 0.8em var(--hot);
 }
 .grown-marks .new {
-  animation: grown-mark 0.7s 0.55s cubic-bezier(0.1, 1.6, 0.4, 1) both;
+  animation: grown-mark 0.7s 0.35s cubic-bezier(0.1, 1.6, 0.4, 1) both;
 }
 #grown-now {
   padding: 0.35em 1em;
@@ -61,7 +61,7 @@
   background: rgb(8 6 4 / 0.62);
   font-size: clamp(0.95rem, 2cqi, 1.35rem);
   font-weight: 700;
-  animation: grown-in 0.5s 0.7s ease-out both;
+  animation: grown-in 0.4s 0.25s ease-out both;
 }
 @keyframes grown-strike {
   from {

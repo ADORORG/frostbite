@@ -12,6 +12,7 @@ import {
 import { readModels } from "../treasures/load.ts";
 import { dressed } from "../treasures/looks.ts";
 import { bakedLook, type Pictures } from "./baked.ts";
+import grand from "./data/chariot.json" with { type: "json" };
 import drops from "./data/drops.json" with { type: "json" };
 import road from "./data/road.json" with { type: "json" };
 import works from "./data/works.json" with { type: "json" };
@@ -21,9 +22,9 @@ import machines from "./data/yard.json" with { type: "json" };
 // Lair's bolted walls and tread-plate decks, the iron scales on its outside, the black crust over the acid, basalt, and the painted
 // plates of her rocket. And its machines, modelled in Blender: the rocket's engine and fins, the fuel tanks, the clamps, the coils and the
 // gantry. And her canyon road: old asphalt, desert dirt and beds of sandstone, with what stands and lies along it; and what falls
-// out of Defu's sleeves.
+// out of Defu's sleeves; the chariot let down for her, and the casing of her great screens.
 const tiles = { ...works, ...road.tiles };
-const yard = { ...machines, ...road.things, ...drops };
+const yard = { ...machines, ...road.things, ...drops, ...grand };
 export type Surface = keyof typeof tiles;
 // How many metres one picture covers, across and up.
 export const surfaceSpan: Readonly<Record<Surface, readonly [number, number]>> =
@@ -53,10 +54,12 @@ export function surfaced(
 export type Machine = keyof typeof yard;
 // The light those that have any give off.
 const glows: Readonly<Partial<Record<Machine, string>>> = {
+  chariot: "#5cffd8",
   codex: "#5cffd8",
   crate: "#ffd45a",
   mirror: "#1fe28a",
   plate: "#ff3a1a",
+  screen: "#ff5fae",
   tank: "#ff7a1c",
 };
 const looks = new Map<Machine, MeshStandardMaterial>();
@@ -124,6 +127,7 @@ export function warmWorks(): void {
   for (const name of [
     "boulder",
     "cactus",
+    "chariot",
     "clamp",
     "codex",
     "coil",
@@ -136,6 +140,7 @@ export function warmWorks(): void {
     "plans",
     "plate",
     "sack",
+    "screen",
     "tank",
     "teddy",
   ] as const) {

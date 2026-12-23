@@ -2,10 +2,11 @@ import { Color, Vector3 } from "three";
 
 import { ticksPerSecond } from "../rules/constants.ts";
 import { arriveMoment } from "../rules/moments.ts";
-import type { Scene } from "../encore.ts";
+import { aloft, type Scene } from "../encore.ts";
 import type { PlayState } from "../rules/types.ts";
 import { spotHero } from "../spot.ts";
 import type { Extras } from "./extras.ts";
+import { flightAir } from "./flight/air.ts";
 import type { Filming } from "./filming.ts";
 import { breathe, towardCamera } from "./framing.ts";
 import type { Glows } from "./fx/glow.ts";
@@ -22,7 +23,6 @@ import { type ChaseView, createChaseView } from "./road/chase.ts";
 import { createRoadCamera } from "./road/film.ts";
 import { createKart } from "./road/kart.ts";
 import { kartPose, skidPose, skyAt } from "./road/pose.ts";
-import { lostAt } from "./lost/beats.ts";
 import { lostAir } from "./lost/light.ts";
 import { nights, type Place, placeOf } from "./nights.ts";
 import type { Stage } from "./stage.ts";
@@ -157,12 +157,13 @@ export function createAway(parts: AwayParts): Away {
       hero.update(state, previous, alpha, dt, time, {
         arrive: 1,
         charged: novaSince(state, alpha),
-        live: running,
+        live: running && !(frame.scene && aloft(frame.scene.mood)),
         toward: towardCamera(hero, camera.position),
       });
-      const breath = state.breathing
-        ? breathe(hero, fire, time, look, dust)
-        : null;
+      const breath =
+        state.breathing && frame.scene?.blowing !== true
+          ? breathe(hero, fire, time, look, dust)
+          : null;
       if (breath !== null)
         lamps.push({
           at: breath,
@@ -267,10 +268,10 @@ export function createAway(parts: AwayParts): Away {
         return lens;
       }
       const night = nights[place === "garden" ? "garden" : "lair"];
-      const lost = lostAir(state, alpha, time);
-      if (lost !== null) {
-        air(black, 0, lost.sky, lost.bright, lost.key, time, lostAt);
-        lens = lost.lens;
+      const far = lostAir(state, alpha, time) ?? flightAir(frame.scene, alpha);
+      if (far !== null) {
+        air(far.air, far.thick, far.sky, far.bright, far.key, time, far.focus);
+        lens = far.lens;
       } else
         air(night.air, night.thick, night.sky, night.bright, night.key, time);
       // Once the run has ended there, its last film turns on behind the card.
@@ -291,10 +292,9 @@ export function createAway(parts: AwayParts): Away {
         state.ended ? time - endedAt : 0,
         frame.scene,
       );
-      hero.group.visible = !reading && lost === null;
+      hero.group.visible = !reading && far?.withHero !== false;
       return lens;
     },
   };
 }
 const ember = new Color("#ff9a4a");
-const black = new Color("#000103");
