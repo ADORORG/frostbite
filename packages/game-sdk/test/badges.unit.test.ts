@@ -107,25 +107,29 @@ describe("a game's badges", () => {
     expect(shown()?.style.getPropertyValue("--left")).toBe("");
   });
 
-  it("shows badges earned together one after another, and says when one earned was already collected", () => {
+  it("shows badges earned together one after another, and none that is already collected", () => {
     const { stage } = setUp();
     const badges = createBadges(stage, { total: 5 });
     badges.collect(["old"]);
     badges.earn("old", "Old friend");
+    expect(shown()).toBeNull();
     badges.earn("new", "New friend");
+    badges.earn("new", "New friend");
+    badges.earn("next", "Next friend");
     expect(document.querySelectorAll(".badge-reveal")).toHaveLength(1);
-    expect(text("badge-kicker")).toBe("Badge earned");
-    expect(text("badge-number")).toBe("1 of 5 collected");
-    vi.advanceTimersByTime(revealMs);
-    expect(counted()).toBe("1");
     expect(text("badge-title")).toBe("New friend");
-    expect(text("badge-kicker")).toBe("New badge");
     expect(text("badge-number")).toBe("2 of 5 collected");
+    vi.advanceTimersByTime(revealMs);
+    expect(counted()).toBe("2");
+    expect(text("badge-title")).toBe("Next friend");
+    expect(text("badge-number")).toBe("3 of 5 collected");
     badges.collect(["x", "y"]);
-    expect(counted()).toBe("1");
+    expect(counted()).toBe("2");
     vi.advanceTimersByTime(revealMs);
     expect(shown()).toBeNull();
-    expect(counted()).toBe("4");
+    expect(counted()).toBe("5");
+    badges.earn("new", "New friend");
+    expect(shown()).toBeNull();
   });
 
   it("counts each of the badges earned together as its medallion lands", () => {
@@ -140,6 +144,40 @@ describe("a game's badges", () => {
     vi.advanceTimersByTime(revealMs);
     expect(counted()).toBe("2");
     expect(shown()).toBeNull();
+  });
+
+  it("starts over for another player: counts theirs alone, and reveals one that only the last player had", () => {
+    const { stage } = setUp();
+    const badges = createBadges(stage, { total: 5 });
+    badges.collect(["a", "b"]);
+    badges.reset(["c"]);
+    expect(counted()).toBe("1");
+    badges.earn("c", "Theirs already");
+    expect(shown()).toBeNull();
+    badges.earn("a", "New to them");
+    expect(text("badge-title")).toBe("New to them");
+    expect(text("badge-number")).toBe("2 of 5 collected");
+    vi.advanceTimersByTime(revealMs);
+    expect(counted()).toBe("2");
+  });
+
+  it("drops the badges still waiting their turn at a change of player, unless the new one has them", () => {
+    const { stage } = setUp();
+    const badges = createBadges(stage, { total: 5 });
+    badges.collect(["old-one", "old-two"]);
+    badges.earn("up", "On show");
+    badges.earn("theirs-not", "Dropped");
+    badges.earn("theirs", "Kept");
+    badges.reset(["theirs"]);
+    expect(text("badge-title")).toBe("On show");
+    vi.advanceTimersByTime(revealMs);
+    // The one on show lands without leaving the last player's count in the tray.
+    expect(counted()).toBe("0");
+    expect(text("badge-title")).toBe("Kept");
+    expect(text("badge-number")).toBe("1 of 5 collected");
+    vi.advanceTimersByTime(revealMs);
+    expect(shown()).toBeNull();
+    expect(counted()).toBe("1");
   });
 
   it("strikes a gold star for a badge with no mark, and draws an emblem made of lines as lines", () => {

@@ -15,6 +15,8 @@ declare module "@omnisat/lasereyes-react" {
   >;
 
   export function useLaserEyes(): {
+    // Null until the provider's effect has built it; the methods below do nothing until then.
+    readonly client: object | null;
     readonly address: string;
     readonly publicKey: string;
     readonly connected: boolean;

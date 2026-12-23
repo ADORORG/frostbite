@@ -39,7 +39,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
       - name: Build production artifacts
-        run: pnpm exec turbo run build
+        run: pnpm --filter @repo/e2e build:app
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
@@ -49,11 +49,14 @@ jobs:
         run: pnpm --filter @repo/e2e test:visual
 
       - name: Regenerate the baselines that differ
+        id: regenerate
         if: ${{ inputs.update }}
         run: pnpm --filter @repo/e2e test:visual:update
 
+      # Even when a test failed during the update: the pictures the others wrote are still worth reading. Not when the update never ran, which
+      # would report "No baseline changed".
       - name: Collect the changed baselines
-        if: ${{ inputs.update }}
+        if: ${{ !cancelled() && (steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'failure') }}
         run: |
           git status --porcelain --untracked-files=all -- tests/e2e | sed 's/^...//' | grep -- '-snapshots/' | while read -r file; do
             if [ -f "$file" ]; then printf '%s\n' "$file"; fi
@@ -66,7 +69,7 @@ jobs:
           fi
 
       - name: Retain the changed baselines
-        if: ${{ inputs.update }}
+        if: ${{ !cancelled() && (steps.regenerate.outcome == 'success' || steps.regenerate.outcome == 'failure') }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: updated-baselines

@@ -11,6 +11,10 @@ viewport projects (mobile, tablet, desktop, wide). Real-service flows (uploads, 
 run on desktop only (`desktopOnlySpecs` in `playwright.config.ts`); the experience-quality matrices
 (axe, keyboard, reduced motion, layout) run on every viewport.
 
+**The tests have their own build.** `pnpm --filter @repo/e2e build:app` is a production build with stand-in analytics and error-reporting
+providers (`src/build-settings.ts`); those settings are baked into the browser code, so after a plain `pnpm build` the telemetry specs fail.
+The root `test:e2e` and `test:visual` commands and both workflows build this way. The `--filter @repo/e2e` test commands do not build.
+
 **What a project skips is printed.** `src/skip-reporter.ts` lists, after a run, every test a project skipped and the reason given to
 `test.skip(condition, "reason")`, so a spec that does not run on a phone shows in the log instead of hiding behind a green total. A test that
 should run on the `mobile` project must not be in `desktopOnlySpecs`; `test/playwright-config.integration.test.ts` fails if a layout, touch or phone spec is.

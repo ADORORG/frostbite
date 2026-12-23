@@ -48,9 +48,10 @@ let timeline: PlayState[] = [];
 const fallback = (): PlayState => {
   throw new Error("no timeline");
 };
+// Playing a whole run takes seconds, and more under coverage on a busy machine: the limit the game's other 3D tests have.
 beforeAll(() => {
   timeline = timelineOf("zora", 45);
-});
+}, 60_000);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -123,9 +124,15 @@ describe("the three-dimensional view", () => {
 
   it("is built lighter for a slower device, and widens its lens on a box narrower than the screen's shape", async () => {
     vi.stubGlobal("WebGL2RenderingContext", FakeContext);
-    const light = createDepthView(canvasWith(new FakeContext(), 400, 900), 0);
+    // A clock that stands still: no frame counts as slow, so none is skipped however busy the machine is.
+    const still = () => 0;
+    const light = createDepthView(
+      canvasWith(new FakeContext(), 400, 900),
+      0,
+      still,
+    );
     if (light === null) throw new Error("the view was not made");
-    const middle = createDepthView(canvasWith(new FakeContext()), 1);
+    const middle = createDepthView(canvasWith(new FakeContext()), 1, still);
     await Promise.all([light.ready, middle?.ready]);
     const shown = timeline.slice(0, 40);
     for (const state of shown) {

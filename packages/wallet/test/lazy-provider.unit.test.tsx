@@ -20,9 +20,11 @@ import type { ConnectionStore } from "../src/client/connection-store.ts";
 
 const loaded = vi.hoisted(() => ({
   count: 0,
+  // Whether the library has arrived (it is fetched on demand, and may take a while).
+  arrived: true,
   installed: true,
-  // Tells the fake library a wallet extension has appeared.
-  appear: (() => undefined) as () => void,
+  // Draws the fake library again, saying whether a wallet extension has appeared.
+  appear: (() => undefined) as (installed?: boolean) => void,
 }));
 const liveConnect = vi.hoisted(() =>
   vi.fn<(provider: string) => Promise<void>>(async () => undefined),
@@ -36,19 +38,20 @@ vi.mock("../src/client/live-connection.tsx", async () => {
   return {
     default: ({ store }: { store: ConnectionStore }) => {
       const [, redraw] = useState(0);
-      loaded.appear = () => {
-        loaded.installed = true;
+      loaded.appear = (installed = true) => {
+        loaded.installed = installed;
         redraw((n) => n + 1);
       };
-      useEffect(() =>
+      useEffect(() => {
+        if (!loaded.arrived) return;
         store.publish({
           ...idle("signet", async () => undefined),
           address: "tb1qlive",
           connect: liveConnect,
           connected: true,
           isInstalled: () => loaded.installed,
-        }),
-      );
+        });
+      });
       return null;
     },
   };
@@ -88,6 +91,7 @@ beforeEach(() => {
   seen = null;
   chooser = null;
   liveConnect.mockClear();
+  loaded.arrived = true;
   loaded.installed = true;
   container = document.createElement("div");
   document.body.append(container);
@@ -149,6 +153,27 @@ describe("the wallet connection before the wallet library is wanted", () => {
     await act(async () => loaded.appear());
     await settle();
     expect(liveConnect).toHaveBeenCalledWith("xverse");
+  });
+
+  it("starts the wait for the wallet when the library arrives, so a slow download does not use it up", async () => {
+    loaded.arrived = false;
+    loaded.installed = false;
+    await mount();
+    vi.useFakeTimers();
+    try {
+      await act(async () => void seen?.connect("xverse"));
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      loaded.arrived = true;
+      // The library is there now, and has not found the wallet yet.
+      await act(async () => loaded.appear(false));
+      await act(() => vi.advanceTimersByTimeAsync(1_000));
+      expect(liveConnect).not.toHaveBeenCalled();
+      await act(async () => loaded.appear(true));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(liveConnect).toHaveBeenCalledWith("xverse");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is idle for the network it was given", async () => {

@@ -38,6 +38,7 @@ bridge, `providers/chain/`, conformance tests, and the recorded `packages/auth/`
   `fixed.ts`, taken only where the explorer cannot be read) and `index.ts` (`createFeeSource`, `probeFeeSource`), because the hosted nodes'
   own estimates are not usable on the test networks and are never fallen back to. To add an explorer: a parser if its answer is new, its
   name in `feeApiFormats` (`@frostbite/shared/chain`), and an entry in `adapters.ts` with its address for each network;
+  `node/fee-reuse.ts` reuses the rate a transaction is priced by for `feeReuseMs` (the settings' value), since one claim prices twice;
   `admin/free-address.ts` chooses a new template's address at random from widening ranges (`templateSequence`: `first`, `window`,
   `attempts`), not by counting up, so low crowded numbers and a predictable sequence are both avoided; `tx/` builds a claim (the
   protostone and runestone encoding ported from the indexer, fee and coin selection, the PSBT); `builder.ts`, `verify.ts`,

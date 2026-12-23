@@ -221,24 +221,3 @@ export function createCardPanel(onClosed: () => void): CardPanel {
     },
   };
 }
-
-// The platform's list of the game's milestones, noting in `marks` which the player has; asked again when the card opens, so a run just
-// checked counts.
-export async function noteMarks(
-  client: {
-    readonly milestones: {
-      list(): Promise<
-        readonly {
-          readonly id: string;
-          readonly status: string;
-          readonly title: string;
-        }[]
-      >;
-    };
-  },
-  marks: Set<string>,
-) {
-  const listed = await client.milestones.list().catch(() => []);
-  for (const { id, status } of listed) if (status === "unlocked") marks.add(id);
-  return listed;
-}

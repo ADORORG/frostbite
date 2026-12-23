@@ -3,12 +3,14 @@ import {
   reviewActivityResponseSchema,
   reviewDetailResponseSchema,
 } from "@frostbite/shared/collections";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+import { resolveE2EServerConfig } from "../../src/server-config.ts";
 
 // Fixed review data for the visual and accessibility checks: the pages are real and their data is
 // fixed by answering the API call that carries it, so the baselines show the design in known states.
 // Every body is parsed through the shared contract, so a mock that drifts from it fails loudly.
-// Images are a tiny inline PNG answered for one fake storage host, so no storage is involved.
+// Images are a tiny inline PNG answered by the browser test itself, so no storage is involved.
 
 export const stamp = "2026-10-10T12:00:00.000Z";
 export const later = "2026-10-11T09:30:00.000Z";
@@ -28,7 +30,8 @@ const pixel = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-const imageHost = "https://storage.example.test";
+// Under the app's own address: the pages' security policy refuses an image from any other host but the configured storage.
+const imageBase = `${resolveE2EServerConfig(process.env.E2E_BASE_URL).baseURL}/e2e-mock-images`;
 
 const preview = (id: string, purpose: string) => ({
   createdAt: stamp,
@@ -39,7 +42,7 @@ const preview = (id: string, purpose: string) => ({
       expiresAt: "2099-01-01T00:00:00.000Z",
       heightPixels: 40,
       kind: "thumbnail",
-      url: `${imageHost}/${id}.png`,
+      url: `${imageBase}/${id}.png`,
       widthPixels: 40,
     },
   ],
@@ -125,7 +128,7 @@ export const detailBody = (state: string, events: object[]) =>
   });
 
 export async function answerImages(page: Page) {
-  await page.route(`${imageHost}/**`, (request) =>
+  await page.route(`${imageBase}/**`, (request) =>
     request.fulfill({ body: pixel, contentType: "image/png" }),
   );
 }
@@ -191,3 +194,14 @@ export const activityBody = (more: boolean) =>
       ? encodeActivityCursor({ createdAt: stamp, id: ids.waiting })
       : null,
   });
+
+// A refused or missing image is still "visible" (its text takes its place), so a picture of the page would quietly show a broken one.
+export async function expectImagesShown(page: Page, names: readonly string[]) {
+  for (const name of names) {
+    const image = page.getByRole("img", { name });
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+}

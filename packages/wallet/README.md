@@ -11,7 +11,8 @@ The single platform boundary around the exact-pinned LaserEyes React/Core pair.
   a page that never needs a wallet. It is fetched when a wallet was remembered from an earlier visit (so it can reconnect),
   when the chooser is requested, or when something connects. Until it loads, `useWalletConnection()` is an idle connection
   (nothing connected, nothing installed); a connect made meanwhile waits for the library and for it to find the wallet asked for
-  (up to 3 seconds), then connects. A test in a real browser fails if the library is fetched on page load.
+  (up to 3 seconds after the library is ready), then connects. The library counts as ready only once it has built its client:
+  before that its `connect` answers without doing anything. A test in a real browser fails if the library is fetched on page load.
 - `useWalletConnection().signMessage` requires a connected account and explicitly requests BIP-322
   for its address. This diagnostic primitive does not establish a session or qualify wallet support.
 - `useStepWallet(allowedProviders)` (client) is the connected wallet as a signer of the platform's own transactions: `sign` is present

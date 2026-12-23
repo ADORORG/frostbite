@@ -1,4 +1,5 @@
-import { createBadges, type Badges } from "@frostbite/game-sdk/badges";
+import { createBadges } from "@frostbite/game-sdk/badges";
+import type { GameClient } from "@frostbite/game-sdk/client";
 import {
   type EmblemName,
   marksOf,
@@ -6,6 +7,7 @@ import {
 } from "@frostbite/game-sdk/emblems";
 
 import { milestoneIds } from "../rules/milestones.ts";
+import type { Phase } from "./buttons.ts";
 import { element } from "./elements.ts";
 
 // The medallion each milestone is struck as when it is earned (`@frostbite/game-sdk/badges`): it lands big over the picture, spins with a
@@ -56,37 +58,45 @@ export const markNames: Readonly<Record<string, readonly [EmblemName, Metal]>> =
     "zora-masterpiece": ["butterfly", "gold"],
   };
 
-// Each milestone earned pops up over the picture as a shining medallion, with confetti, then flies into the gold counter.
-// The reveal over the picture (the stage that holds the world and the screen), and the counter as one more pill among the readouts.
-export const attachBadges = (): Badges =>
-  createBadges(element("stage", "div"), {
+export interface PageBadges {
+  // A milestone earned just now.
+  readonly earn: (id: string, title: string) => void;
+  // Asks the platform which are already earned and counts them; answers every one's title by id (none when it cannot say).
+  readonly learn: () => Promise<Map<string, string>>;
+  // Where the page is: during a run, and while its end plays out, a reveal is small and high, clear of the picture.
+  readonly show: (phase: Phase) => void;
+}
+
+// The reveal over the picture (the stage that holds the world and the screen), and the counter as one more pill among the readouts. At a
+// change of player the count starts over from the platform's list for the new one.
+export function attachBadges(
+  client: Pick<GameClient, "milestones" | "on">,
+): PageBadges {
+  const badges = createBadges(element("stage", "div"), {
     markOf: marksOf(markNames),
     total: milestoneIds.length,
     tray: element("readouts", "p"),
   });
-
-// The badges the platform lists as already earned.
-export const unlockedOf = (
-  listed: readonly { readonly id: string; readonly status: string }[],
-): string[] =>
-  listed.filter(({ status }) => status === "unlocked").map(({ id }) => id);
-
-// The badges the platform lists: the earned ones counted in the tray, and every one's title by id (none when it cannot say).
-export async function learnBadges(
-  badges: Badges,
-  client: {
-    readonly milestones: {
-      list(): Promise<
-        readonly {
-          readonly id: string;
-          readonly status: string;
-          readonly title: string;
-        }[]
-      >;
-    };
-  },
-): Promise<Map<string, string>> {
-  const listed = await client.milestones.list().catch(() => []);
-  badges.collect(unlockedOf(listed));
-  return new Map(listed.map(({ id, title }) => [id, title]));
+  let changes = 0;
+  // A list answered after a change of player may be the last player's, so none of it is counted.
+  const learn = async (count: (ids: string[]) => void) => {
+    const asked = changes;
+    const listed = await client.milestones.list().catch(() => []);
+    if (asked === changes)
+      count(
+        listed
+          .filter(({ status }) => status === "unlocked")
+          .map(({ id }) => id),
+      );
+    return new Map(listed.map(({ id, title }) => [id, title]));
+  };
+  client.on("player.changed", () => {
+    changes += 1;
+    void learn((ids) => badges.reset(ids));
+  });
+  return {
+    earn: (id, title) => badges.earn(id, title),
+    learn: () => learn((ids) => badges.collect(ids)),
+    show: (phase) => badges.playing(phase === "running" || phase === "ending"),
+  };
 }

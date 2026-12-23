@@ -30,10 +30,13 @@ Game rewards page, and the platform records them when each step completes (`fros
      estimates have been far too high (about 149 sat/vB for most targets), so look at the numbers before choosing it there.
    - `REWARDS_FEE_RATE_SAT_VB`: the fallback (up to 1000, a fraction is fine). When the chosen explorer cannot be read (unreachable,
      an error status, or an answer that is not a fee table), this rate is used for every step and every speed, and the server logs
-     `The fee source <name> could not be read (<reason>); REWARDS_FEE_RATE_SAT_VB is used.` each time. It is yours to keep honest: it
+     `The fee source <name> could not be read (<reason>); REWARDS_FEE_RATE_SAT_VB is used.` each time it is looked at. It is yours to keep honest: it
      does not follow the network, so a rate that is too low leaves a step unconfirmed and one that is too high wastes fee. Each
      step's total fee is still held to `REWARDS_MAX_FEE_SATS`. Without it a step fails with "The fee source could not be reached."
      (a claim shows "The network could not be reached"); nothing is guessed.
+
+   **A rate is reused briefly.** The rate read to price a claim or step, the fallback's included, is reused for 15 seconds
+   (`rewardsPolicy.feeReuseMs`): starting one prices it twice, and an explorer can be slow to answer or to fail.
 
    **Looked at when the server starts.** With no fallback rate set, the server asks the chosen explorer once as it starts and reads
    every level. If it cannot be reached or does not answer as that explorer does, the server does not start and says so:

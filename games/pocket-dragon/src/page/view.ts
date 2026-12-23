@@ -83,8 +83,8 @@ export function createView({ hold = () => undefined }: ViewOptions = {}) {
     element(`stat-${String(at)}`, "strong"),
   );
   const earnedList = element("earned", "ul");
-  // Each badge earned flashes up over the screen as a spinning medallion and flies into a gold counter in the line of counts
-  // (`badge-marks.ts`).
+  // Each new badge flashes up over the screen as a spinning medallion (small and high on it during a run) and flies into a gold counter in
+  // the line of counts (`badge-marks.ts`).
   const badges = createBadges(screen, {
     markOf: pocketMarks,
     total: milestoneIds.length,
@@ -185,9 +185,10 @@ export function createView({ hold = () => undefined }: ViewOptions = {}) {
         }),
       );
     },
-    // A badge earned just now, and the badges the player already has (the platform's list).
+    // A badge earned just now, the badges the player already has (the platform's list), and those of another player in their place.
     badge: (id: string, title: string): void => badges.earn(id, title),
     collect: (ids: Iterable<string>): void => badges.collect(ids),
+    reset: (ids: Iterable<string>): void => badges.reset(ids),
     earned(ids: readonly string[], titles: ReadonlyMap<string, string>): void {
       earnedList.replaceChildren(
         ...ids.map((id) => {
@@ -213,6 +214,7 @@ export function createView({ hold = () => undefined }: ViewOptions = {}) {
     // on a phone held on its side wait for a run so the first-screen card is clear of them.
     running(on: boolean): void {
       playing = on;
+      badges.playing(on);
       if (on) result = null;
       main.dataset.running = String(on);
       startButton.hidden = on;
