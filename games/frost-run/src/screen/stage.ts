@@ -32,6 +32,10 @@ const ladder: readonly Quality[] = [
   { level: 3, pixelRatio: 2, shadows: 2048, snow: 1500 },
 ];
 
+// The most pixels a screen drawn in software is given, however big the page: at the lowest step a wide window still had seven hundred thousand,
+// which took so long to draw that a key pressed waited seconds for its answer.
+export const softwarePixels = 120_000;
+
 // The parts of three's renderer the stage uses, so a test can stand in for it.
 export type StageRenderer = Pick<
   WebGLRenderer,
@@ -161,14 +165,9 @@ export function buildStage(
   // A page can ask for a quality (`?quality=0` to `3`); otherwise a screen drawn in software starts at the bottom, a phone one step down,
   // and the ladder moves from there.
   const asked = Number(new URLSearchParams(ask).get("quality") ?? "-1");
-  let level =
-    Number.isInteger(asked) && asked >= 0 && asked < ladder.length
-      ? asked
-      : software
-        ? 0
-        : touch
-          ? 2
-          : 3;
+  const asksForOne =
+    Number.isInteger(asked) && asked >= 0 && asked < ladder.length;
+  let level = asksForOne ? asked : software ? 0 : touch ? 2 : 3;
   let slow = 0;
   let quick = 0;
   let average = 16;
@@ -180,8 +179,12 @@ export function buildStage(
     const box = renderer.domElement.parentElement ?? renderer.domElement;
     const width = Math.max(1, box.clientWidth);
     const height = Math.max(1, box.clientHeight);
+    const most =
+      software && !asksForOne
+        ? Math.sqrt(softwarePixels / (width * height))
+        : Number.POSITIVE_INFINITY;
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, current().pixelRatio),
+      Math.min(window.devicePixelRatio || 1, current().pixelRatio, most),
     );
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
