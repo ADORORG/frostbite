@@ -117,6 +117,14 @@ main[data-opening] .overlay {
   color: transparent;
   -webkit-text-stroke: 0.035em #2a0c04;
 }
+/* As wide as its own letters' size makes it, not as the font there happens to be. */
+.opening .opening-pocket {
+  inline-size: 10em;
+}
+.opening .opening-title {
+  text-align: center;
+  white-space: nowrap;
+}
 .opening-pocket {
   font-size: clamp(1.2rem, 7.4cqi, 5.6rem);
   background-image:

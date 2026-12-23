@@ -6232,22 +6232,22 @@
     {
       "h": 138,
       "name": "h2#opening-title.opening-title",
-      "w": 799,
-      "x": 240,
+      "w": 896,
+      "x": 192,
       "y": 239
     },
     {
       "h": 81,
       "name": "span.opening-pocket",
-      "w": 799,
-      "x": 240,
+      "w": 896,
+      "x": 192,
       "y": 239
     },
     {
       "h": 58,
       "name": "span.opening-adventures",
-      "w": 799,
-      "x": 240,
+      "w": 896,
+      "x": 192,
       "y": 320
     },
     {
@@ -6274,14 +6274,14 @@
     {
       "h": 106,
       "name": "div.lobby-top",
-      "w": 450,
+      "w": 725,
       "x": 40,
       "y": 76
     },
     {
       "h": 53,
       "name": "div#lobby-quests.lobby-quests",
-      "w": 450,
+      "w": 725,
       "x": 40,
       "y": 76
     },
@@ -7823,22 +7823,22 @@
     {
       "h": 138,
       "name": "h2#opening-title.opening-title",
-      "w": 799,
-      "x": 320,
+      "w": 896,
+      "x": 272,
       "y": 289
     },
     {
       "h": 81,
       "name": "span.opening-pocket",
-      "w": 799,
-      "x": 320,
+      "w": 896,
+      "x": 272,
       "y": 289
     },
     {
       "h": 58,
       "name": "span.opening-adventures",
-      "w": 799,
-      "x": 320,
+      "w": 896,
+      "x": 272,
       "y": 370
     },
     {
@@ -7865,14 +7865,14 @@
     {
       "h": 106,
       "name": "div.lobby-top",
-      "w": 450,
+      "w": 818,
       "x": 43,
       "y": 79
     },
     {
       "h": 53,
       "name": "div#lobby-quests.lobby-quests",
-      "w": 450,
+      "w": 818,
       "x": 43,
       "y": 79
     },

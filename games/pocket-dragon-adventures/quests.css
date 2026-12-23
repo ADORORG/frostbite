@@ -5,12 +5,12 @@
   display: grid;
   gap: 0.6em;
   justify-items: start;
-  max-inline-size: 58%;
+  inline-size: 58%;
 }
 .lobby-quests {
   display: flex;
   gap: 0.5em;
-  pointer-events: auto;
+  inline-size: 100%;
 }
 .lobby-more {
   display: flex;
@@ -36,6 +36,7 @@
   color: var(--gold);
 }
 .lobby-quests button {
+  pointer-events: auto;
   display: grid;
   gap: 0.1em;
   min-block-size: 2.75rem;
@@ -133,7 +134,7 @@
 @container stage (max-aspect-ratio: 4 / 5) {
   .lobby-top {
     inset-inline: 3%;
-    max-inline-size: none;
+    inline-size: auto;
     justify-items: stretch;
   }
   .lobby-quests button {
