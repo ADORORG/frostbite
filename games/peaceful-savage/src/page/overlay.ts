@@ -35,7 +35,27 @@ export interface Overlay {
   readonly hear: (news: News, now: number) => void;
 }
 
-// The prompt never goes off the edge, up under the readouts, or down where the family talks.
+// How high and how low the prompt may hang, in shares of the picture: under the readouts, and clear of the box the family talks in, wherever
+// that is just now (at the foot, or on a phone held upright at the top).
+export function roomFor(
+  box: { readonly high: number; readonly top: number } | null,
+  own: number,
+  picture: number,
+): readonly [number, number] {
+  const [least, most] = [0.24, 0.6];
+  if (box === null || box.high === 0 || picture === 0) return [least, most];
+  const gap = 8;
+  if (box.top + box.high / 2 < picture / 2)
+    return [
+      Math.max(
+        least,
+        Math.min(0.75, (box.top + box.high + own + gap) / picture),
+      ),
+      0.75,
+    ];
+  return [least, Math.max(least, Math.min(most, (box.top - gap) / picture))];
+}
+
 const within = (value: number, least: number, most: number): string =>
   `${String(Math.round(Math.max(least, Math.min(most, value)) * 1_000) / 10)}%`;
 
@@ -45,6 +65,7 @@ export const toastMs = 3_500;
 export function createOverlay(actWord: () => string): Overlay {
   const prompt = element("prompt", "p");
   const picture = element("stage", "div");
+  const speech = element("speech", "div");
   const toast = element("toast", "p");
   let until = 0;
   let written = "";
@@ -86,7 +107,14 @@ export function createOverlay(actWord: () => string): Overlay {
       const half = prompt.offsetWidth / Math.max(1, picture.offsetWidth) / 2;
       const side = Math.max(0.16, half + 0.02);
       prompt.style.left = over === null ? "" : within(over.x, side, 1 - side);
-      prompt.style.top = over === null ? "" : within(over.y, 0.24, 0.6);
+      const [least, most] = roomFor(
+        speech.hidden
+          ? null
+          : { high: speech.offsetHeight, top: speech.offsetTop },
+        prompt.offsetHeight,
+        picture.offsetHeight,
+      );
+      prompt.style.top = over === null ? "" : within(over.y, least, most);
       // The words of an open page, for a screen reader.
       const words =
         open === null

@@ -10,7 +10,7 @@ import {
   showEarned,
 } from "../src/page/hud.ts";
 import { breathOf, createMomentPanel, ringOf } from "../src/page/moment.ts";
-import { createOverlay, toastMs } from "../src/page/overlay.ts";
+import { createOverlay, roomFor, toastMs } from "../src/page/overlay.ts";
 import { createSelect } from "../src/page/select.ts";
 import { huddleSkill } from "../src/rules/growth.ts";
 import { beginMoment } from "../src/rules/moment.ts";
@@ -214,6 +214,20 @@ describe("the prompt and the toasts over the screen", () => {
     expect(byId("toast").textContent).toContain("Sparky");
     overlay.show(state, 100 + toastMs);
     expect(byId("toast").textContent).toBe("");
+  });
+});
+
+describe("where the prompt may hang", () => {
+  it("is clear of the box the family talks in, at the foot or at the top, and as it was where there is none", () => {
+    expect(roomFor(null, 32, 500)).toEqual([0.24, 0.6]);
+    expect(roomFor({ high: 0, top: 0 }, 0, 0)).toEqual([0.24, 0.6]);
+    // At the foot of a small picture, it stays over it.
+    expect(roomFor({ high: 80, top: 250 }, 32, 500)).toEqual([0.24, 0.484]);
+    // At the top, it goes under it, however low that is.
+    const [least, most] = roomFor({ high: 80, top: 160 }, 32, 520);
+    expect(least * 520 - 32).toBeGreaterThan(240);
+    expect(most).toBe(0.75);
+    expect(roomFor({ high: 90, top: 60 }, 40, 220)[0]).toBe(0.75);
   });
 });
 
