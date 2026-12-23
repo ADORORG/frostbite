@@ -182,7 +182,7 @@ A holographic codex hovers over each glyph statue, turning gold and leafing thro
 fire is layered (a white-hot core, the flame, cinders) and whatever it lands on smokes and spits cinders. Beside the dragon's face in
 the corner, its **backpack** shows what it carries (eggs, shards, potions, glyphs read, braziers lit), its **honor** counts its good
 deeds, and its **$DUN purse** is a tally kept only in the game (no wallet, no chain, nothing to spend or send), with what came in
-most recently. The amounts are drafts for the owner, and the $DUN name needs Pocket Dragons' written permission before release.
+most recently. The amounts are drafts for the owner.
 
 ## The secret above the Depths
 
@@ -449,9 +449,8 @@ Noncommercial Asset Licence. Creator Kit and terms: <https://pocketdragons.io/cr
 That covers every dragon in the opening, the carousel and the Depths, and the hatchlings. The models and artwork are all rights reserved by
 Pocket Dragons and are not covered by this repository's software licence; which files of the kit they came from, with the notices to keep,
 is in `assets/third-party-notices.txt`. The credit is given on the carousel, on every card, in the credits after the end
-(`src/script/kit.ts`) and in the game's description. The kit allows a free, noncommercial, independently named project, posing its models
-and making new animations for them. It asks for written permission first for the outfits, for the $DUN name, for anything that earns money,
-and it may for the game's own name, which begins with theirs.
+(`src/script/kit.ts`) and in the game's description. The owner, who is part of the Pocket Dragons community, has their
+go-ahead to make this game. It stays free and noncommercial, as the kit asks: anything that earns money would need their permission.
 
 The level, the outfits, the opening and carousel, their words, the stats, the milestones and their drawings are a draft for the owner. Defu, her Lair, her rocket, the ancient dragon at the end and this model of Glitchy are this game's own; the ghost and acid
 dragons and the hatchlings are Pocket Dragons' models.
