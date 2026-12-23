@@ -9,12 +9,14 @@ import { createMotes } from "../fx/motes.ts";
 import { plasmaBalls } from "../fx/plasma.ts";
 import { lookingGlass, stillPond } from "./glass.ts";
 import { groundAt, pond } from "./meadow.ts";
+import { hung } from "./hung.ts";
 import { modelled } from "./modelled.ts";
 import { plainStuff, relicOnStand, relicStuffs } from "./relics.ts";
 import { metres } from "./rooms.ts";
 
 // How near (millimetres, in the same room) the lead must be for a glass to show the world.
-const glassReach = 12_000;
+const pondReach = 12_000;
+const glassReach = 5_000;
 
 // What there is to gather and where to stand still: bubbles of plasma bobbing in the air; clues (rolled parchment, sealed, stardust round it, seen only
 // in Savage Vision); the relics under their bells of glass (relics.ts); the mirrors (oval and silver, warming once used); and the
@@ -89,15 +91,7 @@ export function buildGathered(pixels: number): Gathered {
     group.add(made);
     return made;
   });
-  // The looking glasses, each hung on the wall beside where the rules have it (the way it faces, how high its middle is, and its size); the pond lies in the meadow.
-  const hung: Readonly<
-    Record<string, readonly [number, number, number, number, number]>
-  > = {
-    "hall-mirror": [2.86, 1.95, -Math.PI / 2, 1.3, 0.76],
-    "kids-mirror": [-3.14, 12.6, -Math.PI / 2, 1.2, 1],
-    "office-mirror": [7.72, 6.87, Math.PI, 1.52, 0.8],
-    "parents-mirror": [3.14, 8.2, Math.PI / 2, 1.2, 1],
-  };
+  // The looking glasses on their walls; the pond lies in the meadow.
   const glasses = mirrors.map((each) => {
     const wall = hung[each.id];
     const made =
@@ -106,9 +100,9 @@ export function buildGathered(pixels: number): Gathered {
         : lookingGlass(0.5, 0.8, pixels);
     if (wall === undefined) made.group.position.set(pond.x, pond.level, pond.z);
     else {
-      made.group.position.set(wall[0], wall[3], wall[1]);
-      made.group.scale.setScalar(wall[4]);
-      made.group.rotation.y = wall[2];
+      made.group.position.set(wall.x, wall.high, wall.z);
+      made.group.scale.setScalar(wall.size);
+      made.group.rotation.y = wall.turn;
     }
     group.add(made.group);
     return made;
@@ -168,11 +162,14 @@ export function buildGathered(pixels: number): Gathered {
       // A glass is silver until it has shown someone themself; then it holds a warm gold.
       glasses.forEach((glass, index) => {
         const at = mirrors[index];
+        // The world is drawn again for a glass, so only for one that is being looked into, or could be: near by, with nothing being made.
         const near =
           at !== undefined &&
           zoneAt(at) === zoneAt(state) &&
           pixels > 0 &&
-          Math.hypot(at.x - state.x, at.z - state.z) < glassReach;
+          (state.moment === null || state.moment.kind === "mirror") &&
+          Math.hypot(at.x - state.x, at.z - state.z) <
+            (at.id === "pond" ? pondReach : glassReach);
         glass.update(state.mirrorsUsed[index] === true, time, near);
       });
       threads.forEach((coil, index) => {

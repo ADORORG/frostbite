@@ -9,7 +9,7 @@ import {
   Vector3,
 } from "three";
 
-import { energy, ray, ringOf } from "../fx/energy.ts";
+import { energy, ray, ringOf, together } from "../fx/energy.ts";
 import { createMotes } from "../fx/motes.ts";
 import { lightMesh, solidLight } from "../fx/solid-light.ts";
 import { glowing, softGlow } from "../palette.ts";
@@ -118,17 +118,17 @@ export function buildSparky(lights: boolean): Sparky {
     );
     ring.add(line);
     // Two sparks to a ring, each with a tail.
-    for (const from of [0, Math.PI]) {
-      for (let k = 0; k < 5; k += 1) {
+    const sparks = [0, Math.PI].flatMap((from) =>
+      Array.from({ length: 5 }, (_, k) => {
         const a = from - k * 0.13;
-        const one = new Mesh(
-          new SphereGeometry(0.019 * (1 - k * 0.18), 10, 8),
-          spark,
+        return new SphereGeometry(0.019 * (1 - k * 0.18), 10, 8).translate(
+          Math.cos(a) * 0.26,
+          Math.sin(a) * 0.26,
+          0,
         );
-        one.position.set(Math.cos(a) * 0.26, Math.sin(a) * 0.26, 0);
-        ring.add(one);
-      }
-    }
+      }),
+    );
+    ring.add(new Mesh(together(sparks), spark));
     group.add(ring);
     return ring;
   });

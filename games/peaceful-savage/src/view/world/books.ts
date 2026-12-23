@@ -14,6 +14,7 @@ import { library } from "../../script/books.ts";
 import { tooled } from "../book/leather.ts";
 import { pageEdges } from "../book/paper.ts";
 import { glowing, noise, painted } from "../palette.ts";
+import { fuse } from "./fuse.ts";
 import { modelled, shapesOf } from "./modelled.ts";
 import { plainStuff, relicStuffs } from "./relics.ts";
 import type { Rooms } from "./rooms.ts";
@@ -208,8 +209,8 @@ export function buildShelves(rooms: Rooms, detail = 2): Shelves {
       ]),
     ),
   );
+  fuse(group);
   const { books, gaps } = filled();
-  gaps.push(new Vector3(low.from + 0.24, 0.818, front + 0.15));
   const readable = library.map((book, k): Standing => ({
     colour: book.colour,
     matrix: upright(

@@ -10,6 +10,7 @@ import { buildHolograms } from "./world/holograms.ts";
 import { buildSky } from "./sky.ts";
 import { buildShelves } from "./world/books.ts";
 import { buildFurniture } from "./world/furniture.ts";
+import { shadeOnlyBig } from "./world/fuse.ts";
 import { buildGathered } from "./world/gather.ts";
 import { buildGreys } from "./world/greys.ts";
 import { buildHouse } from "./world/house.ts";
@@ -126,6 +127,8 @@ export function buildWorld(
   const swing = buildSwing(rooms.tones.meadow, amount);
   const sky = buildSky();
   group.add(sky.mesh);
+  for (const part of [house, furniture, things, gathered, shelves, wonders])
+    shadeOnlyBig(part.group);
   for (const part of [
     house,
     furniture,

@@ -58,9 +58,11 @@ into joy; Mama senses what is coming and learns to say what she needs, as the an
 
 **What the family makes and keeps.** Once their lesson is learned, each of the family makes something the family keeps (and each is a
 milestone, so a collectible): Kai builds a brilliant holographic structure on his workbench over the tower he built again (a helix of
-light with turning rings and a crystal at the top), Zora mixes a masterpiece where she was playing in the meadow (a swirl of every colour
-on a little easel at the meadow's east edge, by the swing), Mama sings her song where she stood by the tree (gold notes that rise and circle), and Daddy releases a relic from the
-drawer he opened (a gold amulet with a teal heart that floats free over his desk). Each is a short moment of hand-keys and breath that its
+light inside a lattice of glowing struts, a small city on each of its eight floors, dials that turn like the works of an old
+instrument, worlds on their orbits, and a star within a star at its crown throwing lightning down to its foot), Zora mixes a masterpiece where she was playing in the meadow (a swirl of every colour
+on an easel at the meadow's east edge, by the swing), Mama sings her song where she stood by the tree (five lines of light that wind
+round her with gold notes riding them, each in a bubble of its own), and Daddy releases a relic from the drawer he opened (a sun of
+gold and enamel with a teal heart that floats free over his desk). Each is a short moment of hand-keys and breath that its
 maker plays beside the lead; each stays where it was made for the rest of the run.
 
 **Shapes of light.** The family's moves draw thin holographic shapes in the air, as the cover draws gold rings round Daddy's palm: each
@@ -69,14 +71,27 @@ the Split two circles parting, the Let-Go a spiral unwinding), a held breath a s
 of loops through it, the centring at a mirror a flower of circles on the floor, and a dance a turning star. Each is drawn line by line
 with a bright pen at its end, and fades when the move is done.
 
-**Sparky's tug.** When the story stalls (twenty seconds with nothing found, healed, woven, learned or lit, and no moment under way),
-Sparky flies on ahead along a gold thread to where the story goes next and tugs, and the line over the screen says to follow him. It
-reads the state only and changes nothing in the run.
+**The way on.** When the story stalls (nine seconds with nothing found, healed, woven, learned or lit, and no moment under way), arrows
+of light are laid along the ground from the lead's feet to where the story goes next: out by the doorways, round the tree, up and down
+the porch's steps, never through a wall; a great arrow turns over the place itself, Sparky (once he is found) flies on ahead and tugs, and
+while the lead stands still the camera comes round to look along the way. It reads the state only and changes nothing in the run.
 
-**Sitting, swinging, jumping, running.** E sits on what can be sat on (the couch, the beds, the chairs, the bench) and acting again
+**The family talks.** A box low on the screen (high on a phone, clear of the thumbs) holds whoever is speaking: their face, filmed for it,
+their name, and their words coming out a letter at a time in a small voice of their own, while their lips move in the world. They say
+what has just happened, how to do a thing the first time it matters, where to go when the story stalls, and now and then something about
+nothing at all. Only those who are there speak: the lead, the found, and Sparky once he is forged. It is quiet in a moment and while
+something is read.
+
+**Books, scrolls and relics, close to.** Daddy's shelves hold some two hundred real books in tooled leather, and eight of them can be
+taken down: E takes one from its place, the camera becomes the lead's eyes, and it opens in their hands on an engraving and a page of
+words that catch gold as the eye comes to them. E turns the page and, after the last, puts the book back; walking off does too. A clue is
+unrolled and read the same way, and a relic is held up and turned in the light.
+
+**Sitting, swinging, jumping, running.** E sits on what can be sat on (the couch, the beds, the chairs, the bench and the two
+sculpted chairs of the porch) and acting again
 stands up; the swing in the meadow is ridden, each act a push higher, with the family watching from beyond the tree. Space jumps (it is
-only seen); Shift, or a drag further, runs. The looking glasses and the pond show the world in them (the one in the lead's room at a
-time, so the house is drawn again for one glass, not five).
+only seen); Shift, or a drag further, runs. The looking glasses and the pond show the world in them (only the one the lead is near,
+so the house is drawn again for one glass, not five).
 
 On the way: the family moments (sit with Kai at his cracked tower, split Zora's silly cube, breathe with Mama, sit with Daddy in the
 fog and knock), Daddy's locked drawer, pancakes, the card deck, the lamps, clues and inventors' relics in every room, tiny plasma to
@@ -97,10 +112,12 @@ or share is a decision for the platform's owners.
 
 **What it sounds like.** Every floor answers a shoe in its own way (flagstones, the kitchen's polished floor, the office's boards, the
 children's cork, their parents' carpet, grass, and the pond), a step for every stride; doors breathe open and shut; there are crickets,
-wind and an owl outside, leaves by the tree and water by the pond; and each of the thirty-six things that can be touched has a voice of
+wind and an owl outside, leaves by the tree and water by the pond; and each of the thirty-eight things that can be touched has a voice of
 its own. All of it is worked out from the state and the page's clock, and none of it can change a run.
 
-**The camera** knows the characters and the moment: behind the lead as they walk, their profile on a sharp turn, the front on a lean,
+**The camera** knows the characters and the moment: where two are together (someone found, someone making something) it tries the whole
+ring round them and stands where neither hides the other, nothing solid is in the way and a thing with a front is seen from it; before a
+looking glass it looks over the lead's shoulder at their face in it. For the rest: behind the lead as they walk, their profile on a sharp turn, the front on a lean,
 wide for the family; in close on the hands as each hand-key rises and lands; on the chest and face for the Savage Breath; pulled back to
 see a whole dance; and on the hill it cuts, on the beat, between the hands and the snake. The farewell has shots of its own: the tree, a
 family portrait for the hug, the dance out of the door, the whole stage from the hillside for the show, a close pass along the joined
@@ -135,7 +152,9 @@ and pulls back a little for each of them, so nobody stands between it and the le
 - `src/card/`: the share cards as they are painted: the metals and the weave, the scene behind the one a card is of, the front, the back,
   and the three shapes it can be sent as. `src/view/portrait.ts` films one of the family alone for it.
 - `src/sound/`: footsteps for every floor, the sounds of the place and the voices of the things, built from grains of tone and hiss.
-- `src/script/`: every word the game says, once: the hero cards, the moments' titles, the choices, the clues, relics and toasts.
+- `src/script/`: every word the game says, once: the hero cards, the moments' titles, the choices, the clues, relics and toasts, what the
+  family says (`speech.ts`, `ways.ts`) and the books on the shelves (`books.ts`).
+- `src/page/sayings.ts` decides what there is to say, `src/page/speech.ts` says it, and `src/sound/speaking.ts` is each one's voice.
 - `src/view/`: the 3D view (three.js on WebGL 2), which reads the rules' state and changes nothing: the stage, its light and what shines
   on everything from all round (`surround.ts`); what things are made of (`stuff.ts`, `matter.ts`: twenty-two stuffs worked out in the
   shader, from bark and flagstones to linen and terrazzo, every one of which greys and warms with its room); the sky; the camera that
@@ -147,7 +166,12 @@ and pulls back a little for each of them, so nobody stands between it and the le
   among them, and small planets), the farewell (`farewell.ts`, `family-farewell.ts`) and its show (`show.ts`), the world
   (`world/`: the house, the meadow, the garden, the tree and its three strands, the giant sly snake, the ancestors who come home, the
   stage, the band's instruments and the dancing crowd, Sparky, the looking glasses and the pond, the swing, what the family makes) and
-  the gold line-work of the magic, with its holographic shapes (`world/holograms.ts`, `world/sigils.ts`). The world and the family are made a part at a time
+  the gold line-work of the magic, with its holographic shapes (`world/holograms.ts`, `world/sigils.ts`). What is made of light is made
+  from one kit (`fx/`: lines a current runs along, lightning, motes, dials, the skin of a hologram, plasma, trails, shock waves, arrows,
+  fireflies). Looking closely is `reading.ts` (what is held up, and for how long), `holding.ts` (the hands under it) and `book/` (the
+  leather, the paper, the lettering, the engravings cut in line, the leaf that turns). Where the camera stands is `shots.ts` and
+  `two-shot.ts`; what shows the way, `nudge.ts`, `compass.ts` and `guiding.ts`. Still parts of one stuff are joined into one
+  (`world/fuse.ts`), so there is less to draw. The world and the family are made a part at a time
   (`assemble.ts`), after the page has answered the platform, so it can be started at once. With no graphics card (the picture drawn in
   software) it is made lighter (`software.ts`): fewer pixels, fewer curls and coarser bodies, the small instanced things thinned to a
   budget of triangles, small things far off left undrawn, parts brought in a few at a time, shaders built ahead off the
@@ -171,6 +195,9 @@ MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/people/build.py ali heerah kai zora 
 ```
 
 It needs `bpy`, `numpy`, OpenCV and `gcc`, and none of that is needed to build, test or play the game.
+
+`art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
+five stones of Kai's tower, modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
 
 ## How runs are checked
 
@@ -206,7 +233,8 @@ every milestone can be earned; weak play still finishes. The 3D view is tested w
 run, every kind of moment and every shot, the finale, the farewell and the grey ending; the farewell's choreography is tested too (the
 children in front in the hug, the arms behind them, no hand before a face, Sparky below every face, the held hands meeting). How it looks
 was checked in a browser. The people are tested as they were packed: every corner held by bones, every neck one smooth line, no curl before
-an eye; and a test keeps anyone from standing inside a lamp or a relic's stand. The page is played through the bundled game against a simulated platform.
+an eye; and a test keeps anyone from standing inside a lamp or a relic's stand. Everything indoors is measured against the walls of its own room, so
+nothing goes through one. The page is played through the bundled game against a simulated platform.
 
 ## Dependency
 
@@ -215,7 +243,7 @@ the verifier has none of it. Its MIT licence is shipped as `assets/third-party-n
 
 ## Drafts for the owner
 
-The title, the summary, the hero cards, every line in `src/script/`, the stats, the milestone list and the cover are drafts. Canon is
+The title, the summary, the hero cards, every line in `src/script/` (what the family says and the eight books too), the stats, the milestone list and the cover are drafts. Canon is
 the author's: nothing here names the Serpent or prints the tongue's decoder, and the seventh hand-key is never playable.
 
 ## Ownership

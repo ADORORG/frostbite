@@ -107,8 +107,9 @@ export function lookingGlass(
     clipBias: 0.003,
     color: silver,
     multisample: 0,
-    textureHeight: pixels,
-    textureWidth: Math.round((pixels * wide) / high),
+    // The shape of the picture it is seen in, more or less, so what glints in it is not drawn out sideways.
+    textureHeight: Math.round(pixels * 0.8),
+    textureWidth: Math.round(pixels * 1.3),
   });
   glass.scale.set(wide, high, 1);
   const plain = sheen("#8f97b8");

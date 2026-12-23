@@ -2,6 +2,7 @@ import { Vector3 } from "three";
 
 import type { Box } from "../rules/geometry.ts";
 import { clearance } from "./clearance.ts";
+import type { CameraFrame, Shot } from "./shots.ts";
 
 // Where the camera best stands to hold two at once: the lead's head, and the face of whoever they are with, or the thing being made. It
 // tries the whole ring round the two of them and takes the place where neither stands before the other, nothing solid is in the way, a
@@ -53,4 +54,59 @@ export function twoShot(two: Two): Vector3 {
     }
   }
   return best.setY(middle.y + two.lift);
+}
+
+// Before a looking glass (`out` is the way it faces): behind the lead and to one side, so their face is seen in it past them; further round
+// the nearer they stand to it. The side with more room.
+export function intoGlass(
+  head: Vector3,
+  glass: Vector3,
+  out: Vector3,
+  walls: readonly Box[],
+): { readonly look: Vector3; readonly stand: Vector3 } {
+  const off = Math.max(0.1, head.clone().sub(glass).dot(out));
+  const on = head.clone().addScaledVector(out, -off);
+  const close = Math.max(0, 0.9 - off);
+  const side = new Vector3(out.z, 0, -out.x);
+  const [one, other] = [1, -1].map((way) =>
+    on
+      .clone()
+      .addScaledVector(out, off + 1 - close * 0.25)
+      .addScaledVector(side, way * (0.8 + close * 0.95))
+      .setY(head.y + 0.1),
+  );
+  const clear = (at: Vector3 | undefined): number =>
+    at === undefined ? 0 : clearance(head, at, walls, 0.2);
+  return {
+    look: on.setY(head.y * 0.6 + glass.y * 0.4),
+    stand: (clear(other) > clear(one) ? other : one) ?? head.clone(),
+  };
+}
+
+// The lead and one of the family, face to face: from beside the line between them, so both are seen.
+export function pairOf(
+  frame: CameraFrame,
+  other: Vector3,
+  distance: number,
+): Shot {
+  const { lead } = frame;
+  const head = lead.at.clone().add(new Vector3(0, lead.height * 0.9, 0));
+  return {
+    distance,
+    fov: 44,
+    height: lead.height,
+    look: head
+      .clone()
+      .lerp(other, 0.5)
+      .add(new Vector3(0, -0.14, 0)),
+    stand: twoShot({
+      distance,
+      facing: lead.yaw,
+      from: head,
+      lift: 0.02,
+      to: other,
+      walls: frame.walls,
+    }),
+    swing: 0,
+  };
 }

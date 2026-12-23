@@ -8,6 +8,7 @@ import { isHero, stepOf } from "../rules/moment.ts";
 import type { PlayState } from "../rules/types.ts";
 import { dancing } from "./acting.ts";
 import type { Intent } from "./camera.ts";
+import { hung } from "./world/hung.ts";
 import { groundAt } from "./world/meadow.ts";
 
 const metresAt = (
@@ -34,7 +35,11 @@ export function focusOf(state: PlayState): Vector3 | null {
   }
   if (moment.kind === "mirror") {
     const mirror = mirrors[moment.arg];
-    return mirror === undefined ? null : metresAt(mirror, 1.2);
+    if (mirror === undefined) return null;
+    const glass = hung[mirror.id];
+    return glass === undefined
+      ? metresAt(mirror, 1.2)
+      : new Vector3(glass.x, glass.high, glass.z);
   }
   if (moment.kind === "forge") return metresAt(places.lamp, 1.1);
   if (moment.kind === "weave") return metresAt(places.loom, 1);
@@ -46,10 +51,16 @@ export function focusOf(state: PlayState): Vector3 | null {
   return null;
 }
 
-// The way the thing being made faces, if it has a front: Zora's canvas looks in over the meadow, Daddy's relic out over his desk, and
+// The way the looking glass or the thing being made faces, if it has a front: Zora's canvas looks in over the meadow, Daddy's relic out over his desk, and
 // Mama's song down the hall.
 export function facesOf(state: PlayState): Vector3 | null {
   const kind = state.moment?.kind;
+  if (kind === "mirror") {
+    const glass = hung[mirrors[state.moment?.arg ?? 0]?.id ?? ""];
+    return glass === undefined
+      ? null
+      : new Vector3(Math.sin(glass.turn), 0, Math.cos(glass.turn));
+  }
   if (kind === "masterpiece") return new Vector3(-1, 0, 0);
   return kind === "release" || kind === "song" ? new Vector3(0, 0, 1) : null;
 }

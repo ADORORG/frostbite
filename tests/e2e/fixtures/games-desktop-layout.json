@@ -5142,10 +5142,59 @@
     },
     {
       "h": 0,
+      "name": "div#speech.speech",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas#speech-face.speech-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.speech-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#speech-name.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-heard.heard-only",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "p#prompt.prompt",
       "w": 0,
       "x": 0,
       "y": 0
+    },
+    {
+      "h": 1,
+      "name": "p#reading.heard-only",
+      "w": 1,
+      "x": 15,
+      "y": 62
     },
     {
       "h": 0,
@@ -5739,10 +5788,59 @@
     },
     {
       "h": 0,
+      "name": "div#speech.speech",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas#speech-face.speech-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.speech-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#speech-name.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-heard.heard-only",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "p#prompt.prompt",
       "w": 0,
       "x": 0,
       "y": 0
+    },
+    {
+      "h": 1,
+      "name": "p#reading.heard-only",
+      "w": 1,
+      "x": 15,
+      "y": 62
     },
     {
       "h": 0,

@@ -134,6 +134,29 @@ describe("two held in one picture", () => {
     expect(facesOf(led())).toBeNull();
   });
 
+  it("looks over the lead's shoulder into a looking glass, on the side with room", () => {
+    const glass = new Vector3(0, 1.4, 0.9);
+    const wall = (x: number): Box => ({
+      x0: x - 100,
+      x1: x + 100,
+      z0: -4_000,
+      z1: 4_000,
+    });
+    for (const x of [700, -700]) {
+      const camera = settle("talk", {
+        faces: new Vector3(0, 0, -1),
+        focus: glass,
+        glass: true,
+        walls: [wall(x)],
+      });
+      expect(camera.position.z).toBeLessThan(-0.7);
+      expect(Math.sign(camera.position.x)).toBe(-Math.sign(x));
+      // Their face, as far behind the glass as they stand before it, is seen in it.
+      expect(inPicture(camera, new Vector3(0, 1.25, 1.8))).toBe(true);
+      expect(inPicture(camera, glass)).toBe(true);
+    }
+  });
+
   it("comes round to look along the way on while it is shown, and back behind the lead after", () => {
     const along = (camera: PerspectiveCamera): Vector3 =>
       camera.getWorldDirection(new Vector3()).setY(0).normalize();

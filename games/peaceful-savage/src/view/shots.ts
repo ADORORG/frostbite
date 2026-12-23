@@ -5,7 +5,7 @@ import type { Framed } from "./book/held.ts";
 import type { Placed } from "./family.ts";
 import type { Framing } from "./farewell.ts";
 import type { Seat } from "./seats.ts";
-import { twoShot } from "./two-shot.ts";
+import { intoGlass, pairOf, twoShot } from "./two-shot.ts";
 
 // The shots the camera knows: how far off it stands, how high, where round the lead, what it looks at and through how wide a lens.
 export type Intent =
@@ -34,7 +34,9 @@ export interface CameraFrame {
   readonly framed?: Framed | null;
   // The head of the one of the family the lead is with, if it is one of them.
   readonly other?: Vector3 | null;
-  // The way the thing being made faces, if it has a front.
+  // Whether the lead is looking into a looking glass (at the focus).
+  readonly glass?: boolean;
+  // The way the thing being made, or the glass, faces, if it has a front.
   readonly faces?: Vector3 | null;
   // The farewell's shot, while it plays.
   readonly framing: Framing | null;
@@ -68,34 +70,26 @@ export interface Shot {
 export const forward = (yaw: number): Vector3 =>
   new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
 
-// The lead and one of the family, face to face: from beside the line between them, so both are seen.
-function pairOf(frame: CameraFrame, other: Vector3, distance: number): Shot {
-  const { lead } = frame;
-  const head = lead.at.clone().add(new Vector3(0, lead.height * 0.9, 0));
-  return {
-    distance,
-    fov: 44,
-    height: lead.height,
-    look: head
-      .clone()
-      .lerp(other, 0.5)
-      .add(new Vector3(0, -0.14, 0)),
-    stand: twoShot({
-      distance,
-      facing: lead.yaw,
-      from: head,
-      lift: 0.02,
-      to: other,
-      walls: frame.walls,
-    }),
-    swing: 0,
-  };
-}
+// The shots of a moment that are one shot before a looking glass, over the shoulder into it.
+const shared: ReadonlySet<Intent> = new Set(["breath", "lean", "talk"]);
 
 export function shotFor(frame: CameraFrame): Shot {
   const { lead } = frame;
   const h = lead.height;
   const head = lead.at.clone().add(new Vector3(0, h * 0.88, 0));
+  if (frame.glass === true && frame.focus !== null && shared.has(frame.intent))
+    return {
+      distance: 2,
+      fov: 46,
+      height: h,
+      swing: 0,
+      ...intoGlass(
+        head,
+        frame.focus,
+        frame.faces ?? forward(lead.yaw + Math.PI),
+        frame.walls,
+      ),
+    };
   switch (frame.intent) {
     case "lean":
       return {

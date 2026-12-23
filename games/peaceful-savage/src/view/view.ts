@@ -226,6 +226,7 @@ export function createDepthView(
       const kindOf = state.moment?.kind;
       const other = kindOf !== undefined && isHero(kindOf) ? kindOf : null;
       const making = intent === "making";
+      const glass = kindOf === "mirror" && focus !== null && focus.z > 0;
       rig.update({
         camera: stage.camera,
         dt,
@@ -238,6 +239,7 @@ export function createDepthView(
         faces: facesOf(state),
         framed: eyes,
         framing: shot,
+        glass,
         ground: groundAt,
         group: family.companions().map(grounded),
         hands:
@@ -259,7 +261,7 @@ export function createDepthView(
         stage.camera.position,
         lead === null || farewelling || state.cause === "lit"
           ? null
-          : making && focus !== null
+          : (making || glass) && focus !== null
             ? focus
             : framed.at.clone().setY(framed.at.y + framed.height * 0.7),
         [state.lead, other],

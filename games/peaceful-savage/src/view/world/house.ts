@@ -16,6 +16,7 @@ import { shell } from "../../rules/layout.ts";
 import { taperedTube } from "../body/tube.ts";
 import { glowing, painted, starMap } from "../palette.ts";
 import { buildGreatWindow } from "./house-end.ts";
+import { fuse } from "./fuse.ts";
 import { buildFront } from "./house-front.ts";
 import { buildSliders, glazedWall } from "./house-glass.ts";
 import { buildOutside } from "./house-outside.ts";
@@ -243,6 +244,8 @@ export function buildHouse(rooms: Rooms, amount = 1): House {
     buildOutside(rooms),
     buildGreatWindow(rooms, rib),
   );
+  // All of it stands still but what slides, which comes after.
+  fuse(group);
   const sliders = buildSliders(rooms, rib);
   group.add(sliders.group);
   sliders.update(0, 0, 1);
