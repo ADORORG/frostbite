@@ -76,11 +76,25 @@ of light are laid along the ground from the lead's feet to where the story goes 
 the porch's steps, never through a wall; a great arrow turns over the place itself, Sparky (once he is found) flies on ahead and tugs, and
 while the lead stands still the camera comes round to look along the way. It reads the state only and changes nothing in the run.
 
-**The family talks.** A box low on the screen (high on a phone, clear of the thumbs) holds whoever is speaking: their face, filmed for it,
-their name, and their words coming out a letter at a time in a small voice of their own, while their lips move in the world. They say
-what has just happened, how to do a thing the first time it matters, where to go when the story stalls, and now and then something about
-nothing at all. Only those who are there speak: the lead, the found, and Sparky once he is forged. It is quiet in a moment and while
-something is read.
+**The family helps you play.** Whoever leads tells a new player what to do, in a box low on the screen (clear of the thumbs on a phone): their
+face, filmed for it, their name, and their words coming out a letter at a time in a small voice of their own, the keys they name drawn as
+gold buttons (and in words for thumbs on a touch screen). They say what comes next as soon as the last thing is done ("Maybe I should go
+check on Daddy"); what to press as they come up to anything ("There's Kai, and his tower's all in pieces. Press E and I'll sit with him"),
+and again, another way, after nine seconds beside it; how to walk, run, look with Savage Vision and get a low spark back, each when it is first
+of use; and, when all is quiet, something worth doing that the story does not wait for. One voice at a time: what has just happened breaks
+in on anything, help breaks in on small talk, and a line about a thing goes away as soon as the thing is done or left. In a challenge the
+lead is in its panel, saying what to press at every step: when the ring lands, the four counts of a breath and the moment to let go,
+what a choice is about, and another way round after a miss. The prompt hangs over the thing itself; what can be used glows gold, brighter and
+faster the nearer the lead comes, and what the story waits for from across the room; and a short quest in the corner says what is done, what
+to do now and how far along it is. The found and Sparky answer what happens in words of their own.
+
+**The place answers.** Two fire bowls stand cold at the foot of the porch steps until a hand lights them: they catch with a rush of sparks and
+burn on, embers going up and their light moving on the grass. The children's blocks stand in a little wall on their floor, and whoever walks
+through it sends them tumbling; they knock one another about, come to rest on a face, and stay where they are left, as do two balls and
+the lumps of earth where the great snake has been. Fallen leaves go up round the feet, and another comes down now and then. Once the
+tree has woken, every step leaves a print of gold that fades; the pond answers with rings and drops, and wet prints for a few steps after.
+Butterflies come back with the meadow's colour and lift out of the way. The ground shakes as the hill breaks open. All of it is only seen
+and heard: the rules never read it, so a run scores the same with it or without.
 
 **Books, scrolls and relics, close to.** Daddy's shelves hold some two hundred real books in tooled leather, and eight of them can be
 taken down: E takes one from its place, the camera becomes the lead's eyes, and it opens in their hands on an engraving and a page of
@@ -110,9 +124,14 @@ a time: each tips toward the pointer with foil running over it, turns over at a 
 story. The platform's frame blocks downloads and the share sheet, so the panel says how to save a card by hand; letting a game download
 or share is a decision for the platform's owners.
 
+**The final score.** Beside the score the platform keeps, the card after a run gives a final score out of ten thousand and a rank, from
+Little Spark to Keeper of the Tree: thirty parts in a hundred for how much of the story was told, twenty-five for what was found and made,
+fifteen for how soon the tree was lit, fifteen for true answers and beats on the mark, fifteen for how much the family grew. The three cards
+of the lit tree carry it. It is the page's own sum, worked out from the run.
+
 **What it sounds like.** Every floor answers a shoe in its own way (flagstones, the kitchen's polished floor, the office's boards, the
 children's cork, their parents' carpet, grass, and the pond), a step for every stride; doors breathe open and shut; there are crickets,
-wind and an owl outside, leaves by the tree and water by the pond; and each of the thirty-eight things that can be touched has a voice of
+wind and an owl outside, leaves by the tree and water by the pond; and each of the forty things that can be touched has a voice of
 its own. All of it is worked out from the state and the page's clock, and none of it can change a run.
 
 **The camera** knows the characters and the moment: where two are together (someone found, someone making something) it tries the whole
@@ -153,8 +172,10 @@ and pulls back a little for each of them, so nobody stands between it and the le
   and the three shapes it can be sent as. `src/view/portrait.ts` films one of the family alone for it.
 - `src/sound/`: footsteps for every floor, the sounds of the place and the voices of the things, built from grains of tone and hiss.
 - `src/script/`: every word the game says, once: the hero cards, the moments' titles, the choices, the clues, relics and toasts, what the
-  family says (`speech.ts`, `ways.ts`) and the books on the shelves (`books.ts`).
-- `src/page/sayings.ts` decides what there is to say, `src/page/speech.ts` says it, and `src/sound/speaking.ts` is each one's voice.
+  family says (`speech.ts` when something happens, `onward.ts` what comes next, `press.ts` what to press, `steps.ts` in a challenge, `tips.ts`
+  the rest) and the books on the shelves (`books.ts`). A test holds every line that names a key to have words for thumbs too.
+- `src/page/coach/` decides what there is to say, `src/page/speech.ts` says it, `src/page/step-voice.ts` says it in a challenge,
+  `src/page/keycaps.ts` draws the keys, `src/page/quest.ts` keeps the quest, and `src/sound/speaking.ts` is each one's voice.
 - `src/view/`: the 3D view (three.js on WebGL 2), which reads the rules' state and changes nothing: the stage, its light and what shines
   on everything from all round (`surround.ts`); what things are made of (`stuff.ts`, `matter.ts`: twenty-two stuffs worked out in the
   shader, from bark and flagstones to linen and terrazzo, every one of which greys and warms with its room); the sky; the camera that
@@ -170,7 +191,9 @@ and pulls back a little for each of them, so nobody stands between it and the le
   from one kit (`fx/`: lines a current runs along, lightning, motes, dials, the skin of a hologram, plasma, trails, shock waves, arrows,
   fireflies). Looking closely is `reading.ts` (what is held up, and for how long), `holding.ts` (the hands under it) and `book/` (the
   leather, the paper, the lettering, the engravings cut in line, the leaf that turns). Where the camera stands is `shots.ts` and
-  `two-shot.ts`; what shows the way, `nudge.ts`, `compass.ts` and `guiding.ts`. Still parts of one stuff are joined into one
+  `two-shot.ts`; what shows the way, `nudge.ts`, `compass.ts` and `guiding.ts`; what glows as the lead comes near, `beacons.ts`. The place that
+  answers is `living.ts` (`world/fire.ts`, `loose.ts`, `litter.ts`, `flutter.ts`, and `fx/rubble.ts`, `air.ts`, `flame.ts`, `prints.ts`).
+  Where a machine cannot keep up, `pace.ts` asks less of it a step at a time: fewer pixels, shadows drawn less often. Still parts of one stuff are joined into one
   (`world/fuse.ts`), so there is less to draw. The world and the family are made a part at a time
   (`assemble.ts`), after the page has answered the platform, so it can be started at once. With no graphics card (the picture drawn in
   software) it is made lighter (`software.ts`): fewer pixels, fewer curls and coarser bodies, the small instanced things thinned to a
@@ -197,7 +220,7 @@ MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/people/build.py ali heerah kai zora 
 It needs `bpy`, `numpy`, OpenCV and `gcc`, and none of that is needed to build, test or play the game.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
-five stones of Kai's tower, modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
+five stones of Kai's tower, the fire bowl, the children's blocks and ball, and a lump of split earth, modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
 
 ## How runs are checked
 

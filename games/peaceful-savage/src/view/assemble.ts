@@ -12,7 +12,8 @@ import {
   softwareTriangles,
   thinInstances,
 } from "./software.ts";
-import { buildWorld, type World } from "./world.ts";
+import { buildWorld } from "./world.ts";
+import type { World } from "./world-frame.ts";
 
 // What the view draws, made a part at a time (the world, then each of the family), each part in a task of its own, so the page goes on
 // answering while it is made (where the picture is drawn in software the whole would hold it for seconds). In software it is then made

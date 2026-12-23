@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 
 import { home, seatOf } from "./ride.ts";
 import { singAt, stage } from "./show.ts";
-import type { Ending } from "./world.ts";
+import type { Ending } from "./world-frame.ts";
 
 // The farewell, once the tree is lit (the seconds since). It always happens at home, at the tree, wherever the snake was healed:
 //   0 to 2.8    the family stands at the ancestor tree in the hall, facing it, as its third strand lights fully;

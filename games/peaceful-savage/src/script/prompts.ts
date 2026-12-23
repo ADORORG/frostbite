@@ -20,6 +20,8 @@ const thingWords: Readonly<Record<string, string>> = {
   couch: "Sit on the couch",
   curtain: "Open the curtains",
   drum: "Play the drum",
+  fireeast: "Light the fire",
+  firewest: "Light the fire",
   fridge: "Open the fridge",
   globe: "Spin the globe",
   hallplant: "Water the fern",
@@ -112,14 +114,15 @@ export function promptFor(
         : target.index === 6
           ? "Light the porch lamp"
           : "Switch on the lamp";
-    case "thing":
-      return thingWords[thingIds[target.index] ?? ""] ?? "Touch it";
+    case "thing": {
+      const id = thingIds[target.index] ?? "";
+      return id.startsWith("fire") && state.thingsOn[target.index] === true
+        ? "Put the fire out"
+        : (thingWords[id] ?? "Touch it");
+    }
   }
 }
 
-// When the story has stalled and the way on is shown: with Sparky, and before he is found.
-export const tugWords = "Sparky tugs you on: follow the arrows.";
-export const arrowWords = "Follow the arrows";
 // With a book open, and at its last page.
 export const readingWords = {
   last: "Put the book back",

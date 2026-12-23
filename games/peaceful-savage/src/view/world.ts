@@ -2,8 +2,9 @@ import { Group, Vector3 } from "three";
 
 import { zoneIds } from "../rules/constants.ts";
 import { stepOf } from "../rules/moment.ts";
-import type { PlayState } from "../rules/types.ts";
+import { createBeacons } from "./beacons.ts";
 import { createGuiding } from "./guiding.ts";
+import { buildLiving } from "./living.ts";
 import { drawingOf } from "./acting.ts";
 import { buildEffects } from "./fx.ts";
 import { buildHolograms } from "./world/holograms.ts";
@@ -23,7 +24,6 @@ import { buildGarden } from "./world/garden.ts";
 import { buildMeadow, groundAt } from "./world/meadow.ts";
 import { clock } from "./matter.ts";
 import { createRooms } from "./world/rooms.ts";
-import type { Riding } from "./ride.ts";
 import { buildBurrow, healedAt } from "./world/burrow.ts";
 import { buildCar } from "./world/car.ts";
 import { buildSerpent } from "./world/serpent.ts";
@@ -33,52 +33,11 @@ import { buildThings } from "./world/things.ts";
 import { buildWonders } from "./world/wonders.ts";
 import { flareOf } from "./farewell.ts";
 import { buildTree } from "./world/tree.ts";
+import type { World } from "./world-frame.ts";
 
 // Everything in the world but the family: the house and its furniture and things, the meadow and its swing, the ancestor tree, the grey
 // ones, the giant snake on the hill, Sparky, what there is to gather, and the gold line-work of the magic. Each room's colour eases toward what the rules
 // say; the tree is lit as the whole house is; a ring of gold spreads from each healing, finding and lighting.
-export interface WorldFrame {
-  readonly dt: number;
-  readonly camera?: Vector3 | null;
-  // Which of the books that can be read is out of its place, if one is.
-  readonly taken?: number | null;
-  // The lead's hands (for their gold trails), and where the lead stands, how tall and which way they face, if anyone leads.
-  readonly hands: readonly Vector3[];
-  readonly lead: {
-    readonly at: Vector3;
-    readonly height: number;
-    readonly yaw: number;
-  } | null;
-  readonly state: PlayState;
-  readonly time: number;
-  // How the run ended, if it has, and the seconds since: the tree lit, or the lead gone grey.
-  readonly ending: Ending;
-  // Where the farewell wants Sparky, if anywhere (null for the lead's shoulder).
-  readonly sparkyAt: Vector3 | null;
-  // Where the one the player moves on the stage stands, for the ring under them.
-  readonly marked?: Vector3 | null;
-  // The hover car after the show (null: not there).
-  readonly car?: Riding | null;
-  // How far forward the swing in the meadow has swung, in radians (0 at rest).
-  readonly swing?: number;
-  // Whether Sparky tugs the lead on toward the next step of the story.
-  readonly tugging?: boolean;
-}
-
-export interface Ending {
-  readonly kind: "grey" | "lit" | null;
-  readonly since: number;
-}
-
-export interface World {
-  readonly group: Group;
-  // How warm the world is now, from grey (0) to full colour (1).
-  readonly warmth: number;
-  // Where the giant snake gathers, for the camera.
-  readonly snake: Vector3;
-  update(frame: WorldFrame): void;
-}
-
 const flourishes = new Set([
   "found",
   "healed",
@@ -119,6 +78,8 @@ export function buildWorld(
   const shelves = buildShelves(rooms, detail);
   const wonders = buildWonders(rooms);
   const guiding = createGuiding();
+  const beacons = createBeacons();
+  const living = buildLiving(rooms, amount, lights, detail > 0);
   const garden = buildGarden(rooms.tones.meadow);
   const coil = buildCoil();
   const ancestors = buildAncestors(detail > 0);
@@ -152,6 +113,7 @@ export function buildWorld(
     stage,
     crowd,
     swing,
+    living,
   ])
     group.add(part.group);
   const snake = new Vector3(0, groundAt(0, -18) + 3.4, -18);
@@ -163,6 +125,8 @@ export function buildWorld(
   return {
     group,
     snake,
+    shaking: living.shaking,
+    sounds: living.sounds,
     update(frame) {
       const { state, time, dt } = frame;
       rooms.ease(state.colour, dt);
@@ -176,6 +140,17 @@ export function buildWorld(
       furniture.update(state, time, dt);
       things.update(state, time, dt);
       clock.value = time;
+      beacons.update(state, dt);
+      living.update({
+        camera: frame.camera ?? null,
+        dt,
+        feet:
+          frame.lead === null || state.ended
+            ? []
+            : [frame.lead, ...(frame.others ?? [])],
+        state,
+        time,
+      });
       swing.update(frame.swing ?? 0);
       // Never quite lit until the snake is healed: its third strand lights fully only then, at home.
       tree.update(

@@ -4,38 +4,50 @@ import type { News, PlayState } from "../rules/types.ts";
 import { toastOf } from "../script/news.ts";
 import { library } from "../script/books.ts";
 import {
-  arrowWords,
   hillHint,
   promptFor,
   readingWords,
   seatedWords,
-  tugWords,
 } from "../script/prompts.ts";
 import type { Look } from "../view/reading.ts";
 import { createSeating } from "../view/seats.ts";
 import { element } from "./elements.ts";
+import { writeWithCaps } from "./keycaps.ts";
 
-// The two lines over the screen: what the act key would do where the lead stands ("E: open the fridge"; sat down, "E: stand up") or, by
-// the giant snake asleep on the hill, what it waits for, or, when Sparky tugs, to follow him; and a toast when something happens
+// The two lines over the screen: the prompt, which hangs over the thing itself, its key as a gold button and what it would do ("E Open the
+// fridge"; sat down, "E Stand up"), or, by the giant snake asleep on the hill, what it waits for; and a toast when something happens
 // (Sparky found, a skill mastered), which stays a few seconds and goes. With a book open, the first says what turns its page.
+export interface Spot {
+  // Across and down the screen, in shares of it.
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface Overlay {
-  // `look` is what the lead holds up to look at, if anything (see reading.ts).
+  // `look` is what the lead holds up to look at, if anything (see reading.ts), and `spot` where the thing in reach is seen on the screen
+  // (null for the prompt's own place at the foot).
   readonly show: (
     state: PlayState,
     now: number,
-    tugging?: boolean,
     look?: Look | null,
+    spot?: Spot | null,
   ) => void;
   readonly hear: (news: News, now: number) => void;
 }
+
+// The prompt never goes off the edge, up under the readouts, or down where the family talks.
+const within = (value: number, least: number, most: number): string =>
+  `${String(Math.round(Math.max(least, Math.min(most, value)) * 1_000) / 10)}%`;
 
 const thingIds = things.map((thing) => thing.id);
 export const toastMs = 3_500;
 
 export function createOverlay(actWord: () => string): Overlay {
   const prompt = element("prompt", "p");
+  const picture = element("stage", "div");
   const toast = element("toast", "p");
   let until = 0;
+  let written = "";
   // Whether the lead sits, worked out as the view works it out (see seats.ts).
   const seating = createSeating();
   const page = element("reading", "p");
@@ -46,18 +58,35 @@ export function createOverlay(actWord: () => string): Overlay {
       toast.textContent = line;
       until = now + toastMs;
     },
-    show(state, now, tugging = false, look = null) {
+    show(state, now, look = null, spot = null) {
       const aim = aimOf(state);
       const sat = seating.update(state, 0);
       const open = look?.at.kind === "book" ? look.at : null;
       const leaves = open === null ? [] : (library[open.book]?.pages ?? []);
-      prompt.textContent =
+      const does =
         open !== null
-          ? `${actWord()}: ${open.opening >= leaves.length - 1 ? readingWords.last : readingWords.more}`
+          ? open.opening >= leaves.length - 1
+            ? readingWords.last
+            : readingWords.more
           : aim === null
-            ? (hillHint(state) ??
-              (tugging ? (state.sparky ? tugWords : arrowWords) : ""))
-            : `${actWord()}: ${sat === null ? promptFor(aim.target, state, thingIds) : seatedWords[sat.seat.kind]}`;
+            ? null
+            : sat === null
+              ? promptFor(aim.target, state, thingIds)
+              : seatedWords[sat.seat.kind];
+      const line =
+        does === null ? (hillHint(state) ?? "") : `[${actWord()}] ${does}`;
+      if (line !== written) {
+        written = line;
+        writeWithCaps(prompt, line);
+      }
+      // Over the thing itself, unless a book is open, the lead is sat down, or the thing is out of the picture.
+      const over = does !== null && open === null && sat === null ? spot : null;
+      prompt.dataset.over = String(over !== null);
+      // As much of it as there is either side of the thing must be in the picture.
+      const half = prompt.offsetWidth / Math.max(1, picture.offsetWidth) / 2;
+      const side = Math.max(0.16, half + 0.02);
+      prompt.style.left = over === null ? "" : within(over.x, side, 1 - side);
+      prompt.style.top = over === null ? "" : within(over.y, 0.24, 0.6);
       // The words of an open page, for a screen reader.
       const words =
         open === null

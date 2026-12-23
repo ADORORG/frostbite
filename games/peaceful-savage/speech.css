@@ -138,10 +138,4 @@ main:not([data-phase="running"]) .speech {
   .speech {
     inset-block: 9.25rem auto;
   }
-  @media (orientation: landscape) {
-    .speech {
-      inset-block-start: 5.5rem;
-      inline-size: min(30rem, 62%);
-    }
-  }
 }

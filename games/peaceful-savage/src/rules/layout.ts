@@ -89,7 +89,7 @@ const furniture: readonly Box[] = [
 ];
 
 // What stands on one foot, so nobody stands in it: where it is, and half its width. The relics' stands (`collect.ts`), then the floor lamps, the
-// rocket and the projector (`things.ts`), and Zora's easel.
+// rocket and the projector (`things.ts`), Zora's easel, and the two fire bowls at the foot of the porch steps.
 const standing: readonly Box[] = (
   [
     [-2_550, 1_850, 200],
@@ -108,6 +108,8 @@ const standing: readonly Box[] = (
     [-8_800, 9_600, 180],
     [-6_800, 10_400, 160],
     [13_700, -8_700, 260],
+    [-3_300, -7_300, 400],
+    [3_300, -7_300, 400],
   ] as const
 ).map(([x, z, half]) => box(x - half, z - half, x + half, z + half));
 

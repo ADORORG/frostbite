@@ -118,8 +118,10 @@ export const cardCopy = {
   play: "Come and play!",
   stats: {
     colour: "Colour",
+    final: "Out of 10,000",
     healed: "Healed",
     level: "Level",
+    rank: "Rank",
     score: "Score",
     threads: "Threads",
     time: "Time",

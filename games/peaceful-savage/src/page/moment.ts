@@ -3,19 +3,15 @@ import { stepOf } from "../rules/moment.ts";
 import { choiceIds } from "../rules/moments.ts";
 import type { PlayState } from "../rules/types.ts";
 import { skillCards } from "../script/cast.ts";
-import { choices, momentTitles, stepWords } from "../script/lines.ts";
+import { choices, momentTitles } from "../script/lines.ts";
 import { element } from "./elements.ts";
 
-// The moment the lead is in, laid over the screen: its title, what is said, and what the step asks for. A beat shows a ring closing on
+// The moment the lead is in, laid over the screen: its title, what is said, and what the step needs. A beat shows a ring closing on
 // its mark (press as it lands); a breath, a bar that fills for four counts in and empties for six out; a choice, the two answers as
-// buttons, in the order the seed gave them.
+// buttons, in the order the seed gave them. What to press at each step is said by whoever leads (step-voice.ts).
 export interface MomentPanel {
   readonly show: (state: PlayState) => void;
 }
-
-const keyNames = ["Cup", "Comb", "Knot", "Knock", "Split", "Let-Go"] as const;
-const keyIndex = (key: string): number =>
-  ["cup", "comb", "knot", "knock", "split", "letgo"].indexOf(key);
 
 // How far a beat's ring has closed (0 as it is set, 1 on the mark), and how full the breath bar is (0 to 1).
 export const ringOf = (state: PlayState): number => {
@@ -40,7 +36,6 @@ export function createMomentPanel(
   const panel = element("moment", "div");
   const title = element("moment-title", "h2");
   const said = element("moment-said", "p");
-  const hint = element("moment-hint", "p");
   const beat = element("beat", "div");
   const ring = element("beat-ring", "span");
   const breath = element("breath", "div");
@@ -71,27 +66,18 @@ export function createMomentPanel(
       answers.hidden = step.kind !== "choose";
       said.textContent = "";
       if (step.kind === "beat") {
-        const name = keyNames[keyIndex(step.key)] ?? "";
-        hint.textContent = `${name} ${stepWords.beat}`;
         ring.style.transform = `scale(${String(1.85 - ringOf(state) * 0.85)})`;
         beat.dataset.key = step.key;
       } else if (step.kind === "breath") {
-        hint.textContent =
-          moment.holding >= 0
-            ? stepWords.breathHold
-            : moment.exhaleUntil >= 0
-              ? stepWords.breathOut
-              : stepWords.breathIn;
         fill.style.inlineSize = `${String(Math.round(breathOf(state) * 100))}%`;
       } else if (step.kind === "choose") {
         const words = choices[step.choice];
         const truth = state.answers[choiceIds.indexOf(step.choice)] ?? 0;
         said.textContent = `${words.who}: “${words.said}”`;
-        hint.textContent = stepWords.choose;
         buttons.forEach((button, option) => {
           button.textContent = option === truth ? words.truth : words.trick;
         });
-      } else hint.textContent = stepWords[step.kind];
+      }
     },
   };
 }

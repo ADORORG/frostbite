@@ -102,6 +102,13 @@ const knock = (pitch: number, loud: number, at = 0): Effect => [
 const flowers = cloth(47, 0.34);
 const seat: Effect = [...cloth(41, 0.3), ...knock(78, 0.16, 0.04)];
 
+// A flint struck: two hard clicks and a scrape of sparks.
+const struck: Effect = [
+  ...knock(1_900, 0.12),
+  ...knock(2_200, 0.12, 0.09),
+  ...crackle(dice(61), { at: 0.08, gain: 0.1, long: 0.22 }, 14),
+];
+
 // What each thing says when it is touched, by its name.
 export const voices = {
   "thing-armchair": seat,
@@ -136,6 +143,8 @@ export const voices = {
     tone("sine", 236, 150, 0.16, 0.26, 0.21),
     tone("sine", 168, 74, 0.34, 0.42, 0.4),
   ],
+  "thing-fireeast": struck,
+  "thing-firewest": struck,
   "thing-fridge": [
     ...knock(92, 0.16),
     tone("sine", 118, 121, 0.9, 0.05, 0.1),

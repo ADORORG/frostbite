@@ -50,6 +50,8 @@ describe("the skill a touch screen's Practise button picks", () => {
     expect(
       suggestedSkill({ ...state, mastery: breathed, party: ["zora"] }),
     ).toBe(huddleSkill);
+    // A low spark asks for a breath before anything else.
+    expect(suggestedSkill({ ...state, spark: 10 })).toBe(breathSkill);
     expect(suggestedSkill({ ...state, jackets: true, party: ["zora"] })).toBe(
       huddleSkill,
     );

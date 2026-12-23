@@ -118,7 +118,9 @@ describe("the three-dimensional view", () => {
     );
     expect(made.renders).toBe(timeline.length);
     // With no size of its own (a box not yet laid out) the picture is 640 by 360.
-    expect(made.sizes).toEqual([[640, 360]]);
+    // (Shown at a few frames a second, as here, it is fitted again a little less sharp, and never at another size.)
+    expect(made.sizes.length).toBeGreaterThan(1);
+    expect(made.sizes.every(([w, h]) => w === 640 && h === 360)).toBe(true);
     const ahead = view.forward();
     expect(Math.hypot(ahead.x, ahead.z)).toBeGreaterThan(0.2);
   }, 120_000);

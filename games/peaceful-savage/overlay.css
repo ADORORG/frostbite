@@ -156,9 +156,7 @@ main[data-phase="over"] .prompt {
   display: none;
 }
 .moment-hint {
-  margin-block-start: 0.25rem;
-  color: var(--lavender);
-  font-size: 0.9rem;
+  color: var(--cream);
 }
 /* The beat: a gold mark, and a ring that closes on it from nearly twice its size; press as it lands. */
 .beat {
@@ -256,8 +254,8 @@ main[data-phase="over"] .prompt {
   .toast {
     inset-block-start: 4.75rem;
   }
-  /* Before the first run there is nothing to read out, and the title stands where the readouts would. */
-  :root body main[data-phase="ready"] .bar {
+  /* Before the first run there is nothing to read out, and after one the card says it all: their words stand where the readouts would. */
+  :root body main:is([data-phase="ready"], [data-phase="over"]) .bar {
     visibility: hidden;
   }
   /* While a run is played, the line that says how to play keeps clear of the buttons at the right thumb. */

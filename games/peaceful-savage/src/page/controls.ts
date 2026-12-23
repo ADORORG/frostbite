@@ -102,8 +102,18 @@ export function attachKeyboard(hands: Hands): () => void {
     const push = pushOf(held satisfies Held);
     hands.steer(push.x === 0 && push.y === 0 ? null : push, fast);
   };
+  // A key let go of in another window is let go of here too: nobody walks on by themselves.
+  const letGo = (): void => {
+    for (const way of ways) held[way] = false;
+    fast = false;
+    if (!hands.running()) return;
+    steer();
+    leap(false);
+    hands.act(false);
+  };
+  window.addEventListener("blur", letGo);
   // On the game's window: where a key pressed in the frame lands, and where the platform plays a key it forwards.
-  return attachKeys(window, keys, (action, phase) => {
+  const detach = attachKeys(window, keys, (action, phase) => {
     const down = phase === "down";
     if (action === "run") {
       fast = down;
@@ -134,6 +144,10 @@ export function attachKeyboard(hands: Hands): () => void {
       else hands.practise(skill);
     }
   });
+  return () => {
+    window.removeEventListener("blur", letGo);
+    detach();
+  };
 }
 
 // How far a finger must travel to be a drag or a swipe, and how long a still finger takes to be a hold, not a tap.

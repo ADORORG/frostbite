@@ -3,11 +3,14 @@ import type { EmblemName, Metal } from "@frostbite/game-sdk/emblems";
 import { type HeroId, ticksPerSecond } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { CardWords } from "../script/cards.ts";
+import { type Grade, gradeOf } from "./grade.ts";
 
 // What a card is of: the moment it was won in, whose card it is, and how the run stood then.
 export interface CardFacts {
   // How much of the house has its colour back, in hundredths.
   readonly colour: number;
+  // The final score and rank, on the cards of the lit tree.
+  readonly grade: Grade | null;
   readonly healed: number;
   readonly level: number;
   // Whose picture is on it, standing out of its frame; null for a card of the whole family, which is the photograph itself.
@@ -24,6 +27,7 @@ export const factsOf = (state: PlayState, words: CardWords): CardFacts => ({
     state.colour.reduce((sum, one) => sum + one, 0) /
       Math.max(1, state.colour.length),
   ),
+  grade: state.cause === "lit" ? gradeOf(state) : null,
   healed: state.greys.filter((grey) => grey.healed).length,
   hero: words.hero === undefined ? state.lead : words.hero,
   lead: state.lead,

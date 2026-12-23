@@ -3,6 +3,7 @@ import type {
   WebGLProgramParametersWithUniforms,
 } from "three";
 
+import { beckonGlow, beckonHead, beckonUniforms } from "./fx/beckon.ts";
 import type { Tone } from "./palette.ts";
 
 // What things are made of. Every material here is lit as the real stuff is (three's own physical light), and then given what makes it that
@@ -73,7 +74,7 @@ export function matter<M extends MeshStandardMaterial>(
   material.customProgramCacheKey = () =>
     `savage-${extra.key}${fade === undefined ? "" : "-fades"}`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, extra.uniforms ?? {}, {
+    Object.assign(shader.uniforms, extra.uniforms ?? {}, beckonUniforms, {
       ...(fade === undefined ? {} : { savageFade: fade }),
       savageClock: clock,
       savageColour: tone,
@@ -97,7 +98,7 @@ ${extra.move ?? ""}
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        `#include <common>\nvarying vec3 vRest;\nvarying vec3 vWhere_;\nuniform float savageColour;\nuniform float savageClock;${fade === undefined ? "" : "\nuniform float savageFade;"}`,
+        `#include <common>\nvarying vec3 vRest;\nvarying vec3 vWhere_;\nuniform float savageColour;\nuniform float savageClock;${beckonHead}${fade === undefined ? "" : "\nuniform float savageFade;"}`,
       )
       .replace("void main() {", `${tools}\n${extra.head ?? ""}\nvoid main() {`)
       .replace(
@@ -110,7 +111,7 @@ ${extra.move ?? ""}
       )
       .replace(
         "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>\n${extra.glow ?? ""}`,
+        `#include <emissivemap_fragment>\n${extra.glow ?? ""}${beckonGlow}`,
       )
       .replace(
         "#include <dithering_fragment>",

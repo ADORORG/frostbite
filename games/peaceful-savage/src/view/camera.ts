@@ -30,6 +30,8 @@ export type { CameraFrame, Intent } from "./shots.ts";
 export interface CameraRig {
   // Jumps straight to the shot (on the first frame, or after a cut).
   cut(): void;
+  // The ground's own shaking (0.05 a thing gone by under it, 0.3 the hill breaking open); it dies away by itself.
+  shake(hard: number): void;
   update(frame: CameraFrame): void;
 }
 
@@ -44,9 +46,14 @@ export function createCameraRig(): CameraRig {
   let fov = 50;
   let fresh = true;
   let flexed = 0;
+  let shaken = 0;
+  let clock = 0;
   return {
     cut() {
       fresh = true;
+    },
+    shake(hard) {
+      shaken = Math.max(shaken, hard);
     },
     update(frame) {
       const shot = shotFor(frame);
@@ -98,6 +105,12 @@ export function createCameraRig(): CameraRig {
       fov += (shot.fov - fov) * ease(3);
       fresh = false;
       frame.camera.position.copy(position);
+      if (shaken > 0.002) {
+        clock += dt;
+        frame.camera.position.x += Math.sin(clock * 47) * shaken * 0.22;
+        frame.camera.position.y += Math.sin(clock * 39 + 1) * shaken * 0.22;
+        shaken *= Math.exp(-2.6 * dt);
+      }
       frame.camera.fov = fov;
       frame.camera.updateProjectionMatrix();
       frame.camera.lookAt(look);

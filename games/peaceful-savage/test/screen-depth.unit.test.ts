@@ -18,6 +18,7 @@ const view = vi.hoisted(() => ({
   faces: [] as string[],
   filmed: [] as string[],
   shown: [] as { jumped?: number | null }[],
+  sounds: [] as string[],
 }));
 vi.mock("../src/view/view.ts", () => ({
   createDepthView: () => ({
@@ -28,6 +29,8 @@ vi.mock("../src/view/view.ts", () => ({
     },
     ready: Promise.resolve(),
     show: (frame: { jumped?: number | null }) => view.shown.push(frame),
+    sounds: () => view.sounds.splice(0),
+    spot: () => ({ x: 0.5, y: 0.4 }),
   }),
 }));
 
@@ -73,8 +76,12 @@ describe("the screen, where the world can be drawn", () => {
         time,
       });
     };
+    view.sounds.push("clackA");
     draw(0);
     expect(view.shown.at(-1)?.jumped).toBeNull();
+    // What is heard in the world is played, once.
+    expect(heard).toContain("clackA");
+    expect(view.sounds).toEqual([]);
     expect(screen.jump(100)).toBe(true);
     expect(screen.jump(100 + jumpMs - 1)).toBe(false);
     draw(600);

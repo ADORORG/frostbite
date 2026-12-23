@@ -21,6 +21,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import type { Character } from "./body/character.ts";
 import type { Tone } from "./palette.ts";
 import { tall } from "./matter.ts";
+import { createPace, ratioFor } from "./pace.ts";
 import { filmAlone } from "./portrait.ts";
 import { surroundOf } from "./surround.ts";
 
@@ -137,8 +138,8 @@ export interface Stage {
   // The quality it draws at: the one asked for, or the software one where there is no graphics card.
   readonly quality: Quality;
   readonly software: boolean;
-  // Fits the picture to its box, filling it.
-  fit(): void;
+  // Fits the picture to its box, filling it, as sharp as the machine keeps up with (told how long the last frame took, in milliseconds).
+  fit(took?: number): void;
   // Sets the lens for a shot framed at 16 by 9: on a box narrower than that the view widens, so the sides of the shot stay in.
   lens(fov: number): void;
   // Builds every shader the scene needs, without holding the page where the browser can build them on another thread.
@@ -212,16 +213,27 @@ export function createStage(
   const warmSky = new Color("#ffe1b0");
   const dusk = new Color("#3a2a5e");
   let fitted = "";
+  let frame = 0;
+  const pace = createPace();
   return {
     camera,
     quality,
     software,
-    fit() {
+    fit(took = 0) {
+      const ease = pace.update(software ? 0 : took);
+      frame += 1;
+      renderer.shadowMap.autoUpdate = ease.shadowEvery === 1;
+      renderer.shadowMap.needsUpdate = frame % ease.shadowEvery === 0;
       const boxWidth = canvas.clientWidth > 0 ? canvas.clientWidth : 640;
       const boxHeight = canvas.clientHeight > 0 ? canvas.clientHeight : 360;
       const width = Math.round(boxWidth);
       const height = Math.round(boxHeight);
-      const ratio = Math.min(quality.pixels, globalThis.devicePixelRatio || 1);
+      const ratio = ratioFor(
+        width,
+        height,
+        Math.min(quality.pixels, globalThis.devicePixelRatio || 1),
+        ease.sharp,
+      );
       const size = `${String(width)}x${String(height)}@${String(ratio)}`;
       if (size === fitted) return;
       fitted = size;

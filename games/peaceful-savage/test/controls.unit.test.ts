@@ -56,6 +56,27 @@ afterEach(() => {
 });
 
 describe("the keys", () => {
+  it("are all let go of when another window is looked at, so nobody walks on alone", () => {
+    const held = hands();
+    detach = attachKeyboard(held);
+    // Before a run there is nothing to let go of.
+    window.dispatchEvent(new Event("blur"));
+    expect(held.steer).not.toHaveBeenCalled();
+    running = true;
+    key("keydown", "ArrowUp");
+    key("keydown", "ShiftLeft");
+    key("keydown", "KeyE");
+    expect(held.steer).toHaveBeenLastCalledWith({ x: 0, y: 1 }, true);
+    window.dispatchEvent(new Event("blur"));
+    expect(held.steer).toHaveBeenLastCalledWith(null, false);
+    expect(held.act).toHaveBeenLastCalledWith(false);
+    detach();
+    detach = null;
+    const times = vi.mocked(held.steer).mock.calls.length;
+    window.dispatchEvent(new Event("blur"));
+    expect(held.steer).toHaveBeenCalledTimes(times);
+  });
+
   it("turn to who leads before a run, and start it on Enter", () => {
     const held = hands();
     detach = attachKeyboard(held);

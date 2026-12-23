@@ -1,14 +1,17 @@
 import type { HeroId, ZoneId } from "../rules/constants.ts";
 
-// What the family says as you play, in the box low on the screen: a word when something happens, a hand when you are stuck, and now and
-// then something about nothing at all. Original words, a draft for the owner. `lead` is whoever you play. Where the words name a key,
-// `touch` says it for fingers.
+// What the family says as you play, in the box low on the screen: a word when something happens, what to do next and what to press
+// (press.ts, onward.ts, steps.ts), and what is worth trying (tips.ts). Original words, a draft for the owner. `lead` is whoever you play;
+// `guide` is Sparky once he is found, and until then the lead. A key is written in square brackets, and drawn as a gold button; where the
+// words name one, `touch` says it for fingers.
 export type Speaker = HeroId | "sparky";
 export type Mood = "calm" | "open" | "smile" | "smirk" | "worry";
 export interface Line {
   readonly mood: Mood;
+  // What is said instead when the one who leads is the one it is about ("my drawer", not "Daddy's").
+  readonly own?: { readonly who: HeroId; readonly words: string };
   readonly touch?: string;
-  readonly who: Speaker | "lead";
+  readonly who: Speaker | "guide" | "lead";
   readonly words: string;
 }
 
@@ -19,31 +22,31 @@ export const line = (
   touch?: string,
 ): Line => ({ mood, who, words, ...(touch === undefined ? {} : { touch }) });
 
-// The first thing said, and what is said the first time something matters.
+export const ownedBy = (who: HeroId, words: string, said: Line): Line => ({
+  ...said,
+  own: { who, words },
+});
+
+// The first thing said, and what is said on sitting down.
 export const firstLines = {
-  act: line(
-    "lead",
-    "calm",
-    "When something's close enough to touch, press E and I'll see to it.",
-    "When something's close enough to touch, tap the screen and I'll see to it.",
-  ),
-  dim: line(
-    "lead",
-    "worry",
-    "My spark's getting low. A slow breath would help, or one of those bubbles of light.",
-  ),
   seat: line(
     "lead",
     "smile",
-    "Five minutes. The world can hold itself up for five minutes.",
+    "Five minutes. Press [E] when you want me back on my feet.",
+    "Five minutes. Tap when you want me back on my feet.",
   ),
   start: line(
     "lead",
     "worry",
-    "We're home, but all the colour's gone. Walk with the arrow keys, and let's find out why.",
-    "We're home, but all the colour's gone. Drag anywhere to walk, and let's find out why.",
+    "We're home, but all the colour's gone. Press the [arrow keys] and I'll walk.",
+    "We're home, but all the colour's gone. Drag on the screen and I'll walk.",
   ),
-  swing: line("lead", "open", "Higher! I can nearly see over the trees!"),
+  swing: line(
+    "lead",
+    "open",
+    "Whee! Press [E] again and again, and I'll go higher!",
+    "Whee! Tap again and again, and I'll go higher!",
+  ),
 } as const satisfies Readonly<Record<string, Line>>;
 
 // Coming into a room for the first time.
@@ -73,10 +76,14 @@ export const roomLines: Readonly<Record<ZoneId, Line>> = {
     "calm",
     "All these books. Take one down and read it, if you promise to put it back.",
   ),
-  parents: line(
-    "lead",
-    "calm",
-    "Mama's loom, all strung and nothing on it. It's waiting for its threads.",
+  parents: ownedBy(
+    "heerah",
+    "There's my loom, all strung and nothing on it. It's waiting for its threads.",
+    line(
+      "lead",
+      "calm",
+      "Mama's loom, all strung and nothing on it. It's waiting for its threads.",
+    ),
   ),
 };
 
@@ -174,23 +181,19 @@ export const newsLines: Readonly<Record<string, Line | undefined>> = {
   sensed: line(
     "heerah",
     "worry",
-    "Hush, a moment. There's a sly snake somewhere close by.",
+    "Hush, a moment. There's a sly snake close by. Press [Q] and look for it.",
+    "Hush, a moment. There's a sly snake close by. Tap [Vision] and look for it.",
   ),
   sparky: line(
     "sparky",
     "open",
     "Hello! I'm Sparky! I know the way to everywhere that matters. Shall we?",
   ),
-  thread: line(
-    "lead",
-    "calm",
-    "A thread of maridium. It's humming, as if it knows me.",
-  ),
   touch: line(
     "lead",
     "open",
-    "It knows my name! There's gold running through everything. Press Q to see it.",
-    "It knows my name! There's gold running through everything. Tap Vision to see it.",
+    "It knows my name! It gave me Savage Vision. Press [Q] to see what's hidden.",
+    "It knows my name! It gave me Savage Vision. Tap [Vision] to see what's hidden.",
   ),
   tower: line(
     "kai",
@@ -198,6 +201,11 @@ export const newsLines: Readonly<Record<string, Line | undefined>> = {
     "It's standing! A step at a time, and a breath in the middle. That's the whole trick.",
   ),
 };
+export const fireLine = line(
+  "lead",
+  "smile",
+  "Oh, that's better. Now anybody out there can see their way home.",
+);
 export const againLine = line("lead", "calm", "Show us the way, old one.");
 export const greyLines: readonly [Line, Line] = [
   line(

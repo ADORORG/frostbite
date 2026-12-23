@@ -1,4 +1,5 @@
 import {
+  Euler,
   Group,
   InstancedMesh,
   Matrix4,
@@ -15,6 +16,7 @@ import {
 import { places } from "../../rules/layout.ts";
 import { noise, painted, softGlow, type Tone } from "../palette.ts";
 import { groundAt } from "./meadow.ts";
+import { shapesOf } from "./modelled.ts";
 import { metres } from "./rooms.ts";
 
 // The giant snake, before anyone has seen it: it moves under the meadow. A ridge of turned earth runs along over it wherever it goes,
@@ -52,7 +54,7 @@ export function burrowAt(along: number): Vector3 {
   return new Vector3(x, groundAt(x, z), z);
 }
 // How fast it goes round, in radians a second (about a walking pace), and how often and for how long its back shows.
-const pace = 0.12;
+export const pace = 0.12;
 export const breach = { every: 13, lasts: 4.2 };
 // How far out of the ground its back is (0 to 1) at a time.
 export function breachAt(time: number): number {
@@ -63,12 +65,16 @@ export function breachAt(time: number): number {
 }
 
 const clods = 44;
+const over = new Vector3(0.6, 0.2, 0.77).normalize();
+const up_ = new Vector3(0, 1, 0);
 
 export function buildBurrow(tone: Tone): Burrow {
   const group = new Group();
   group.name = "burrow";
   const earth = painted(tone, { color: "#6b4a32", stuff: "soil" });
-  const ridge = new InstancedMesh(new SphereGeometry(1, 10, 8), earth, clods);
+  // Lumps of split earth (modelled a metre across), each lying its own way.
+  const lump = shapesOf("clod").get("soil") ?? new SphereGeometry(0.5, 10, 8);
+  const ridge = new InstancedMesh(lump, earth, clods);
   ridge.frustumCulled = false;
   ridge.receiveShadow = true;
   // The loop of its back: an arch of grey.
@@ -102,7 +108,7 @@ export function buildBurrow(tone: Tone): Burrow {
     disc.computeBoundingBox();
     disc.computeBoundingSphere();
   };
-  const burst = new InstancedMesh(new SphereGeometry(1, 7, 5), earth, thrown);
+  const burst = new InstancedMesh(lump, earth, thrown);
   burst.frustumCulled = false;
   burst.castShadow = true;
   const random = noise(53);
@@ -125,7 +131,12 @@ export function buildBurrow(tone: Tone): Burrow {
   light.scale.setScalar(3);
   group.add(ridge, back, scar, burst, light);
   const matrix = new Matrix4();
-  const still = new Quaternion();
+  const lying = Array.from({ length: clods + thrown }, () =>
+    new Quaternion().setFromEuler(
+      new Euler(random() * 6, random() * 6, random() * 6),
+    ),
+  );
+  const tumbled = new Quaternion();
   const size = new Vector3();
   return {
     group,
@@ -142,14 +153,18 @@ export function buildBurrow(tone: Tone): Burrow {
           const out = clod.far * t;
           const x = hill.x + Math.cos(clod.way) * torn.wide * out;
           const z = torn.z + Math.sin(clod.way) * torn.deep * out;
-          size.setScalar(t > 0 ? clod.size * (1 - healed) : 0);
+          size.setScalar(t > 0 ? clod.size * 2 * (1 - healed) : 0);
+          // Turning over as it flies, and lying as it falls.
+          tumbled
+            .setFromAxisAngle(over, (1 - t) * (6 + clod.high * 2))
+            .multiply(lying[clods + index] ?? tumbled);
           matrix.compose(
             new Vector3(
               x,
               groundAt(x, z) + clod.size * 0.5 + 4 * t * (1 - t) * clod.high,
               z,
             ),
-            still,
+            tumbled,
             size,
           );
           burst.setMatrixAt(index, matrix);
@@ -168,8 +183,10 @@ export function buildBurrow(tone: Tone): Burrow {
         const swell =
           Math.sin(Math.PI * Math.min(1, (clod + 1) / 5) * 0.5) *
           (1 - age) ** 1.3;
-        size.set(0.62, 0.06 + 0.4 * swell, 0.62);
-        matrix.compose(at.setY(at.y - 0.03), still, size);
+        size.set(1.2, 0.16 + 0.95 * swell, 1.2);
+        // They turn slowly as they are pushed up and over.
+        tumbled.setFromAxisAngle(up_, along * 2 + clod * 2.4);
+        matrix.compose(at.setY(at.y - 0.03), tumbled, size);
         ridge.setMatrixAt(clod, matrix);
       }
       ridge.instanceMatrix.needsUpdate = true;

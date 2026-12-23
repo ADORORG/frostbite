@@ -93,8 +93,16 @@ function numbers(pen: Pen, card: CardFacts, metal: Metal): void {
   const told: readonly (readonly [string, string])[] = [
     [stats.score, card.score.toLocaleString("en-US")],
     [stats.colour, `${String(card.colour)}%`],
-    [stats.healed, `${String(card.healed)}/6`],
-    [stats.threads, `${String(card.threads)}/6`],
+    // The lit tree's cards say how the whole run went.
+    ...(card.grade === null
+      ? ([
+          [stats.healed, `${String(card.healed)}/6`],
+          [stats.threads, `${String(card.threads)}/6`],
+        ] as const)
+      : ([
+          [stats.final, card.grade.points.toLocaleString("en-US")],
+          [stats.rank, card.grade.rank],
+        ] as const)),
     [stats.time, clock(card.seconds)],
   ];
   const wide = (cardWide - 148) / told.length;

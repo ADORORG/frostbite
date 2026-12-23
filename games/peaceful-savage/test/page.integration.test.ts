@@ -100,7 +100,7 @@ describe("the page's keys, choosing, pause and sound", () => {
     expect(text("hero-name")).toBe("Mama Heerah");
     press("Enter");
     await settle(150);
-    expect(text("prompt")).toBe("E: Touch the ancestor tree");
+    expect(text("prompt")).toBe("E Touch the ancestor tree");
     key("keydown", "KeyE");
     key("keyup", "KeyE");
     await settle(100);

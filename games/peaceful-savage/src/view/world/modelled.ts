@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  Color,
   Float32BufferAttribute,
   Group,
   type Material,
@@ -79,6 +80,22 @@ export function shapesOf(name: string): ReadonlyMap<string, BufferGeometry> {
   );
   known.set(name, made);
   return made;
+}
+
+// A plain shape given one colour at its corners, as the modelled ones have.
+export function coloured(
+  shape: BufferGeometry,
+  colour: string,
+): BufferGeometry {
+  const { b, g, r } = new Color(colour);
+  const { count } = shape.getAttribute("position");
+  return shape.setAttribute(
+    "color",
+    new Float32BufferAttribute(
+      Array.from({ length: count }, () => [r, g, b]).flat(),
+      3,
+    ),
+  );
 }
 
 // A thing whole, each of its shapes in the stuff given for it (or in `other`).

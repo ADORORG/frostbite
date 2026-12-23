@@ -49,6 +49,10 @@
           >
             <span id="spark-fill"></span>
           </div>
+          <div id="quest" class="quest" data-on="false">
+            <strong id="quest-title"></strong>
+            <ul id="quest-steps" aria-label="The quest"></ul>
+          </div>
           <p id="toast" class="toast" aria-live="polite"></p>
           <div id="speech" class="speech" hidden>
             <canvas
@@ -123,7 +127,28 @@
           <div id="moment" class="moment" hidden>
             <h2 id="moment-title"></h2>
             <p id="moment-said" class="moment-said"></p>
-            <p id="moment-hint" class="moment-hint"></p>
+            <div class="moment-help">
+              <canvas
+                id="moment-face"
+                class="moment-face"
+                width="192"
+                height="192"
+                aria-hidden="true"
+              ></canvas>
+              <p class="moment-line">
+                <strong id="moment-name" class="speech-name"></strong>
+                <span
+                  id="moment-hint"
+                  class="moment-hint"
+                  aria-hidden="true"
+                ></span>
+                <span
+                  id="moment-heard"
+                  class="heard-only"
+                  aria-live="polite"
+                ></span>
+              </p>
+            </div>
             <div id="beat" class="beat" hidden>
               <span class="beat-mark"></span><span id="beat-ring"></span>
             </div>

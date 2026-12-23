@@ -2,6 +2,7 @@ import type { EffectName } from "../audio.ts";
 import { ways } from "../rules/layout.ts";
 import type { PlayState } from "../rules/types.ts";
 import { groundUnder, type Outside, stepOn } from "../sound/steps.ts";
+import { things } from "../rules/things.ts";
 import { groundAt, onPorch, pond, steps } from "../view/world/ground.ts";
 import { onRoad } from "../view/world/road.ts";
 
@@ -19,6 +20,9 @@ export interface Sounding {
 const stride = 720;
 const runStride = 1_050;
 const near = 3_400;
+const fires = things
+  .map((thing, index) => ({ index, thing }))
+  .filter(({ thing }) => thing.id.startsWith("fire"));
 const crickets = ["cricketA", "cricketC", "cricketB"] as const;
 
 const outside: Outside = {
@@ -40,6 +44,7 @@ export function createSounding(sfx: (effect: EffectName) => void): Sounding {
   let nextWind = 0;
   let nextOwl = 0;
   let nextLeaves = 0;
+  let nextFire = 0;
   let landing = Number.POSITIVE_INFINITY;
   // Chances for the ear only: never the same gap twice.
   let turn = 0;
@@ -91,6 +96,16 @@ export function createSounding(sfx: (effect: EffectName) => void): Sounding {
       if ([...open].some((k) => !opened.has(k))) sfx("doorOpen");
       else if ([...opened].some((k) => !open.has(k))) sfx("doorShut");
       opened = open;
+      // A fire is heard from as far off as its light falls, one breath of it running into the next.
+      const burns = fires.some(
+        ({ index, thing }) =>
+          state.thingsOn[index] === true &&
+          Math.hypot(x - thing.x, z - thing.z) < 6_000,
+      );
+      if (burns && time >= nextFire) {
+        nextFire = time + 1_350;
+        sfx(count % 2 === 0 ? "fireA" : "fireB");
+      }
       const out = z < 0 || z > 14_100 || Math.abs(x) > 12_100;
       if (time >= nextCricket) {
         if (out) sfx(crickets[count % 3] ?? "cricketA");

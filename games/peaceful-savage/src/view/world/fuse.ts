@@ -62,7 +62,7 @@ export function fuse(root: Object3D): void {
 }
 
 // How big round (metres) a thing must be for its shadow to be worth the drawing.
-const worth = 0.1;
+const worth = 0.15;
 export function shadeOnlyBig(root: Object3D): void {
   root.updateWorldMatrix(true, true);
   const scale = new Vector3();

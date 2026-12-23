@@ -1,14 +1,13 @@
 import { Vector3 } from "three";
 
-import { heroIds } from "../rules/constants.ts";
 import { type Point, zoneAt } from "../rules/geometry.ts";
 import { greyAt, greyHomes } from "../rules/greys.ts";
 import { familySpots, places } from "../rules/layout.ts";
 import type { PlayState } from "../rules/types.ts";
-import type { Next } from "../script/ways.ts";
+import type { Next } from "../script/onward.ts";
 
 // Where the story goes next, as Savage Vision shows it and Sparky leans toward it: the tree until it is touched, the lamp until Sparky is
-// forged, then whoever of the family is still lost, a thread lying where a grey one was healed, the nearest grey one still unhealed, the
+// forged, then the first of the family still lost, a thread lying where a grey one was healed, the nearest grey one still unhealed, the
 // loom once all six threads are in, and at the last the hill. And the way there through the house's doorways, never through a wall.
 const near = (from: Point, options: readonly Point[]): Point | null => {
   let best: Point | null = null;
@@ -23,6 +22,10 @@ const near = (from: Point, options: readonly Point[]): Point | null => {
   return best;
 };
 
+// The order the family is looked for in: from the tree in the hall outward (the office, the porch, the meadow), so the way on never changes
+// its mind as the lead walks. Any of them may be found first.
+const findingOrder = ["heerah", "ali", "kai", "zora"] as const;
+
 // What the story waits for next, and where it is.
 export function nextOf(
   state: PlayState,
@@ -30,15 +33,10 @@ export function nextOf(
   if (state.lead === null || state.ended) return null;
   if (!state.touchedTree) return { at: places.tree, what: "tree" };
   if (!state.sparky) return { at: places.lamp, what: "lamp" };
-  const lost = heroIds.filter(
-    (hero) => hero !== state.lead && !state.party.includes(hero),
+  const hero = findingOrder.find(
+    (one) => one !== state.lead && !state.party.includes(one),
   );
-  const family = near(
-    state,
-    lost.map((hero) => familySpots[hero]),
-  );
-  const hero = lost.find((one) => familySpots[one] === family);
-  if (family !== null && hero !== undefined) return { at: family, what: hero };
+  if (hero !== undefined) return { at: familySpots[hero], what: hero };
   const threads = state.greys
     .filter((grey) => grey.thread === 1)
     .map((grey) => ({ x: grey.dropX, z: grey.dropZ }));

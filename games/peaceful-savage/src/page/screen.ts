@@ -3,24 +3,29 @@ import { createGuideLayer } from "@frostbite/game-sdk/guide-layer";
 import { isTouchScreen } from "@frostbite/game-sdk/touch";
 
 import type { EffectName } from "../audio.ts";
+import { aimOf } from "../rules/act.ts";
 import type { PlayState } from "../rules/types.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
 import type { StageControl } from "../view/show.ts";
 import { leapSeconds } from "../view/body/leap.ts";
 import { createNudge } from "../view/nudge.ts";
+import { hangingOver } from "../view/hanging.ts";
 import { createReading } from "../view/reading.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { createDealer } from "./card-deal.ts";
 import type { Card, CardMaker } from "./cards.ts";
 import { element } from "./elements.ts";
+import { createFaces } from "./faces.ts";
 import type { Hud } from "./hud.ts";
 import type { MomentPanel } from "./moment.ts";
 import type { Overlay } from "./overlay.ts";
+import { createQuest } from "./quest.ts";
 import type { Select } from "./select.ts";
 import { createSounding } from "./sounding.ts";
 import { createSpeech } from "./speech.ts";
 import { type Ground, north } from "./steer.ts";
+import { createStepVoice } from "./step-voice.ts";
 
 // The screen and everything over it: the three-dimensional view (made once the platform has answered, since making it takes a moment
 // and the first-screen card covers the screen meanwhile) or, where WebGL 2 cannot be had, the flat map on the screen's own canvas; then
@@ -76,10 +81,10 @@ export function createScreen(parts: ScreenParts): Screen {
   const sounding = createSounding(parts.sfx);
   // What the lead looks at closely, worked out as the view works it out, for the words over the screen.
   const reading = createReading();
-  const speech = createSpeech(
-    parts.sfx,
-    (hero) => depth?.portrait(hero, true) ?? null,
-  );
+  const faces = createFaces((hero) => depth?.portrait(hero, true) ?? null);
+  const speech = createSpeech(parts.sfx, faces);
+  const quest = createQuest();
+  const stepVoice = createStepVoice(parts.sfx, faces);
   let drawnAt = 0;
   return {
     build() {
@@ -119,6 +124,7 @@ export function createScreen(parts: ScreenParts): Screen {
           tugging,
         });
       else if (flat !== null) drawMap(flat, state, chosen, frame.time / 1000);
+      if (depth !== null) for (const heard of depth.sounds()) parts.sfx(heard);
       // The picture for a share card is taken straight after the screen is drawn, while the frame is still there to copy.
       const card = parts.cards.snap(
         depth !== null ? world : flat === null ? null : screen,
@@ -130,13 +136,16 @@ export function createScreen(parts: ScreenParts): Screen {
         parts.sfx("card");
         parts.onCard(card);
       }
+      const aim = aimOf(state);
       parts.overlay.show(
         state,
         frame.time,
-        tugging,
         depth === null ? null : look,
+        aim === null ? null : (depth?.spot(hangingOver(aim)) ?? null),
       );
+      quest(frame.running ? state : null);
       parts.moment.show(state);
+      stepVoice.show(state);
       parts.hud.show(state, frame.best, frame.running);
       layer.show(frame.card);
     },

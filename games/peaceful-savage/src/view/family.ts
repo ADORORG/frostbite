@@ -14,7 +14,7 @@ import { farewell } from "./farewell.ts";
 import type { Look } from "./reading.ts";
 import type { Sitting } from "./seats.ts";
 import type { StageControl } from "./show.ts";
-import type { Ending } from "./world.ts";
+import type { Ending } from "./world-frame.ts";
 import { groundAt } from "./world/meadow.ts";
 
 // The family in the world: the lead where the rules put them (eased between ticks), the found close at the lead's sides (on the lead's

@@ -53,6 +53,9 @@ export const things: readonly Thing[] = [
   // The two chairs of the porch.
   { id: "porchchair", x: 2_800, z: -2_300 },
   { id: "porchpod", x: 4_050, z: -3_850 },
+  // The fire bowls at the foot of the porch steps.
+  { id: "firewest", x: -3_300, z: -7_300 },
+  { id: "fireeast", x: 3_300, z: -7_300 },
 ];
 
 // The lamps of the house, out at the start (every light in the house guttered out, one by one), and the porch lamp by the front door.

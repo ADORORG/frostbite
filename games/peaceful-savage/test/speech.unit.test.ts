@@ -1,162 +1,101 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createFaces } from "../src/page/faces.ts";
+import { piecesOf, plainOf, writeWithCaps } from "../src/page/keycaps.ts";
 import { createOverlay } from "../src/page/overlay.ts";
-import { createSayings, isHere, newsLine } from "../src/page/sayings.ts";
+import { createQuest, questOf } from "../src/page/quest.ts";
 import { createSpeech, speechMs } from "../src/page/speech.ts";
-import { ticksPerSecond } from "../src/rules/constants.ts";
-import { creations } from "../src/rules/create.ts";
+import { createStepVoice } from "../src/page/step-voice.ts";
 import { places } from "../src/rules/layout.ts";
-import type { News, PlayState } from "../src/rules/types.ts";
-import {
-  againLine,
-  firstLines,
-  greetings,
-  greyLines,
-  newsLines,
-  roomLines,
-} from "../src/script/speech.ts";
-import { chatter, wayLines } from "../src/script/ways.ts";
-import { library } from "../src/script/books.ts";
-import { readingWords, seatedWords } from "../src/script/prompts.ts";
+import { beginMoment } from "../src/rules/moment.ts";
 import { things } from "../src/rules/things.ts";
+import type { News, PlayState } from "../src/rules/types.ts";
+import { library } from "../src/script/books.ts";
+import { questPresses } from "../src/script/press.ts";
+import { readingWords, seatedWords } from "../src/script/prompts.ts";
+import { firstLines, roomLines } from "../src/script/speech.ts";
+import { beatSteps } from "../src/script/steps.ts";
 import type { Look } from "../src/view/reading.ts";
 import { byId, loadPage } from "./support/dom.ts";
 import { drawing, noDrawing } from "./support/pen.ts";
-import { led } from "./support/states.ts";
+import { at, led } from "./support/states.ts";
 
 const news = (kind: string, detail = "", tick = 1): News =>
   ({ detail, kind, tick }) as News;
-const second = ticksPerSecond;
+const nowhere = { x: -9_000, z: -25_000 };
 
-describe("what there is to say", () => {
-  it("answers news in the words of whoever it is for", () => {
-    expect(newsLine(news("found", "zora"))).toBe(greetings.zora);
-    expect(newsLine(news("found", "nobody"))).toBeNull();
-    expect(newsLine(news("made", "ali"))?.who).toBe("ali");
-    expect(newsLine(news("made", "nobody"))).toBeNull();
-    expect(newsLine(news("touch"))).toBe(newsLines.touch);
-    expect(newsLine(news("touch", "again"))).toBe(againLine);
-    expect(newsLine(news("greying", "1"))).toBe(greyLines[0]);
-    expect(newsLine(news("greying", "2"))).toBe(greyLines[1]);
-    expect(newsLine(news("thing", "3"))).toBeNull();
-    expect(creations.every(({ hero }) => newsLine(news("made", hero)))).toBe(
-      true,
-    );
+beforeEach(loadPage);
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("the keys in the words", () => {
+  it("are told apart from the words round them, and heard without their brackets", () => {
+    const line = "Press [E], or the [arrow keys].";
+    expect(piecesOf(line)).toEqual([
+      { cap: false, text: "Press " },
+      { cap: true, text: "E" },
+      { cap: false, text: ", or the " },
+      { cap: true, text: "arrow keys" },
+      { cap: false, text: "." },
+    ]);
+    expect(plainOf(line)).toBe("Press E, or the arrow keys.");
+    expect(piecesOf("Nothing to press")).toHaveLength(1);
   });
 
-  it("lets only those who are there speak", () => {
-    const alone = led();
-    expect(isHere(alone, "lead")).toBe(true);
-    expect(isHere(alone, "kai")).toBe(true);
-    expect(isHere(alone, "zora")).toBe(false);
-    expect(isHere(alone, "sparky")).toBe(false);
-    const together = led({ party: ["zora"], sparky: true });
-    expect(isHere(together, "zora")).toBe(true);
-    expect(isHere(together, "sparky")).toBe(true);
-  });
-
-  it("begins with how to walk, then says each thing the first time it matters, and never twice", () => {
-    const sayings = createSayings();
-    const far: Partial<PlayState> = { spark: 60, x: -9_000, z: -25_000 };
-    const at = (tick: number, over: Partial<PlayState> = {}) =>
-      led({ ...far, tick, ...over });
-    const quiet = (state: PlayState, sat: "seat" | "swing" | null = null) =>
-      sayings.next(state, false, sat, true)?.line ?? null;
-    expect(quiet(at(1))).toBe(firstLines.start);
-    // While it is being said, and for two seconds after, nothing else is.
-    expect(sayings.next(at(30), false, null, false)).toBeNull();
-    expect(quiet(at(40))).toBeNull();
-    const later = 30 + second * 2;
-    expect(quiet(at(later), "swing")).toBe(firstLines.swing);
-    expect(quiet(at(later), "seat")).toBe(firstLines.seat);
-    expect(quiet(at(later), "seat")).toBeNull();
-    expect(quiet(at(later, { spark: 10 }))).toBe(firstLines.dim);
-    expect(quiet(at(later, { spark: 10 }))).toBeNull();
-    // Something in reach.
-    expect(quiet(at(later, { x: 0, z: 4_600 }))).toBe(firstLines.act);
-    // A room walked into, once the run is under way.
-    expect(quiet(at(later))).toBeNull();
-    expect(quiet(at(second * 12 + 1))).toBe(roomLines.meadow);
-    expect(quiet(at(second * 12 + 2))).toBeNull();
-    // A new run begins again from the beginning.
-    expect(quiet(at(1))).toBe(firstLines.start);
-  });
-
-  it("shows the way as the arrows are laid, and another way after a good while; and talks about nothing when all is quiet", () => {
-    const sayings = createSayings();
-    const at = (tick: number, over: Partial<PlayState> = {}) =>
-      led({ spark: 60, tick, x: -9_000, z: -25_000, ...over });
-    sayings.next(at(1), false, null, true);
-    const [first, second_] = wayLines.tree;
-    expect(sayings.next(at(300), true, null, true)?.line).toBe(first);
-    sayings.next(at(310), true, null, false);
-    expect(sayings.next(at(330), true, null, false)).toBeNull();
-    const still = 330 + second * 14 + 1;
-    expect(sayings.next(at(still), true, null, true)?.line).toBe(second_);
-    // News breaks in on anything, once.
-    const told = at(still + 1, { news: news("mirror", "", still) });
-    expect(sayings.next(told, false, null, false)).toMatchObject({
-      breaksIn: true,
-      line: newsLines.mirror,
-    });
-    expect(sayings.next(told, false, null, false)).toBeNull();
-    // Then nothing for half a minute: the lead is alone, and Kai has something to say.
-    sayings.next(at(still + 100), false, null, true);
-    const idle = at(still + 100 + second * 30);
-    expect(sayings.next(idle, false, null, true)?.line).toBe(
-      chatter.find(({ who }) => who === "kai"),
-    );
-    // Someone who is not there never speaks up.
-    const nobody = at(still + 200 + second * 90, { lead: "ali" });
-    expect(sayings.next(nobody, false, null, true)?.line.who).toBe("ali");
+  it("are drawn as buttons, each whole as soon as its first letter is out", () => {
+    const into = document.createElement("p");
+    writeWithCaps(into, "Hold [Shift] now", 3);
+    expect(into.innerHTML).toBe("Hol");
+    writeWithCaps(into, "Hold [Shift] now", 6);
+    expect(into.querySelector("kbd.wide")?.textContent).toBe("Shift");
+    expect(into.textContent).toBe("Hold Shift");
+    writeWithCaps(into, "[E] Sit down");
+    expect(into.querySelector("kbd")?.className).toBe("keycap");
+    expect(into.textContent).toBe("E Sit down");
   });
 });
 
 describe("the box the family talks in", () => {
-  beforeEach(loadPage);
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
   it("lets the words out a letter at a time in the speaker's own voice, their face beside them, then puts itself away", () => {
     const { calls } = drawing();
     const heard: string[] = [];
     const filmed: string[] = [];
     const speech = createSpeech(
       (effect) => heard.push(effect),
-      (hero) => {
+      createFaces((hero) => {
         filmed.push(hero);
         return hero === "kai" ? document.createElement("canvas") : null;
-      },
+      }),
     );
     const box = byId("speech");
     speech.show(null, 0, false, false);
     expect(box.hidden).toBe(true);
-    const state = led({ spark: 60, tick: 5, x: -9_000, z: -25_000 });
+    const state = led({ spark: 60, tick: 5, ...nowhere });
     speech.show(state, 1_000, false, false);
     expect(box.hidden).toBe(false);
     expect(box.dataset.who).toBe("kai");
     expect(box.dataset.mood).toBe("worry");
     expect(byId("speech-name").textContent).toBe("Kai");
-    expect(byId("speech-heard").textContent).toBe(
-      `Kai: ${firstLines.start.words}`,
-    );
+    const plain = plainOf(firstLines.start.words);
+    expect(byId("speech-heard").textContent).toBe(`Kai: ${plain}`);
     expect(byId("speech-words").textContent).toBe("");
     expect(speech.talking()).toBe("kai");
     expect(filmed).toEqual(["kai"]);
     for (let time = 1_050; time < 3_000; time += 50)
       speech.show(state, time, false, false);
-    expect(firstLines.start.words).toContain(
-      byId("speech-words").textContent.trim(),
-    );
+    expect(plain).toContain(byId("speech-words").textContent.trim());
     expect(heard.length).toBeGreaterThan(3);
     expect(heard.every((effect) => /^kai[ABC]$/.test(effect))).toBe(true);
-    // All said, it stays to be read, silent; then it goes.
-    const long = speechMs(firstLines.start.words);
+    // All said, it stays to be read, silent, its key a button; then it goes.
+    const long = speechMs(plain, "worry");
     speech.show(state, 1_000 + long - 10, false, false);
-    expect(byId("speech-words").textContent).toBe(firstLines.start.words);
+    expect(byId("speech-words").textContent).toBe(plain);
+    expect(byId("speech-words").querySelector("kbd")?.textContent).toBe(
+      "arrow keys",
+    );
     expect(speech.talking()).toBeNull();
     speech.show(state, 1_000 + long + 10, false, false);
     expect(box.hidden).toBe(true);
@@ -168,10 +107,10 @@ describe("the box the family talks in", () => {
     expect(calls).toContain("ellipse");
     expect(filmed).toEqual(["kai"]);
     // Someone breaks in; with no picture of them, the box still speaks.
-    const joined = {
+    const joined: PlayState = {
       ...found,
       news: news("found", "zora", 7),
-      party: ["zora" as const],
+      party: ["zora"],
     };
     speech.show(joined, 20_100, false, false);
     expect(byId("speech-name").textContent).toBe("Zora");
@@ -184,20 +123,112 @@ describe("the box the family talks in", () => {
     expect(box.hidden).toBe(true);
   });
 
-  it("does without a face where nothing can be drawn", () => {
+  it("puts a line about a thing away as soon as the thing is left behind", () => {
     noDrawing();
     const speech = createSpeech(
       () => undefined,
-      () => null,
+      createFaces(() => null),
     );
-    speech.show(led({ tick: 5, ...places.tree }), 0, false, false);
+    const near = (tick: number) => ({ ...at(led(), places.tree), tick });
+    speech.show(near(1), 0, false, false);
+    speech.show(near(10), 9_000, false, false);
+    speech.show(near(20), 9_100, false, false);
+    expect(byId("speech-heard").textContent).toContain(
+      plainOf(questPresses.tree.first.words),
+    );
+    speech.show(led({ ...nowhere, tick: 21 }), 9_200, false, false);
     expect(byId("speech").hidden).toBe(false);
+    speech.show(led({ ...nowhere, tick: 22 }), 10_400, false, false);
+    expect(byId("speech").hidden).toBe(true);
+  });
+
+  it("speaks of what is the lead's own as their own", () => {
+    noDrawing();
+    const said = (lead: "heerah" | "kai") => {
+      const speech = createSpeech(
+        () => undefined,
+        createFaces(() => null),
+      );
+      const room = { lead, spark: 60, x: 6_900, z: 9_400 };
+      let words = "";
+      for (let tick = 1; tick < 900; tick += 3) {
+        const x = room.x + (tick % 2) * 900;
+        speech.show(led({ ...room, tick, x }), tick * 33, false, false);
+        words += ` ${byId("speech-heard").textContent}`;
+      }
+      return words;
+    };
+    expect(said("kai")).toContain(roomLines.parents.words);
+    expect(said("heerah")).toContain(roomLines.parents.own?.words);
+  });
+});
+
+describe("whoever leads, in a challenge's panel", () => {
+  it("says what to press, whole, the moment a step begins, and once", () => {
+    drawing();
+    const heard: string[] = [];
+    const voice = createStepVoice(
+      (effect) => heard.push(effect),
+      createFaces(() => document.createElement("canvas")),
+    );
+    voice.show(led());
+    expect(byId("moment-hint").textContent).toBe("");
+    const forging = beginMoment(led({ lead: "zora", tick: 9 }), "forge");
+    voice.show(forging);
+    voice.show({ ...forging, tick: 12 });
+    expect(byId("moment").dataset.who).toBe("zora");
+    expect(byId("moment-name").textContent).toBe("Zora");
+    expect(byId("moment-hint").textContent).toBe(
+      plainOf(beatSteps.first.words),
+    );
+    expect(byId("moment-hint").querySelector("kbd")?.textContent).toBe("E");
+    expect(byId("moment-heard").textContent).toContain("Zora: Watch");
+    expect(heard).toEqual(["zoraA"]);
+    const missed = { ...forging, news: news("beat-miss", "", 40) };
+    voice.show(missed);
+    expect(byId("moment-hint").textContent).toBe(
+      plainOf(beatSteps.missed.words),
+    );
+    expect(heard).toHaveLength(2);
+    voice.show({ ...missed, ended: true });
+    expect(heard).toHaveLength(2);
+  });
+});
+
+describe("the quest in the corner", () => {
+  it("shows the step just done, the one to do now with how far along it is, and the next", () => {
+    expect(questOf(led()).map(({ mark }) => mark)).toEqual(["now", "next"]);
+    const finding = led({ party: ["ali"], sparky: true, touchedTree: true });
+    expect(questOf(finding)).toEqual([
+      { mark: "done", text: "Help the last lit lamp" },
+      { mark: "now", text: "Find the family 1/3" },
+      { mark: "next", text: "Listen to the sly snakes 0/6" },
+    ]);
+    const done = led({
+      cause: "lit",
+      jackets: true,
+      party: ["ali", "zora", "heerah"],
+      sparky: true,
+      threads: 6,
+      touchedTree: true,
+    });
+    expect(questOf(done).map(({ mark }) => mark)).toEqual(["done"]);
+    const show = createQuest();
+    const box = byId("quest");
+    show(finding);
+    expect(box.dataset.on).toBe("true");
+    const first = byId("quest-steps").firstChild;
+    show({ ...finding, tick: 9 });
+    // Written again only when it changes.
+    expect(byId("quest-steps").firstChild).toBe(first);
+    show(beginMoment(finding, "forge"));
+    expect(box.dataset.on).toBe("false");
+    show(null);
+    expect(box.dataset.on).toBe("false");
   });
 });
 
 describe("the lines over the screen while something is looked at", () => {
-  beforeEach(loadPage);
-
   it("say what turns the page and what puts the book back, and give its words to be read out", () => {
     const overlay = createOverlay(() => "E");
     const state = led({ x: 9_100, z: 5_950 });
@@ -207,32 +238,31 @@ describe("the lines over the screen while something is looked at", () => {
       since: 1,
     });
     const last = (library[0]?.pages.length ?? 1) - 1;
-    overlay.show(state, 0, false, look(0, 0));
-    expect(byId("prompt").textContent).toBe(`E: ${readingWords.more}`);
+    overlay.show(state, 0, look(0, 0));
+    expect(byId("prompt").textContent).toBe(`E ${readingWords.more}`);
     const page = byId("reading").textContent;
     expect(page).toContain(library[0]?.title);
     expect(page).toContain(library[0]?.pages[0]?.words);
-    overlay.show(state, 0, false, look(0, last));
-    expect(byId("prompt").textContent).toBe(`E: ${readingWords.last}`);
+    overlay.show(state, 0, look(0, last));
+    expect(byId("prompt").textContent).toBe(`E ${readingWords.last}`);
     // A book that is not there reads as nothing, and breaks nothing.
-    overlay.show(state, 0, false, look(99, 0));
+    overlay.show(state, 0, look(99, 0));
     expect(byId("reading").textContent).toBe(". ");
     // A clue is on its scroll, so its line over the screen is for the ear.
     const clue: Look = { at: { index: 0, kind: "clue" }, near: 1, since: 1 };
-    overlay.show(state, 0, false, clue);
+    overlay.show(state, 0, clue);
     expect(byId("reading").textContent).toBe("");
     expect(byId("toast").dataset.read).toBe("true");
     overlay.show(state, 0);
     expect(byId("toast").dataset.read).toBe("false");
-    // Sat on a chair of the porch.
+    // Sat on a chair of the porch, it keeps to its own place.
     const chair = things.findIndex(({ id }) => id === "porchchair");
     const { x = 0, z = 0 } = things[chair] ?? {};
     const near = led({ tick: 9, x, z: z - 700 });
     overlay.show(near, 0);
-    overlay.show(
-      { ...near, news: news("thing", String(chair), 10), tick: 10 },
-      0,
-    );
-    expect(byId("prompt").textContent).toBe(`E: ${seatedWords.seat}`);
+    const sat = { ...near, news: news("thing", String(chair), 10), tick: 10 };
+    overlay.show(sat, 0, null, { x: 0.5, y: 0.4 });
+    expect(byId("prompt").textContent).toBe(`E ${seatedWords.seat}`);
+    expect(byId("prompt").dataset.over).toBe("false");
   });
 });

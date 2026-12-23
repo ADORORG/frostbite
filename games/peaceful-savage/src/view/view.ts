@@ -6,15 +6,15 @@ import {
   Vector3,
 } from "three";
 
+import type { EffectName } from "../audio.ts";
 import { type HeroId, heroIds } from "../rules/constants.ts";
-import { box } from "../rules/geometry.ts";
-import { field, shell, ways } from "../rules/layout.ts";
 import { isHero } from "../rules/moment.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { Speaker } from "../script/speech.ts";
 import { assemble, type Parts } from "./assemble.ts";
 import { facesOf, focusOf, intentOf } from "./attention.ts";
 import { createHeld } from "./book/held.ts";
+import { bounds, trunks } from "./bounds.ts";
 import { createCameraRig, type Intent } from "./camera.ts";
 import type { Placed } from "./family.ts";
 import { wayOn } from "./compass.ts";
@@ -53,24 +53,16 @@ export interface DepthView {
   // Settles once the world and the family are made and the picture can be drawn.
   readonly ready: Promise<void>;
   show(frame: ViewFrame): void;
+  // What has just been heard in the world, once.
+  sounds(): readonly EffectName[];
+  // Where a place in the world is seen, across and down the picture in shares of it; null where it is not in the picture.
+  spot(at: Vector3): { readonly x: number; readonly y: number } | null;
 }
 
-// What the camera stays inside: the house's walls, and the hedge round the meadow (beyond it are the trees).
-// What the camera may not look through: the walls, the field's edge, and the wall over each doorway (a body walks under an arch; the
-// camera stays on the body's side of it).
-const arches = [
-  box(-3_100, 2_400, -2_900, 3_800),
-  box(-3_100, 9_600, -2_900, 11_000),
-  box(2_900, 2_400, 3_100, 3_800),
-  box(2_900, 9_600, 3_100, 11_000),
-  ...ways,
-];
-// What the camera keeps clear of: the walls, and the trunks of the ancestor tree and the swing's tree.
-const bounds = [...shell, ...field, ...arches];
-const trunks = [
-  box(-750, 5_250, 750, 6_750),
-  box(11_550, -7_350, 12_250, -6_650),
-];
+// Whether motion is to be kept down.
+const still = (): boolean =>
+  "matchMedia" in globalThis &&
+  globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const grounded = (one: Placed): Placed => ({
   ...one,
@@ -114,6 +106,7 @@ export function createDepthView(
   let wasIntent: Intent = "select";
   let endedAt: number | null = null;
   const looking = new Vector3();
+  const seen = new Vector3();
   return {
     ready,
     forward() {
@@ -129,14 +122,22 @@ export function createDepthView(
             close,
           );
     },
+    sounds: () => parts?.world.sounds() ?? [],
+    spot(at) {
+      if (parts === null) return null;
+      seen.copy(at).project(stage.camera);
+      return seen.z > 1 || Math.abs(seen.x) > 1 || Math.abs(seen.y) > 1
+        ? null
+        : { x: (seen.x + 1) / 2, y: (1 - seen.y) / 2 };
+    },
     show(frame) {
       // A slow picture (one drawn in software, where a frame can take a second) is drawn at most a third of the time, resting twice as
       // long as the last one took, so the page always has time to answer the player.
       const started = now();
       if (parts === null || started < restUntil) return;
       const { family, sight, tones, world } = parts;
-      stage.fit();
       const time = now() / 1000;
+      stage.fit(last === null ? 0 : (time - last) * 1_000);
       const dt =
         last === null ? 1 / 60 : Math.min(0.1, Math.max(0, time - last));
       last = time;
@@ -182,6 +183,7 @@ export function createDepthView(
         camera: stage.camera.position,
         car: family.played()?.car ?? null,
         marked: family.played()?.marked ?? null,
+        others: family.companions(),
         sparkyAt: family.played()?.sparky ?? null,
         state,
         swing: sitting?.angle ?? 0,
@@ -222,6 +224,7 @@ export function createDepthView(
           : { ...placed, at: shot.anchor, height: shot.height, yaw: 0 };
       if ((lead !== null) !== leading) rig.cut();
       leading = lead !== null;
+      if (!still()) rig.shake(world.shaking());
       const [left, right] = hands;
       const kindOf = state.moment?.kind;
       const other = kindOf !== undefined && isHero(kindOf) ? kindOf : null;

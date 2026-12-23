@@ -19,6 +19,11 @@ describe("where the story goes next", () => {
     expect(goalOf(touched)).toEqual(places.lamp);
     const lit = { ...touched, sparky: true };
     expect(goalOf(lit)).toEqual(familySpots.heerah);
+    // The way on does not change its mind as the lead walks: Mama by the tree, then the office, the porch and the meadow.
+    expect(goalOf({ ...lit, ...familySpots.kai })).toEqual(familySpots.heerah);
+    const found = { ...lit, party: ["heerah" as const] };
+    expect(goalOf(found)).toEqual(familySpots.ali);
+    expect(goalOf({ ...found, ...familySpots.kai })).toEqual(familySpots.ali);
     const together = {
       ...lit,
       party: ["ali", "heerah", "kai"] as const,

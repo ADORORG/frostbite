@@ -4,7 +4,7 @@ import { effects } from "../src/audio.ts";
 import { createSounding } from "../src/page/sounding.ts";
 import { collides } from "./support/solid.ts";
 import { relics } from "../src/rules/collect.ts";
-import { lamps } from "../src/rules/things.ts";
+import { lamps, things } from "../src/rules/things.ts";
 import type { PlayState } from "../src/rules/types.ts";
 import { groundUnder, stepOn } from "../src/sound/steps.ts";
 import { led } from "./support/states.ts";
@@ -113,5 +113,16 @@ describe("what stands on one foot", () => {
   it("lets nobody stand inside a lamp or a relic's stand", () => {
     for (const { id, x, z } of [...lamps, ...relics])
       expect([id, collides({ x, z })]).toEqual([id, true]);
+  });
+
+  it("crackles by a fire that burns, one breath running into the next, and not by a cold one or from the hill", () => {
+    const west = things.findIndex(({ id }) => id === "firewest");
+    const lit = { thingsOn: things.map((_, k) => k === west) };
+    const by = [-2_500, -8_600] as const;
+    const heard = starting(walked(by, by, 4, lit), "fire");
+    expect(heard.length).toBeGreaterThanOrEqual(3);
+    expect(starting(walked(by, by, 4), "fire")).toEqual([]);
+    const far = [0, -20_000] as const;
+    expect(starting(walked(far, far, 4, lit), "fire")).toEqual([]);
   });
 });
