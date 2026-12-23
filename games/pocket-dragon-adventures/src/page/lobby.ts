@@ -8,6 +8,7 @@ import {
 } from "../view/beast/outfit.ts";
 import { type Dragon, dragonOf, dragons } from "../view/dragons/catalog.ts";
 import { type QuestId, questIds } from "../rules/quests.ts";
+import { kit } from "../script/kit.ts";
 import { lairLocked, lairOpened, questCards } from "../script/second.ts";
 import type { Choice } from "../view/hero.ts";
 import { element } from "./elements.ts";
@@ -46,6 +47,8 @@ export function attachLobby(choose: () => void): LobbyPanel {
   const outfits = element("lobby-outfits", "div");
   const hint = element("lobby-hint", "p");
   const news = element("lobby-news", "p");
+  element("lobby-credit", "p").textContent =
+    `${kit.community}. ${kit.official}.`;
   // (There from the first, so that the card never grows under a finger.)
   hint.textContent = byInput(
     "Left and right turn the ring, up and down change the outfit, Q swaps the quest, Enter chooses.",

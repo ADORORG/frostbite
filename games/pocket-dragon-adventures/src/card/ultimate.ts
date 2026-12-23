@@ -1,3 +1,4 @@
+import { creditLines } from "./credit.ts";
 import type { CardFacts } from "./facts.ts";
 import { cardWords, isUltimate, lineOf } from "../script/cards.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
@@ -217,9 +218,7 @@ export function paintUltimate(
     .forEach((part, k) => pen.fillText(part, cx, 1_052 + k * 37));
   numbers(pen, card, "iris");
   playPill(pen);
-  pen.fillStyle = "rgb(230 220 240 / 0.8)";
-  pen.font = `500 14.5px ${plain}`;
-  pen.fillText(cardWords.credit, cx, 1_338);
+  creditLines(pen, card.dragon, cx, 1_338, plain);
   // Two frames, gold in every colour.
   pen.lineWidth = 34;
   pen.strokeStyle = plated(pen, "iris", 0, 0, cardWide, cardHigh);

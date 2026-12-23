@@ -2,6 +2,7 @@ import type { Metal } from "@frostbite/game-sdk/emblems";
 
 import { cardWords, lineOf, playAt } from "../script/cards.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
+import { creditLines } from "./credit.ts";
 import type { CardFacts } from "./facts.ts";
 import { markOf } from "./marks.ts";
 import { metals, type Pen, plate, plated } from "./metals.ts";
@@ -250,9 +251,7 @@ export function paintFront(
     .forEach((part, k) => pen.fillText(part, middle, 1_008 + k * 44));
   numbers(pen, card, metal);
   playPill(pen);
-  pen.fillStyle = "rgb(230 220 240 / 0.72)";
-  pen.font = `500 14.5px ${plain}`;
-  pen.fillText(cardWords.credit, middle, 1_334);
+  creditLines(pen, card.dragon, middle, 1_336, plain);
   pen.font = `700 18px ${plain}`;
   pen.fillStyle = metals[metal].glow;
   pen.fillText(

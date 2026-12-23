@@ -9,6 +9,7 @@ import {
 import { boardWords, partWords, rankWords } from "../script/board.ts";
 import { cardWords } from "../script/cards.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
+import { creditLines } from "./credit.ts";
 import type { CardFacts } from "./facts.ts";
 import { fitted, heavy, named, plain, playPill } from "./front.ts";
 import { type Pen, plate, plated } from "./metals.ts";
@@ -188,9 +189,7 @@ export function paintFinal(
   );
   bars(pen, parts);
   playPill(pen);
-  pen.fillStyle = "rgb(230 220 240 / 0.8)";
-  pen.font = `500 14.5px ${plain}`;
-  pen.fillText(cardWords.credit, middle, 1_338);
+  creditLines(pen, card.dragon, middle, 1_338, plain);
   // Two frames, gold in every colour.
   pen.lineWidth = 34;
   pen.strokeStyle = plated(pen, "iris", 0, 0, cardWide, cardHigh);

@@ -1,7 +1,7 @@
 # Pocket Dragon Adventures: Dungeon Quest
 
-Two story-led quests in a real-time 3D world (a dungeon escape, then a kart chase and a raid on a rocket tower), starring **the Pocket Dragons**, used with Pocket Dragons' permission. A Pocket
-Dragons community project; not an official Pocket Dragons product. The characters, their models and their look belong to Pocket Dragons
+Two story-led quests in a real-time 3D world (a dungeon escape, then a kart chase and a raid on a rocket tower), starring **the Pocket Dragons**.
+Pocket Dragons community project. Not an official Pocket Dragons product. The characters, their models and their look belong to Pocket Dragons
 (see "The dragons' models" and "Credits" below); every dragon rides inside the game's own script.
 
 It is the first quest of **Pocket Dragon Adventures**, and the template for the rest: see [QUESTS.md](QUESTS.md) for how the jungle,
@@ -354,16 +354,6 @@ official clips are rebaked once, offline, for that hanging (`clips.json`). The l
 To remake them: pack each file again with the same steps and replace its data file. The source files stay with Pocket Dragons' kit;
 they are not in this repository.
 
-## The tiger dragon's model
-
-Sculpted in Blender 5 by a script (`build_tiger_dragon.py`, kept with the Pocket Dragons artwork, not in this repository): signed
-distance fields for the body, head, jaw and paws, meshed by surface nets; horns, ears, crest and cheek tufts, eyes with lids, the
-bandana, shirt, gold chain and bracelets and the wings as their own parts; a 37-bone rig, weights by bone heat; and the fur's paint
-(stripe phase and amount, pale and dark) worked out per vertex and carried as two sets of texture coordinates. Exported as glTF (in a
-background Blender, from the saved `.blend`), welded, pruned and quantized with glTF-Transform (positions left whole, as the shaders
-read the rest pose), then written as base64 into `src/view/beast/model.json`. To remake it: run the script in Blender, export, run the
-glTF-Transform step, and replace `model.json`. Fur depth (shells), stripes, eyes and the hologram are drawn in the game's shaders.
-
 ## Defu's model
 
 Her body, skin map and rig begin from MakeHuman's base (CC0), shaped, painted and dressed by scripts kept outside this repository; her
@@ -452,11 +442,18 @@ three.js 0.187.0 (MIT), bundled for the 3D view; its licence is in `assets/third
 
 ## Credits
 
-The Pocket Dragons (every dragon in the opening, the carousel and the Depths, and the hatchlings) are Pocket Dragons' characters and
-Pocket Dragons artwork, used with their permission: <https://pocketdragons.io/creator-kit>. Their models and artwork are all rights
-reserved by Pocket Dragons and are not covered by this repository's software licence. A Pocket Dragons community project; not an
-official Pocket Dragons product. The level, the outfits, the opening and carousel, their words, the stats, the milestones and their
-drawings are a draft for the owner. Defu, her Lair, her rocket, the ancient dragon at the end and this model of Glitchy are this game's own; the ghost and acid
+Pocket Dragons community project. Not an official Pocket Dragons product. Pocket Dragons artwork, used under the Pocket Dragons Community
+Noncommercial Asset Licence. Creator Kit and terms: <https://pocketdragons.io/creator-kit>. Blinky and Pinky are by Godwin
+([@plooshGWIN](https://x.com/plooshGWIN)).
+
+That covers every dragon in the opening, the carousel and the Depths, and the hatchlings. The models and artwork are all rights reserved by
+Pocket Dragons and are not covered by this repository's software licence; which files of the kit they came from, with the notices to keep,
+is in `assets/third-party-notices.txt`. The credit is given on the carousel, on every card, in the credits after the end
+(`src/script/kit.ts`) and in the game's description. The kit allows a free, noncommercial, independently named project, posing its models
+and making new animations for them. It asks for written permission first for the outfits, for the $DUN name, for anything that earns money,
+and it may for the game's own name, which begins with theirs.
+
+The level, the outfits, the opening and carousel, their words, the stats, the milestones and their drawings are a draft for the owner. Defu, her Lair, her rocket, the ancient dragon at the end and this model of Glitchy are this game's own; the ghost and acid
 dragons and the hatchlings are Pocket Dragons' models.
 
 Defu's body, and the hands that catch Glitchy, begin from the MakeHuman community's base mesh, skins and rig (<https://static.makehumancommunity.org>), as packed by

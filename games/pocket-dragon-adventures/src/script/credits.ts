@@ -1,4 +1,5 @@
 import type { DropName } from "../encore.ts";
+import { kit } from "./kit.ts";
 import type { Line } from "./speech.ts";
 
 // What is said and written after the end: what the ancient dragon has to say for itself, what the little one makes of what Defu dropped, how
@@ -66,10 +67,11 @@ export const credits = {
   ],
   made: "Made with",
   thanks: [
-    "Pocket Dragons artwork",
-    "pocketdragons.io/creator-kit",
-    "A Pocket Dragons community project",
-    "Not an official Pocket Dragons product",
+    kit.community,
+    kit.official,
+    kit.artwork,
+    kit.terms,
+    kit.makers,
     "Defu and the kind hands begin from the MakeHuman community's body (CC0)",
     "Built for Frostbite",
   ],

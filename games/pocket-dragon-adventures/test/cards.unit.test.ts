@@ -83,6 +83,7 @@ describe("the cards", () => {
       const said = pen.texts.join(" ");
       expect(said, id).toContain(playAt.replace("https://", ""));
       expect(said, id).toContain(cardWords.credit);
+      expect(said, id).toContain(cardWords.tally);
       expect(said, id).toContain("POCKET DRAGON");
     }
     // Without its dragon, too, for a device that cannot draw one.

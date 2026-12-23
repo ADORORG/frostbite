@@ -1,3 +1,5 @@
+import { kit } from "./kit.ts";
+
 // What the players' cards say: a line for each accomplishment, in the player's own voice, for showing to a friend; and the words round it.
 // Drafts for the owner.
 export const cardLines = {
@@ -125,8 +127,8 @@ export const cardWords = {
   collected: "Cards",
   copied: "Link copied. Send it to a friend!",
   copy: "Copy the link",
-  credit:
-    "Pocket Dragons artwork, pocketdragons.io/creator-kit. A community project, not an official product. $DUN is only for play.",
+  credit: `${kit.community}. ${kit.official}. Pocket Dragons artwork: pocketdragons.io/creator-kit`,
+  tally: "$DUN is only for play.",
   does: "It is yours to keep, and to show off",
   final: "Final score",
   empty: "Win cards by doing great things in the quests",
