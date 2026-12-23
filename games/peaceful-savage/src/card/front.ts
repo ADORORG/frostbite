@@ -61,7 +61,7 @@ function medal(pen: Pen, id: string): void {
   const [name, metal] = markOf(id);
   const emblem: { readonly d: string; readonly stroke?: boolean } =
     emblems[name];
-  const [x, y, r] = [stage.x + stage.w - 92, stage.y + stage.h - 26, 82];
+  const [x, y, r] = [stage.x + stage.w - 92, stage.y + stage.h - 52, 82];
   pen.save();
   pen.shadowBlur = 34;
   pen.shadowColor = metals[metal].glow;
