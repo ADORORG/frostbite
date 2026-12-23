@@ -1,6 +1,6 @@
 import { reachable } from "../../src/rules/act.ts";
 import { type Point, within } from "../../src/rules/geometry.ts";
-import { vaultDue } from "../../src/rules/loft.ts";
+import { vaultDue } from "../../src/rules/omen.ts";
 import { inMoment } from "../../src/rules/moments.ts";
 import { gifts, loftHole, vaultSpot } from "../../src/rules/places.ts";
 import { has } from "../../src/rules/state.ts";

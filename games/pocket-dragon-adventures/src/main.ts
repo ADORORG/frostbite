@@ -10,7 +10,7 @@ import { attachButtons, type Phase, sayPaused } from "./page/buttons.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
 import { attachChooser } from "./page/chooser.ts";
-import { joinPlatform } from "./page/connect.ts";
+import { flatNote, joinPlatform, settled } from "./page/connect.ts";
 import { createFirstScreen } from "./page/first-screen.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
 import { joinHands, tappedHands } from "./page/hands.ts";
@@ -137,10 +137,9 @@ const animate = (): void => {
   const free = intro === null && !opening.pending() && screen.lobbyReady();
   const choosing = chooser.frame(time, phase, free);
   if (choosing.begin) void begin();
-  const before = front.card(
-    ready && intro === null && choosing.lobby === null,
-    time,
-  );
+  const { lobby } = choosing;
+  const bare = ready && intro === null && lobby === null;
+  const before = front.card(bare, lobby?.chosen === null, time);
   const close = screen.deep() ? examiner.frame(state, time, active()) : null;
   const scene = current?.scene() ?? null;
   screen.draw({
@@ -157,7 +156,7 @@ const animate = (): void => {
     state,
     time,
     ...(intro === null ? {} : { opening: intro }),
-    ...(choosing.lobby === null ? {} : { lobby: choosing.lobby }),
+    ...(lobby === null ? {} : { lobby }),
   });
   if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
 };
@@ -279,19 +278,19 @@ attachTouch(
   tappedHands(hands, chooser, () => now() - offeredSince),
 );
 
+// Everything slow is done before the platform is greeted: once the page says it is connected, a key pressed is answered at once.
 async function connect(): Promise<void> {
+  await settled(() => true, 0);
+  const deep = screen.build();
+  front.made(deep, now());
+  if (deep) await settled(screen.lobbyReady, 20_000);
   const joined = await joinPlatform(client, badges);
   ({ play, titles } = joined);
   keeping.join(joined.progress, joined.lair, joined.cards, joined.runs);
   cards.join(joined.cards);
-  status.textContent = joined.message;
+  status.textContent = deep ? joined.message : joined.message + flatNote;
   buttons.start.disabled = guard.locked();
   setPhase(phase);
-  await new Promise((settle) => setTimeout(settle, 0));
-  const deep = screen.build();
-  front.made(deep, now());
-  if (!deep)
-    status.textContent = `${joined.message} This device has no WebGL 2, so you play on a map.`;
 }
 
 setPhase("ready");

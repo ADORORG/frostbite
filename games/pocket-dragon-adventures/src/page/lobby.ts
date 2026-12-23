@@ -46,6 +46,11 @@ export function attachLobby(choose: () => void): LobbyPanel {
   const outfits = element("lobby-outfits", "div");
   const hint = element("lobby-hint", "p");
   const news = element("lobby-news", "p");
+  // (There from the first, so that the card never grows under a finger.)
+  hint.textContent = byInput(
+    "Left and right turn the ring, up and down change the outfit, Q swaps the quest, Enter chooses.",
+    "Swipe to turn the ring, tap an outfit and a quest, then tap your dragon or Choose.",
+  );
   let index = 0;
   let outfit: OutfitId = "street";
   let on = false;
@@ -188,10 +193,6 @@ export function attachLobby(choose: () => void): LobbyPanel {
       if (!next) played = true;
       on = next;
       panel.hidden = !next;
-      hint.textContent = byInput(
-        "Left and right turn the ring, up and down change the outfit, Q swaps the quest, Enter chooses.",
-        "Swipe to turn the ring, tap an outfit and a quest, then tap your dragon or Choose.",
-      );
     },
     shown: () => on,
     step,

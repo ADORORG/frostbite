@@ -14,6 +14,7 @@ import type { Page } from "./fx/page.ts";
 import type { Hero } from "./hero.ts";
 import { createLens } from "./lens.ts";
 import { filmDrink } from "./drink-shot.ts";
+import { filmOmen } from "./loft/omen.ts";
 import { filmPiper } from "./piper-shot.ts";
 import { shotFor } from "./shots.ts";
 import { createSurgeShot } from "./surge-shot.ts";
@@ -129,6 +130,7 @@ export function createFilming(page: Page): Filming {
         return false;
       }
       if (
+        filmOmen(camera, state, alpha, hero.at, hero.yaw(), gates(state)) ||
         filmPiper(camera, state, alpha, hero, gates(state)) ||
         filmDrink(camera, state, alpha, hero, gates(state))
       ) {

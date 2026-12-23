@@ -2,6 +2,7 @@ import { inScene } from "./guide.ts";
 import { sealReach } from "./constants.ts";
 import { at, within } from "./geometry.ts";
 import { crossingBraziers, cryptBraziers, shrineGate } from "./level.ts";
+import { omenDue, omenSeen } from "./omen.ts";
 import { fluteWhole } from "./relics.ts";
 import { countOf } from "./state.ts";
 import type { PlayState } from "./types.ts";
@@ -42,7 +43,8 @@ export type Moment =
   | "lost"
   | "drink"
   | "stones"
-  | "babies";
+  | "babies"
+  | "omen";
 export const momentNames: readonly Moment[] = [
   "none",
   "fires",
@@ -84,6 +86,7 @@ export const momentNames: readonly Moment[] = [
   "drink",
   "stones",
   "babies",
+  "omen",
 ];
 // Reading: ticks before the first word, for each word (about ninety-five a minute), and the longest the words wait to be let go of.
 export const readLead = 36;
@@ -101,6 +104,8 @@ const readTicks = wordCounts.map((words) => readLead + words * readPace);
 const reads = readTicks.map((ticks) => ticks + readHold);
 // The flute played for the way up: how long the dragon plays before the ceiling answers.
 export const pipeTicks = 210;
+// The last shard found, and the place it wakes shown.
+export const omenTicks = 246;
 export const momentTicks: readonly number[] = [
   ...[0, 105, 90, 108, 54, 204],
   ...reads.slice(0, 3),
@@ -114,6 +119,7 @@ export const momentTicks: readonly number[] = [
   1_290,
   150,
   ...[165, 255],
+  omenTicks,
 ];
 export const callMoment = 4;
 // The first of the three stones' moments, and the first of the two eggs'.
@@ -148,6 +154,8 @@ export const drinkMoment = 37;
 // The loading floor's stones coming up, and hatching.
 export const stonesMoment = 38;
 export const babiesMoment = 39;
+// The ceiling of the Crossing stirring, once the last shard is found.
+export const omenMoment = 40;
 // How long one of those plays before it may be cut short: a reading long enough that a hurried tap does not lose it.
 const leastTicks = 18;
 const leastRead = 45;
@@ -174,7 +182,7 @@ export const isReading = (state: PlayState): boolean =>
 // Whether the run's time waits for it: as it reads, as it feels a skill grow, and as it drinks.
 export const isPondering = (state: PlayState): boolean =>
   isReading(state) ||
-  ((state.moment === powerMoment || state.moment === drinkMoment) &&
+  ([powerMoment, drinkMoment, omenMoment].includes(state.moment) &&
     inMoment(state));
 // Whether everything there is to read has been, and the page waits for the player.
 export const allRead = (state: PlayState): boolean =>
@@ -270,7 +278,15 @@ export function startMoments(state: PlayState): PlayState {
         : ready.findIndex(
             (now, moment) => (state.played & (1 << moment)) === 0 && now(state),
           );
-  if (due < 0) return state;
+  if (due < 0)
+    return omenDue(state)
+      ? {
+          ...state,
+          moment: omenMoment,
+          momentAt: state.tick,
+          played: omenSeen(state),
+        }
+      : state;
   return {
     ...state,
     moment: due,

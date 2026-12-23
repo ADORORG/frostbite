@@ -1,3 +1,4 @@
+import { keepsStill } from "../still.ts";
 import { dragons } from "./dragons/catalog.ts";
 import { loadDragon } from "./dragons/load.ts";
 import { createLobby, type Lobby, type LobbyChoice } from "./lobby/lobby.ts";
@@ -28,18 +29,23 @@ export interface SceneAsk {
     readonly chosen: number | null;
   };
   readonly running: boolean;
+  readonly covered: boolean;
   readonly draw: boolean;
 }
 
 export interface Scenes {
-  // Plays a scene if one is asked for; true if it did (so the Depths are not drawn this frame).
+  // Plays a scene if one is asked for; true if it did, or if nothing need be (so the Depths are not drawn this frame).
   show(ask: SceneAsk, dt: number, seconds: number): boolean;
   openingReady(): boolean;
   lobbyReady(): boolean;
   dispose(): void;
 }
 
-export function createScenes(parts: OpeningParts, detail: number): Scenes {
+export function createScenes(
+  parts: OpeningParts,
+  detail: number,
+  still = keepsStill(),
+): Scenes {
   let opening: Opening | null = null;
   let lobby: Lobby | null = null;
   let played = false;
@@ -62,15 +68,18 @@ export function createScenes(parts: OpeningParts, detail: number): Scenes {
     })),
   ]).then(([burnt, ...models]: [Burnt, ...CastModel[]]) => {
     const cast = new Set(castFor(detail).map((dragon) => dragon.id));
-    opening = createOpening(
-      models.filter((entry) => cast.has(entry.dragon.id)),
-      burnt,
-      detail,
-    );
+    if (!still) {
+      opening = createOpening(
+        models.filter((entry) => cast.has(entry.dragon.id)),
+        burnt,
+        detail,
+      );
+      opening.group.visible = false;
+      parts.stage.scene.add(opening.group);
+    }
     lobby = createLobby(models, burnt, detail);
-    opening.group.visible = false;
     lobby.group.visible = false;
-    parts.stage.scene.add(opening.group, lobby.group);
+    parts.stage.scene.add(lobby.group);
   });
   return {
     dispose() {
@@ -115,7 +124,7 @@ export function createScenes(parts: OpeningParts, detail: number): Scenes {
         return true;
       }
       if (shown !== null) leave();
-      return false;
+      return ask.covered && parts.stage.software;
     },
   };
 }

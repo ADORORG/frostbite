@@ -9,6 +9,7 @@ import {
   SRGBColorSpace,
 } from "three";
 
+import { whenBackRead } from "../../card/back.ts";
 import { cardBack, cardFront } from "../../card/faces.ts";
 import { cardHigh, cardWide } from "../../card/size.ts";
 import { dressed } from "../treasures/looks.ts";
@@ -90,7 +91,12 @@ export function cardModel(face: string): Group {
     card.add(mesh);
   }
   if (back !== null) {
-    const mesh = new Mesh(sheet, printed(back));
+    const look = printed(back);
+    whenBackRead(() => {
+      look.map?.dispose();
+      look.map = printed(cardBack() ?? back).map;
+    });
+    const mesh = new Mesh(sheet, look);
     mesh.position.z = -thick / 2 - 0.0012;
     mesh.rotation.y = Math.PI;
     card.add(mesh);

@@ -1,7 +1,7 @@
 import { type CardId, isCard, isUltimate } from "../script/cards.ts";
 import type { CardFacts } from "./facts.ts";
 import { paintFinal } from "./final.ts";
-import { paintBack } from "./back.ts";
+import { backArt, paintBack } from "./back.ts";
 import { paintFront } from "./front.ts";
 import type { Pen } from "./metals.ts";
 import { cardHigh, cardWide } from "./size.ts";
@@ -31,8 +31,14 @@ function sheet(paint: (pen: Pen) => void): HTMLCanvasElement | null {
   return canvas;
 }
 
-export const cardBack = (): HTMLCanvasElement | null =>
-  (back ??= sheet(paintBack));
+// (Kept once its picture has been read; until then there is a plain one.)
+export function cardBack(): HTMLCanvasElement | null {
+  if (back !== null) return back;
+  const picture = backArt();
+  const made = sheet((pen) => paintBack(pen, picture));
+  if (picture !== null) back = made;
+  return made;
+}
 export const cardFront = (face: string): HTMLCanvasElement | null =>
   drawn.get(face) ?? null;
 

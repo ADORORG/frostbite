@@ -112,6 +112,7 @@ export function soundOf(news: News): EffectName | null {
         case "lost":
         case "riddle":
         case "spill":
+        case "omen":
         case "vault":
           return null;
         default:

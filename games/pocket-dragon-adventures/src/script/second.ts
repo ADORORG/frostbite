@@ -176,6 +176,27 @@ export const sceneLines = {
   ],
 } as const satisfies Record<string, readonly (readonly [number, Line])[]>;
 
+// What is said as the last shard wakes the ceiling: that it has, and then what to do about it, by what is still wanted for it.
+export const omenLines = {
+  looks: say("worried", "Whoa! My shards! Where are they going?"),
+  sees: say("worried", "The ceiling! It's beating. Like a heart!"),
+  both: say(
+    "urgent",
+    "I need the whole flute, and every banana toasted. Then press Z!",
+    "I need the whole flute, and every banana toasted. Then tap the flute!",
+  ),
+  bananas: say(
+    "urgent",
+    "First we toast every single banana. Then press Z to play the flute!",
+    "First we toast every single banana. Then tap the flute to play it!",
+  ),
+  flute: say(
+    "urgent",
+    "It wants a song! Find the rest of the flute, then press Z!",
+    "It wants a song! Find the rest of the flute, then tap it!",
+  ),
+} as const;
+
 export const secondLines = {
   answered: say("calm", "Yes! That's the one."),
   born: say("calm", "Hello, little ones! Ha! They want to play."),

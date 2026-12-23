@@ -41,6 +41,8 @@ describe("the carousel's card", () => {
     const lobby = attachLobby(chosen);
     expect(lobby.choice()).toEqual({ dragon: "tiger", outfit: "street" });
     expect(byId("lobby-name").textContent).toBe("Tiger");
+    // Its words are all there before it is shown, so nothing on it moves later.
+    expect(byId("lobby-hint").textContent).toMatch(/Enter chooses/u);
     expect(byId("lobby-stats").querySelectorAll("dd")).toHaveLength(4);
     lobby.show(true);
     lobby.show(true);
@@ -167,6 +169,15 @@ describe("the carousel's card", () => {
     expect(back).toHaveBeenCalled();
     chooser.phase("running", true);
     expect(byId<HTMLButtonElement>("dragons").disabled).toBe(true);
+  });
+
+  it("begins at once, with no leap and no flash of light, where motion is to be kept down", () => {
+    const chooser = attachChooser(vi.fn(), vi.fn(), vi.fn(), true);
+    chooser.frame(0, "ready", true);
+    expect(chooser.press(1_000, "ready")).toBe(true);
+    expect(chooser.frame(1_016, "ready", true).begin).toBe(true);
+    expect(chooser.frame(9_000, "ready", true).begin).toBe(false);
+    expect(byId("flash").classList.contains("on")).toBe(false);
   });
 });
 

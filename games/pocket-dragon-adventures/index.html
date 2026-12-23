@@ -44,7 +44,11 @@
           />
           <p class="opening-flash"></p>
           <p class="opening-thunder"></p>
-          <canvas id="opening-storm" class="opening-storm"></canvas>
+          <canvas
+            id="opening-storm"
+            class="opening-storm"
+            aria-hidden="true"
+          ></canvas>
           <h2 id="opening-title" class="opening-title">
             <span class="opening-pocket">Pocket Dragon</span
             ><span class="opening-adventures">Adventures</span>
@@ -60,14 +64,16 @@
               role="radiogroup"
               aria-label="Quest"
             ></div>
+            <div class="lobby-more">
+              <button class="lobby-board" type="button" data-board></button>
+              <button
+                class="lobby-cards"
+                type="button"
+                data-cards
+                hidden
+              ></button>
+            </div>
             <p id="lobby-news" class="lobby-news" role="status" hidden></p>
-            <button
-              class="lobby-cards"
-              type="button"
-              data-cards
-              hidden
-            ></button>
-            <button class="lobby-board" type="button" data-board></button>
           </div>
           <button
             id="lobby-prev"
@@ -186,7 +192,13 @@
           </div>
           <div class="vitals">
             <span class="portrait" aria-hidden="true"
-              ><canvas id="portrait" width="112" height="112" hidden></canvas
+              ><canvas
+                id="portrait"
+                width="112"
+                height="112"
+                aria-hidden="true"
+                hidden
+              ></canvas
             ></span>
             <div class="bars">
               <div class="bar-row">
@@ -258,7 +270,7 @@
                 ></span>
               </div>
             </div>
-            <div id="pack" class="pack" data-open="false" data-slim="false">
+            <div id="pack" class="pack" data-open="false" data-slim="true">
               <button
                 id="pack-toggle"
                 class="pack-toggle"

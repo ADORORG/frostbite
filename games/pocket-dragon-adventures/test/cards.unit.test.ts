@@ -87,7 +87,25 @@ describe("the cards", () => {
     }
     // Without its dragon, too, for a device that cannot draw one.
     expect(drawCard(factsOf("swift"), "Swift", null, [1, 2])).not.toBeNull();
-    expect(cardBack()).toBe(cardBack());
+  });
+
+  it("have Defu's medallion on the back, and a plain one until its picture is read", () => {
+    pen = recorder();
+    const plain = cardBack();
+    expect(plain).not.toBeNull();
+    expect(cardBack()).not.toBe(plain);
+    expect(pen.texts).toContain("DUNGEON QUEST");
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
+      true,
+    );
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+      1_000,
+    );
+    // (One already held up gets the picture as soon as it is there.)
+    const held = cardModel(faceOf("swift"));
+    expect(held.children.length).toBeGreaterThan(1);
+    const back = cardBack();
+    expect(cardBack()).toBe(back);
   });
 
   it("say the final score, its rank, and the five marks it is made of", () => {

@@ -28,9 +28,8 @@ import { buildDepths } from "./world/depths.ts";
 import { createSources } from "./world/sources.ts";
 import { strainOn } from "./world/strain.ts";
 
-// The Forgotten Depths in three dimensions: the stage, the world, the tiger dragon, its bubble of eggs, the hatching, the light and the
-// camera, joined. Each frame it is shown the run's state (and the state before the last ticks, to ease between) and draws it; nothing it
-// does reaches back into the run.
+// The Forgotten Depths in three dimensions, joined: the stage, the world, the dragon, its bubble of eggs, the hatching, light and camera.
+// Each frame it is shown the run's state (and the state before the last ticks) and draws it; nothing it does reaches back into the run.
 export type { DepthFrame, DepthView } from "./frame.ts";
 export { outsideShare, shotFor } from "./shots.ts";
 
@@ -149,6 +148,7 @@ export function createDepthView(
       if (
         scenes.show(
           {
+            covered: frame.covered === true,
             draw: frame.draw !== false,
             running: frame.running,
             ...(frame.opening === undefined ? {} : { opening: frame.opening }),

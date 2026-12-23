@@ -1,5 +1,6 @@
 import { byInput } from "@frostbite/game-sdk/touch";
 
+import { keepsStill } from "../still.ts";
 import { beats } from "../view/opening/blinky.ts";
 import { openingSeconds, titleAt } from "../view/opening/opening.ts";
 import { element } from "./elements.ts";
@@ -42,9 +43,6 @@ const settleMs = 450;
 const closeUpSeconds = 1.3;
 const stepMs = 50;
 const givesBackMs = 2_500;
-
-const keepsStill = (): boolean =>
-  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 export function createOpeningShow(reduced = keepsStill()): OpeningShow {
   const shown = element("opening", "div");

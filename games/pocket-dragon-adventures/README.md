@@ -33,6 +33,13 @@ and every button in the game is a drop of clear liquid glass that leans and shin
 and it beams into the Forgotten Depths, a dungeon of torchlit stone, in the chosen outfit, hunting three rare neon eggs. After a run,
 the Dragons button goes back to the carousel. Which dragon leads is only how it looks: every dragon plays by the same rules.
 
+How to begin is written between the arrows of the ring, or above the card on a phone held upright, on the SDK's own card layer
+(`src/page/first-screen.ts`). No button or screen is ever anywhere else because a run has started: what is put away keeps its place unseen. The
+three-dimensional view and the carousel are made before the platform is greeted (`connect` in `src/main.ts`), so once the page says it is
+connected a key is answered at once. Where motion is to be kept down (`src/still.ts`) the opening is neither made nor played, and choosing a
+dragon starts the run with no leap. A machine with no graphics card gets a smaller, plainer picture (`src/view/stage.ts`), which more than
+halves the time from pressing Enter to playing there.
+
 - **The Crossing**: four cold braziers and a rune stone. Breathe fire on the braziers to light them; read the stone for its clue.
 - **The Rune Gallery**, west: six laser runes on the north wall charge, fire across the gallery and rest, each a beat behind the last.
   Burn a rune with fire and it goes dark for good, or roll through a beam between blinks.
@@ -107,7 +114,8 @@ carry two short extensions, the plasma (tap it for a nova) and the charged blast
 - **Secrets**: three weak walls close three nooks. Each is the hall's own rock, stone for stone, with a fault run through it: cracks forking out from
   one weak place, cut deep, light of every colour running along them far down inside, and ivy hanging over its edges
   (`src/view/world/fault.ts`); a charged blast or a
-  nova beside one brings it down in a cloud of dust. Six clue
+  nova beside one brings it down in a cloud of dust, and its pieces stay: they tumble, knock into each other and are pushed aside as the
+  dragon walks through them (`src/view/world/debris.ts`, `tumble.ts`; the picture's alone, never the rules'). Six clue
   scrolls lie about (three in the open, one in each nook), picked up by walking over them.
 - **The guided escape**: taking the Heart Egg plays a five-second scene (the rules hold the world still): close on the dragon as the
   shrine shakes, the shrine coming down, the wall onto the Fire Run bursting, a flight down the Fire Run to the way out, then the camera
@@ -177,6 +185,11 @@ most recently. The amounts are drafts for the owner, and the $DUN name needs Poc
 
 ## The secret above the Depths
 
+The last shard that can be reached before the escape wakes it, in a scene of its own (`src/rules/omen.ts`, `src/view/loft/omen.ts`): shards of
+light rise off the dragon, the picture goes to the Crossing's ceiling, where the secret spot pulses with rings and rays of every colour,
+and back to the dragon, which says to press Z, or what is still missing first. If the flute or the bananas were wanting, it plays once more
+when they are not; and the spot goes on glowing softly until it is opened.
+
 With every shard that can be reached before the escape, all sixteen bananas toasted and the whole flute, the dragon says so, the flute's
 button shines brighter than anything else on the screen, and playing it anywhere in the Depths (Z, or a tap) is a scene of its own, filmed
 as close as a camera goes: the dragon sits up, the flute floats to its lips by itself on a ribbon of light, and it breathes in, shuts its
@@ -244,7 +257,8 @@ dragons hatch and follow; only then does the lift go up.
   whole flute, the first full bar of plasma, every secret, the go-kart's time, and three at the end (the rocket stopped, Defu beaten, the
   ancient dragon). Each quest finished gives the grandest, a great card with its own burst of light; the second quest's hangs in the credits
   and on the last title. A card shows the player's own dragon in its own outfit, how the run stood and where to play. The big ones are held
-  up; all are kept in the backpack, can be turned over, and can be saved or shared (where the frame allows).
+  up; all are kept in the backpack, can be turned over, and can be saved or shared (where the frame allows). On every back is Defu's own
+  dragon heart medallion on dragon scales (`back.ts`), a picture taken of the very pendant she wears.
 - **The final score** (`src/page/grade.ts`) is out of ten thousand: thirty parts in a hundred for how far through the two quests the dragon
   got, twenty for speed, twenty for what it found, fifteen for milestones and fifteen for the health it had left. It gives a rank (S, Ancient
   Legend, down to E, Little Spark) and has a card of its own, held up last, which only a better one replaces. It is the page's own sum: the
@@ -427,7 +441,7 @@ stand-in renderer (the opening, the carousel, both quests frame by frame, plasma
 and blink, the outfits and their cloth, every pose, weight and breath, the cast, the codex and the tremor, the rock and
 its faults, the reading and the fright, the beacons, Blinky's charge, the cracked screen and the glass, the relic core's timetable, the
 snare and the holes in the floor, the incubator and its bubbles, the sounds that go on, the low-life warning, the dragon's words and
-remarks, the liquid buttons, a skill growing, the flute played close up, the ending and what comes after it, the film for when Defu wins, the shards still to be found, the
+remarks, what keeps a slow machine quick, the secret waking, a broken wall's pieces pushed about, the liquid buttons, a skill growing, the flute played close up, the ending and what comes after it, the film for when Defu wins, the shards still to be found, the
 credits, the hoses and the friend that carries, the coloured stones, the cards, the final score and the leaderboard, the milestone drawings
 through the platform's own checker, and the bundled page against a simulated platform.
 

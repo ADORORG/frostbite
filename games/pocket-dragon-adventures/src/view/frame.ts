@@ -15,6 +15,8 @@ export interface DepthFrame {
   readonly running: boolean;
   // False to move everything on without drawing (to let the camera and the motion settle).
   readonly draw?: boolean;
+  // True while a picture on the page covers the whole screen: a machine that draws in software saves itself the drawing.
+  readonly covered?: boolean;
   // Seconds into the opening, while it plays.
   readonly opening?: number;
   // The carousel, while the player chooses: the choice at its front, and seconds since they chose (null before).

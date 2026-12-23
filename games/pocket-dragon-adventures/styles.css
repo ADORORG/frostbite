@@ -131,6 +131,10 @@ h2 {
 .stage > canvas[hidden] {
   display: none;
 }
+/* The SDK's card layer, measured by the window, stands in this box instead: older browsers place it by the box and not the window. */
+.stage > #screen + canvas {
+  inset: auto !important;
+}
 /* Everything that changes while a run is played has a place of its own that never grows, so nothing under the player's thumb moves. */
 #note {
   block-size: 3rem;

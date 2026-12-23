@@ -20,3 +20,10 @@ export const guide: Guide = {
     "TAKE THE HEART EGG, THEN RUN FOR IT",
   ],
 };
+
+// How to begin, under the dragon chosen in the carousel: the key or the touch, then what it does.
+export const beginWith = {
+  does: "TO START",
+  key: "ENTER",
+  touch: "TAP",
+} as const;

@@ -3,14 +3,8 @@ import { describe, expect, it } from "vitest";
 import { act } from "../src/rules/act.ts";
 import { climbTurn, full, wellPlasma } from "../src/rules/constants.ts";
 import { callInput } from "../src/rules/flute.ts";
-import {
-  climb,
-  depthsShards,
-  loftTick,
-  openVault,
-  starred,
-  vaultDue,
-} from "../src/rules/loft.ts";
+import { climb, loftTick, openVault, starred } from "../src/rules/loft.ts";
+import { depthsShards, vaultDue } from "../src/rules/omen.ts";
 import { climbMoment, vaultMoment } from "../src/rules/moments.ts";
 import { gifts, loftHole, loftTop, vaultSpot } from "../src/rules/places.ts";
 import { flutePieces } from "../src/rules/relics.ts";

@@ -1,7 +1,7 @@
 import { byInput } from "@frostbite/game-sdk/touch";
 
 import { ticksPerSecond } from "../rules/constants.ts";
-import { vaultDue } from "../rules/loft.ts";
+import { vaultDue } from "../rules/omen.ts";
 import { momentOf } from "../rules/moments.ts";
 import { mayCarry } from "../rules/carry.ts";
 import { flutePieces, relicNames } from "../rules/relics.ts";

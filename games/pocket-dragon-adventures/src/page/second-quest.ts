@@ -1,7 +1,7 @@
 import { bananaCount } from "../rules/bananas.ts";
 import { about } from "../rules/guards.ts";
 import { allKeys, mayRise, shipSeen } from "../rules/lair.ts";
-import { depthsShards, vaultDue } from "../rules/loft.ts";
+import { depthsShards, vaultDue } from "../rules/omen.ts";
 import {
   gifts,
   lairGate,

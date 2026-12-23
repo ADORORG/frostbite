@@ -13,7 +13,7 @@ import { createSounding } from "../src/page/sounding.ts";
 import { createSpeech } from "../src/page/speech.ts";
 import { secondly, secondNudge } from "../src/page/talk/second.ts";
 import { countsOf, honorOf, purseOf } from "../src/page/tally.ts";
-import { depthsShards } from "../src/rules/loft.ts";
+import { depthsShards } from "../src/rules/omen.ts";
 import { allKeys } from "../src/rules/lair.ts";
 import { gifts, lairGate, lifts, trailEnd } from "../src/rules/places.ts";
 import { flutePieces } from "../src/rules/relics.ts";

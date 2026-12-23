@@ -82,6 +82,14 @@ export const secondScenes: Readonly<
     [3_450, "signB"],
     [3_900, "signC"],
   ],
+  omen: [
+    [120, "relic"],
+    [500, "homeSong"],
+    [3_090, "heart"],
+    [4_250, "heart"],
+    [5_410, "heart"],
+    [5_700, "charged"],
+  ],
   vault: [
     [1_050, "breathIn"],
     [1_550, "fluteSong"],

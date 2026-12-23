@@ -1,25 +1,13 @@
 import { climbTurn, giftReach, wellPlasma } from "./constants.ts";
-import { bananaCount, bananasBlasted } from "./bananas.ts";
 import { within } from "./geometry.ts";
 import { climbMoment, vaultMoment } from "./moments.ts";
 import { gifts, loftTop, vaultSpot } from "./places.ts";
-import { fluteWhole } from "./relics.ts";
 import { has } from "./state.ts";
 import type { PlayState } from "./types.ts";
 
 // The secret above the Depths. With every shard that can be reached before the escape gathered, all sixteen bananas toasted and the flute
 // whole, the flute played anywhere in them does something else: the dragon that answers comes down through the ceiling, and long vines fall
 // in after it, in the Crossing. Climbed (reached for, like an egg or a stone), they lead to the sky garden, where things grow that are worth having.
-export const depthsShards = 0x3f_ffff;
-
-// Whether the dragon has all it takes: from then on it says so, the flute glows, and playing it opens the way.
-export const vaultDue = (state: PlayState): boolean =>
-  state.phase === "explore" &&
-  !state.vault &&
-  (state.shards & depthsShards) === depthsShards &&
-  bananasBlasted(state) === bananaCount &&
-  fluteWhole(state);
-
 export const openVault = (state: PlayState): PlayState => ({
   ...state,
   moment: vaultMoment,

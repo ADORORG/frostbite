@@ -9,8 +9,10 @@
   font-size: clamp(0.66rem, 1.6vw, 0.95rem);
   pointer-events: none;
 }
+/* Put away, it keeps its place: no button on the page is ever anywhere else because a run has started. */
 .lobby[hidden] {
-  display: none;
+  display: block;
+  visibility: hidden;
 }
 .stage:has(.lobby:not([hidden])) .overlay {
   visibility: hidden;

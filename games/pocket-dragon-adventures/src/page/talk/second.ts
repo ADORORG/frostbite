@@ -2,15 +2,22 @@ import { onward } from "../../onward.ts";
 import { shipAfter, ticksPerSecond } from "../../rules/constants.ts";
 import { beamPhase, waveReach } from "../../rules/defu.ts";
 import { about } from "../../rules/guards.ts";
+import { bananaCount, bananasBlasted } from "../../rules/bananas.ts";
 import { allKeys, mayRise, shipSeen } from "../../rules/lair.ts";
-import { vaultDue } from "../../rules/loft.ts";
+import { vaultDue } from "../../rules/omen.ts";
 import { momentOf } from "../../rules/moments.ts";
 import { allPumps, gifts } from "../../rules/places.ts";
 import { type Item, zoneAt } from "../../rules/road.ts";
+import { fluteWhole } from "../../rules/relics.ts";
 import { countOf } from "../../rules/state.ts";
 import type { Chase, Lair, PlayState } from "../../rules/types.ts";
 import type { Line } from "../../script/speech.ts";
-import { sceneLines, secondLines as lines } from "../../script/second.ts";
+import {
+  omenLines,
+  sceneLines,
+  secondLines as lines,
+} from "../../script/second.ts";
+import { omenBeats } from "../../view/beast/wondering.ts";
 import type { Happening } from "./events.ts";
 
 // What is said in the secret garden and the second quest: the lines of each scene, a few seconds apart, and the dragon's answers to what
@@ -20,25 +27,46 @@ const seconds = (state: PlayState): number =>
 const isScene = (name: string): name is keyof typeof sceneLines =>
   name in sceneLines;
 
+// As the last shard wakes the ceiling: what is said, and when; the last of it by what the secret still wants.
+const omenSays = (state: PlayState): readonly (readonly [number, Line])[] => [
+  [0.75, omenLines.looks],
+  [3.2, omenLines.sees],
+  [
+    omenBeats.back + 0.15,
+    vaultDue(state)
+      ? lines.secret
+      : fluteWhole(state)
+        ? omenLines.bananas
+        : bananasBlasted(state) === bananaCount
+          ? omenLines.flute
+          : omenLines.both,
+  ],
+];
+
 // The line a scene has come to, if it has just come to one.
 export function sceneLine(
   before: PlayState,
   after: PlayState,
 ): (Happening & { readonly breaksIn: true }) | null {
   const moment = momentOf(after);
-  if (!isScene(moment)) return null;
+  if (moment !== "omen" && !isScene(moment)) return null;
   const now = seconds(after);
   const was =
     before.moment === after.moment && before.momentAt === after.momentAt
       ? seconds(before)
       : -1;
-  const list: readonly (readonly [number, Line])[] = sceneLines[moment];
+  const list: readonly (readonly [number, Line])[] =
+    moment === "omen" ? omenSays(after) : sceneLines[moment];
   const due = list.find(([at]) => at > was && at <= now);
   return due === undefined
     ? null
     : {
         breaksIn: true,
-        key: `${moment}${String(due[0])}.${String(after.momentAt)}`,
+        // (Said here, the secret is not told again straight after.)
+        key:
+          due[1] === lines.secret
+            ? "secret"
+            : `${moment}${String(due[0])}.${String(after.momentAt)}`,
         line: due[1],
       };
 }

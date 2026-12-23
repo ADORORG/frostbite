@@ -116,7 +116,7 @@ export function createAway(parts: AwayParts): Away {
     beside(frame, from) {
       const { alpha, dt, state, time } = frame;
       seen(null);
-      const shaken = vault.update(state, alpha, time, dust);
+      const shaken = vault.update(state, alpha, time, dust, fire);
       if (vault.lamp.power > 0.01) lamps.unshift(vault.lamp);
       if (state.phase === "escape" || state.phase === "out") lair.prepare();
       const drawn = lair.update({

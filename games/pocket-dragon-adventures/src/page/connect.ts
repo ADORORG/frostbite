@@ -29,6 +29,18 @@ export interface Joined {
   readonly message: string;
 }
 
+// Said after how the joining went, where there is no three-dimensional view.
+export const flatNote = " This device has no WebGL 2, so you play on a map.";
+
+// Waits until something is so (and a moment more, for it to be drawn), but never longer than `most` milliseconds.
+const lookMs = 50;
+export async function settled(so: () => boolean, most: number): Promise<void> {
+  const pass = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  for (let waited = 0; !so() && waited < most; waited += lookMs)
+    await pass(lookMs);
+  await pass(lookMs);
+}
+
 // The milestone of the first quest's end.
 const firstQuestWon = "hatched";
 const lairKept = (saved: unknown): boolean =>

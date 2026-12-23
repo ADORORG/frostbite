@@ -2,7 +2,7 @@ import { Color, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { depthsHeld, lastFew, shardHere, shardsLeft } from "../src/hunting.ts";
-import { depthsShards } from "../src/rules/loft.ts";
+import { depthsShards } from "../src/rules/omen.ts";
 import { startRun } from "../src/rules/state.ts";
 import type { PlayState } from "../src/rules/types.ts";
 import { buildBeacons } from "../src/view/world/beacons.ts";

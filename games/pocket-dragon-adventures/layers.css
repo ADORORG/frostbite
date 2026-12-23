@@ -112,10 +112,10 @@
     animation: none;
   }
 }
-/* In a short window the picture comes first: while a run is played the line of keys and the row of buttons they stand for give up their
-   place to it (they are all on the keyboard), and what lies over the picture says less. */
+/* In a short window the picture comes first: the line of keys and the row of buttons they stand for give up their place to it (they are all
+   on the keyboard), before a run as well as in one so that nothing moves as it starts, and what lies over the picture says less. */
 @media (pointer: fine) and (max-height: 44.9rem) {
-  main:is([data-phase="running"], [data-phase="after"])
+  main
     :is(#note, .earned, .actions button:not(#pause, #end, #dragons, #start)) {
     display: none;
   }

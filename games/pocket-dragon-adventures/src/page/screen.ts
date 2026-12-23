@@ -5,6 +5,7 @@ import { isTouchScreen } from "@frostbite/game-sdk/touch";
 import type { Scene } from "../encore.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { Line } from "../script/speech.ts";
+import { keepsStill } from "../still.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
@@ -12,7 +13,7 @@ import type { CloseUp } from "../view/close-up/close-up.ts";
 import { type Choice, firstChoice } from "../view/hero.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { element } from "./elements.ts";
-import { drawFront } from "./first-screen.ts";
+import { closeUp, drawFront } from "./first-screen.ts";
 import type { Hud } from "./hud.ts";
 import type { Pack } from "./pack.ts";
 import type { Speech } from "./speech.ts";
@@ -60,7 +61,12 @@ export interface Screen {
   readonly deep: () => boolean;
 }
 
-export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
+export function createScreen(
+  hud: Hud,
+  pack: Pack,
+  speech: Speech,
+  still = keepsStill(),
+): Screen {
   const screen = element("screen", "canvas");
   const world = element("world", "canvas");
   const layer = createGuideLayer(screen, { draw: drawFront });
@@ -81,9 +87,12 @@ export function createScreen(hud: Hud, pack: Pack, speech: Speech): Screen {
       return depth !== null;
     },
     draw(frame) {
-      if (depth !== null)
+      // Where motion is kept down nothing plays between the choosing and the run, so there is nothing to draw: the run comes the sooner.
+      const chosen = (frame.lobby?.chosen ?? null) !== null;
+      if (depth !== null && !(still && chosen))
         depth.show({
           alpha: frame.alpha,
+          covered: frame.card === closeUp,
           previous: frame.previous,
           running: frame.running,
           scene: frame.scene ?? null,

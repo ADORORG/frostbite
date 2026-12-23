@@ -1,5 +1,6 @@
 import type { QuestId } from "../rules/quests.ts";
 import { lostNews } from "../script/second.ts";
+import { keepsStill } from "../still.ts";
 import { dragonOf } from "../view/dragons/catalog.ts";
 import type { Choice } from "../view/hero.ts";
 import { throughAt } from "../view/lobby/lobby.ts";
@@ -8,8 +9,8 @@ import { element } from "./elements.ts";
 import { attachLobby } from "./lobby.ts";
 
 // Choosing a dragon before a run: the carousel's card while the ring is shown, then, once the player chooses, the chosen dragon leaping
-// into the portal and the light flooding the screen, and the run beginning once it is through. After a run, the Dragons button goes back
-// to the carousel.
+// into the portal and the light flooding the screen, and the run beginning once it is through (at once, with no leap and no flash, where
+// motion is to be kept down). After a run, the Dragons button goes back to the carousel.
 export interface Chooser {
   // What to show this frame (the carousel, or nothing), and whether the run should begin now.
   frame(
@@ -43,7 +44,9 @@ export function attachChooser(
   start: () => void,
   choose: (choice: Choice) => void,
   back: () => void,
+  still = keepsStill(),
 ): Chooser {
+  const leapt = still ? 0 : throughAt;
   const lobby = attachLobby(start);
   const flash = element("flash", "p");
   const dragons = element("dragons", "button");
@@ -57,9 +60,12 @@ export function attachChooser(
       lobby.show(inLobby && chosen === null);
       flash.classList.toggle(
         "on",
-        phase === "ready" && chosen !== null && chosen > throughAt - 0.45,
+        !still &&
+          phase === "ready" &&
+          chosen !== null &&
+          chosen > throughAt - 0.45,
       );
-      const begin = chosen !== null && chosen >= throughAt && !launched;
+      const begin = chosen !== null && chosen >= leapt && !launched;
       if (begin) launched = true;
       return {
         begin,

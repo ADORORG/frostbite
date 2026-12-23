@@ -1,4 +1,5 @@
 import { type CardFacts, cardFor } from "../card/facts.ts";
+import { backArt } from "../card/back.ts";
 import { clock } from "../card/front.ts";
 import {
   type CardFace,
@@ -130,6 +131,8 @@ export function createCards(to: {
       const last = cards.at(-1);
       if (last !== undefined) to.open(last.id);
     });
+  // (Read now, so it is there when the first card is turned over.)
+  backArt();
   show();
   return {
     join(kept) {

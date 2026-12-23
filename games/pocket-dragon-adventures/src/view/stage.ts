@@ -57,6 +57,19 @@ export const softwareQuality: Quality = {
   shadows: 0,
 };
 
+// And never more than this many pixels of it: with more, each picture takes so long that a key pressed waits seconds to be answered.
+export const softwarePixels = 60_000;
+
+export const pixelRatio = (
+  width: number,
+  height: number,
+  most: number,
+  software: boolean,
+): number =>
+  software
+    ? Math.min(most, Math.sqrt(softwarePixels / Math.max(1, width * height)))
+    : most;
+
 interface Describes {
   getExtension(
     name: "WEBGL_debug_renderer_info",
@@ -147,7 +160,8 @@ export function createStage(
   }
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  // (Brighter where the room light below is left out.)
+  renderer.toneMappingExposure = software ? 1.75 : 1.15;
   renderer.shadowMap.enabled = quality.shadows > 0;
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
@@ -155,10 +169,12 @@ export function createStage(
   scene.background = deep.clone();
   scene.fog = new FogExp2(deep.getHex(), 0.045);
   try {
-    const rooms = new PMREMGenerator(renderer);
-    scene.environment = rooms.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.14;
-    rooms.dispose();
+    if (!software) {
+      const rooms = new PMREMGenerator(renderer);
+      scene.environment = rooms.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.14;
+      rooms.dispose();
+    }
   } catch {
     // Without the room light the wet stone and the gold are a little duller; nothing else changes.
   }
@@ -183,7 +199,8 @@ export function createStage(
       const height = Math.round(
         canvas.clientHeight > 0 ? canvas.clientHeight : 360,
       );
-      const ratio = Math.min(quality.pixels, globalThis.devicePixelRatio || 1);
+      const most = Math.min(quality.pixels, globalThis.devicePixelRatio || 1);
+      const ratio = pixelRatio(width, height, most, software);
       const size = `${String(width)}x${String(height)}@${String(ratio)}`;
       if (size === fitted) return;
       fitted = size;

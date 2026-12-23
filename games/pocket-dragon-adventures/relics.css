@@ -192,7 +192,7 @@
     body
     main:not([data-phase="running"], [data-phase="after"])
     > .touch-buttons {
-    display: none;
+    visibility: hidden;
   }
   main[data-phase="running"] .thumb-pad[data-hint="true"] {
     display: block;

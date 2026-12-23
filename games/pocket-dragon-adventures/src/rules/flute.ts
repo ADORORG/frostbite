@@ -1,5 +1,6 @@
-import { openVault, vaultDue } from "./loft.ts";
+import { openVault } from "./loft.ts";
 import { callMoment, inMoment } from "./moments.ts";
+import { vaultDue } from "./omen.ts";
 import { burst } from "./powers.ts";
 import { callRest, fluteWhole, helperReach, helperTicks } from "./relics.ts";
 import type { PlayState } from "./types.ts";

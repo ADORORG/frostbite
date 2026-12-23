@@ -1,5 +1,5 @@
 import { shards } from "./rules/level.ts";
-import { depthsShards } from "./rules/loft.ts";
+import { depthsShards } from "./rules/omen.ts";
 import { countOf, has } from "./rules/state.ts";
 import type { PlayState } from "./rules/types.ts";
 

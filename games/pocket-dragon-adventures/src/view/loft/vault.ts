@@ -27,12 +27,13 @@ import {
   cavePace,
 } from "./cave.ts";
 import { skyBeyond } from "./hole.ts";
+import { createOmen } from "./omen.ts";
 import { fallenLeaf } from "./stems.ts";
 import { chance, hangingVines } from "./vines.ts";
 
 // The flute's answer, in the Crossing: light runs out through the cracks in the ceiling, stones shake loose, and it comes down in lumps
 // that burst on the floor; the moon looks in through the ragged hole they leave; and vines drop through it, stretch, crack like a whip and
-// hang there to be climbed, their torn leaves drifting down after them. The dragon shoulders the fallen stones aside as it walks.
+// hang there to be climbed, their torn leaves drifting down after them. Before that, once every shard is found, it only stirs (`omen.ts`). The dragon shoulders the fallen stones aside as it walks.
 export interface VaultView {
   readonly group: Group;
   readonly lamp: Lamp;
@@ -42,6 +43,7 @@ export interface VaultView {
     alpha: number,
     time: number,
     dust: Particles,
+    fire: Particles,
   ): number;
 }
 
@@ -50,6 +52,7 @@ export const breaks = 1.3;
 export const drops = 3.5;
 const fallen = caveFrames / cavePace;
 const torn = 34;
+const moon = new Color("#aebcff");
 const shoulder = 0.46;
 const spot = new Vector3();
 const push = new Vector3();
@@ -72,12 +75,14 @@ export function buildVault(): VaultView {
   const sky = skyBeyond(caveHalf * 2, new Vector3(x, top + caveDeep + 0.02, z));
   const vines = hangingVines(top + 0.55, 0.5, 9, 3);
   const shaft = lightShaft(new Vector3(x, top, z), top, 2, "#b9c8ff", 0);
+  const omen = createOmen();
   const leaves = new InstancedMesh(...fallenLeaf(), torn);
   leaves.frustumCulled = false;
   group.add(edge, fall.mesh, cracks.mesh, sky, vines, shaft.mesh, leaves);
+  group.add(omen.group);
   const lamp = {
     at: new Vector3(x + 0.4, 4.7, z - 0.7),
-    colour: new Color("#aebcff"),
+    colour: moon.clone(),
     flicker: 0,
     power: 0,
     reach: 12,
@@ -144,7 +149,7 @@ export function buildVault(): VaultView {
   return {
     group,
     lamp,
-    update(state, alpha, time, dust) {
+    update(state, alpha, time, dust, fire) {
       group.visible = true;
       lamp.power = 0;
       const film =
@@ -158,6 +163,7 @@ export function buildVault(): VaultView {
       if (s >= 99) shove(state);
       pose(gone);
       const open = part(gone / 0.55);
+      const wakes = omen.update(state, alpha, time, dust, fire);
       cracks.show(
         s < 0 || s > breaks + 0.5 ? 0 : 0.15 + 2.6 * part(s / breaks) ** 1.6,
         (0.3 + 1.1 * part(s / breaks)) * (1 - part(gone / 0.45)),
@@ -165,6 +171,12 @@ export function buildVault(): VaultView {
       sky.visible = s > 0;
       shaft.shine(0.15 * part((gone - 0.4) / 1.4));
       lamp.power = 26 * open;
+      lamp.colour.copy(wakes === null ? moon : omen.colour);
+      if (wakes !== null) {
+        cracks.show(wakes.far, wakes.bright);
+        shaft.shine(0.005 * wakes.power);
+        lamp.power = wakes.power;
+      }
       // Let go of all at once from the tower above, they run out to their length, stretch past it, and crack like a whip.
       const fell = s - drops;
       const down = part(fell / 0.62);
@@ -206,7 +218,7 @@ export function buildVault(): VaultView {
       if (!film || s < 0) {
         struck = -1;
         // The first shudder of it, while the dragon is still playing.
-        return film && s > -1.05 ? 0.016 : 0;
+        return film && s > -1.05 ? 0.016 : (wakes?.shake ?? 0);
       }
       // Dust sifting out of the cracks as they open, and a curtain of it as the ceiling lets go.
       if (s < breaks + 0.5)
