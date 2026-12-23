@@ -3,11 +3,12 @@ import { Group, Vector3 } from "three";
 import { zoneIds } from "../rules/constants.ts";
 import { stepOf } from "../rules/moment.ts";
 import type { PlayState } from "../rules/types.ts";
-import { alongRoute, goalOf, routeOf } from "./compass.ts";
+import { createGuiding } from "./guiding.ts";
 import { drawingOf } from "./acting.ts";
 import { buildEffects } from "./fx.ts";
 import { buildHolograms } from "./world/holograms.ts";
 import { buildSky } from "./sky.ts";
+import { buildShelves } from "./world/books.ts";
 import { buildFurniture } from "./world/furniture.ts";
 import { buildGathered } from "./world/gather.ts";
 import { buildGreys } from "./world/greys.ts";
@@ -28,6 +29,7 @@ import { buildSerpent } from "./world/serpent.ts";
 import { buildSparky } from "./world/sparky.ts";
 import { buildSwing } from "./world/swing.ts";
 import { buildThings } from "./world/things.ts";
+import { buildWonders } from "./world/wonders.ts";
 import { flareOf } from "./farewell.ts";
 import { buildTree } from "./world/tree.ts";
 
@@ -36,6 +38,9 @@ import { buildTree } from "./world/tree.ts";
 // say; the tree is lit as the whole house is; a ring of gold spreads from each healing, finding and lighting.
 export interface WorldFrame {
   readonly dt: number;
+  readonly camera?: Vector3 | null;
+  // Which of the books that can be read is out of its place, if one is.
+  readonly taken?: number | null;
   // The lead's hands (for their gold trails), and where the lead stands, how tall and which way they face, if anyone leads.
   readonly hands: readonly Vector3[];
   readonly lead: {
@@ -110,6 +115,9 @@ export function buildWorld(
   const effects = buildEffects();
   const holograms = buildHolograms();
   const made = buildCreations();
+  const shelves = buildShelves(rooms, detail);
+  const wonders = buildWonders(rooms);
+  const guiding = createGuiding();
   const garden = buildGarden(rooms.tones.meadow);
   const coil = buildCoil();
   const ancestors = buildAncestors(detail > 0);
@@ -133,6 +141,8 @@ export function buildWorld(
     effects,
     holograms,
     made,
+    shelves,
+    wonders,
     garden,
     coil,
     ancestors,
@@ -147,8 +157,6 @@ export function buildWorld(
   let heard = -1;
   let rise = 0;
   let gold = 0;
-  let route: Vector3[] | null = null;
-  let routed = -1;
   return {
     group,
     snake,
@@ -218,60 +226,34 @@ export function buildWorld(
       );
       garden.update(state, time);
       made.update(state, time);
-      // Sparky: forged ring by ring at the lamp, then at the lead's right shoulder, a little ahead and at head height, beside the
-      // camera's view of the lead rather than in it.
+      // Sparky: forged ring by ring at the lamp, then with the lead (guiding.ts), who follows the way he shows.
       const forging = state.moment?.kind === "forge" ? state.moment.step : 0;
-      const rings = state.sparky ? 3 : forging;
       const lead = frame.lead;
-      const near =
-        lead === null
-          ? lamp
-          : lead.at
-              .clone()
-              .add(
-                new Vector3(
-                  -Math.cos(lead.yaw) * 0.32 + Math.sin(lead.yaw) * 0.18,
-                  lead.height * 0.9,
-                  Math.sin(lead.yaw) * 0.32 + Math.cos(lead.yaw) * 0.18,
-                ),
-              );
-      // Savage Vision's thread of gold to where the story goes next (shown too while Sparky tugs), worked out again a few times a second.
       const tugging = frame.tugging === true;
-      const goal = vision || tugging ? goalOf(state) : null;
-      if (goal === null) route = null;
-      else if (route === null || state.tick - routed >= 8) {
-        route = routeOf(state, goal).map((point) =>
-          point.setY(groundAt(point.x, point.z) + 0.15),
-        );
-        routed = state.tick;
-      }
-      // When the story stalls, Sparky flies on ahead along the thread and tugs, again and again, toward where it goes next.
-      const tug =
-        tugging && route !== null && lead !== null
-          ? alongRoute(
-              route,
-              1.9 + 0.7 * Math.max(0, Math.sin(time * 2.4)) ** 3,
-            ).add(
-              new Vector3(
-                -Math.cos(lead.yaw) * 0.45,
-                lead.height * 1.05,
-                Math.sin(lead.yaw) * 0.45,
-              ),
-            )
-          : null;
+      const { route, sparky: spot } = guiding.update({
+        camera: frame.camera ?? null,
+        lead,
+        state,
+        time,
+        tugging,
+        vision,
+      });
       // Held in the hug, his light is turned down, so it lights the hands that hold him and not the faces above.
       sparky.update(
-        rings,
-        state.sparky ? (frame.sparkyAt ?? tug ?? near) : lamp,
+        state.sparky ? 3 : forging,
+        state.sparky ? (frame.sparkyAt ?? spot ?? lamp) : lamp,
         frame.sparkyAt === null ? state.spark / 100 : 0,
         time,
         dt,
       );
+      shelves.update(frame.taken ?? null);
+      wonders.update(time);
       const tracing = stepOf(state)?.kind === "beat";
       effects.update(
         frame.hands,
         tracing,
         route,
+        tugging,
         1 - (state.colour[zoneIds.indexOf("office")] ?? 0) / 100,
         time,
         dt,

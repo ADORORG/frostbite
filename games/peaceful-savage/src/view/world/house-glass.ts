@@ -26,7 +26,13 @@ import { archway } from "./shapes.ts";
 // door, the two bedrooms' windows), which slide aside as someone comes near and close behind them.
 type Side = "east" | "front" | "south" | "west";
 // Each window, by the wall it is in: where its middle is along the wall and up it, and half its width and height (all ovals).
-const windows: readonly (readonly [Side, number, number, number, number])[] = [
+export const windows: readonly (readonly [
+  Side,
+  number,
+  number,
+  number,
+  number,
+])[] = [
   // (Those in the front of the house are in house-front.ts.)
   // Behind the house: the children's room, the round window at the end of the hall, the parents' room.
   ["south", -7.5, 2, 2.6, 1.15],

@@ -50,7 +50,26 @@
             <span id="spark-fill"></span>
           </div>
           <p id="toast" class="toast" aria-live="polite"></p>
+          <div id="speech" class="speech" hidden>
+            <canvas
+              id="speech-face"
+              class="speech-face"
+              width="192"
+              height="192"
+              aria-hidden="true"
+            ></canvas>
+            <p class="speech-line">
+              <strong id="speech-name" class="speech-name"></strong>
+              <span id="speech-words" aria-hidden="true"></span>
+              <span
+                id="speech-heard"
+                class="heard-only"
+                aria-live="polite"
+              ></span>
+            </p>
+          </div>
           <p id="prompt" class="prompt"></p>
+          <p id="reading" class="heard-only" aria-live="polite"></p>
           <div id="hero" class="hero" hidden>
             <h2 id="hero-name"></h2>
             <p id="hero-tag" class="hero-tag"></p>

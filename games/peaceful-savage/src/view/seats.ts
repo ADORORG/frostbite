@@ -4,13 +4,15 @@ import type { PlayState } from "../rules/types.ts";
 import { company } from "./beside.ts";
 
 // Sitting down, seen only: it changes nothing in the run. The act key on a seat (the couch, a bed's edge, the kitchen chair, the
-// armchair, the bench in the meadow) is, to the rules, a thing touched; here the lead sits down on it, and the found sit beside them
+// armchair, the bench and the chairs of the porch) is, to the rules, a thing touched; here the lead sits down on it, and the found sit beside them
 // where there is room. Walking away stands them up; so does acting on the seat again, except on the swing, where each act is a push and
 // the swing goes higher.
 export interface Seat {
   // How high the seat is over the floor, in metres.
   readonly height: number;
   readonly kind: "seat" | "swing";
+  // From where it is best seen, where that is not from before it: how far round, and how far off (metres).
+  readonly seen?: { readonly far: number; readonly round: number };
   // How far either side of its middle there is room to sit.
   readonly room: number;
   // The middle of where it is sat on, in metres.
@@ -47,6 +49,15 @@ export const seats: Readonly<Record<string, Seat>> = {
   bigbed: seat(9.8, 10.3, north, 0.56, 0.7),
   chair: seat(-6.4, 5.6, east, 0.46),
   couch: seat(0, 13.2, north, 0.5, 1.9),
+  // The porch's own two, turned as they stand there (porch.ts).
+  porchchair: {
+    ...seat(2.8, -2.3, 2.6, 0.47),
+    seen: { far: 2.7, round: Math.PI + 0.76 },
+  },
+  porchpod: {
+    ...seat(4.05, -3.85, 3.7, 0.47),
+    seen: { far: 2.6, round: Math.PI + 0.57 },
+  },
   kaibed: seat(-10.5, 8.36, south, 0.56, 0.55),
   swing: swingSeat,
   zorabed: seat(-10.5, 12.74, north, 0.56, 0.55),

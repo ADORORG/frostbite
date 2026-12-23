@@ -9,6 +9,7 @@ import { startingQuality } from "../view/stage.ts";
 import type { StageControl } from "../view/show.ts";
 import { leapSeconds } from "../view/body/leap.ts";
 import { createNudge } from "../view/nudge.ts";
+import { createReading } from "../view/reading.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { createDealer } from "./card-deal.ts";
 import type { Card, CardMaker } from "./cards.ts";
@@ -18,6 +19,7 @@ import type { MomentPanel } from "./moment.ts";
 import type { Overlay } from "./overlay.ts";
 import type { Select } from "./select.ts";
 import { createSounding } from "./sounding.ts";
+import { createSpeech } from "./speech.ts";
 import { type Ground, north } from "./steer.ts";
 
 // The screen and everything over it: the three-dimensional view (made once the platform has answered, since making it takes a moment
@@ -68,10 +70,17 @@ export function createScreen(parts: ScreenParts): Screen {
   let depth: DepthView | null = null;
   let flat: CanvasRenderingContext2D | null = null;
   let jumpedAt: number | null = null;
-  // Sparky's tug when the story stalls, worked out once a frame for both the picture and the line over it.
+  // Whether the way on is shown, the story having stalled: worked out once a frame for the picture and for the words over it.
   const nudge = createNudge();
   const deal = createDealer();
   const sounding = createSounding(parts.sfx);
+  // What the lead looks at closely, worked out as the view works it out, for the words over the screen.
+  const reading = createReading();
+  const speech = createSpeech(
+    parts.sfx,
+    (hero) => depth?.portrait(hero, true) ?? null,
+  );
+  let drawnAt = 0;
   return {
     build() {
       depth = createDepthView(
@@ -87,6 +96,17 @@ export function createScreen(parts: ScreenParts): Screen {
       const chosen = parts.select.chosen();
       const tugging = nudge.update(state);
       sounding.update(frame.running ? state : null, frame.time);
+      const look = reading.update(
+        state,
+        Math.max(0, Math.min(0.1, (frame.time - drawnAt) / 1_000)),
+      );
+      drawnAt = frame.time;
+      speech.show(
+        frame.running ? state : null,
+        frame.time,
+        tugging,
+        state.moment !== null || look !== null,
+      );
       if (depth !== null)
         depth.show({
           alpha: frame.alpha,
@@ -95,6 +115,7 @@ export function createScreen(parts: ScreenParts): Screen {
           select: chosen,
           stage: frame.stage ?? null,
           state,
+          talking: speech.talking(),
           tugging,
         });
       else if (flat !== null) drawMap(flat, state, chosen, frame.time / 1000);
@@ -109,7 +130,12 @@ export function createScreen(parts: ScreenParts): Screen {
         parts.sfx("card");
         parts.onCard(card);
       }
-      parts.overlay.show(state, frame.time, tugging);
+      parts.overlay.show(
+        state,
+        frame.time,
+        tugging,
+        depth === null ? null : look,
+      );
       parts.moment.show(state);
       parts.hud.show(state, frame.best, frame.running);
       layer.show(frame.card);

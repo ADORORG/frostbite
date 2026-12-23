@@ -1,102 +1,86 @@
-import {
-  CylinderGeometry,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  Quaternion,
-  SphereGeometry,
-  TorusGeometry,
-  Vector3,
-} from "three";
+import { Group, Matrix4, Mesh, Quaternion, Vector3 } from "three";
 
 import { clues, clueSpot, mirrors, relics } from "../../rules/collect.ts";
 import { zoneAt } from "../../rules/geometry.ts";
 import { plasmaAt } from "../../rules/tick.ts";
 import type { PlayState } from "../../rules/types.ts";
-import { glowing } from "../palette.ts";
+import { energy, ray, together } from "../fx/energy.ts";
+import { createMotes } from "../fx/motes.ts";
+import { plasmaBalls } from "../fx/plasma.ts";
 import { lookingGlass, stillPond } from "./glass.ts";
 import { groundAt, pond } from "./meadow.ts";
+import { modelled } from "./modelled.ts";
+import { plainStuff, relicOnStand, relicStuffs } from "./relics.ts";
 import { metres } from "./rooms.ts";
-import { ball, block, drum } from "./shapes.ts";
 
 // How near (millimetres, in the same room) the lead must be for a glass to show the world.
 const glassReach = 12_000;
 
-// What there is to gather and where to stand still: tiny plasma motes bobbing in the air; clues (rolled parchment glowing gold, seen only
-// in Savage Vision); the relics on their little stands, each glowing softly; the mirrors (oval and silver, warming once used); and the
+// What there is to gather and where to stand still: bubbles of plasma bobbing in the air; clues (rolled parchment, sealed, stardust round it, seen only
+// in Savage Vision); the relics under their bells of glass (relics.ts); the mirrors (oval and silver, warming once used); and the
 // maridium threads a healed grey one lets fall.
 export interface Gathered {
   readonly group: Group;
   update(state: PlayState, vision: boolean, time: number): void;
 }
 
-// A relic's look: the Banneker clock, the McCoy oil can, the Jones cold box, the Woods toy telegraph, the Walker bottle, the Morgan lantern.
-function relic(id: string): Group {
-  const group = new Group();
-  const gold = glowing("#e9b44c", 0.5);
-  const dark = new MeshStandardMaterial({ color: "#3a2a1c", roughness: 0.5 });
-  group.add(
-    drum(
-      new MeshStandardMaterial({ color: "#6b4a2c", roughness: 0.6 }),
-      0.22,
-      0.6,
-      [0, 0.3, 0],
-      12,
+// A thread of maridium a healed one lets fall: a skein of living light, wound round on itself.
+function skein(): Mesh {
+  const light = energy({
+    edge: "#ffb43a",
+    far: "#ff7fc0",
+    power: 1.1,
+    pulses: 9,
+    speed: 0.9,
+  });
+  const mesh = new Mesh(
+    together(
+      [0, 1, 2].map((k) =>
+        ray(
+          Array.from({ length: 160 }, (_, at) => {
+            const t = (at / 159) * Math.PI * 2;
+            const r = 0.13 + 0.035 * Math.cos(t * 9 + k * 2.1);
+            return new Vector3(
+              Math.cos(t) * r,
+              0.035 * Math.sin(t * 9 + k * 2.1),
+              Math.sin(t) * r,
+            );
+          }),
+          0.0042,
+          5,
+        ),
+      ),
     ),
+    light,
   );
-  if (id === "banneker")
-    group.add(
-      drum(gold, 0.13, 0.05, [0, 0.75, 0], 20).rotateX(Math.PI / 2),
-      ball(dark, 0.02, [0, 0.75, 0.03]),
-    );
-  else if (id === "mccoy")
-    group.add(
-      drum(gold, 0.09, 0.16, [0, 0.69, 0], 14),
-      drum(gold, 0.015, 0.18, [0.08, 0.8, 0], 6).rotateZ(-1),
-    );
-  else if (id === "jones")
-    group.add(block(glowing("#9fdcff", 0.4), [0.22, 0.16, 0.16], [0, 0.69, 0]));
-  else if (id === "woods")
-    group.add(
-      block(gold, [0.24, 0.1, 0.1], [0, 0.66, 0]),
-      ball(glowing("#7fd0ff", 1), 0.03, [0.09, 0.74, 0]),
-    );
-  else if (id === "walker")
-    group.add(
-      drum(gold, 0.06, 0.2, [0, 0.71, 0], 14),
-      drum(gold, 0.025, 0.06, [0, 0.84, 0], 8),
-    );
-  else
-    group.add(
-      block(dark, [0.12, 0.2, 0.12], [0, 0.71, 0]),
-      ball(glowing("#ff6a4a", 1.5), 0.04, [0, 0.75, 0.07]),
-    );
-  return group;
+  mesh.name = "thread";
+  return mesh;
 }
 
 // `pixels` is how fine the pictures in the looking glasses and the pond are (0 for none: they show a plain sheen).
 export function buildGathered(pixels: number): Gathered {
   const group = new Group();
-  const plasma = new InstancedMesh(
-    new SphereGeometry(0.06, 10, 8),
-    glowing("#9ff0ff", 3),
-    72,
-  );
-  plasma.frustumCulled = false;
+  const plasma = plasmaBalls(72);
   group.add(plasma);
-  const clueMeshes = clues.map(() => {
-    const scroll = new Mesh(
-      new CylinderGeometry(0.06, 0.06, 0.32, 12),
-      glowing("#f6e2b0", 0.6),
-    );
-    scroll.rotation.z = Math.PI / 2;
+  const clueMeshes = clues.map((_, index) => {
+    const scroll = modelled("scroll", relicStuffs(), plainStuff());
+    const dust = createMotes({
+      colours: ["#ffd98a", "#fff3cf", "#ffb0d8"],
+      count: 40,
+      flow: "orbit",
+      high: 0,
+      seed: 811 + index,
+      size: 0.035,
+      wide: 0.24,
+    });
+    dust.show(1);
+    scroll.scale.setScalar(1.3);
+    scroll.add(dust.points);
     group.add(scroll);
     return scroll;
   });
-  const relicGroups = relics.map((each) => {
-    const made = relic(each.id);
+  const relicGroups = relics.map((each, index) => {
+    const { group: made } = relicOnStand(each.id, index * 3.3 + 1);
     made.position.set(
       metres(each.x),
       groundAt(metres(each.x), metres(each.z)),
@@ -105,12 +89,14 @@ export function buildGathered(pixels: number): Gathered {
     group.add(made);
     return made;
   });
-  // The looking glasses, each hung on the wall beside where the rules have it (and the way it faces); the pond lies in the meadow.
-  const hung: Readonly<Record<string, readonly [number, number, number]>> = {
-    "hall-mirror": [2.86, 2.2, -Math.PI / 2],
-    "kids-mirror": [-3.14, 12.6, -Math.PI / 2],
-    "office-mirror": [8, 6.86, Math.PI],
-    "parents-mirror": [3.14, 8.2, Math.PI / 2],
+  // The looking glasses, each hung on the wall beside where the rules have it (the way it faces, how high its middle is, and its size); the pond lies in the meadow.
+  const hung: Readonly<
+    Record<string, readonly [number, number, number, number, number]>
+  > = {
+    "hall-mirror": [2.86, 1.95, -Math.PI / 2, 1.3, 0.76],
+    "kids-mirror": [-3.14, 12.6, -Math.PI / 2, 1.2, 1],
+    "office-mirror": [7.72, 6.87, Math.PI, 1.52, 0.8],
+    "parents-mirror": [3.14, 8.2, Math.PI / 2, 1.2, 1],
   };
   const glasses = mirrors.map((each) => {
     const wall = hung[each.id];
@@ -120,18 +106,15 @@ export function buildGathered(pixels: number): Gathered {
         : lookingGlass(0.5, 0.8, pixels);
     if (wall === undefined) made.group.position.set(pond.x, pond.level, pond.z);
     else {
-      made.group.position.set(wall[0], 1.2, wall[1]);
+      made.group.position.set(wall[0], wall[3], wall[1]);
+      made.group.scale.setScalar(wall[4]);
       made.group.rotation.y = wall[2];
     }
     group.add(made.group);
     return made;
   });
   const threads = Array.from({ length: 6 }, () => {
-    const coil = new Mesh(
-      new TorusGeometry(0.12, 0.018, 6, 24),
-      glowing("#ffcf5a", 2.4),
-    );
-    coil.rotation.x = Math.PI / 2;
+    const coil = skein();
     group.add(coil);
     return coil;
   });
@@ -203,7 +186,7 @@ export function buildGathered(pixels: number): Gathered {
           groundAt(x, z) + 0.12 + Math.sin(time * 3 + index) * 0.04,
           z,
         );
-        coil.rotation.z = time;
+        coil.rotation.set(0.35 * Math.sin(time * 0.9), time * 0.8, 0);
       });
     },
   };

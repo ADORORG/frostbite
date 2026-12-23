@@ -7,6 +7,7 @@ import type { Track } from "@frostbite/game-sdk/audio/tracks";
 
 import { concert } from "./concert.ts";
 import { around, voices } from "./sound/around.ts";
+import { speaking } from "./sound/speaking.ts";
 import { steps } from "./sound/steps.ts";
 
 // The game's sound, as data: a slow, warm lullaby in a pentatonic key (a low drone, a soft bass that walks, a music-box tune), and an
@@ -95,6 +96,7 @@ const drums: Effect = Array.from({ length: 14 }, (_, beat) => {
 
 export const effects = {
   ...around,
+  ...speaking,
   ...steps,
   ...voices,
   beat: [...bell(784), ...bell(1175, 0.06, 0.2)],

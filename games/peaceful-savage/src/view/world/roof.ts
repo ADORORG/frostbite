@@ -139,9 +139,12 @@ export function scoopAt(
   const turn = (q * Math.PI) / 2;
   const [x, y, z] = lip;
   const over = 1 - Math.cos(turn);
+  // A hand's breadth inside the tiles from the start, so the two never lie in one place.
+  const away = Math.hypot(wall[0] - x, wall[1] - y) || 1;
+  const within = 0.1 * Math.min(1, q * 7) * (1 - over);
   return [
-    x + (wall[0] - x) * over,
-    y + (wall[1] - y) * over,
+    x + (wall[0] - x) * (over + within / away),
+    y + (wall[1] - y) * (over + within / away),
     z - z * Math.sin(turn),
   ];
 }

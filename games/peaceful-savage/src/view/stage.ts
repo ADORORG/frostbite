@@ -143,8 +143,12 @@ export interface Stage {
   lens(fov: number): void;
   // Builds every shader the scene needs, without holding the page where the browser can build them on another thread.
   prepare(): Promise<void>;
-  // One of the family alone, on nothing, for a card; null where they cannot be filmed.
-  portrait(character: Character, tone: Tone): HTMLCanvasElement | null;
+  // One of the family alone, on nothing, for a card (or, `close`, only their face); null where they cannot be filmed.
+  portrait(
+    character: Character,
+    tone: Tone,
+    close?: boolean,
+  ): HTMLCanvasElement | null;
   render(): void;
   readonly scene: Scene;
   // Moves the key light's shadows to where the lead is.
@@ -249,12 +253,13 @@ export function createStage(
         // Whatever could not be built ahead is built when it is first drawn.
       }
     },
-    portrait: (character, tone) =>
+    portrait: (character, tone, close = false) =>
       filmAlone(
         { fill, key, renderer, scene },
         character,
         tone,
-        software ? 360 : 900,
+        close ? 200 : software ? 360 : 900,
+        close,
       ),
     render() {
       if (glow === null) renderer.render(scene, camera);

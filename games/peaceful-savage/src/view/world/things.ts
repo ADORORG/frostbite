@@ -6,8 +6,9 @@ import { lamps, things } from "../../rules/things.ts";
 import { glowing, painted } from "../palette.ts";
 import { metres, type Rooms } from "./rooms.ts";
 import { propFor } from "./props.ts";
-import { ball, turned } from "./shapes.ts";
+import { turned } from "./shapes.ts";
 import { groundAt } from "./ground.ts";
+import { buildLamp } from "./lamp.ts";
 
 // Everything a hand can touch in the house and the meadow, each built from a few solids, and each answering a touch in its own way: a
 // door swings, a drawer slides, a tap runs, a globe spins, a drum bounces, a plant sways and blooms, a screen lights, a seat glows, the
@@ -32,7 +33,7 @@ interface Spec extends Stood {
 
 // How a thing stands where the rules have it: turned (its front is +z unturned), moved a little (to sit on the box the rules block
 // for it), and on a small stand of its own where it is lifted with nothing under it. A seat the furniture already draws is not drawn
-// again (`drawn` false): the couch, the beds, the armchair, the bench, the swing.
+// again (`drawn` false): the couch, the beds, the armchair, the bench, the porch's chairs, the swing (and the books, which have their shelves).
 interface Stood {
   readonly drawn?: boolean;
   readonly shift?: readonly [number, number];
@@ -59,12 +60,19 @@ const specs: Readonly<Record<string, Spec>> = {
   bench: furnished,
   bigbed: furnished,
   bluebells: spec("sway", [1.2, 0.6, 1.2], "#4f6fd8", "#9fb6ff"),
-  books: spec("bounce", [0.3, 0.35, 0.2], "#c0493a", "#ffc75a", 1.2),
+  books: furnished,
   chair: spec("seat", [0.44, 0.46, 0.44], "#d79b4a", "#ffc75a", 0, {
     turn: quarter,
   }),
-  clock: spec("spinner", [0.45, 0.45, 0.08], "#c99a52", "#2a1b10", 1.9),
-  coats: spec("sway", [0.8, 1.6, 0.3], "#7d5a8c", "#e0b45a"),
+  // What hangs on a wall hangs flat against it, facing the room.
+  clock: spec("spinner", [0.45, 0.45, 0.08], "#c99a52", "#2a1b10", 1.9, {
+    shift: [0.15, 0],
+    turn: -quarter,
+  }),
+  coats: spec("sway", [0.8, 1.6, 0.3], "#7d5a8c", "#e0b45a", 0, {
+    shift: [0.02, 0.12],
+    turn: quarter,
+  }),
   couch: furnished,
   curtain: spec("sway", [1.6, 2.4, 0.06], "#c0577a", "#ffd27a"),
   drum: spec("bounce", [0.45, 0.35, 0.45], "#d94f2f", "#ffe4b0"),
@@ -75,7 +83,9 @@ const specs: Readonly<Record<string, Spec>> = {
   globe: spec("spinner", [0.35, 0.35, 0.35], "#2f8fa6", "#7bd17b", 0.75, {
     stand: true,
   }),
-  hallplant: spec("sway", [0.5, 1.4, 0.5], "#3f8a4a", "#f2c14e"),
+  hallplant: spec("sway", [0.5, 1.4, 0.5], "#3f8a4a", "#f2c14e", 0, {
+    shift: [0.14, 0],
+  }),
   ice: spec("flow", [0.3, 0.4, 0.3], "#cfe8f2", "#e8fbff", 0.92),
   juice: spec("flow", [0.18, 0.3, 0.18], "#f2a33a", "#ffb84a", 0.95),
   kaibed: furnished,
@@ -83,9 +93,16 @@ const specs: Readonly<Record<string, Spec>> = {
   musicbox: spec("spinner", [0.25, 0.15, 0.2], "#b23a6a", "#ffd27a", 0.75, {
     stand: true,
   }),
-  photos: spec("screen", [1.2, 0.8, 0.05], "#6b4a2c", "#ffd9a0", 1.5),
-  plant: spec("sway", [0.45, 1.2, 0.45], "#2f7d4f", "#ff9ec9"),
+  photos: spec("screen", [1.2, 0.8, 0.05], "#6b4a2c", "#ffd9a0", 1.5, {
+    shift: [-0.06, 0],
+    turn: quarter,
+  }),
+  plant: spec("sway", [0.45, 1.2, 0.45], "#2f7d4f", "#ff9ec9", 0, {
+    shift: [0, 0.12],
+  }),
   poppies: spec("sway", [1.4, 0.6, 1.4], "#d8402f", "#ffcf5a"),
+  porchchair: furnished,
+  porchpod: furnished,
   postbox: spec("cabinet", [0.45, 1.2, 0.45], "#3a6fb5", "#ffc75a"),
   projector: spec("spinner", [0.3, 0.3, 0.3], "#2b2f6e", "#fff3c4", 0.05),
   records: spec("spinner", [0.42, 0.12, 0.42], "#1b1b1b", "#d24a4a", 0.7, {
@@ -107,8 +124,14 @@ const specs: Readonly<Record<string, Spec>> = {
     shift: [0.3, 0],
     turn: -quarter,
   }),
-  whiteboard: spec("screen", [1.4, 0.9, 0.05], "#f4f4f0", "#ffcf5a", 1.2),
-  window: spec("screen", [1.0, 1.2, 0.06], "#7aa6c9", "#ffe9a8", 1.4),
+  whiteboard: spec("screen", [1.4, 0.9, 0.05], "#f4f4f0", "#ffcf5a", 1.2, {
+    shift: [-0.06, 0],
+    turn: quarter,
+  }),
+  window: spec("screen", [0.88, 1.2, 0.06], "#7aa6c9", "#ffe9a8", 1.4, {
+    shift: [0.16, 0.04],
+    turn: -quarter,
+  }),
   zorabed: furnished,
 };
 
@@ -168,7 +191,7 @@ function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
       swing += ((on ? 1 : 0) - swing) * (1 - Math.exp(-4 * dt));
       accent.emissiveIntensity =
         (touched ? 0.15 + swing * 1.6 : 0.05) *
-        (look.kind === "cabinet" ? 0.4 : 1);
+        (look.kind === "cabinet" || look.kind === "screen" ? 0.4 : 1);
       if (props.stream !== undefined) props.stream.visible = on;
       if (props.lid !== undefined) props.lid.rotation.x = -swing * 1.1;
       if (props.door !== undefined) props.door.rotation.y = -swing * 1.3;
@@ -204,7 +227,7 @@ export interface ThingSet {
 const floorAt = (at: { readonly x: number; readonly z: number }): number =>
   at.z < 0 ? groundAt(metres(at.x), metres(at.z)) : 0;
 
-// Every thing and every lamp, at its place on the plan. A lamp is a stem, a shade and a bulb, with a real light where `lights` allows.
+// Every thing and every lamp, at its place on the plan. Each lamp (lamp.ts) has a real light in it where `lights` allows.
 export function buildThings(rooms: Rooms, lights: boolean): ThingSet {
   const group = new Group();
   const built = things.map((thing) => {
@@ -217,31 +240,15 @@ export function buildThings(rooms: Rooms, lights: boolean): ThingSet {
     const zone = zoneAt(lamp);
     const holder = new Group();
     holder.position.set(metres(lamp.x), floorAt(lamp), metres(lamp.z));
-    holder.add(
-      turned(
-        painted(rooms.tones[zone], { color: "#c98a3c", stuff: "brass" }),
-        [
-          [0.16, 0],
-          [0.15, 0.02],
-          [0.03, 0.05],
-          [0.014, 0.2],
-          [0.012, 1.3],
-          [0.05, 1.43],
-          [0.1, 1.5],
-          [0, 1.49],
-        ],
-        [0, 0, 0],
-      ),
-    );
-    const bulb = glowing("#ffd27a", 0.05);
-    holder.add(ball(bulb, 0.15, [0, 1.6, 0]));
+    const { bulb, filament, group: made } = buildLamp(rooms.tones[zone]);
+    holder.add(made);
     const light = lights ? new PointLight("#ffc77a", 0, 9, 1.6) : null;
     if (light !== null) {
       light.position.y = 1.6;
       holder.add(light);
     }
     group.add(holder);
-    return { bulb, light };
+    return { bulb, filament, light };
   });
   return {
     group,
@@ -254,10 +261,11 @@ export function buildThings(rooms: Rooms, lights: boolean): ThingSet {
           dt,
         ),
       );
-      bulbs.forEach(({ bulb, light }, index) => {
+      bulbs.forEach(({ bulb, filament, light }, index) => {
         const on = state.lamps[index] === true;
         bulb.emissiveIntensity +=
           ((on ? 3 : 0.05) - bulb.emissiveIntensity) * Math.min(1, dt * 5);
+        filament.uniforms.strength.value = bulb.emissiveIntensity * 0.55;
         if (light !== null) light.intensity = bulb.emissiveIntensity * 0.95;
       });
     },

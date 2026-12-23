@@ -11,6 +11,7 @@ import { createLed } from "./family-led.ts";
 export { yawOf } from "./family-led.ts";
 import type { Shown } from "./family-seat.ts";
 import { farewell } from "./farewell.ts";
+import type { Look } from "./reading.ts";
 import type { Sitting } from "./seats.ts";
 import type { StageControl } from "./show.ts";
 import type { Ending } from "./world.ts";
@@ -33,6 +34,8 @@ export interface FamilyFrame {
   readonly ending: Ending;
   // The seconds since the player last jumped (null before any jump).
   readonly jumped?: number | null;
+  // What the lead holds up to look at, if anything (see reading.ts).
+  readonly look?: Look | null;
   readonly lookAt: Vector3 | null;
   readonly previous: PlayState;
   // The one stepped out of the line-up while nobody leads.

@@ -176,6 +176,8 @@ export const voices = {
   ],
   "thing-plant": flowers,
   "thing-poppies": flowers,
+  "thing-porchchair": seat,
+  "thing-porchpod": seat,
   "thing-postbox": [
     ...creak(520, 640),
     ...knock(260, 0.18, 0.42),

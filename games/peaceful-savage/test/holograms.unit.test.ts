@@ -1,4 +1,4 @@
-import { type Mesh, type Sprite, Vector3 } from "three";
+import { type Mesh, type ShaderMaterial, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -92,7 +92,7 @@ describe("the shapes of light the lead draws", () => {
     }
   });
 
-  it("are drawn line by line with a pen of light at the drawing end, then fade once the move is done", () => {
+  it("are drawn line by line, then fade once the move is done", () => {
     const holograms = buildHolograms();
     const bearer = {
       at: new Vector3(1, 0, 2),
@@ -101,25 +101,22 @@ describe("the shapes of light the lead draws", () => {
       yaw: 0.5,
     };
     const meshes = () =>
-      holograms.group.children.filter(
-        (child): child is Mesh => "isMesh" in child,
+      holograms.group.children.filter((child): child is Mesh =>
+        sigils.some((sigil) => sigil === child.name),
       );
-    const pen = holograms.group.children.find(
-      (child): child is Sprite => "isSprite" in child,
-    );
+    const drawnOf = (shape: Mesh | undefined): unknown =>
+      (shape?.material as ShaderMaterial | undefined)?.uniforms.drawn?.value;
     for (const [index, sigil] of sigils.entries()) {
       for (let frame = 0; frame < 20; frame += 1)
         holograms.update({ drawn: 0.5, sigil }, bearer, index + frame, 0.05);
       const shape = meshes()[index];
-      const drawn = shape?.geometry.drawRange.count ?? 0;
+      expect(shape?.name).toBe(sigil);
       expect(shape?.visible).toBe(true);
-      expect(drawn).toBeGreaterThan(0);
-      expect(drawn).toBeLessThan(shape?.geometry.getIndex()?.count ?? 0);
-      expect(pen?.visible).toBe(true);
+      expect(drawnOf(shape)).toBeCloseTo(0.5, 2);
     }
-    // Drawn in full, the pen is put down; with no move under way every shape fades away.
+    // Drawn in full, it is whole; with no move under way every shape fades away.
     holograms.update({ drawn: 1, sigil: "star" }, bearer, 30, 2);
-    expect(pen?.visible).toBe(false);
+    expect(drawnOf(meshes().find(({ name }) => name === "star"))).toBe(1);
     for (let frame = 0; frame < 40; frame += 1)
       holograms.update(null, null, 31 + frame, 0.1);
     expect(meshes().every((shape) => !shape.visible)).toBe(true);
@@ -156,7 +153,7 @@ describe("Sparky's tug when the story stalls", () => {
     } as const;
     expect(nudge.update(moved)).toBe(false);
     expect(nudge.update({ ...moved, tick: 200 + stallTicks * 2 })).toBe(true);
-    // A moment under way, or no Sparky yet, is never a stall; nor is a new run.
+    // The way is shown before Sparky is found, too (the arrows need nobody); a moment under way is never a stall, nor is a new run.
     expect(
       nudge.update({
         ...moved,
@@ -164,9 +161,11 @@ describe("Sparky's tug when the story stalls", () => {
         tick: 300 + stallTicks * 3,
       }),
     ).toBe(false);
-    expect(
-      nudge.update({ ...moved, sparky: false, tick: 400 + stallTicks * 4 }),
-    ).toBe(false);
+    const alone = { ...moved, sparky: false };
+    expect(nudge.update({ ...alone, tick: 301 + stallTicks * 3 })).toBe(false);
+    expect(nudge.update({ ...alone, tick: 400 + stallTicks * 4 })).toBe(true);
+    // Nine seconds, as the family counts them.
+    expect(stallTicks / ticksPerSecond).toBe(9);
     expect(nudge.update({ ...far, tick: 5 })).toBe(false);
   });
 

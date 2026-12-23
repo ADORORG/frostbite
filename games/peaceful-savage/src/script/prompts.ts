@@ -31,6 +31,8 @@ const thingWords: Readonly<Record<string, string>> = {
   photos: "Look at the family photos",
   plant: "Water the plant",
   poppies: "Smell the poppies",
+  porchchair: "Sit on the porch",
+  porchpod: "Sit and watch the meadow",
   postbox: "Check the post",
   projector: "Switch on the star projector",
   records: "Play a record",
@@ -115,8 +117,14 @@ export function promptFor(
   }
 }
 
-// When the story has stalled and Sparky tugs the lead on.
-export const tugWords = "Sparky tugs you on: follow his gold thread.";
+// When the story has stalled and the way on is shown: with Sparky, and before he is found.
+export const tugWords = "Sparky tugs you on: follow the arrows.";
+export const arrowWords = "Follow the arrows";
+// With a book open, and at its last page.
+export const readingWords = {
+  last: "Put the book back",
+  more: "Turn the page",
+} as const;
 
 // On the hill, where the giant snake rests under the ground, before the family can wake it: what it waits for. Nothing to say once it can be woken.
 export function hillHint(state: PlayState): string | null {

@@ -1,7 +1,10 @@
-import { Group } from "three";
+import { Group, OctahedronGeometry } from "three";
 
 import type { PlayState } from "../../rules/types.ts";
+import { lightMesh, solidLight } from "../fx/solid-light.ts";
 import { glowing, painted } from "../palette.ts";
+import { modelled } from "./modelled.ts";
+import { plainStuff, relicStuffs } from "./relics.ts";
 import type { Rooms } from "./rooms.ts";
 import { block, cushion, drum, ring, table, turned } from "./shapes.ts";
 
@@ -151,15 +154,18 @@ export function buildWest(rooms: Rooms): Wing {
       [-4.2, 0.83, 13.45],
     ),
   );
+  // Five cut stones, each in its collar of gold wire, with a light in the heart of it that the maker wakes.
   const tower = new Group();
-  const crystal = glowing("#9fe8ff", 0.3);
+  const { crystal } = relicStuffs();
+  const hearts = solidLight("#7fe3ff", "#c9a2ff");
   for (let level = 0; level < 5; level += 1) {
-    const piece = block(
-      crystal,
-      [0.16 - level * 0.02, 0.18, 0.16 - level * 0.02],
-      [0, 0.09 + level * 0.18, 0],
+    const piece = modelled(`tier${String(level)}`, relicStuffs(), plainStuff());
+    piece.add(
+      lightMesh(
+        new OctahedronGeometry(0.045 - level * 0.005, 0).scale(1, 1.4, 1),
+        hearts,
+      ),
     );
-    piece.rotation.y = level * 0.5;
     tower.add(piece);
   }
   // Out on the porch (porch.ts): Kai's bench with his tower on it.
@@ -187,7 +193,7 @@ export function buildWest(rooms: Rooms): Wing {
       const stacked = state.tower ? 5 : ([1, 3, 3, 4][building] ?? 0);
       const kaiHere = state.party.includes("kai") || state.lead === "kai";
       const crowned = state.made.includes("kai") ? 0.9 : 1.8;
-      crystal.emissiveIntensity =
+      const wake =
         state.moment?.kind === "hologram"
           ? 0.4
           : state.tower
@@ -195,10 +201,18 @@ export function buildWest(rooms: Rooms): Wing {
             : kaiHere
               ? 0.5
               : 0.15;
+      crystal.emissiveIntensity = wake * 0.42;
       tower.children.forEach((piece, level) => {
         const up = level < stacked;
-        piece.position.x = up ? 0 : Math.sin(level * 2.1) * 0.35;
-        piece.position.y = up ? 0.09 + level * 0.18 : 0.05 - 0.75;
+        // A stone not yet set lies on its side on the boards.
+        piece.position.set(
+          up ? 0 : Math.sin(level * 2.1) * 0.35,
+          up ? 0.088 + level * 0.174 : 0.075,
+          up ? 0 : 0.1 * Math.cos(level * 1.7),
+        );
+        piece.rotation.set(0, level * 0.5, up ? 0 : Math.PI / 2);
+        const heart = piece.children[piece.children.length - 1];
+        heart?.rotation.set(0, time * (1 + level * 0.2), 0);
       });
     },
   };

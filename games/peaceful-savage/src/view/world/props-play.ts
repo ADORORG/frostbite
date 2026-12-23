@@ -1,6 +1,8 @@
 import { Mesh, SphereGeometry, Vector3 } from "three";
 
+import { print } from "../book/print.ts";
 import { taperedTube } from "../body/tube.ts";
+import { createDial } from "../fx/dial.ts";
 import { type Builder, gathered, stuffOf } from "./props-make.ts";
 import { ball, block, drum, ring, turned } from "./shapes.ts";
 
@@ -8,8 +10,14 @@ import { ball, block, drum, ring, turned } from "./shapes.ts";
 export const playful: Readonly<Record<string, Builder>> = {
   monitor: ({ accent, size: [w, h], tone }) => {
     const made = stuffOf(tone);
+    // What he is working on: a dial of light, turning on the glass.
+    const dial = createDial(h * 0.42, 5.3, ["#7fe3ff", "#ffbf4a"]);
+    dial.mesh.rotation.x = 0;
+    dial.mesh.position.set(0, h * 0.62, 0.022);
+    dial.show(1, 0.9);
     return {
       parts: [
+        dial.mesh,
         block(made("#111318", "lacquer"), [w, h, 0.028], [0, h * 0.62, 0]),
         block(accent, [w * 0.95, h * 0.9, 0.008], [0, h * 0.62, 0.014]),
         turned(
@@ -53,23 +61,29 @@ export const playful: Readonly<Record<string, Builder>> = {
   },
   photos: ({ accent, tone }) => {
     const made = stuffOf(tone);
+    // Four prints in their frames, a line of light behind each that wakes when they are looked at.
     return {
       parts: (
         [
-          [-0.38, 0.5, 0.36, 0.46],
-          [0.06, 0.6, 0.4, 0.3],
-          [0.44, 0.42, 0.26, 0.34],
-          [0.05, 0.22, 0.3, 0.32],
+          [-0.38, 0.5, 0.36, 0.46, "tree"],
+          [0.06, 0.6, 0.4, 0.3, "atom"],
+          [0.44, 0.42, 0.26, 0.34, "moon"],
+          [0.05, 0.22, 0.3, 0.32, "tower"],
         ] as const
-      ).flatMap(([x, y, w, h]) => [
-        block(made("#8a5230", "wood"), [w, h, 0.03], [x, y, 0]),
-        block(
-          made("#efe3cb", "plain"),
-          [w * 0.86, h * 0.86, 0.01],
-          [x, y, 0.014],
-        ),
-        block(accent, [w * 0.66, h * 0.66, 0.008], [x, y, 0.02]),
-      ]),
+      ).flatMap(([x, y, w, h, picture]) => {
+        const hung = print(w * 0.84, h * 0.84, { picture });
+        hung.position.set(x, y, 0.019);
+        return [
+          block(accent, [w + 0.03, h + 0.03, 0.008], [x, y, -0.008]),
+          block(made("#8a5230", "wood"), [w, h, 0.03], [x, y, 0.002]),
+          block(
+            made("#d9973f", "brass"),
+            [w * 0.9, h * 0.9, 0.006],
+            [x, y, 0.0145],
+          ),
+          hung,
+        ];
+      }),
     };
   },
   postbox: ({ accent, tone }) => {

@@ -17,6 +17,7 @@ import { grass, type Growing } from "./grass.ts";
 import { groundAt, lawnAt, onPorch, pond, steps } from "./ground.ts";
 import { sheet } from "./house-shell.ts";
 import { onRoad, road, roadWide } from "./road.ts";
+import { stairAt } from "./stair.ts";
 import { forest, hedges } from "./woods.ts";
 
 export { groundAt, pond } from "./ground.ts";
@@ -130,7 +131,16 @@ function lane(tone: Tone): Group {
   return group;
 }
 
-// Somewhere in the grass: off the road, the porch, the pond and the house.
+// Whether any of the raised stair lies within a hand of a spot.
+const stairNear = (x: number, z: number): number =>
+  Math.max(
+    ...[-0.25, 0.25].flatMap((off) => [
+      stairAt(x + off, z),
+      stairAt(x, z + off),
+    ]),
+  );
+
+// Somewhere in the grass: off the road, the porch, the pond, the steps and the house.
 function somewhere(random: () => number, near: boolean): [number, number] {
   for (let tries = 0; tries < 20; tries += 1) {
     const x = (random() - 0.5) * 32;
@@ -145,6 +155,8 @@ function somewhere(random: () => number, near: boolean): [number, number] {
       !wet &&
       !onPorch(x, z) &&
       !onRoad(x, z) &&
+      stairNear(x, z) === 0 &&
+      Math.hypot((x - 9.4) / 2, z / 1.6) > 1 &&
       !(Math.abs(x) < 2.9 && z > -7.7 && z < 0)
     )
       return [x, z];

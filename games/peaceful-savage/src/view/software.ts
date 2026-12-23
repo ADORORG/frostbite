@@ -14,11 +14,13 @@ export const softwareTriangles = 25_000;
 // drawn as instances (blades of grass, leaves, flowers, books) are thinned to a budget of triangles: each kind keeps the same share
 // of its own, so nothing goes missing, there is only less of it. Instances are laid down in no order that matters (they are scattered at
 // random), so keeping the first of them keeps an even scatter. Hair is left as it was grown, already sparse, or heads would show bare; and so
-// are the ancestors, who are hidden until they gather at the end.
+// are the ancestors, who are hidden until they gather at the end; and the books on their shelves, already plain blocks, or the shelves would
+// stand empty.
+const whole: ReadonlySet<string> = new Set(["locks", "kept"]);
 export function thinInstances(root: Object3D, budget: number): number {
   const meshes: { mesh: InstancedMesh; each: number }[] = [];
   root.traverseVisible((part) => {
-    if (!(part instanceof InstancedMesh) || part.name === "locks") return;
+    if (!(part instanceof InstancedMesh) || whole.has(part.name)) return;
     const geometry = part.geometry;
     const corners =
       geometry.index?.count ?? geometry.getAttribute("position").count;

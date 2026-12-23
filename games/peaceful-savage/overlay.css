@@ -224,6 +224,26 @@ main[data-phase="over"] .prompt {
   .toast {
     inset-block-start: 4.75rem;
   }
+  /* Before the first run there is nothing to read out, and the title stands where the readouts would. */
+  :root body main[data-phase="ready"] .bar {
+    visibility: hidden;
+  }
+  /* While a run is played, the line that says how to play keeps clear of the buttons at the right thumb. */
+  :root body main[data-phase="running"] #note {
+    justify-self: start;
+    max-inline-size: none;
+    max-block-size: 4.2em;
+    margin-inline: 0.75rem 10rem;
+    text-align: start;
+  }
+  /* Clear of that line, and of the buttons. */
+  .prompt {
+    inset-block-end: 4.25rem;
+    inset-inline: 0.75rem auto;
+    margin-inline: 0;
+    max-inline-size: 56%;
+    text-align: start;
+  }
   .hero {
     inset-block: auto 0.75rem;
     inset-inline: 0.75rem;

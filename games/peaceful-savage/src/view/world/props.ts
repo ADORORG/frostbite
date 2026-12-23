@@ -1,3 +1,4 @@
+import { print } from "../book/print.ts";
 import { bluebell, poppy } from "./flowers.ts";
 import { homely } from "./props-home.ts";
 import {
@@ -20,14 +21,28 @@ const builders: Readonly<Record<string, Builder>> = {
   ...restful,
   bluebells: patch(bluebell, "#5b7fe8", 26, 1.25),
   fridge: cupboard("#d9d2c6", "lacquer", "#dff2f7"),
-  hallplant: leafy("#24506a", 24, 1.05, 0.055, "#3f8a4a"),
+  hallplant: leafy("#24506a", 26, 0.62, 0.05, "#3f8a4a"),
   ice: spout("#c9d6de", "metal"),
   juice: spout("#e2902a", "lacquer"),
-  plant: leafy("#7a2c4a", 20, 0.85, 0.045, "#3d8a56"),
+  plant: leafy("#7a2c4a", 22, 0.6, 0.042, "#3d8a56"),
   poppies: patch(poppy, "#d8371f", 16, 1.1),
   tap: spout("#b9c4cc", "metal"),
   wardrobe: cupboard("#7a4a2e", "wood", "#2a1a12"),
-  whiteboard: screen("#c9c9d2"),
+  // Daddy's board, with what he has been working out on it.
+  whiteboard: (making) => {
+    const [w, h, d] = making.size;
+    const board = print(
+      w * 0.9,
+      h * 0.86,
+      {
+        words:
+          "What is heavy gets lighter as soon as four hands are holding it.",
+      },
+      "#eef1ee",
+    );
+    board.position.set(0, h / 2, d / 2 + 0.012);
+    return { parts: [...screen("#c9c9d2")(making).parts, board] };
+  },
   window: screen("#8a5230"),
 };
 

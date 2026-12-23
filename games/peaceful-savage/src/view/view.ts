@@ -6,17 +6,21 @@ import {
   Vector3,
 } from "three";
 
-import type { HeroId } from "../rules/constants.ts";
+import { type HeroId, heroIds } from "../rules/constants.ts";
 import { box } from "../rules/geometry.ts";
 import { field, shell, ways } from "../rules/layout.ts";
 import { isHero } from "../rules/moment.ts";
 import type { PlayState } from "../rules/types.ts";
+import type { Speaker } from "../script/speech.ts";
 import { assemble, type Parts } from "./assemble.ts";
-import { focusOf, intentOf } from "./attention.ts";
+import { facesOf, focusOf, intentOf } from "./attention.ts";
+import { createHeld } from "./book/held.ts";
 import { createCameraRig, type Intent } from "./camera.ts";
 import type { Placed } from "./family.ts";
+import { wayOn } from "./compass.ts";
 import { farewellShot } from "./farewell.ts";
 import { partWays } from "./part-ways.ts";
+import { createReading } from "./reading.ts";
 import type { StageControl } from "./show.ts";
 import { createStage, qualities, type Stage } from "./stage.ts";
 import { groundAt } from "./world/meadow.ts";
@@ -35,15 +39,17 @@ export interface ViewFrame {
   // The show at the end: who the player moves on the stage, and where.
   readonly stage?: StageControl | null;
   readonly state: PlayState;
-  // Whether Sparky tugs the lead on, the story having stalled.
+  // Who is talking now, if any of the family is.
+  readonly talking?: Speaker | null;
+  // Whether the way on is shown, the story having stalled.
   readonly tugging?: boolean;
 }
 
 export interface DepthView {
   // The way the camera looks across the ground (x and z, not of any length), for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
-  // One of the family alone, on nothing, as they are dressed now, for a card; null before they are made.
-  portrait(hero: HeroId): HTMLCanvasElement | null;
+  // One of the family alone, on nothing, as they are dressed now, for a card (or only their face, `close`); null before they are made.
+  portrait(hero: HeroId, close?: boolean): HTMLCanvasElement | null;
   // Settles once the world and the family are made and the picture can be drawn.
   readonly ready: Promise<void>;
   show(frame: ViewFrame): void;
@@ -59,7 +65,12 @@ const arches = [
   box(2_900, 9_600, 3_100, 11_000),
   ...ways,
 ];
+// What the camera keeps clear of: the walls, and the trunks of the ancestor tree and the swing's tree.
 const bounds = [...shell, ...field, ...arches];
+const trunks = [
+  box(-750, 5_250, 750, 6_750),
+  box(11_550, -7_350, 12_250, -6_650),
+];
 
 const grounded = (one: Placed): Placed => ({
   ...one,
@@ -81,6 +92,10 @@ export function createDepthView(
     parts = made;
   });
   const rig = createCameraRig();
+  // What the lead looks at closely: a book from the shelves, a clue, a relic.
+  const reading = createReading();
+  const held = createHeld();
+  stage.scene.add(held.group);
   const chosenRing = new Mesh(
     new TorusGeometry(1, 0.035, 8, 48),
     new MeshBasicMaterial({
@@ -105,10 +120,14 @@ export function createDepthView(
       stage.camera.getWorldDirection(looking);
       return { x: looking.x, z: looking.z };
     },
-    portrait(hero) {
+    portrait(hero, close = false) {
       return parts === null
         ? null
-        : stage.portrait(parts.family.characters[hero], parts.tones[hero]);
+        : stage.portrait(
+            parts.family.characters[hero],
+            parts.tones[hero],
+            close,
+          );
     },
     show(frame) {
       // A slow picture (one drawn in software, where a frame can take a second) is drawn at most a third of the time, resting twice as
@@ -128,8 +147,12 @@ export function createDepthView(
         state.cause === "lit" || state.cause === "grey" ? state.cause : null;
       endedAt = kind === null ? null : (endedAt ?? time);
       const ending = { kind, since: endedAt === null ? 0 : time - endedAt };
+      const look = reading.update(state, dt);
+      for (const hero of heroIds)
+        family.characters[hero].talk(frame.talking === hero ? 1 : 0);
       family.update({
         ...frame,
+        look,
         camera: stage.camera.position.clone(),
         dt,
         ending,
@@ -137,6 +160,12 @@ export function createDepthView(
         time,
       });
       const lead = family.lead();
+      const eyes = held.update(
+        look,
+        lead === null ? null : grounded(lead),
+        time,
+        stage.camera.aspect,
+      );
       const sitting = family.sitting();
       const hands =
         lead === null
@@ -150,11 +179,13 @@ export function createDepthView(
         ending,
         hands,
         lead,
+        camera: stage.camera.position,
         car: family.played()?.car ?? null,
         marked: family.played()?.marked ?? null,
         sparkyAt: family.played()?.sparky ?? null,
         state,
         swing: sitting?.angle ?? 0,
+        taken: look?.at.kind === "book" ? look.at.book : null,
         time,
         tugging: frame.tugging === true,
       });
@@ -165,9 +196,11 @@ export function createDepthView(
       // Sitting down, the camera comes round to the front; on the swing it stands off to the side to see the whole arc.
       const intent = farewelling
         ? "farewell"
-        : sitting === null
-          ? intentOf(state)
-          : sitting.seat.kind;
+        : eyes !== null && look !== null && look.near > 0.12
+          ? "read"
+          : sitting === null
+            ? intentOf(state)
+            : sitting.seat.kind;
       // On the hill the camera cuts, on the beat, between the hands and the snake.
       const pair = [intent, wasIntent];
       if (pair.includes("hands") && pair.includes("finale")) rig.cut();
@@ -190,6 +223,9 @@ export function createDepthView(
       if ((lead !== null) !== leading) rig.cut();
       leading = lead !== null;
       const [left, right] = hands;
+      const kindOf = state.moment?.kind;
+      const other = kindOf !== undefined && isHero(kindOf) ? kindOf : null;
+      const making = intent === "making";
       rig.update({
         camera: stage.camera,
         dt,
@@ -199,6 +235,8 @@ export function createDepthView(
             : intent === "select"
               ? family.stand().at
               : focus,
+        faces: facesOf(state),
+        framed: eyes,
         framing: shot,
         ground: groundAt,
         group: family.companions().map(grounded),
@@ -208,23 +246,23 @@ export function createDepthView(
             : left.clone().lerp(right, 0.5),
         intent,
         lead: framed,
-        walls: bounds,
+        other: other === null ? null : family.characters[other].joint("head"),
+        seat: sitting?.seat ?? null,
+        toward:
+          frame.tugging === true && state.moving < 0 ? wayOn(state) : null,
+        walls: making ? [...bounds, ...trunks] : bounds,
       });
       stage.lens(stage.camera.fov);
-      const other = state.moment?.kind;
       partWays(
         family,
         tones,
         stage.camera.position,
         lead === null || farewelling || state.cause === "lit"
           ? null
-          : framed.at.clone().setY(framed.at.y + framed.height * 0.7),
-        [
-          state.lead,
-          intent === "talk" && other !== undefined && isHero(other)
-            ? other
-            : null,
-        ],
+          : making && focus !== null
+            ? focus
+            : framed.at.clone().setY(framed.at.y + framed.height * 0.7),
+        [state.lead, other],
         dt,
       );
       // The one who would lead stands in a ring of gold on the lawn.

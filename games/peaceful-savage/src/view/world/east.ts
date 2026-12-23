@@ -3,13 +3,12 @@ import { Group, Mesh, PointLight, Vector3 } from "three";
 import { stool } from "../body/poses.ts";
 import { taperedTube } from "../body/tube.ts";
 import { glowing, painted } from "../palette.ts";
-import { books } from "./books.ts";
 import { groundAt } from "./meadow.ts";
 import type { Rooms } from "./rooms.ts";
 import { ball, block, cushion, drum, turned } from "./shapes.ts";
 import { type Wing, woodFor } from "./west.ts";
 
-// The east wing's furniture and the hall's. The office: Daddy's desk and its locked drawer, the shelves of books, the armchair. The
+// The east wing's furniture and the hall's. The office: Daddy's desk and its locked drawer, the armchair (his books are in books.ts). The
 // parents' room: the round bed and Mama's loom (strung with each thread as it is gathered). The hall: the couch, the little table with the
 // Latimer lamp (the light that would not go out), the deck of a hundred cards by the tree. In the meadow, the bench.
 export function buildEast(rooms: Rooms, lights: boolean): Wing {
@@ -45,19 +44,6 @@ export function buildEast(rooms: Rooms, lights: boolean): Wing {
   const lock = glowing("#ffc75a", 0.4);
   drawer.add(ball(lock, 0.03, [0, 0, 0.36]));
   group.add(drawer);
-  group.add(
-    block(wood("office", "#4c2f1a"), [4.4, 2.6, 0.3], [9.1, 1.3, 6.75]),
-  );
-  group.add(books(rooms));
-  // Lights along the shelves, over each row of books.
-  for (let row = 1; row < 6; row += 1)
-    group.add(
-      block(
-        glowing("#ffbe74", 0.9),
-        [4.2, 0.012, 0.02],
-        [9.1, 0.2 + row * 0.5, 6.59],
-      ),
-    );
   const plum = painted(t.office, { color: "#6e2f52", stuff: "leather" });
   group.add(
     cushion(plum, [1.0, 0.46, 0.96], [4.5, 0.26, 5.9], 0.4),

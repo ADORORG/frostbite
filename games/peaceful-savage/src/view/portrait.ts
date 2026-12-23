@@ -149,6 +149,7 @@ export function filmAlone(
   character: Character,
   tone: Tone,
   size: number,
+  close = false,
 ): HTMLCanvasElement | null {
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -156,7 +157,17 @@ export function filmAlone(
   const pen = canvas.getContext("2d");
   if (pen === null) return null;
   const { fill, key, renderer, scene } = studio;
-  const sitting = sittings[character.hero];
+  const whole = sittings[character.hero];
+  // Close, it is their face and as much of their hair as there is room for, looking up at whoever they talk to.
+  const sitting = close
+    ? {
+        ...whole,
+        expression: "smile" as const,
+        middle: 0.925,
+        tall: 0.27,
+        turned: whole.turned * 0.7,
+      }
+    : whole;
   const { height } = character;
   const lens = new PerspectiveCamera(17, 1, 0.5, 30);
   const far = (sitting.tall * height) / 2 / Math.tan((8.5 * Math.PI) / 180);

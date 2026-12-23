@@ -21,6 +21,7 @@ import { buildSliders, glazedWall } from "./house-glass.ts";
 import { buildOutside } from "./house-outside.ts";
 import { doorways, floors } from "./house-plan.ts";
 import { buildShell } from "./house-shell.ts";
+import { buildSkin } from "./house-skin.ts";
 import { buildPorch } from "./porch.ts";
 import { metres, type Rooms } from "./rooms.ts";
 import { archway, prism, roundPlan } from "./shapes.ts";
@@ -150,12 +151,16 @@ export function buildHouse(rooms: Rooms, amount = 1): House {
       group.add(mesh);
     } else group.add(glazed);
     if (glazed !== null) continue;
+    // The line stands a little proud of the wall's faces indoors only, and stops short of its ends, where a doorway's arch begins.
+    const along = wall.x1 - wall.x0 > wall.z1 - wall.z0 ? "x" : "z";
+    const proud = (outside: boolean, end: boolean): number =>
+      outside ? -0.05 : end ? -0.075 : 0.015;
     const band = roundPlan(
-      (x0 ?? 0) - 0.015,
-      (z0 ?? 0) - 0.015,
-      (x1 ?? 0) + 0.015,
-      (z1 ?? 0) + 0.015,
-      0.115,
+      (x0 ?? 0) - proud(wall.x0 < -12_000, along === "x"),
+      (z0 ?? 0) - proud(wall.z0 < 0, along === "z"),
+      (x1 ?? 0) + proud(wall.x1 > 12_000, along === "x"),
+      (z1 ?? 0) + proud(wall.z1 > 14_000, along === "z"),
+      0.08,
     );
     for (const height of [wallHeight - 0.18, 1.0]) {
       const strip = new Mesh(prism(band, 0.035), line);
@@ -232,6 +237,7 @@ export function buildHouse(rooms: Rooms, amount = 1): House {
   }
   group.add(
     buildShell(rooms),
+    buildSkin(rooms),
     buildFront(rooms),
     buildPorch(rooms, amount),
     buildOutside(rooms),

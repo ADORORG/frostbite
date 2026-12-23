@@ -17,10 +17,12 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 // The ancestor tree's crown: clusters of leaves at the ends of the boughs, the figures of the grands and the greats sitting along them,
 // and a galaxy turning under the hall's vault above.
 
-// The hall's vault: nothing of the tree may rise through it.
+// The hall's vault and its two walls: nothing of the tree may go through them.
+const wall = 2.5;
 export const under = (point: Vector3): Vector3 => {
-  const roof = 3.2 + Math.sqrt(Math.max(0, 9 - point.x * point.x)) - 0.35;
-  return point.setY(Math.min(point.y, roof));
+  const x = Math.max(-wall, Math.min(wall, point.x));
+  const roof = 3.2 + 0.5 * Math.sqrt(Math.max(0, 9 - x * x)) - 0.4;
+  return point.set(x, Math.min(point.y, roof), point.z);
 };
 
 // A leaf: a pointed oval folded a little along its rib.

@@ -90,8 +90,11 @@ describe("a picture drawn in software", () => {
     expect(scene.children).toContain(parts.family.group);
     let instanced = 0;
     scene.traverseVisible((part) => {
-      // (Hair is left as it was grown.)
-      if (part instanceof InstancedMesh && part.name !== "locks") {
+      // (Hair is left as it was grown, and the books on their shelves.)
+      if (
+        part instanceof InstancedMesh &&
+        !["kept", "locks"].includes(part.name)
+      ) {
         const corners =
           part.geometry.index?.count ??
           part.geometry.getAttribute("position").count;

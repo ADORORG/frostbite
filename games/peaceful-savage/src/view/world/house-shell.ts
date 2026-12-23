@@ -3,8 +3,6 @@ import {
   Float32BufferAttribute,
   Group,
   Mesh,
-  Shape,
-  ShapeGeometry,
   Vector3,
 } from "three";
 
@@ -117,7 +115,18 @@ export function buildShell(rooms: Rooms): Group {
   const bronze = painted(tone, { color: "#a4623a", stuff: "bronze" });
   // Ribs of brass over the tiles, each from the lip to the back.
   for (let k = 3; k < rows.length - 2; k += 5) {
-    const rib = (rows[k] ?? []).map((at) => spot(at, 0.035));
+    const [before, after] = [rows[k - 1] ?? [], rows[k + 1] ?? []];
+    const rib = (rows[k] ?? []).map((at, q) => {
+      // Laid on the outside of the tiles, whichever way they face there.
+      const [a, b] = [before[q] ?? at, after[q] ?? at];
+      const [run, up] = [b[0] - a[0], b[1] - a[1]];
+      const long = Math.hypot(run, up) || 1;
+      return new Vector3(
+        at[0] - (up / long) * 0.035,
+        at[1] + (run / long) * 0.035,
+        at[2],
+      );
+    });
     const made = new Mesh(
       taperedTube(rib, { radius: () => 0.036, sides: 6 }),
       brass,
@@ -136,13 +145,6 @@ export function buildShell(rooms: Rooms): Group {
       ),
       glowing("#ffb45a", 1.5),
     ),
-  );
-  const rear = Array.from({ length: 41 }, (_, k) => {
-    const x = -ends + (k / 40) * ends * 2;
-    return new Vector3(x, roofAt(x, back), back);
-  });
-  group.add(
-    new Mesh(taperedTube(rear, { radius: () => 0.15, sides: 10 }), bronze),
   );
   // The scoop.
   const plaster = painted(tone, {
@@ -182,20 +184,5 @@ export function buildShell(rooms: Rooms): Group {
   const low = new Mesh(sheet(swell), plaster);
   low.receiveShadow = true;
   group.add(low);
-  // Behind the house, and at its west end, the wall carried up to the roof.
-  const gable = new Shape();
-  gable.moveTo(0, 3.4);
-  gable.lineTo(14, 3.4);
-  for (let z = 14; z >= 0; z -= 0.25) gable.lineTo(z, roofAt(-12, z) - 0.03);
-  const west = new Mesh(
-    new ShapeGeometry(gable).rotateY(-Math.PI / 2).translate(-12, 0, 0),
-    plaster,
-  );
-  const face = new Shape();
-  face.moveTo(-12.1, 3.4);
-  face.lineTo(12.1, 3.4);
-  for (let x = 12.1; x >= -12.1; x -= 0.3) face.lineTo(x, roofAt(x, 14) - 0.03);
-  const south = new Mesh(new ShapeGeometry(face).translate(0, 0, 14), plaster);
-  group.add(west, south);
   return group;
 }

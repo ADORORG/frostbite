@@ -14,14 +14,16 @@ import { led } from "./support/states.ts";
 
 // A stand-in for the three-dimensional view: it notes what it is shown and who it films.
 const view = vi.hoisted(() => ({
+  // Whose face alone was filmed, for the box they talk in.
+  faces: [] as string[],
   filmed: [] as string[],
   shown: [] as { jumped?: number | null }[],
 }));
 vi.mock("../src/view/view.ts", () => ({
   createDepthView: () => ({
     forward: () => ({ x: 1, z: 0 }),
-    portrait: (hero: string) => {
-      view.filmed.push(hero);
+    portrait: (hero: string, close?: boolean) => {
+      (close === true ? view.faces : view.filmed).push(hero);
       return document.createElement("canvas");
     },
     ready: Promise.resolve(),
@@ -87,6 +89,7 @@ describe("the screen, where the world can be drawn", () => {
     draw(3_300);
     draw(3_400);
     expect(view.filmed).toEqual(["zora", "ali"]);
+    expect(view.faces).toContain("kai");
     expect(offered).toBe(2);
     expect(heard.filter((one) => one === "card")).toHaveLength(2);
     expect(byId("card-deal").hidden).toBe(false);

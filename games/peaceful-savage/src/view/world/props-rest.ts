@@ -5,24 +5,8 @@ import { painted } from "../palette.ts";
 import { type Builder, gathered, stuffOf } from "./props-make.ts";
 import { ball, block, cushion, drum, ring, turned } from "./shapes.ts";
 
-// The quiet things of the house: a stack of books, a chair, the clock, the coats, the curtain, the drum and the globe.
+// The quiet things of the house: a chair, the clock, the coats, the curtain, the drum and the globe.
 export const restful: Readonly<Record<string, Builder>> = {
-  books: ({ tone }) => {
-    const made = stuffOf(tone);
-    return {
-      parts: ["#8a2f38", "#24557a", "#b7862c", "#3a6b48", "#5a3a86"].map(
-        (colour, k) => {
-          const book = block(
-            made(colour, "leather"),
-            [0.26 - k * 0.012, 0.048, 0.19],
-            [Math.sin(k * 2) * 0.02, 0.026 + k * 0.05, 0],
-          );
-          book.rotation.y = Math.sin(k * 3.1) * 0.35;
-          return book;
-        },
-      ),
-    };
-  },
   chair: ({ tone }) => {
     const made = stuffOf(tone);
     const wood = made("#8a5230", "wood");

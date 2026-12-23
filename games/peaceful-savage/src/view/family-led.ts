@@ -9,6 +9,7 @@ import { placeWith, walkingPlaces } from "./beside.ts";
 import type { Character } from "./body/character.ts";
 import type { FamilyFrame, Move, Placed, Spot } from "./family.ts";
 import { leaping, seated, type Shown } from "./family-seat.ts";
+import { holding, roomToRead } from "./holding.ts";
 import { createSeating, type Sitting } from "./seats.ts";
 
 // The family while someone leads: the lead where the rules put them (eased between ticks), the found close at the lead's sides (on the
@@ -45,6 +46,8 @@ export function createLed(
   const seating = createSeating();
   // How far the lead is shown from where the rules have them: on a seat, and for a moment after getting up from one.
   const away = new Vector3();
+  // The way the lead turned to look at what they hold.
+  let turnedTo: number | null = null;
   return {
     play(lead, frame) {
       const { state, previous } = frame;
@@ -75,7 +78,14 @@ export function createLed(
         characters[lead],
         running,
       );
-      const shown = onSeat ?? standing;
+      const look = sitting === null ? (frame.look ?? null) : null;
+      if (look === null) turnedTo = null;
+      else turnedTo ??= roomToRead(here, look.at.kind, yawOf(state.facing));
+      const shown =
+        onSeat ??
+        (look === null || turnedTo === null
+          ? standing
+          : holding(standing, look, turnedTo));
       const leadPlaced = move(
         lead,
         shown.to,

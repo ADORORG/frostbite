@@ -1,0 +1,147 @@
+/* The family talking: a face in a ring of their own colour, their name, and their words in a bubble low on the screen, over the prompt. */
+.speech {
+  --own: var(--gold);
+  position: absolute;
+  inset-block-end: 3.1rem;
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  inline-size: min(35rem, 94%);
+  margin-inline: auto;
+  animation: speech-in 0.36s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.speech[hidden] {
+  display: none;
+}
+.speech[data-who="ali"] {
+  --own: #ff9a2e;
+}
+.speech[data-who="heerah"] {
+  --own: #c98bff;
+}
+.speech[data-who="kai"] {
+  --own: #3fd4ff;
+}
+.speech[data-who="zora"] {
+  --own: #ff86cc;
+}
+.overlay .speech-face {
+  flex: none;
+  inline-size: 5.25rem;
+  block-size: 5.25rem;
+  border: 0.1875rem solid var(--own);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--own) 42%, #2a1a63),
+    #150c36 75%
+  );
+  box-shadow:
+    0 0 0 0.25rem rgb(18 11 46 / 0.7),
+    0 0 1.5rem color-mix(in srgb, var(--own) 60%, transparent);
+  animation: speech-glow 2.4s ease-in-out infinite;
+}
+.speech-line {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 3.6rem;
+  box-sizing: border-box;
+  padding: 0.55rem 1rem 0.7rem;
+  border: 0.125rem solid color-mix(in srgb, var(--own) 75%, transparent);
+  border-radius: 1.125rem;
+  background: linear-gradient(
+    160deg,
+    rgb(38 24 86 / 0.94),
+    rgb(14 8 38 / 0.94)
+  );
+  box-shadow: 0 0.5rem 1.5rem rgb(5 2 16 / 0.55);
+  color: var(--cream);
+  font-size: 1.05rem;
+  line-height: 1.38;
+}
+.speech-line::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: -0.5rem;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border: solid color-mix(in srgb, var(--own) 75%, transparent);
+  border-width: 0 0 0.125rem 0.125rem;
+  background: #1d1244;
+  transform: translateY(-50%) rotate(45deg);
+}
+.speech-name {
+  display: block;
+  color: var(--own);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}
+/* Said for the ear alone. */
+.heard-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.toast[data-read="true"] {
+  opacity: 0;
+}
+main:not([data-phase="running"]) .speech {
+  display: none;
+}
+@keyframes speech-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+  }
+}
+@keyframes speech-glow {
+  50% {
+    box-shadow:
+      0 0 0 0.25rem rgb(18 11 46 / 0.7),
+      0 0 2.1rem color-mix(in srgb, var(--own) 85%, transparent);
+  }
+}
+/* On a narrow screen the face is smaller, and the words with it. */
+@container (max-inline-size: 34rem) {
+  .speech {
+    gap: 0.5rem;
+    inset-block-end: 2.6rem;
+  }
+  .overlay .speech-face {
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+  }
+  .speech-line {
+    min-block-size: 3rem;
+    padding: 0.4rem 0.75rem 0.5rem;
+    font-size: 0.92rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech,
+  .overlay .speech-face {
+    animation: none;
+  }
+}
+/* On a phone the foot of the screen belongs to the thumbs: the talk goes up under the readouts and the toast. */
+@media (pointer: coarse) {
+  .speech {
+    inset-block: 9.25rem auto;
+  }
+  @media (orientation: landscape) {
+    .speech {
+      inset-block-start: 5.5rem;
+      inline-size: min(30rem, 62%);
+    }
+  }
+}

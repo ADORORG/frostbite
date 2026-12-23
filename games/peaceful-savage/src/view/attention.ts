@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 
 import { mirrors } from "../rules/collect.ts";
+import { creationOf } from "../rules/create.ts";
 import { greyAt, greyHomes } from "../rules/greys.ts";
 import { familySpots, places } from "../rules/layout.ts";
 import { isHero, stepOf } from "../rules/moment.ts";
@@ -38,7 +39,19 @@ export function focusOf(state: PlayState): Vector3 | null {
   if (moment.kind === "forge") return metresAt(places.lamp, 1.1);
   if (moment.kind === "weave") return metresAt(places.loom, 1);
   if (moment.kind === "drawer") return metresAt(places.drawer, 0.7);
+  if (moment.kind === "build") return metresAt(places.bench, 1.1);
+  const creation = creationOf(moment.kind);
+  if (creation !== undefined)
+    return metresAt(creation.at, creation.id === "release" ? 2 : 1.7);
   return null;
+}
+
+// The way the thing being made faces, if it has a front: Zora's canvas looks in over the meadow, Daddy's relic out over his desk, and
+// Mama's song down the hall.
+export function facesOf(state: PlayState): Vector3 | null {
+  const kind = state.moment?.kind;
+  if (kind === "masterpiece") return new Vector3(-1, 0, 0);
+  return kind === "release" || kind === "song" ? new Vector3(0, 0, 1) : null;
 }
 
 // The shot a frame asks for. Hand-keys come in close on the hands; the breath on the chest and face; a celebration pulls back to see the
@@ -55,6 +68,8 @@ export function intentOf(state: PlayState): Intent {
       return step.six === true && moment.step % 2 === 0 ? "finale" : "hands";
     return "finale";
   }
+  // Where something is being made, the thing itself is what to see.
+  if (moment !== null && creationOf(moment.kind) !== undefined) return "making";
   if (step?.kind === "beat") return "hands";
   if (step?.kind === "breath" || step?.kind === "centre") return "breath";
   if (step?.kind === "lean") return "lean";

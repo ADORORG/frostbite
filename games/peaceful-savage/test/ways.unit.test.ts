@@ -51,8 +51,26 @@ describe("where the story goes next", () => {
 
   it("goes by the doorways, and says where along the way a distance falls", () => {
     const way = routeOf({ x: -8_000, z: 10_000 }, { x: 8_000, z: 3_000 });
-    expect(way).toHaveLength(6);
-    expect(routeOf({ x: 0, z: 2_000 }, { x: 0, z: 9_000 })).toHaveLength(2);
+    // Out by one doorway, round the ancestor tree, in by another.
+    expect(way).toHaveLength(7);
+    const clear = (route: readonly Vector3[]): number =>
+      Math.min(
+        ...Array.from({ length: 200 }, (_, k) => {
+          const at = alongRoute(route, k * 0.1);
+          return Math.hypot(at.x - places.tree.x / 1000, at.z - 6);
+        }),
+      );
+    expect(clear(way)).toBeGreaterThan(1.2);
+    const round = routeOf({ x: 0, z: 2_000 }, { x: 0, z: 9_000 });
+    expect(round).toHaveLength(3);
+    expect(clear(round)).toBeGreaterThan(1.2);
+    const left = routeOf({ x: -200, z: 2_000 }, { x: 0, z: 9_000 });
+    expect(left[1]?.x).toBe(-(round[1]?.x ?? 0));
+    // To the tree itself, or well to one side of it, straight there.
+    expect(routeOf({ x: 0, z: 2_000 }, places.tree)).toHaveLength(2);
+    expect(
+      routeOf({ x: 2_400, z: 2_000 }, { x: 2_400, z: 9_000 }),
+    ).toHaveLength(2);
     const line = [new Vector3(0, 0, 0), new Vector3(0, 0, 2)];
     expect(alongRoute(line, 0.5).z).toBeCloseTo(0.5);
     expect(alongRoute(line, 9).z).toBeCloseTo(2);
