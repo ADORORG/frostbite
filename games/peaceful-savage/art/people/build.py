@@ -20,7 +20,8 @@ import paint
 import skin
 from cloth import Piece, normals, smooth
 from cuts import Body, about, laid_out, on_line, trunk_of
-from family import AT_REST, FAMILY, LOOKS
+from family import AT_REST, FAMILY, LOOKS, TEETH
+from gown import ROUND
 from human import Base, expression, joint, shape
 from outfits import wardrobe
 from pack import Part, joined, picture, text
@@ -137,6 +138,10 @@ def build(base, who):
     if who == "heerah":
         chest = (verts[:, 1] > neck[1] - 0.12 * H) & (share(("upperleg",)) < 0.1)
         feet = verts[:, 1] < body.j("l-ankle")[1] + 0.06 * H
+        # And the leg that shows in the slit of her gown.
+        rise = worn["bottom"].at[worn["bottom"].slit[0][0], 1]
+        toward = out @ [np.sin(ROUND), 0, np.cos(ROUND)] > -0.3
+        feet |= toward & (verts[:, 1] < rise + 0.015 * H) & (verts[:, 0] > 0.004 * H) & (share(("upperleg", "lowerleg", "foot", "toe")) > 0.5)
     ids = {
         "face": on_head[faces].all(1),
         "bare": (hand | chest | feet | on_head)[faces].all(1) & ~on_head[faces].all(1),
@@ -166,8 +171,13 @@ def build(base, who):
         finish.headband(sew, skin_tree, eyes, centre, head_weight, H, growth)
         for kind_, line, o, u, closed in finish.edges(top, H):
             low = top.sewn[line, 1].mean() < top.sewn[:, 1].mean()
-            sizes = (0.004, 0.016, -0.02, 72) if low else (0.0032, 0.004, -0.004, 72)
+            sizes = (0.0095, 0.016, -0.02, 72) if low else (0.0032, 0.004, -0.004, 72)
             sew.put("metal", finish.band(top.at[line], top.weights[line], o, u, *sizes, True), finish.GOLD, np.repeat(evened(top.at[line], o, 72, True)[1], 6, 0))
+        gown = worn["bottom"]
+        for line in gown.slit:
+            to = normals(gown.at, gown.quads)[line]
+            at, extra, _ = evened(gown.at[line] + to * 0.001, gown.weights[line], 60, False)
+            sew.put("metal", tube(rolled(at, 2, False), 0.0026, extra, 6), finish.GOLD)
     else:
         if who == "kai":
             finish.collar(sew, top, H, tint["rib"], "#e2ac42")
@@ -315,6 +325,8 @@ def build(base, who):
         if look_name == "blink":
             units["eye-*-opened-up"] = -AT_REST[who]["eye-*-opened-up"]
         move = expression(base, person, scale, units)
+        for row, slide in zip(("helper-upper-teeth", "helper-lower-teeth"), TEETH.get(look_name, (0, 0))):
+            move[np.unique([base.faces[i] for i in base.groups[row]]), 1] -= slide
         for part in parts[:]:
             if part.name in ("face", "lash", "mouth"):
                 part.looks[look_name] = move[part.source]

@@ -4,11 +4,12 @@ import type { HeroId } from "../../rules/constants.ts";
 import type { PackedPerson } from "../body/people.ts";
 import type { Tone } from "../palette.ts";
 import { cloudOfCoils, frame, type Plenty, type Spring } from "./clouds.ts";
+import { freeAfro } from "./free.ts";
 import { locs } from "./locs.ts";
 import { type Scalp, scalpOf } from "./roots.ts";
-import { closeHair, curlyTop, planet } from "./styles.ts";
+import { closeHair, planet } from "./styles.ts";
 
-// Each one's hair, as in the book: Daddy's locs like a flame, Mama's galaxy afro under her headband, Kai's curly top, Zora's two galaxy puffs
+// Each one's hair, as in the book: Daddy's locs like a flame, Mama's galaxy afro under her headband, Kai's afro, free and full, Zora's two galaxy puffs
 // tied with gold. Hair grows from the scalp it was measured on, and keeps off the face.
 export interface Hair {
   // The joints a bounce moves, each with where it rests.
@@ -42,7 +43,7 @@ const afro = (
     if (z > back && y > e * 2.4 && Math.abs(at.x - e * 0.9) < e * 1.25)
       return false;
     const brow = e * (2.75 - 0.05 * (x / e) ** 2);
-    if (z > e * 0.2 && y < brow) return x > e * 3.3 && z < e * 1.6;
+    if (z > e * 0.2 && y < brow) return x > e * 3.5 && z < e * 0.45;
     if (z > -e * 0.9 && y < e * 1.4) return x > e * 3.2;
     return y > -e * 3.4;
   };
@@ -165,12 +166,11 @@ export function hairOf(
       const { drawn, springs } = afro(head, scalp, tone, galaxy, plenty);
       return { springs, thin: thin(drawn), ties: [] };
     }
-    case "kai":
-      return {
-        springs: curlyTop(head, scalp, tone, plenty),
-        thin: thin([]),
-        ties: [],
-      };
+    case "kai": {
+      closeHair(head, scalp, tone, plenty, null);
+      const { drawn, springs } = freeAfro(head, scalp, tone, plenty);
+      return { springs, thin: thin(drawn), ties: [] };
+    }
     case "zora": {
       const { drawn, springs, ties } = puffs(head, scalp, tone, galaxy, plenty);
       return { springs, thin: thin(drawn), ties };

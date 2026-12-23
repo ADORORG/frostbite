@@ -1,11 +1,13 @@
 import type { Object3D, SkinnedMesh } from "three";
 
+import type { HeroId } from "../../rules/constants.ts";
 import type { Tone } from "../palette.ts";
 import { eyesOf } from "./eyes.ts";
+import { darting, mouthing, restless } from "./mouthing.ts";
 import type { PackedPerson } from "./people.ts";
 
-// A face that moves: the shape of each feeling (sculpted on the person, `art/people/family.py`) eased into, lids that blink, brows that
-// lift, and eyes that turn to what the head turns to.
+// A face that moves: the shape of each feeling (sculpted on the person, `art/people/family.py`) eased into, lips that breathe and talk, lids
+// that blink and follow the eyes down, brows that lift, and eyes that turn to what the head turns to and never quite rest.
 export type Expression = "calm" | "open" | "smile" | "smirk" | "worry";
 export const expressions: readonly Expression[] = [
   "calm",
@@ -22,13 +24,18 @@ export interface Face {
   // Eases into what has been asked.
   settle(dt: number): void;
   show(expression: Expression): void;
+  // How much they are talking (0 to 1): the lips shape words while it is above nothing.
+  talk(much: number): void;
 }
 
 export const lookNames = [
+  "ah",
   "blink",
   "brows",
+  "ee",
   "frown",
   "grin",
+  "oo",
   "open",
   "smile",
   "smirk",
@@ -36,15 +43,24 @@ export const lookNames = [
   "worry",
 ] as const;
 type LookName = (typeof lookNames)[number];
+type Looks = Readonly<Partial<Record<LookName, number>>>;
 
-const feeling: Readonly<
-  Record<Expression, Readonly<Partial<Record<LookName, number>>>>
-> = {
-  calm: { smile: 0.12 },
-  open: { open: 0.55, smile: 0.25, wide: 0.75 },
-  smile: { grin: 0.55, smile: 0.6 },
-  smirk: { brows: 0.15, smirk: 0.95 },
+const feeling: Readonly<Record<Expression, Looks>> = {
+  calm: { smile: 0.22 },
+  open: { open: 0.6, smile: 0.3, wide: 0.7 },
+  smile: { grin: 0.72, smile: 0.35 },
+  smirk: { smile: 0.2, smirk: 0.8 },
   worry: { worry: 1 },
+};
+
+// A feeling is quick to arrive in the brows and lids, slower in the lips; speech is quicker than either.
+const quick: Readonly<Partial<Record<LookName, number>>> = {
+  ah: 26,
+  brows: 11,
+  ee: 26,
+  frown: 11,
+  oo: 26,
+  wide: 13,
 };
 
 export function faceOf(
@@ -52,15 +68,46 @@ export function faceOf(
   head: Object3D,
   person: PackedPerson,
   tone: Tone,
-  young: boolean,
+  hero: HeroId,
   fine: number,
 ): Face {
-  const eyes = eyesOf(head, person.eyes, tone, young, fine);
+  const eyes = eyesOf(head, person.eyes, tone, hero, fine);
   const now = new Map<LookName, number>(lookNames.map((name) => [name, 0]));
   let expression: Expression = "calm";
   let shut = 0;
   let lift = 0;
+  let talking = 0;
   let begun = false;
+  // Its own time, set off differently for each of them so no two faces keep step.
+  let time = person.height * 97;
+  const gaze = { down: 0, yaw: 0 };
+  // What is asked of each part of the face this moment.
+  const asked = (): Looks => {
+    const felt = feeling[expression];
+    const said = mouthing(time);
+    const rest = restless(time);
+    const worried = expression === "worry";
+    // Words need the lips: a grin or an open mouth gives way to them.
+    const free = 1 - talking * 0.65;
+    return {
+      ...felt,
+      ah: said.ah * talking + Math.max(0, rest.breath) * 0.05,
+      brows:
+        (felt.brows ?? 0) +
+        Math.max(0, lift) * 0.5 +
+        Math.max(0, rest.brow) * 0.16 +
+        (said.ah + said.ee) * talking * 0.12,
+      ee: said.ee * talking,
+      frown: worried
+        ? 0
+        : Math.max(0, -lift) * 0.4 + Math.max(0, -rest.brow) * 0.05,
+      grin: (felt.grin ?? 0) * free,
+      oo: said.oo * talking,
+      open: (felt.open ?? 0) * free,
+      smile: (felt.smile ?? 0) + rest.corner * (worried ? 0 : 0.07),
+      smirk: (felt.smirk ?? 0) + Math.max(0, rest.corner) * 0.06,
+    };
+  };
   return {
     blink(closed) {
       shut = Math.min(1, Math.max(0, closed));
@@ -69,21 +116,22 @@ export function faceOf(
       lift = value;
     },
     look(yaw, pitch) {
-      eyes.look(yaw, -pitch);
+      gaze.yaw = yaw;
+      gaze.down = -pitch;
     },
     settle(dt) {
-      const share = begun ? 1 - Math.exp(-dt * 8) : 1;
-      begun = true;
+      time += dt;
+      const dart = darting(time);
+      eyes.look(gaze.yaw + dart.aside, gaze.down + dart.down);
+      const looks = asked();
       for (const name of lookNames) {
-        const asked =
-          (feeling[expression][name] ?? 0) +
-          (name === "brows" ? Math.max(0, lift) * 0.5 : 0) +
-          (name === "frown" && expression !== "worry"
-            ? Math.max(0, -lift) * 0.4
-            : 0);
         const before = now.get(name) ?? 0;
+        const share = begun ? 1 - Math.exp(-dt * (quick[name] ?? 7)) : 1;
+        // The lids go down with the eyes.
         const value =
-          name === "blink" ? shut : before + (asked - before) * share;
+          name === "blink"
+            ? Math.max(shut, Math.min(0.4, Math.max(0, gaze.down) * 0.55))
+            : before + ((looks[name] ?? 0) - before) * share;
         now.set(name, value);
         for (const mesh of meshes) {
           const at = mesh.morphTargetDictionary?.[name];
@@ -91,9 +139,13 @@ export function faceOf(
             mesh.morphTargetInfluences[at] = value;
         }
       }
+      begun = true;
     },
     show(next) {
       expression = next;
+    },
+    talk(much) {
+      talking = Math.min(1, Math.max(0, much));
     },
   };
 }

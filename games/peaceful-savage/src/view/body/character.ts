@@ -56,6 +56,8 @@ export interface Character {
     paint: () => void,
   ): void;
   readonly root: Object3D;
+  // How much they are talking (0 to 1); their lips shape words while they do.
+  talk(much: number): void;
   update(input: MotionInput): void;
 }
 
@@ -123,13 +125,12 @@ export function buildCharacter(
     root.add(mesh);
   }
   const head = rig.joint("head");
-  const young = hero === "kai" || hero === "zora";
   const face = faceOf(
     [...meshes.values()].filter((mesh) => faceParts.has(mesh.name)),
     head,
     person,
     tone,
-    young,
+    hero,
     detail,
   );
   const hair = hairOf(hero, head, person, tone, galaxy, {
@@ -261,6 +262,9 @@ export function buildCharacter(
       if (back !== null) settle(back);
     },
     root,
+    talk(much) {
+      face.talk(much);
+    },
     update(input) {
       last = input;
       motion.update(input);

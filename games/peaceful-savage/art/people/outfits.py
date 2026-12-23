@@ -1,10 +1,10 @@
-"""The family's clothes: Daddy's henley and work trousers, Mama's halter and wrap skirt, Kai's pyjamas, Zora's hoodie and joggers, and a
+"""The family's clothes: Daddy's henley and work trousers, Mama's bodice and gown (its skirt in gown.py), Kai's pyjamas, Zora's hoodie and joggers, and a
 maridium jacket for each, hanging open."""
 
 import numpy as np
 
-from cloth import Piece
 from cuts import dress, trunk_of
+from gown import skirt
 
 
 def neckline(body, high):
@@ -114,35 +114,6 @@ def bottom(body, H, *, room, waist, hem, loose, bend=0.8, cuff=0.008):
         return np.where(edge > 0, np.where(piece.at[:, 1] > waist - 0.05 * H, 1.0, 0.7), 0.0)
 
     return dress(body, keep, room, {"loose": loose, "bend": bend}, held, hems)
-
-
-def skirt(body, H, waist):
-    """Mama's long skirt: the base's own skirt, given fullness and let fall into folds from the waist."""
-    base, verts = body.base, body.verts
-    ids = base.of("helper-skirt")
-    back = {int(v): k for k, v in enumerate(ids)}
-    at = verts[ids].copy()
-    quads = np.array([[back[i] for i in base.faces[f]] for f in base.groups["helper-skirt"]])
-    top_y, low_y = at[:, 1].max(), at[:, 1].min()
-    t = (top_y - at[:, 1]) / (top_y - low_y)
-    at[:, 1] = waist - t * (waist - 0.045 * H)
-    middle = body.j("pelvis")
-    turn = np.arctan2(at[:, 0], at[:, 2] - middle[2])
-    full = 1.05 + 0.32 * t**1.3 + 0.1 * t * np.sin(turn * 11)
-    at[:, 0] *= full
-    at[:, 2] = middle[2] + (at[:, 2] - middle[2]) * full
-    piece = Piece(at, quads, base.weights[ids], t[:, None], np.zeros(len(ids), int))
-    coarse = quads
-    piece = piece.finer()
-    piece.sewn = piece.at.copy()
-    from cloth import drape, smooth
-
-    held = np.zeros(len(piece.at))
-    held[piece.along[:, 0] < 0.03] = 1
-    piece.at = drape(piece, body.at, body.quads, held, {"loose": 0.02, "bend": 0.25, "mass": 0.35}, 50)
-    piece.at = smooth(piece.at, piece.quads, 1, share=0.3)
-    piece.coarse = coarse
-    return piece
 
 
 def wardrobe(who, body, H):

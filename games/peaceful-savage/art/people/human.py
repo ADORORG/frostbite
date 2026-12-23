@@ -126,10 +126,18 @@ def joint(base, verts, name):
 
 
 def expression(base, person, scale, parts):
-    """How far a look of the face moves each vertex (metres), from the published expression units."""
+    """How far a look of the face moves each vertex (metres), from the published expression units of each of their peoples. A unit named
+    `…@left` or `…@right` moves that side of the face alone, eased across the middle."""
     move = np.zeros_like(base.verts)
+    across = base.verts[:, 0]
     for name, share in parts.items():
+        name, _, side = name.partition("@")
         for one in [name] if "*" not in name else [name.replace("*", "left"), name.replace("*", "right")]:
-            index, far = target(f"expression/units/african/{one}")
-            move[index] += far * share
+            for race, part in person["race"].items():
+                index, far = target(f"expression/units/{race}/{one}")
+                far = far * share * part
+                if side:
+                    t = np.clip((across[index] * (1 if side == "left" else -1) + 0.1) / 0.24, 0, 1)
+                    far = far * (t * t * (3 - 2 * t))[:, None]
+                move[index] += far
     return move * scale * person.get("head", 1)

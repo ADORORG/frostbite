@@ -74,8 +74,8 @@ def head(who, corners, eyes, mouth, inside_hair, size=1024):
     for side in (1, -1):
         eye = np.array([side * e, eyes[0][1], eyes[0][2]])
         high += near(at, eye + [side * 0.55 * e, -0.85 * e, 0], [0.75 * e, 0.4 * e, 1.6 * e]) * 0.55
-        low += near(at, eye + [0, -0.32 * e, 0.2 * e], [0.8 * e, 0.3 * e, 1.0 * e]) * (0.28 if young else 0.42)
-        low += near(at, eye + [0, 0.4 * e, 0.1 * e], [0.85 * e, 0.26 * e, 1.0 * e]) * 0.35
+        low += near(at, eye + [0, -0.32 * e, 0.2 * e], [0.8 * e, 0.3 * e, 1.0 * e]) * (0.1 if young else 0.2)
+        low += near(at, eye + [0, 0.4 * e, 0.1 * e], [0.85 * e, 0.26 * e, 1.0 * e]) * (0.14 if young else 0.24)
         red += near(at, eye + [side * 0.35 * e, -1.25 * e, 0], [0.8 * e, 0.6 * e, 1.6 * e]) * tone["warm"]
     red += near(at, [0, eyes[0][1] - 1.35 * e, eyes[0][2] + 0.9 * e], [0.6 * e, 0.45 * e, 1.0 * e]) * 0.7
     red += mask_at("ears", base_uv) * 0.7
@@ -94,8 +94,12 @@ def head(who, corners, eyes, mouth, inside_hair, size=1024):
     edge = np.clip(cv2.GaussianBlur(lips, (0, 0), 6) - lips, 0, 1)
     colour *= 1 - edge[..., None] * 0.45
     lids = cv2.GaussianBlur(mask_at("eyelids", base_uv), (0, 0), 3)
-    shade = linear("#5b2a52") if who == "heerah" else deep
-    colour = colour * (1 - lids[..., None] * 0.4) + shade * lids[..., None] * 0.4
+    # Mama wears plum and gold on her lids, and a line of kohl that lifts away from the outer corner of each eye.
+    shade, much = (linear("#6d2f4e"), 0.42) if who == "heerah" else (deep, 0.16 if young else 0.26)
+    colour = colour * (1 - lids[..., None] * much) + shade * lids[..., None] * much
+    if who == "heerah":
+        wing = kohl(at, eyes)[..., None]
+        colour = colour * (1 - wing * 0.92) + linear("#0c0508") * wing * 0.92
     inside = cv2.GaussianBlur(mask_at("inside-mouth", base_uv), (0, 0), 1)
     colour = colour * (1 - inside[..., None]) + linear("#5a1f1f") * inside[..., None]
     # The shadow of the brow, then its hairs.
@@ -106,11 +110,14 @@ def head(who, corners, eyes, mouth, inside_hair, size=1024):
     colour *= 1 - np.clip(under * 0.9, 0, 0.55)[..., None]
     colour = colour * (1 - brow[..., None] * 0.92) + hair * brow[..., None] * 0.92
     if who == "ali":
-        shadow = beard(at, eyes, mouth) * (0.75 + noise((size, size), 3, 41))
-        colour *= 1 - np.clip(shadow * 0.72, 0, 0.8)[..., None]
+        grown = beard(at, eyes, mouth) * mask
+        colour *= 1 - np.clip(cv2.GaussianBlur(grown, (0, 0), 3) * 0.62, 0, 0.7)[..., None]
+        whiskers = strokes((size, size), beard_lines(grown, 11), 1.1)
+        colour = colour * (1 - whiskers[..., None] * 0.9) + hair * whiskers[..., None] * 0.9
     # Under the hair the scalp is dark, and its edge is made of roots, not a line.
     grown = inside_hair(at) + solid(at, 260, 61) * 0.5 + noise((size, size), 3, 62) * 0.35
     scalp = np.clip(grown / 0.35 + 0.15, 0, 1) ** 1.4
+    scalp *= 1 - np.clip(cv2.GaussianBlur(mask_at("ears", base_uv), (0, 0), 5) * 1.6, 0, 1)
     if who == "zora":
         # The parting between her puffs.
         scalp *= 1 - 0.8 * np.exp(-((at[..., 0] / (0.07 * e)) ** 2)) * (at[..., 1] > eyes[0][1])
@@ -146,6 +153,36 @@ def beard(at, eyes, mouth):
     soul = np.exp(-((x / (0.17 * e)) ** 2)) * np.exp(-(((y + 0.42 * e) / (0.2 * e)) ** 2))
     jaw = np.clip((0.1 * e - y) / (0.6 * e), 0, 1) * np.clip((x - 0.9 * e) / (0.5 * e), 0, 1) * 0.28
     return np.clip(np.maximum.reduce([tache, sides * 0.85, chin, soul, jaw]), 0, 1) * ahead
+
+
+def beard_lines(grown, seed):
+    """The hairs of the beard: short, curling a little, all growing down and in toward the point of the chin."""
+    random = np.random.default_rng(seed)
+    ys, xs = np.nonzero(grown > 0.12)
+    middle = xs.mean()
+    lines = []
+    for k in random.integers(0, len(xs), 5200):
+        if random.random() > grown[ys[k], xs[k]] ** 1.4:
+            continue
+        lean = (middle - xs[k]) * 0.006 + (random.random() - 0.5) * 0.9
+        far = 5 + random.random() * 6
+        points = [[xs[k], ys[k]]]
+        for _ in range(3):
+            points.append([points[-1][0] + np.sin(lean) * far / 3, points[-1][1] + np.cos(lean) * far / 3])
+            lean += (random.random() - 0.5) * 0.7
+        lines.append((points, 0.35 + 0.55 * random.random()))
+    return lines
+
+
+def kohl(at, eyes):
+    """A fine dark wing from the outer corner of each of Mama's eyes (0 to 1)."""
+    e = eyes[0][0]
+    x, y = np.abs(at[..., 0]) / e, (at[..., 1] - eyes[0][1]) / e
+    t = np.clip((x - 1.3) / 0.5, 0, 1)
+    line = 0.02 + t * 0.2 + t * t * 0.07
+    thick = 0.05 * (1 - t) ** 0.8
+    out = np.clip(1.4 - np.abs(y - line) / (thick + 1e-4), 0, 1) * (x > 1.3) * (t < 1) * (at[..., 2] > eyes[0][2] - 1.2 * e)
+    return cv2.GaussianBlur(out.astype(np.float32), (0, 0), 1.0)
 
 
 def gold_marks(who, at, eyes):

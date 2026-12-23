@@ -127,16 +127,28 @@ export function skinsOf(person: PackedPerson, tone: Tone, lit: Lit): Skins {
   );
   const mouth = matter(
     new MeshPhysicalMaterial({
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.15,
-      roughness: 0.3,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.25,
+      envMapIntensity: 0.35,
+      roughness: 0.4,
       vertexColors: true,
     }),
     tone,
     {
-      // Teeth and tongue lie in the shade of the lips.
-      colour:
-        "diffuseColor.rgb *= 0.32 + 0.5 * smoothstep(0.0, 1.0, normalize(vNormal).z);",
+      // Teeth and tongue lie in the shade of the lips. The teeth are one strip as modelled: here each is parted from the next by a fine
+      // shadow, the middle ones wider, and they run up into the gum.
+      colour: `
+  {
+    float tooth_ = step(diffuseColor.r - diffuseColor.b, 0.32);
+    float x_ = abs(vRest.x) * 1000.0;
+    float at_ = x_ < 8.0 ? x_ / 8.0 : 1.0 + (x_ - 8.0) / 6.4;
+    float gap_ = 1.0 - smoothstep(0.0, 0.11, min(fract(at_), 1.0 - fract(at_)));
+    vec3 enamel = mix(vec3(0.93, 0.89, 0.82), vec3(0.86, 0.8, 0.7), smoothstep(8.0, 26.0, x_)) * (1.0 - 0.4 * gap_);
+    float light_ = 0.6 + 0.4 * smoothstep(0.0, 0.8, normalize(vNormal).z);
+    diffuseColor.rgb = mix(diffuseColor.rgb * light_ * 0.8, enamel * light_ * smoothstep(34.0, 14.0, x_), tooth_);
+  }`,
+      // They keep a little light of their own, so a smile is never grey.
+      glow: "totalEmissiveRadiance += diffuseColor.rgb * vec3(0.2, 0.18, 0.15);",
       key: "mouth",
     },
   );

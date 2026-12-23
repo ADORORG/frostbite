@@ -40,13 +40,11 @@ float starsAt_(vec3 p, float often, float t) {
   return step(0.55, n) * smoothstep(0.16 * n, 0.0, d) * (0.55 + 0.45 * sin(t * (1.0 + n * 3.0) + n * 40.0));
 }`;
 
-// Deep space itself: the middle of the hair. Its shape is a ball the hair's own size, drawn in wherever hair may not grow.
-export function deepSpace(
+// The middle of a cloud of hair: a ball its own size, drawn in wherever hair may not grow.
+export function heartOf(
   radii: Vector3,
-  tone: Tone,
   keep: (at: Vector3) => boolean,
-  lit: { value: number },
-): Mesh {
+): BufferGeometry {
   const shape = new SphereGeometry(1, 40, 28);
   const at = shape.getAttribute("position");
   const place = new Vector3();
@@ -67,6 +65,16 @@ export function deepSpace(
     at.setXYZ(i, place.x, place.y, place.z);
   }
   shape.computeVertexNormals();
+  return shape;
+}
+
+// Deep space itself, seen between the curls.
+export function deepSpace(
+  radii: Vector3,
+  tone: Tone,
+  keep: (at: Vector3) => boolean,
+  lit: { value: number },
+): Mesh {
   const look = matter(
     new MeshStandardMaterial({ color: "#050209", roughness: 1 }),
     tone,
@@ -86,7 +94,7 @@ export function deepSpace(
       vertexHead: "varying vec3 vInto;",
     },
   );
-  const made = new Mesh(shape, look);
+  const made = new Mesh(heartOf(radii, keep), look);
   made.name = "deep space";
   return made;
 }
