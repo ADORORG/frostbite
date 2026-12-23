@@ -9,7 +9,7 @@ import { createSpeech } from "../src/page/speech.ts";
 import { north } from "../src/page/steer.ts";
 import { startRun } from "../src/rules/state.ts";
 import { firstChoice } from "../src/view/hero.ts";
-import { pixelRatio, softwarePixels } from "../src/view/stage.ts";
+import { pixelRatio, softwarePixels, tooSlow } from "../src/view/stage.ts";
 import { loadPage } from "./support/dom.ts";
 
 // What keeps a slow machine quick to answer: a picture drawn in software is a small one, and nothing is drawn that nobody would see change.
@@ -68,6 +68,15 @@ describe("a picture drawn in software", () => {
     expect(pixelRatio(320, 180, 0.5, true)).toBe(0.5);
     // A graphics card draws as many as it is asked to.
     expect(pixelRatio(3_840, 2_160, 2, false)).toBe(2);
+  });
+});
+
+describe("a machine with no graphics card", () => {
+  it("plays on the map if it has few cores, and keeps the picture if it has more", () => {
+    expect(tooSlow(true, 4)).toBe(true);
+    expect(tooSlow(true, 8)).toBe(false);
+    // With a graphics card, however few the cores.
+    expect(tooSlow(false, 2)).toBe(false);
   });
 });
 

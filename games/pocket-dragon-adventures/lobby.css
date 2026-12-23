@@ -14,7 +14,8 @@
   display: block;
   visibility: hidden;
 }
-.stage:has(.lobby:not([hidden])) .overlay {
+/* Nothing of a run is shown before there is one. */
+main[data-phase="ready"] .overlay {
   visibility: hidden;
 }
 .lobby-arrow {

@@ -16,8 +16,9 @@ main[data-opening] .overlay {
   pointer-events: none;
   text-align: center;
 }
+/* Over, it keeps its place unseen, as everything that lies on the screen does. */
 .opening[hidden] {
-  display: none;
+  visibility: hidden;
 }
 .opening[data-stage="out"] {
   animation: opening-out 550ms ease-in forwards;
@@ -25,7 +26,7 @@ main[data-opening] .overlay {
 /* Until it begins, its first picture: close on the tiger's sleeping eyes, filling the screen from its middle, with the firelight moving over
    it. The opening itself starts from the very same view. */
 .opening-still {
-  display: none;
+  visibility: hidden;
   position: absolute;
   inset: 0;
   inline-size: 100%;
@@ -36,7 +37,7 @@ main[data-opening] .overlay {
   background: #1c0b06;
 }
 .opening[data-stage="wait"] .opening-still {
-  display: block;
+  visibility: visible;
 }
 .opening[data-stage="wait"] .opening-flash {
   background:

@@ -30,7 +30,7 @@ export interface Joined {
 }
 
 // Said after how the joining went, where there is no three-dimensional view.
-export const flatNote = " This device has no WebGL 2, so you play on a map.";
+export const flatNote = " No graphics card here, so you play on a map.";
 
 // Waits until something is so (and a moment more, for it to be drawn), but never longer than `most` milliseconds.
 const lookMs = 50;

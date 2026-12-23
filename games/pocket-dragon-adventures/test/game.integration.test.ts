@@ -6,8 +6,8 @@ import { byId, closeGame, play, settle } from "./support/page.ts";
 
 afterEach(closeGame);
 
-// jsdom has no WebGL 2, so the page says so and the game is played on the flat map instead.
-const flat = "This device has no WebGL 2, so you play on a map.";
+// jsdom has no WebGL, so the page says so and the game is played on the flat map instead.
+const flat = "No graphics card here, so you play on a map.";
 
 describe("Pocket Dragon Adventures: Dungeon Quest, bundled and run against a simulated platform", () => {
   it("connects, says it plays on the map here, and lets the player start only once it has", async () => {

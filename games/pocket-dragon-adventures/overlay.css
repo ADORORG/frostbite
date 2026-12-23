@@ -11,6 +11,10 @@
 .overlay [hidden] {
   display: none;
 }
+.overlay .portrait > canvas[hidden] {
+  display: block;
+  visibility: hidden;
+}
 .corner {
   position: absolute;
   inset-block-start: 3%;

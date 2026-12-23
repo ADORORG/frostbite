@@ -19,8 +19,8 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 
 // The stage the Forgotten Depths are drawn on: a WebGL 2 renderer on the page's world canvas (the game screen's words are drawn over it),
 // filmic tone mapping, a soft room light for reflections in wet stone and gold, a teal sky light falling from the shafts above, deep teal
-// fog, and bloom so the neon eggs, the fire and the runes glow. Where the browser has no WebGL 2 there is no stage and the screen draws a
-// flat map instead.
+// fog, and bloom so the neon eggs, the fire and the runes glow. Where the browser has no WebGL 2, or would take a third of a second over
+// every picture, there is no stage and the screen draws a flat map instead.
 export interface Quality {
   // Device pixels per CSS pixel, at most.
   readonly pixels: number;
@@ -56,6 +56,10 @@ export const softwareQuality: Quality = {
   pixels: 0.5,
   shadows: 0,
 };
+
+// With few cores as well, even that is three or four pictures a second, which nobody can play: there it is the flat map instead.
+export const tooSlow = (software: boolean, cores: number): boolean =>
+  software && cores <= 4;
 
 // And never more than this many pixels of it: with more, each picture takes so long that a key pressed waits seconds to be answered.
 export const softwarePixels = 60_000;
@@ -151,6 +155,7 @@ export function createStage(
   });
   if (!(context instanceof WebGL2RenderingContext)) return null;
   const software = isSoftware(context);
+  if (tooSlow(software, navigator.hardwareConcurrency || 4)) return null;
   const quality = software ? softwareQuality : asked;
   let renderer: WebGLRenderer;
   try {

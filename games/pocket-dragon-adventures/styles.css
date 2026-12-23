@@ -129,7 +129,8 @@ h2 {
   touch-action: none;
 }
 .stage > canvas[hidden] {
-  display: none;
+  display: block;
+  visibility: hidden;
 }
 /* The SDK's card layer, measured by the window, stands in this box instead: older browsers place it by the box and not the window. */
 .stage > #screen + canvas {

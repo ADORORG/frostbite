@@ -37,8 +37,9 @@ How to begin is written between the arrows of the ring, or above the card on a p
 (`src/page/first-screen.ts`). No button or screen is ever anywhere else because a run has started: what is put away keeps its place unseen. The
 three-dimensional view and the carousel are made before the platform is greeted (`connect` in `src/main.ts`), so once the page says it is
 connected a key is answered at once. Where motion is to be kept down (`src/still.ts`) the opening is neither made nor played, and choosing a
-dragon starts the run with no leap. A machine with no graphics card gets a smaller, plainer picture (`src/view/stage.ts`), which more than
-halves the time from pressing Enter to playing there.
+dragon starts the run with no leap. A machine that has to draw without a graphics card gets a smaller,
+plainer picture (`src/view/stage.ts`) or, with four cores or fewer, where even that is three pictures a second, the flat map, told so on the
+first card. GitHub's runners are such machines, so the platform's browser tests play this game on its map.
 
 - **The Crossing**: four cold braziers and a rune stone. Breathe fire on the braziers to light them; read the stone for its clue.
 - **The Rune Gallery**, west: six laser runes on the north wall charge, fire across the gallery and rest, each a beat behind the last.
