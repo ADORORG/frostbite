@@ -7,19 +7,18 @@ import {
 } from "three";
 
 import type { HeroId } from "../rules/constants.ts";
-import { mirrors } from "../rules/collect.ts";
-import { greyAt, greyHomes } from "../rules/greys.ts";
 import { box } from "../rules/geometry.ts";
-import { familySpots, field, places, shell, ways } from "../rules/layout.ts";
-import { isHero, stepOf } from "../rules/moment.ts";
+import { field, shell, ways } from "../rules/layout.ts";
+import { isHero } from "../rules/moment.ts";
 import type { PlayState } from "../rules/types.ts";
-import { dancing } from "./acting.ts";
-import { createCameraRig, type Intent } from "./camera.ts";
 import { assemble, type Parts } from "./assemble.ts";
+import { focusOf, intentOf } from "./attention.ts";
+import { createCameraRig, type Intent } from "./camera.ts";
 import type { Placed } from "./family.ts";
-import { createStage, qualities, type Stage } from "./stage.ts";
 import { farewellShot } from "./farewell.ts";
+import { partWays } from "./part-ways.ts";
 import type { StageControl } from "./show.ts";
+import { createStage, qualities, type Stage } from "./stage.ts";
 import { groundAt } from "./world/meadow.ts";
 
 // The three-dimensional view of a run: the stage, the world and the family on it, and the camera that knows them. It reads the state the
@@ -43,6 +42,8 @@ export interface ViewFrame {
 export interface DepthView {
   // The way the camera looks across the ground (x and z, not of any length), for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
+  // One of the family alone, on nothing, as they are dressed now, for a card; null before they are made.
+  portrait(hero: HeroId): HTMLCanvasElement | null;
   // Settles once the world and the family are made and the picture can be drawn.
   readonly ready: Promise<void>;
   show(frame: ViewFrame): void;
@@ -64,62 +65,6 @@ const grounded = (one: Placed): Placed => ({
   ...one,
   at: one.at.clone().setY(one.at.y + groundAt(one.at.x, one.at.z)),
 });
-
-const metresAt = (
-  point: { readonly x: number; readonly z: number },
-  lift: number,
-): Vector3 =>
-  new Vector3(
-    point.x / 1000,
-    groundAt(point.x / 1000, point.z / 1000) + lift,
-    point.z / 1000,
-  );
-
-// Who or what the lead is with in a moment, for the camera and for everyone's eyes.
-export function focusOf(state: PlayState): Vector3 | null {
-  const moment = state.moment;
-  if (moment === null) return null;
-  if (isHero(moment.kind)) return metresAt(familySpots[moment.kind], 1.1);
-  if (moment.kind === "grey") {
-    const grey = state.greys[moment.arg];
-    const home = greyHomes[moment.arg];
-    return grey === undefined || home === undefined
-      ? null
-      : metresAt(greyAt(home, grey.spot, grey.phase, state.tick), 0.3);
-  }
-  if (moment.kind === "mirror") {
-    const mirror = mirrors[moment.arg];
-    return mirror === undefined ? null : metresAt(mirror, 1.2);
-  }
-  if (moment.kind === "forge") return metresAt(places.lamp, 1.1);
-  if (moment.kind === "weave") return metresAt(places.loom, 1);
-  if (moment.kind === "drawer") return metresAt(places.drawer, 0.7);
-  return null;
-}
-
-// The shot a frame asks for. Hand-keys come in close on the hands; the breath on the chest and face; a celebration pulls back to see the
-// dance. On the hill the six keys go close and wide in turn, so the hands and the snake warming are both seen.
-export function intentOf(state: PlayState): Intent {
-  if (state.lead === null) return "select";
-  if (state.cause === "grey") return "lean";
-  const step = stepOf(state);
-  const moment = state.moment;
-  if (state.cause === "lit" || moment?.kind === "finale") {
-    if (step?.kind === "huddle") return "group";
-    if (step?.kind === "breath") return "breath";
-    if (step?.kind === "beat" && moment !== null)
-      return step.six === true && moment.step % 2 === 0 ? "finale" : "hands";
-    return "finale";
-  }
-  if (step?.kind === "beat") return "hands";
-  if (step?.kind === "breath" || step?.kind === "centre") return "breath";
-  if (step?.kind === "lean") return "lean";
-  if (step?.kind === "huddle") return "group";
-  if (moment !== null && moment.kind !== "practice") return "talk";
-  if (dancing(state)) return "dance";
-  if (state.tick < state.visionUntil) return "vision";
-  return "follow";
-}
 
 export function createDepthView(
   canvas: HTMLCanvasElement,
@@ -160,12 +105,17 @@ export function createDepthView(
       stage.camera.getWorldDirection(looking);
       return { x: looking.x, z: looking.z };
     },
+    portrait(hero) {
+      return parts === null
+        ? null
+        : stage.portrait(parts.family.characters[hero], parts.tones[hero]);
+    },
     show(frame) {
       // A slow picture (one drawn in software, where a frame can take a second) is drawn at most a third of the time, resting twice as
       // long as the last one took, so the page always has time to answer the player.
       const started = now();
       if (parts === null || started < restUntil) return;
-      const { family, sight, world } = parts;
+      const { family, sight, tones, world } = parts;
       stage.fit();
       const time = now() / 1000;
       const dt =
@@ -261,10 +211,27 @@ export function createDepthView(
         walls: bounds,
       });
       stage.lens(stage.camera.fov);
+      const other = state.moment?.kind;
+      partWays(
+        family,
+        tones,
+        stage.camera.position,
+        lead === null || farewelling || state.cause === "lit"
+          ? null
+          : framed.at.clone().setY(framed.at.y + framed.height * 0.7),
+        [
+          state.lead,
+          intent === "talk" && other !== undefined && isHero(other)
+            ? other
+            : null,
+        ],
+        dt,
+      );
       // The one who would lead stands in a ring of gold on the lawn.
       chosenRing.visible = intent === "select";
       if (chosenRing.visible) {
-        chosenRing.position.copy(family.chosen(frame.select).at).setY(0.04);
+        const { at } = family.chosen(frame.select);
+        chosenRing.position.set(at.x, groundAt(at.x, at.z) + 0.05, at.z);
         chosenRing.scale.setScalar(0.55 + Math.sin(time * 2.4) * 0.04);
       }
       stage.follow(framed.at);

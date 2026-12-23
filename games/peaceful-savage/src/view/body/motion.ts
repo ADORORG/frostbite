@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 
 import { noise } from "../palette.ts";
 import type { Expression, Face } from "./face.ts";
-import type { Hair } from "./hair.ts";
+import type { Hair } from "../hair/hair.ts";
 import {
   applyPose,
   type Channel,
@@ -44,7 +44,7 @@ const ease = (current: number, target: number, rate: number, dt: number) =>
 export function createMotion(
   rig: Rig,
   face: Face,
-  hair: Hair,
+  hair: Pick<Hair, "springs">,
   seed: number,
   free = 1,
 ): Motion {
@@ -193,11 +193,7 @@ export function createMotion(
       if (blinking >= 0) blinking += dt;
       if (blinking > 0.16) blinking = -1;
       face.blink(
-        blinking < 0
-          ? input.expression === "calm"
-            ? 0.35
-            : 0
-          : Math.sin((blinking / 0.16) * Math.PI),
+        blinking < 0 ? 0 : Math.sin((blinking / 0.16) * Math.PI) ** 0.7,
       );
       face.brows(
         input.expression === "worry"
@@ -207,6 +203,7 @@ export function createMotion(
             : 0.1,
       );
       face.show(input.expression);
+      face.settle(dt);
       // Curls bounce: each puff on a spring that the head's own movement pulls.
       rig.root.updateMatrixWorld(true);
       rig.joint("head").getWorldPosition(headNow);
@@ -226,7 +223,7 @@ export function createMotion(
           .multiplyScalar(Math.exp(-7 * dt));
         state.offset
           .addScaledVector(state.velocity, dt)
-          .clampLength(0, b.head * 0.25);
+          .clampLength(0, b.head * 0.16);
         spring.joint.position.copy(spring.rest).add(state.offset);
       });
     },

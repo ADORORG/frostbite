@@ -1,17 +1,10 @@
-import {
-  Group,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  Matrix4,
-  Quaternion,
-  Vector3,
-} from "three";
+import { type Group, Matrix4, Quaternion, Vector3 } from "three";
 
 import { ease, farewell } from "../farewell.ts";
 import { noise } from "../palette.ts";
 import { band, stage } from "../show.ts";
-import { spiritPaint, spiritShape } from "./ancestors.ts";
 import { groundAt } from "./meadow.ts";
+import { gather } from "./spirits.ts";
 
 // The ancestors at the show: the band (one at the drums, one at the keys, one with the strings) and the rest dancing all round the
 // stage, on the lawn either side, at its front corners, and in the air behind the band like a choir; all facing the screen, bobbing on
@@ -30,10 +23,8 @@ interface Dancer {
   readonly yaw: number;
 }
 
-export function buildCrowd(): Crowd {
+export function buildCrowd(fine = true): Crowd {
   const random = noise(2_026);
-  const group = new Group();
-  group.name = "crowd";
   const dancers: Dancer[] = [];
   const add = (x: number, y: number, z: number, scale: number) => {
     const floor = y === 0 ? groundAt(x, z) : y;
@@ -76,15 +67,9 @@ export function buildCrowd(): Crowd {
       stage.back + 0.9 + Math.floor(at / 6) * 0.5,
       0.8,
     );
-  const shape = spiritShape();
-  const shown = new InstancedBufferAttribute(
-    new Float32Array(dancers.length),
-    1,
-  );
-  shape.setAttribute("shown", shown);
-  const figures = new InstancedMesh(shape, spiritPaint(), dancers.length);
-  figures.frustumCulled = false;
-  group.add(figures);
+  const figures = gather(dancers.length, fine);
+  const { group } = figures;
+  group.name = "crowd";
   const matrix = new Matrix4();
   const where = new Vector3();
   const turn = new Quaternion();
@@ -101,7 +86,6 @@ export function buildCrowd(): Crowd {
       const leaving = ease(farewell.show[1], farewell.show[1] + 1, since);
       dancers.forEach((dancer, index) => {
         const start = farewell.show[0] - 1.5 + dancer.delay;
-        shown.setX(index, ease(start, start + 1, since) * (1 - leaving));
         // A bob on every beat, a sway every two.
         const bob = Math.abs(Math.sin(Math.PI * (beat + dancer.delay)));
         where.copy(dancer.at).setY(dancer.at.y + bob * 0.1);
@@ -111,10 +95,13 @@ export function buildCrowd(): Crowd {
         );
         size.setScalar(dancer.scale * (1 + bob * 0.03));
         matrix.compose(where, turn, size);
-        figures.setMatrixAt(index, matrix);
+        figures.put(
+          index,
+          matrix,
+          ease(start, start + 1, since) * (1 - leaving),
+        );
       });
-      shown.needsUpdate = true;
-      figures.instanceMatrix.needsUpdate = true;
+      figures.settle();
     },
   };
 }

@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { factsOf, setOf } from "../src/card/facts.ts";
+import { sizes } from "../src/card/shapes.ts";
 import { createCardPanel } from "../src/page/card-panel.ts";
 import {
   type Card,
   createCardMaker,
   flightMs,
   hugMs,
-  showMs,
-  paintCard,
   settleMs,
-  sizes,
-  wrap,
+  showMs,
 } from "../src/page/cards.ts";
 import type { News } from "../src/rules/types.ts";
-import { cardFor } from "../src/script/cards.ts";
-import { byId, loadPage } from "./support/dom.ts";
+import { cardFor, flyingCard, showCard } from "../src/script/cards.ts";
+import { byId, loadPage, pointer } from "./support/dom.ts";
+import { drawing, noDrawing } from "./support/pen.ts";
 import { led } from "./support/states.ts";
 
 const news = (kind: News["kind"], detail = ""): News => ({
@@ -24,30 +24,10 @@ const news = (kind: News["kind"], detail = ""): News => ({
   tick: 1,
 });
 
-// jsdom cannot draw: a 2D context here is a stand-in that measures text at 20 pixels a letter and notes what is written.
-function drawing() {
-  const written: string[] = [];
-  const gradient = { addColorStop: () => undefined };
-  const context = {
-    createLinearGradient: () => gradient,
-    drawImage: () => undefined,
-    fillRect: () => undefined,
-    fillText: (text: string) => written.push(text),
-    measureText: (text: string) => ({ width: text.length * 20 }),
-    strokeRect: () => undefined,
-  };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => context as unknown as CanvasRenderingContext2D,
-  );
-  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(
-    () => "data:image/png;base64,AAAA",
-  );
-  return written;
-}
-
 beforeEach(loadPage);
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("the words on a share card", () => {
@@ -65,6 +45,22 @@ describe("the words on a share card", () => {
     expect(cardFor(news("plasma"), state)).toBeNull();
     expect(cardFor(news("joined"), state)).toBeNull();
   });
+
+  it("numbers every card there is in one set", () => {
+    const state = led({ garden: [2, 2, 2] });
+    const ids = [
+      ...(
+        ["sparky", "tower", "drawer", "jackets", "lit", "bloomed"] as const
+      ).map((kind) => cardFor(news(kind), state)?.id),
+      ...["ali", "heerah", "kai", "zora"].flatMap((hero) => [
+        cardFor(news("found", hero), state)?.id,
+        cardFor(news("made", hero), state)?.id,
+      ]),
+      showCard.id,
+      flyingCard.id,
+    ];
+    expect([...ids].sort()).toEqual([...setOf].sort());
+  });
 });
 
 describe("making share cards", () => {
@@ -77,72 +73,51 @@ describe("making share cards", () => {
     maker.hear(news("lit"), state, 100);
     const screen = document.createElement("canvas");
     expect(maker.snap(screen, settleMs - 1)).toBeNull();
-    const first = maker.snap(screen, settleMs);
-    expect(first?.words.title).toBe("Sparky is found");
-    expect(first?.lead).toBe("Zora");
+    const filmed: string[] = [];
+    const alone = (hero: string) => {
+      filmed.push(hero);
+      return document.createElement("canvas");
+    };
+    const first = maker.snap(screen, settleMs, alone);
+    expect(first?.facts.words.title).toBe("Sparky is found");
+    expect(first?.facts.lead).toBe("zora");
     expect(maker.snap(screen, settleMs + 1)).toBeNull();
-    expect(maker.snap(null, 100 + hugMs)?.words.title).toBe("The tree is lit");
-    expect(maker.snap(null, 100 + showMs)?.words.title).toBe(
+    const titles = [hugMs, showMs, flightMs].map((after) => {
+      expect(maker.snap(null, 100 + after - 1, alone)).toBeNull();
+      return maker.snap(null, 100 + after, alone)?.facts.words.title;
+    });
+    expect(titles).toEqual([
+      "The tree is lit",
       "The family sings",
-    );
-    expect(maker.snap(null, 100 + flightMs - 1)).toBeNull();
-    expect(maker.snap(null, 100 + flightMs)?.words.title).toBe(
       "The family flies",
-    );
+    ]);
+    // Whoever leads stands on their card; a card of the whole family is the photograph itself. One back does for all.
+    expect(filmed).toEqual(["zora"]);
     expect(maker.cards()).toHaveLength(4);
+    expect(new Set(maker.cards().map(({ faces }) => faces.back)).size).toBe(1);
     maker.clear();
     expect(maker.cards()).toHaveLength(0);
-    maker.hear(news("sparky"), { ...state, lead: null }, 0);
-    expect(maker.snap(screen, settleMs)?.lead).toBe("");
+    maker.hear(news("found", "kai"), { ...state, lead: null }, 0);
+    expect(maker.snap(screen, settleMs)?.facts.hero).toBe("kai");
   });
 
   it("takes no picture where there is no canvas to draw on", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => null,
-    );
+    noDrawing();
     const maker = createCardMaker();
     maker.hear(news("sparky"), led(), 0);
     expect(maker.snap(null, settleMs)).toBeNull();
-  });
-
-  it("draws a card in either shape: the title, the line broken to fit, and the game with who led", () => {
-    const written = drawing();
-    const card: Card = {
-      lead: "Kai",
-      photo: document.createElement("canvas"),
-      words: {
-        line: "He can build anything, and he is learning to be kind to his own mind.",
-        title: "Kai is found",
-      },
-    };
-    const canvas = document.createElement("canvas");
-    expect(paintCard(canvas, card, "square")).toBe(true);
-    expect([canvas.width, canvas.height]).toEqual(sizes.square);
-    expect(written[0]).toBe("Kai is found");
-    expect(written.at(-1)).toContain("LED BY KAI");
-    expect(written.length).toBeGreaterThan(3);
-    expect(paintCard(canvas, { ...card, lead: "" }, "story")).toBe(true);
-    expect([canvas.width, canvas.height]).toEqual(sizes.story);
-    expect(written.at(-1)).toBe("PEACEFUL SAVAGE: LIGHT THE TREE");
-    const context = canvas.getContext("2d");
-    if (context === null) throw new Error("no context");
-    expect(wrap(context, "one two three four", 200)).toEqual([
-      "one two",
-      "three four",
-    ]);
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => null,
-    );
-    expect(paintCard(canvas, card, "square")).toBe(false);
   });
 });
 
 describe("the share card panel", () => {
   const cardsOf = (titles: readonly string[]): Card[] =>
     titles.map((title) => ({
-      lead: "Mama Heerah",
+      faces: {
+        back: document.createElement("canvas"),
+        front: document.createElement("canvas"),
+      },
+      facts: factsOf(led(), { id: "kai", line: "A line.", title }),
       photo: document.createElement("canvas"),
-      words: { line: "A line.", title },
     }));
 
   it("opens on the newest card, turns through them, and changes shape", () => {
@@ -172,6 +147,48 @@ describe("the share card panel", () => {
     byId("card-close").click();
     expect(panel.isOpen()).toBe(false);
     panel.close();
+  });
+
+  it("turns a card over at a tap, tips it toward the pointer, and lays it flat for the other shapes", () => {
+    drawing();
+    const panel = createCardPanel();
+    panel.open(cardsOf(["Kai is found", "Zora is found"]));
+    const card = byId("card-turner");
+    const turn = () => card.style.getPropertyValue("--turn");
+    expect(turn()).toBe("0deg");
+    expect(card.style.getPropertyValue("--wide")).toBe(
+      String(sizes.card[0] / sizes.card[1]),
+    );
+    card.click();
+    expect(turn()).toBe("180deg");
+    byId("card-turn").click();
+    expect(turn()).toBe("360deg");
+    const holder = byId("card-holder");
+    holder.getBoundingClientRect = () => new DOMRect(0, 0, 100, 200);
+    pointer(holder, "pointermove", { x: 100, y: 0 });
+    expect(turn()).toBe("376deg");
+    expect(card.style.getPropertyValue("--tip")).toBe("8.0deg");
+    pointer(holder, "pointerleave");
+    expect(turn()).toBe("360deg");
+    card.click();
+    // Another card, or another shape, shows its front.
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft" }));
+    expect(byId("card-count").textContent).toBe("1 of 2");
+    expect(turn()).toBe("720deg");
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight" }));
+    expect(byId("card-count").textContent).toBe("2 of 2");
+    card.click();
+    document
+      .querySelector<HTMLButtonElement>('button[data-shape="square"]')
+      ?.click();
+    expect(turn()).toBe("1080deg");
+    card.click();
+    pointer(holder, "pointermove", { x: 100, y: 0 });
+    expect(turn()).toBe("1080deg");
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
+    expect(panel.isOpen()).toBe(false);
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowLeft" }));
+    expect(byId("card-count").textContent).toBe("2 of 2");
   });
 
   it("tries a download, and says how to save the picture by hand when the frame forbids it", () => {
@@ -212,9 +229,7 @@ describe("the share card panel", () => {
   });
 
   it("says so when the browser cannot draw a card", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => null,
-    );
+    noDrawing();
     const panel = createCardPanel();
     panel.open(cardsOf(["Mama is found"]));
     expect(byId("card-hint").textContent).toBe(

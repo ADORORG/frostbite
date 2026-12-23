@@ -17,9 +17,8 @@ import {
   glazedWall,
   wayTop,
 } from "../src/view/world/house-glass.ts";
-import { roofAt } from "../src/view/world/roof.ts";
+import { crownAt, roofAt } from "../src/view/world/roof.ts";
 import { createRooms } from "../src/view/world/rooms.ts";
-import { crownAt } from "../src/view/world/house-outside.ts";
 import { pebble, roundPlan } from "../src/view/world/shapes.ts";
 import {
   inside,
@@ -114,15 +113,19 @@ describe("the ways in and out, and the glass", () => {
     const front = shell[0];
     const inner = shell[shell.length - 1];
     if (front === undefined || inner === undefined) throw new Error("no walls");
-    const glazed = glazedWall(front, 3.5, rib, rib);
-    // The kitchen's front wall: its great window's glass and frame, and the wall cut round it.
-    expect(glazed?.children).toHaveLength(3);
+    // The front is one wall of its own, shaped to the roof (house-front.ts).
+    expect(glazedWall(front, 3.5, rib, rib)).toBeNull();
+    // Each of the others with a window: the glass and the frame of every window in it, and the wall cut round them.
+    for (const wall of shell) {
+      const made = glazedWall(wall, 3.5, rib, rib)?.children.length;
+      if (made !== undefined) expect(made % 2).toBe(1);
+    }
     expect(glazedWall(inner, 3.5, rib, rib)).toBeNull();
     // A stub of outer wall with no window in it is built plain.
     expect(glazedWall(shell[2] ?? front, 3.5, rib, rib)).toBeNull();
     expect(
       shell.filter((wall) => glazedWall(wall, 3.5, rib, rib) !== null).length,
-    ).toBeGreaterThanOrEqual(6);
+    ).toBeGreaterThanOrEqual(5);
     expect(glassPaint().transparent).toBe(true);
     expect(glassPaint().opacity).toBeLessThan(0.3);
     const sliders = buildSliders(createRooms(), rib);

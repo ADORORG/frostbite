@@ -1,0 +1,213 @@
+/* The share cards. A new one is dealt at the side of the screen as it is won: it flies up showing its back, turns over, is held a moment
+   and slips away to the Cards button, and never takes a touch. In their panel one is held at a time: it tips toward the pointer with foil
+   running over it, turns over at a tap, and can be saved as the card, as a post's square or as a tall story. */
+.card-deal {
+  position: absolute;
+  inset-block-end: 9%;
+  inset-inline-end: 3%;
+  z-index: 1;
+  block-size: min(56%, 24rem);
+  aspect-ratio: 5 / 7;
+  perspective: 60rem;
+  animation: card-dealt 4.6s ease both;
+}
+.card-dealt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: card-turned 4.6s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+}
+.card-dealt canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 4.4%;
+  backface-visibility: hidden;
+  box-shadow: 0 0 2.5rem rgb(255 199 74 / 0.6);
+}
+.card-dealt canvas:first-child,
+.card-back {
+  transform: rotateY(180deg);
+}
+@keyframes card-dealt {
+  0% {
+    opacity: 0;
+    transform: translateY(70%) scale(0.4);
+  }
+  14%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(75%) scale(0.12);
+  }
+}
+@keyframes card-turned {
+  0%,
+  8% {
+    transform: rotateY(-540deg) rotateZ(-9deg);
+  }
+  36% {
+    transform: rotateY(12deg) rotateZ(2deg);
+  }
+  60% {
+    transform: rotateY(-10deg) rotateZ(-1deg);
+  }
+  80%,
+  100% {
+    transform: rotateY(0deg);
+  }
+}
+.card-panel {
+  position: absolute;
+  inset: 0.5rem;
+  z-index: 2;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto auto auto / minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  overflow-y: auto;
+  border: 0.125rem solid rgb(255 199 74 / 0.8);
+  border-radius: 0.75rem;
+  background: radial-gradient(
+    circle at 50% 38%,
+    rgb(74 34 130 / 0.97),
+    rgb(14 7 38 / 0.98) 70%
+  );
+  pointer-events: auto;
+}
+.card-deal[hidden],
+.card-panel[hidden] {
+  display: none;
+}
+.card-panel h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--gold);
+}
+.card-holder {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  min-block-size: 0;
+  perspective: 70rem;
+}
+.card-turner {
+  position: relative;
+  /* As large as the place for it allows, both ways. */
+  inline-size: min(100cqi, 100cqb * var(--wide, 0.714));
+  aspect-ratio: var(--wide, 0.714);
+  cursor: grab;
+  transform: rotateX(var(--tip, 0deg)) rotateY(var(--turn, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.card-face {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  border-radius: 4.4% / 3.2%;
+  backface-visibility: hidden;
+  filter: drop-shadow(0 0.75rem 1.25rem rgb(0 0 0 / 0.6));
+}
+/* The foil: every colour across the card, brightest where it is tipped to the light, in fine cut lines. */
+.card-foil {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.4% / 3.2%;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0.1) 0 0.0625rem,
+      transparent 0.0625rem 0.25rem
+    ),
+    linear-gradient(
+      115deg,
+      transparent 20%,
+      rgb(255 120 190 / 0.34) 34%,
+      rgb(255 214 110 / 0.4) 43%,
+      rgb(130 255 190 / 0.34) 52%,
+      rgb(100 200 255 / 0.4) 61%,
+      rgb(190 130 255 / 0.32) 70%,
+      transparent 84%
+    );
+  background-position:
+    0 0,
+    var(--shine, 50%) 50%;
+  background-size:
+    auto,
+    260% 260%;
+  opacity: var(--foil, 0.35);
+  mix-blend-mode: color-dodge;
+  backface-visibility: hidden;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.card-panel:not([data-shape="card"]) :is(.card-back, .card-foil) {
+  display: none;
+}
+.card-panel:not([data-shape="card"]) .card-turner {
+  cursor: auto;
+}
+.card-panel:not([data-shape="card"]) .card-face {
+  border-radius: 0.375rem;
+}
+.card-hint {
+  color: var(--lavender);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.card-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
+.card-row button {
+  min-inline-size: 5.5rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+}
+.card-row button[aria-pressed="true"] {
+  background: #2c1f66;
+  box-shadow: inset 0 0 0 0.125rem var(--teal);
+}
+/* On a phone held upright the card is dealt smaller, above the thumbs. */
+@media (pointer: coarse) {
+  :root body:has(.card-panel:not([hidden])) main .score {
+    visibility: hidden;
+  }
+  .card-deal {
+    inset-block-end: 34%;
+    block-size: min(34%, 16rem);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .card-deal {
+    inset-block-end: 30%;
+    block-size: 48%;
+  }
+}
+/* On a wide screen the panel's words and buttons stand beside the card, so it is as tall as the screen allows. */
+@container (min-width: 40rem) {
+  .card-panel {
+    grid-template: 1fr auto auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+  }
+  .card-panel h2 {
+    align-self: end;
+    font-size: 1.6rem;
+  }
+  .card-holder {
+    grid-area: 1 / 1 / 6 / 2;
+    block-size: calc(100cqb - 3rem);
+  }
+}

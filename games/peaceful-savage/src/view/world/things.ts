@@ -5,7 +5,9 @@ import { zoneAt } from "../../rules/geometry.ts";
 import { lamps, things } from "../../rules/things.ts";
 import { glowing, painted } from "../palette.ts";
 import { metres, type Rooms } from "./rooms.ts";
-import { ball, block, drum } from "./shapes.ts";
+import { propFor } from "./props.ts";
+import { ball, turned } from "./shapes.ts";
+import { groundAt } from "./ground.ts";
 
 // Everything a hand can touch in the house and the meadow, each built from a few solids, and each answering a touch in its own way: a
 // door swings, a drawer slides, a tap runs, a globe spins, a drum bounces, a plant sways and blooms, a screen lights, a seat glows, the
@@ -117,7 +119,6 @@ export interface Thing {
 
 function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
   const look = specs[id] ?? spec("bounce", [0.3, 0.3, 0.3], "#999999");
-  const [w, h, d] = look.size;
   const body = painted(rooms.tones[zone], {
     color: look.colour,
   });
@@ -131,74 +132,32 @@ function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
   let kick = 0;
   let wasOn = false;
   if (look.drawn === false) return { group, update: () => undefined };
+  const props = propFor(id, {
+    accent,
+    body,
+    size: look.size,
+    tone: rooms.tones[zone],
+  });
+  moving.add(...props.parts);
   // A stand of its own for what would otherwise hang in the air: a small round table on one leg.
-  if (look.stand === true)
+  if (look.stand === true) {
+    const lift = look.lift - 0.01;
     group.add(
-      drum(body, 0.19, 0.04, [0, look.lift - 0.03, 0], 16),
-      drum(body, 0.035, look.lift - 0.05, [0, (look.lift - 0.05) / 2, 0], 8),
-      drum(body, 0.13, 0.03, [0, 0.015, 0], 12),
+      turned(
+        painted(rooms.tones[zone], { color: "#6b4326", stuff: "wood" }),
+        [
+          [0.13, 0],
+          [0.13, 0.02],
+          [0.03, 0.05],
+          [0.024, lift * 0.5],
+          [0.04, lift - 0.05],
+          [0.19, lift - 0.025],
+          [0.19, lift],
+          [0, lift],
+        ],
+        [0, 0, 0],
+      ),
     );
-  if (look.kind === "cabinet" || look.kind === "screen")
-    moving.add(block(body, [w, h, d], [0, h / 2, 0]));
-  // A chair: a seat on four legs, with a back (it faces +z unturned).
-  if (look.kind === "seat") {
-    moving.add(
-      block(body, [w, 0.05, d], [0, h - 0.025, 0]),
-      block(body, [w, 0.5, 0.05], [0, h + 0.25, -d / 2 + 0.025]),
-    );
-    for (const x of [1, -1])
-      for (const z of [1, -1])
-        moving.add(
-          block(
-            body,
-            [0.05, h - 0.05, 0.05],
-            [x * (w / 2 - 0.03), (h - 0.05) / 2, z * (d / 2 - 0.03)],
-          ),
-        );
-  }
-  if (look.kind === "cabinet")
-    moving.add(
-      block(accent, [w * 0.94, h * 0.9, 0.04], [0, h / 2, d / 2 + 0.03]),
-    );
-  if (look.kind === "screen")
-    moving.add(
-      block(accent, [w * 0.9, h * 0.86, 0.02], [0, h / 2, d / 2 + 0.02]),
-    );
-  if (look.kind === "spinner") {
-    moving.add(drum(body, w * 0.35, 0.06, [0, 0.03, 0]));
-    moving.add(ball(accent, w * 0.5, [0, w * 0.55, 0]));
-  }
-  if (look.kind === "bounce") moving.add(block(body, [w, h, d], [0, h / 2, 0]));
-  if (look.kind === "flow") {
-    moving.add(drum(body, w * 0.5, h, [0, h / 2, 0], 14));
-    const stream = drum(
-      glowing(look.accent, 0.8),
-      w * 0.12,
-      0.5,
-      [w * 0.3, -0.1, 0],
-      8,
-    );
-    stream.name = "stream";
-    moving.add(stream);
-  }
-  if (look.kind === "sway") {
-    moving.add(drum(body, w * 0.08, h, [0, h / 2, 0], 6));
-    for (let leaf = 0; leaf < 5; leaf += 1)
-      moving.add(
-        ball(leaf % 2 === 0 ? body : accent, w * 0.32, [
-          Math.cos(leaf * 1.3) * w * 0.35,
-          h * (0.5 + leaf * 0.1),
-          Math.sin(leaf * 1.3) * w * 0.35,
-        ]),
-      );
-  }
-  if (look.kind === "signal") {
-    moving.add(drum(body, 0.08, h, [0, h / 2, 0], 8));
-    moving.add(block(body, [0.36, 1.0, 0.3], [0, h - 0.4, 0]));
-    for (const [index, colour] of ["#ff4a3a", "#ffc23a", "#3ad26a"].entries())
-      moving.add(
-        ball(glowing(colour, 0.2), 0.1, [0, h - 0.1 - index * 0.3, 0.16]),
-      );
   }
   return {
     group,
@@ -207,21 +166,21 @@ function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
       wasOn = on;
       kick = Math.max(0, kick - dt * 1.6);
       swing += ((on ? 1 : 0) - swing) * (1 - Math.exp(-4 * dt));
-      accent.emissiveIntensity = touched ? 0.15 + swing * 1.6 : 0.05;
-      const stream = moving.getObjectByName("stream");
-      if (stream !== undefined) stream.visible = on;
-      if (look.kind === "cabinet") {
-        const door = moving.children[1];
-        if (door !== undefined) door.rotation.y = -swing * 1.3;
-      } else if (look.kind === "spinner") moving.rotation.y += dt * swing * 3;
-      else if (look.kind === "bounce")
+      accent.emissiveIntensity =
+        (touched ? 0.15 + swing * 1.6 : 0.05) *
+        (look.kind === "cabinet" ? 0.4 : 1);
+      if (props.stream !== undefined) props.stream.visible = on;
+      if (props.lid !== undefined) props.lid.rotation.x = -swing * 1.1;
+      if (props.door !== undefined) props.door.rotation.y = -swing * 1.3;
+      if (props.turns !== undefined) props.turns.rotation.y += dt * swing * 3;
+      if (look.kind === "bounce")
         moving.position.y =
           look.lift + Math.abs(Math.sin(kick * Math.PI * 3)) * kick * 0.25;
       else if (look.kind === "sway")
         moving.rotation.z =
           Math.sin(time * 2.2) * (0.03 + kick * 0.25) + swing * 0.05;
       else if (look.kind === "signal")
-        moving.children.slice(2).forEach((light, index) => {
+        props.lights?.forEach((light, index) => {
           light.visible = !on || Math.floor(time) % 3 === index;
         });
     },
@@ -241,32 +200,41 @@ export interface ThingSet {
   ): void;
 }
 
+// The floor (or, outside, the ground) under a place on the plan.
+const floorAt = (at: { readonly x: number; readonly z: number }): number =>
+  at.z < 0 ? groundAt(metres(at.x), metres(at.z)) : 0;
+
 // Every thing and every lamp, at its place on the plan. A lamp is a stem, a shade and a bulb, with a real light where `lights` allows.
 export function buildThings(rooms: Rooms, lights: boolean): ThingSet {
   const group = new Group();
   const built = things.map((thing) => {
     const made = build(thing.id, zoneAt(thing), rooms);
-    made.group.position.set(metres(thing.x), 0, metres(thing.z));
+    made.group.position.set(metres(thing.x), floorAt(thing), metres(thing.z));
     group.add(made.group);
     return made;
   });
   const bulbs = lamps.map((lamp) => {
     const zone = zoneAt(lamp);
     const holder = new Group();
-    holder.position.set(metres(lamp.x), 0, metres(lamp.z));
+    holder.position.set(metres(lamp.x), floorAt(lamp), metres(lamp.z));
     holder.add(
-      drum(
-        painted(rooms.tones[zone], {
-          color: "#c9a25a",
-        }),
-        0.03,
-        1.5,
-        [0, 0.75, 0],
-        8,
+      turned(
+        painted(rooms.tones[zone], { color: "#c98a3c", stuff: "brass" }),
+        [
+          [0.16, 0],
+          [0.15, 0.02],
+          [0.03, 0.05],
+          [0.014, 0.2],
+          [0.012, 1.3],
+          [0.05, 1.43],
+          [0.1, 1.5],
+          [0, 1.49],
+        ],
+        [0, 0, 0],
       ),
     );
     const bulb = glowing("#ffd27a", 0.05);
-    holder.add(ball(bulb, 0.16, [0, 1.6, 0]));
+    holder.add(ball(bulb, 0.15, [0, 1.6, 0]));
     const light = lights ? new PointLight("#ffc77a", 0, 9, 1.6) : null;
     if (light !== null) {
       light.position.y = 1.6;
@@ -290,7 +258,7 @@ export function buildThings(rooms: Rooms, lights: boolean): ThingSet {
         const on = state.lamps[index] === true;
         bulb.emissiveIntensity +=
           ((on ? 3 : 0.05) - bulb.emissiveIntensity) * Math.min(1, dt * 5);
-        if (light !== null) light.intensity = bulb.emissiveIntensity * 2.2;
+        if (light !== null) light.intensity = bulb.emissiveIntensity * 0.95;
       });
     },
   };

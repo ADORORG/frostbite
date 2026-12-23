@@ -14,7 +14,6 @@ import {
 
 import { places } from "../../rules/layout.ts";
 import { noise, painted, softGlow, type Tone } from "../palette.ts";
-import { inked, toon } from "../toon.ts";
 import { groundAt } from "./meadow.ts";
 import { metres } from "./rooms.ts";
 
@@ -68,17 +67,16 @@ const clods = 44;
 export function buildBurrow(tone: Tone): Burrow {
   const group = new Group();
   group.name = "burrow";
-  const earth = painted(tone, { color: "#6b4a32" });
+  const earth = painted(tone, { color: "#6b4a32", stuff: "soil" });
   const ridge = new InstancedMesh(new SphereGeometry(1, 10, 8), earth, clods);
   ridge.frustumCulled = false;
   ridge.receiveShadow = true;
-  // The loop of its back: an arch of grey, inked round like everything alive here.
+  // The loop of its back: an arch of grey.
   const back = new Mesh(
     new TorusGeometry(1.5, 0.46, 10, 28, Math.PI),
-    toon(tone, { color: "#a9a7bf", rim: 0.25 }),
+    painted(tone, { color: "#a9a7bf", stuff: "snake" }),
   );
   back.castShadow = true;
-  inked(back, 0.02);
   // The torn ground where it comes up, and the clods thrown out of it. The torn ground lies on the hill, following its curve: a disc of
   // rings whose points are laid on the ground wherever it reaches (a flat plate would stand out over the hill's slopes like a table).
   const disc = new RingGeometry(0.02, 1, 36, 8).rotateX(-Math.PI / 2);

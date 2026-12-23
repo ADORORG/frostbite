@@ -32,8 +32,8 @@ vi.mock("three", async (importOriginal) => {
   return { ...three, WebGLRenderer: FakeRenderer };
 });
 
-const { createDepthView, focusOf, intentOf } =
-  await import("../src/view/view.ts");
+const { createDepthView } = await import("../src/view/view.ts");
+const { focusOf, intentOf } = await import("../src/view/attention.ts");
 const { farewell, flight, flownFrom } = await import("../src/view/farewell.ts");
 
 class FakeContext {}

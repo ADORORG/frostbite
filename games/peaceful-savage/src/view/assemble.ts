@@ -2,11 +2,11 @@ import type { Object3D } from "three";
 
 import { type HeroId, heroIds } from "../rules/constants.ts";
 import { buildCharacter, type Character } from "./body/character.ts";
+import { picturesRead } from "./body/people.ts";
 import { buildFamily, type Family, familyTones } from "./family.ts";
 import type { Stage } from "./stage.ts";
 import {
   createSight,
-  dropInk,
   softwareSight,
   softwareWarming,
   softwareTriangles,
@@ -19,6 +19,7 @@ import { buildWorld, type World } from "./world.ts";
 // lighter (`software.ts`). Nothing is drawn until every shader is built.
 export interface Parts {
   readonly family: Family;
+  readonly tones: ReturnType<typeof familyTones>;
   // Keeps what is too far off undrawn (in software; elsewhere nothing).
   readonly sight: (camera: Object3D) => void;
   readonly world: World;
@@ -37,6 +38,7 @@ export async function assemble(stage: Stage): Promise<Parts> {
     drawn.amount,
     drawn.lights,
     stage.software ? 0 : drawn.shadows > 0 ? 512 : 256,
+    drawn.detail,
   );
   const tones = familyTones();
   const made: Character[] = [];
@@ -62,12 +64,12 @@ export async function assemble(stage: Stage): Promise<Parts> {
   let sight: Parts["sight"] = () => undefined;
   if (stage.software) {
     thinInstances(stage.scene, softwareTriangles);
-    dropInk(stage.scene);
     const far = createSight(stage.scene, softwareSight, softwareWarming);
     sight = (camera) => {
       far(camera);
     };
   }
+  await picturesRead();
   await stage.prepare();
-  return { family, sight, world };
+  return { family, sight, tones, world };
 }

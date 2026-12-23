@@ -2,18 +2,22 @@ import type { Card as GuideCard } from "@frostbite/game-sdk/guide";
 import { createGuideLayer } from "@frostbite/game-sdk/guide-layer";
 import { isTouchScreen } from "@frostbite/game-sdk/touch";
 
+import type { EffectName } from "../audio.ts";
 import type { PlayState } from "../rules/types.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
 import type { StageControl } from "../view/show.ts";
+import { leapSeconds } from "../view/body/leap.ts";
 import { createNudge } from "../view/nudge.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
+import { createDealer } from "./card-deal.ts";
 import type { Card, CardMaker } from "./cards.ts";
 import { element } from "./elements.ts";
 import type { Hud } from "./hud.ts";
 import type { MomentPanel } from "./moment.ts";
 import type { Overlay } from "./overlay.ts";
 import type { Select } from "./select.ts";
+import { createSounding } from "./sounding.ts";
 import { type Ground, north } from "./steer.ts";
 
 // The screen and everything over it: the three-dimensional view (made once the platform has answered, since making it takes a moment
@@ -52,6 +56,7 @@ export interface ScreenParts {
   readonly onCard: (card: Card) => void;
   readonly overlay: Overlay;
   readonly select: Select;
+  readonly sfx: (effect: EffectName) => void;
 }
 
 export function createScreen(parts: ScreenParts): Screen {
@@ -65,6 +70,8 @@ export function createScreen(parts: ScreenParts): Screen {
   let jumpedAt: number | null = null;
   // Sparky's tug when the story stalls, worked out once a frame for both the picture and the line over it.
   const nudge = createNudge();
+  const deal = createDealer();
+  const sounding = createSounding(parts.sfx);
   return {
     build() {
       depth = createDepthView(
@@ -79,6 +86,7 @@ export function createScreen(parts: ScreenParts): Screen {
       const { state } = frame;
       const chosen = parts.select.chosen();
       const tugging = nudge.update(state);
+      sounding.update(frame.running ? state : null, frame.time);
       if (depth !== null)
         depth.show({
           alpha: frame.alpha,
@@ -94,8 +102,13 @@ export function createScreen(parts: ScreenParts): Screen {
       const card = parts.cards.snap(
         depth !== null ? world : flat === null ? null : screen,
         frame.time,
+        (hero) => depth?.portrait(hero) ?? null,
       );
-      if (card !== null) parts.onCard(card);
+      if (card !== null) {
+        deal(card.faces);
+        parts.sfx("card");
+        parts.onCard(card);
+      }
       parts.overlay.show(state, frame.time, tugging);
       parts.moment.show(state);
       parts.hud.show(state, frame.best, frame.running);
@@ -105,6 +118,7 @@ export function createScreen(parts: ScreenParts): Screen {
     jump(time) {
       if (jumpedAt !== null && time - jumpedAt < jumpMs) return false;
       jumpedAt = time;
+      sounding.lands(time + (leapSeconds(0) - 0.12) * 1000);
       return true;
     },
   };

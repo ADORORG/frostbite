@@ -7,7 +7,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  type MeshToonMaterial,
   Quaternion,
   SphereGeometry,
   Vector3,
@@ -15,7 +14,6 @@ import {
 
 import { profile, smooth } from "../body/profile.ts";
 import { taperedTube } from "../body/tube.ts";
-import { inkMaterial } from "../toon.ts";
 
 // The giant snake's head, designed in Blender and built here from the same numbers: a long wedge, widest at the hinge of the jaw and
 // narrowing to a round snout, with a brow over each eye, a socket for the eye to sit in, nostrils, and one long mouth line turned down a
@@ -117,7 +115,7 @@ export interface Head {
   update(wake: number, tones: readonly Color[]): void;
 }
 
-export function buildHead(skin: MeshToonMaterial): Head {
+export function buildHead(skin: MeshStandardMaterial): Head {
   const made = new Group();
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -147,7 +145,6 @@ export function buildHead(skin: MeshToonMaterial): Head {
   shape.setIndex(indices);
   shape.computeVertexNormals();
   const skull = new Mesh(shape, skin);
-  skull.add(new Mesh(shape, inkMaterial(0.03)));
   made.add(skull);
   const ink = new MeshBasicMaterial({ color: "#191226" });
   const lidSkin = new MeshStandardMaterial({ roughness: 0.75 });

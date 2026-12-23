@@ -27,11 +27,7 @@ import { archway } from "./shapes.ts";
 type Side = "east" | "front" | "south" | "west";
 // Each window, by the wall it is in: where its middle is along the wall and up it, and half its width and height (all ovals).
 const windows: readonly (readonly [Side, number, number, number, number])[] = [
-  // The kitchen's great scooped window, over the counter; the office's three, smaller toward the door.
-  ["front", -7.4, 2.2, 2.9, 1.15],
-  ["front", 4, 1.95, 0.5, 0.9],
-  ["front", 5.4, 1.95, 0.58, 1],
-  ["front", 7, 1.95, 0.66, 1.1],
+  // (Those in the front of the house are in house-front.ts.)
   // Behind the house: the children's room, the round window at the end of the hall, the parents' room.
   ["south", -7.5, 2, 2.6, 1.15],
   ["south", 0, 2.1, 1.9, 1.2],

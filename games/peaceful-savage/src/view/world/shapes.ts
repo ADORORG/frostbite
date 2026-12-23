@@ -2,11 +2,14 @@ import {
   type BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
+  Group,
+  LatheGeometry,
   Mesh,
   type Material,
   Shape,
   SphereGeometry,
   TorusGeometry,
+  Vector2,
 } from "three";
 
 // Small helpers for building furniture out of simple solids, each placed in one call. Nothing in the Savage house has a right angle,
@@ -177,4 +180,82 @@ export function archway(
     }),
     [to, 0],
   ];
+}
+
+// A cushion: soft all over, fuller in the middle than at its seams.
+const cushions = new Map<string, BufferGeometry>();
+export function cushion(
+  material: Material,
+  size: readonly [number, number, number],
+  at: readonly [number, number, number],
+  square = 0.42,
+): Mesh {
+  const key = `${size.join("x")}:${String(square)}`;
+  let shape = cushions.get(key);
+  if (shape === undefined) {
+    shape = new SphereGeometry(1, 36, 22);
+    const spot = shape.getAttribute("position");
+    const boxed = (n: number): number => Math.sign(n) * Math.abs(n) ** square;
+    for (let k = 0; k < spot.count; k += 1) {
+      const [x, y, z] = [spot.getX(k), spot.getY(k), spot.getZ(k)];
+      const pinch = 1 - 0.16 * (Math.abs(x) ** 6 + Math.abs(z) ** 6);
+      spot.setXYZ(
+        k,
+        (boxed(x) * size[0]) / 2,
+        (Math.sign(y) * Math.abs(y) ** 0.62 * pinch * size[1]) / 2,
+        (boxed(z) * size[2]) / 2,
+      );
+    }
+    shape.computeVertexNormals();
+    cushions.set(key, shape);
+  }
+  const mesh = new Mesh(shape, material);
+  mesh.position.set(...at);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// A table: a slab with a soft edge on four splayed, tapering legs, `size` wide, high and deep, standing at a place on the floor.
+export function table(
+  top: Material,
+  legs: Material,
+  size: readonly [number, number, number],
+  at: readonly [number, number, number],
+): Group {
+  const [w, h, d] = size;
+  const made = new Group();
+  made.add(block(top, [w, 0.06, d], [0, h - 0.03, 0]));
+  for (const x of [-1, 1])
+    for (const z of [-1, 1]) {
+      const leg = new Mesh(
+        new CylinderGeometry(0.03, 0.017, h - 0.05, 12),
+        legs,
+      );
+      leg.position.set(x * (w / 2 - 0.14), (h - 0.05) / 2, z * (d / 2 - 0.1));
+      leg.rotation.set(z * -0.09, 0, x * 0.09);
+      leg.castShadow = true;
+      made.add(leg);
+    }
+  made.position.set(...at);
+  return made;
+}
+
+// Something turned on a wheel or a lathe: its outline (out from the middle, and up) taken all the way round.
+export function turned(
+  material: Material,
+  outline: readonly (readonly [number, number])[],
+  at: readonly [number, number, number],
+): Mesh {
+  const mesh = new Mesh(
+    new LatheGeometry(
+      outline.map(([x, y]) => new Vector2(x, y)),
+      40,
+    ),
+    material,
+  );
+  mesh.position.set(...at);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }

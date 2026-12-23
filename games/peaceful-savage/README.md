@@ -27,8 +27,9 @@ One level (the house, the meadow, the hill), with three subplots that interleave
 strand lights fully; they turn, one after another, to face the screen as the ancestors fade in round the tree behind them, and hold
 the big hug: the children in front, Daddy's hand on Kai's shoulder from behind, Kai's arm behind his sister to her far shoulder with
 Mama's hand laid over his, and Zora holding Sparky in the middle; no arm crosses a face. The ancestors rise into the tree and fade; the
-family dances out of the front door to the drums and up onto a stage that fades in on the lawn: microphones, speakers, a truss of
-coloured lamps sweeping the stage, and a band of ancestors at the drums, the keys and the strings. For sixty seconds they sing and dance
+family dances out of the front door to the drums and up onto a stage that fades in on the lawn, curved all over as the house is: a
+platform like a great pebble with light under its lip, an egg of a speaker either side, an arch of coloured lamps sweeping the stage, and
+a band of ancestors at the drums, the keys and the strings. For sixty seconds they sing and dance
 to the screen with the ancestors dancing all round; the player takes one of the family at a time (Q, or a tap on a touch screen, passes
 to the next), walks them about the stage (the arrows or WASD, or a drag) and gives a big move, a spin and a jump (E or Space). Enter
 skips to the card. Then the stage fades and a hover car, a long open pod with not a straight line on it, glides onto the lawn on three
@@ -36,8 +37,11 @@ rings of gold light. The family climbs in and rides it round the meadow for twen
 a drag) and lift it high over the trees (E, Space or a tap); left alone it cruises a figure of eight. It brings them home, they step
 out and hold hands in a line on the lawn as the jackets light up gold, and lift off one by one, each flying a way of their own.
 
-**The house, and what is under the meadow.** The house is the book's: one wave of a roof in purple scales edged with gold, tall over
-the east wing and dipping to the door. Its windows are real: ovals of clear glass in gold frames cut through the outer walls (the
+**The house, and what is under the meadow.** The house is the book's: one flowing shell of warm plaster under a roof like a wave, dark
+scales laid over it in rows with ribs of bronze, tall over the east wing, dipping to the door, and sweeping down to the ground at the far
+end. Before the keyhole door is a terrace of great flagstones on a curved wall with round lights let into it: four long steps with a line
+of light under each, a rail of brushed bronze that sweeps out from the house and curls down beside them, planters in autumn colours, two
+sculpted chairs and Kai's workbench; from its foot a road of warm stone winds across the meadow. Its windows are real: ovals of clear glass in gold frames cut through the outer walls (the
 kitchen's great scooped window, the office's three, a round one at the end of the hall, one in each bedroom), so the rooms are seen
 from the grass and the meadow from the rooms. The office's end wall is one huge arched window the height of the house, with leaning gold mullions, and the office is open to the roof behind it; its bookshelves stand along its back wall. There are five ways in: the front door, which is shut and slides open for whoever comes near; the office's tall window, up its round steps; the
 kitchen's side door, at the top of a raised stair that curves round the corner of the house; and a sliding window in each bedroom. Their
@@ -80,12 +84,21 @@ gather, the lead's spark (their own light, dimmed near an unhealed snake and by 
 practice, which raises each hand-key, the breath and the huddle from new to mastered and the lead's level at the tree. Believe too many
 tricks with the spark low and the lead goes grey and is taken gently into a coil of grey figures, for now: the next run begins in colour.
 
-**Share cards.** At each turning point (Sparky, each one found, the tower, the garden in bloom, the drawer, each of the family's
-creations, the jackets, and three times
-when the tree is lit: the big hug, the show, and the lift-off) the page keeps a picture of the moment with its words, as a square post or
-a tall story.
-The Cards button shows them. The platform's frame blocks downloads and the share sheet, so the panel says how to save a card by hand;
-letting a game download or share is a decision for the platform's owners.
+**Share cards.** Sixteen of them, one for each turning point (Sparky, each one found, the tower, the garden in bloom, the drawer, each of
+the family's creations, the jackets, and three when the tree is lit: the big hug, the show, and the lift-off). A card is as cards are,
+five by seven: a frame of silver, gold, ice or iris round a band of maridium weave; whoever it is of, filmed alone as they were dressed in
+that moment, standing out of a ring of gold boughs with the place it happened thrown soft behind them (or, for the whole family, the
+photograph itself); their name, what happened in big letters and in a line, its medal, how the run stood, its number in the set, and where
+to come and play. On the back of every one is the roof of the house and a gold medallion of the ancestor tree growing out of a keyhole.
+A card is dealt at the side of the screen as it is won, turning over as it lands, and stops nothing. The Cards button holds them up one at
+a time: each tips toward the pointer with foil running over it, turns over at a tap, and can be kept as the card, a square post or a tall
+story. The platform's frame blocks downloads and the share sheet, so the panel says how to save a card by hand; letting a game download
+or share is a decision for the platform's owners.
+
+**What it sounds like.** Every floor answers a shoe in its own way (flagstones, the kitchen's polished floor, the office's boards, the
+children's cork, their parents' carpet, grass, and the pond), a step for every stride; doors breathe open and shut; there are crickets,
+wind and an owl outside, leaves by the tree and water by the pond; and each of the thirty-six things that can be touched has a voice of
+its own. All of it is worked out from the state and the page's clock, and none of it can change a run.
 
 **The camera** knows the characters and the moment: behind the lead as they walk, their profile on a sharp turn, the front on a lean,
 wide for the family; in close on the hands as each hand-key rises and lands; on the chest and face for the Savage Breath; pulled back to
@@ -118,26 +131,46 @@ and pulls back a little for each of them, so nobody stands between it and the le
 - `src/session.ts`: one run as the player plays it, and its record. `src/page/run.ts` turns the player's hands into the rules' inputs.
 - `src/page/`: the parts of the page (the badges: each milestone earned pops up over the picture as a shining medallion, struck with
   its own emblem and metal, with confetti, then flies into the gold counter among the readouts (`badges.ts`, the SDK's reveal; small and high during a run and while its end plays out, and counted afresh when the platform says the player changed (while a small one is up, the story's words move just under it)); who leads, the readouts and spark bar, the moment panel, the prompt and toasts, the buttons, the
-  keys and the touch screen, the share cards and their panel, and the end of a run played out before the result).
+  keys and the touch screen, the share cards and their panel, and the end of a run played out before the result; and the sounds that go on by themselves, `sounding.ts`).
+- `src/card/`: the share cards as they are painted: the metals and the weave, the scene behind the one a card is of, the front, the back,
+  and the three shapes it can be sent as. `src/view/portrait.ts` films one of the family alone for it.
+- `src/sound/`: footsteps for every floor, the sounds of the place and the voices of the things, built from grains of tone and hiss.
 - `src/script/`: every word the game says, once: the hero cards, the moments' titles, the choices, the clues, relics and toasts.
-- `src/view/`: the 3D view (three.js on WebGL 2), which reads the rules' state and changes nothing: the stage and its light, the
-  storybook toon look (painted bands, a gold rim, ink lines, a moonlit duotone for grey rooms), the sky, the camera that knows the
-  characters (`camera.ts`, kept out of walls and the hill by `clearance.ts`), where the found walk beside the lead (`beside.ts`), the
-  family's procedural bodies (skinned, about sixty joints; sculpted human heads with a skull, cheekbones, a jaw, a chin, a nose and lips,
-  their features painted on and real eyes in their sockets; coily hair as tens of thousands of tiny tight coils (close hair grown from the skull's own shape to a clean hairline, Kai's fade, puffs and Mama's afro with a soft halo of free coils, dark at the root and lighter at the tip) and Daddy's freeform locs; and a two-bone reach for a hand
-  laid exactly, as on a shoulder in the hug), the farewell (`farewell.ts`, `family-farewell.ts`) and its show (`show.ts`), the world
+- `src/view/`: the 3D view (three.js on WebGL 2), which reads the rules' state and changes nothing: the stage, its light and what shines
+  on everything from all round (`surround.ts`); what things are made of (`stuff.ts`, `matter.ts`: twenty-two stuffs worked out in the
+  shader, from bark and flagstones to linen and terrazzo, every one of which greys and warms with its room); the sky; the camera that
+  knows the characters (`camera.ts`, kept out of walls and the hill by `clearance.ts`) and thins out whoever stands in its way
+  (`part-ways.ts`); where the found walk beside the lead (`beside.ts`); the family (`body/`: modelled people, below, on a skeleton of
+  about sixty joints, with faces that feel, eyes that look, and a two-bone reach for a hand laid exactly, as on a shoulder in the hug);
+  their hair (`hair/`: every lock a real curl of its own, grown from the scalp it was measured on; Daddy's freeform locs, Kai's curls over
+  a fade, and in Mama's afro and Zora's puffs a galaxy: clouds of light at three depths between the curls, stars that hang and twinkle
+  among them, and small planets), the farewell (`farewell.ts`, `family-farewell.ts`) and its show (`show.ts`), the world
   (`world/`: the house, the meadow, the garden, the tree and its three strands, the giant sly snake, the ancestors who come home, the
   stage, the band's instruments and the dancing crowd, Sparky, the looking glasses and the pond, the swing, what the family makes) and
   the gold line-work of the magic, with its holographic shapes (`world/holograms.ts`, `world/sigils.ts`). The world and the family are made a part at a time
   (`assemble.ts`), after the page has answered the platform, so it can be started at once. With no graphics card (the picture drawn in
-  software) it is made lighter (`software.ts`): fewer pixels, short coils and coarser heads, the small instanced things thinned to a
-  budget of triangles, no ink lines, small things far off left undrawn, parts brought in a few at a time, shaders built ahead off the
+  software) it is made lighter (`software.ts`): fewer pixels, fewer curls and coarser bodies, the small instanced things thinned to a
+  budget of triangles, small things far off left undrawn, parts brought in a few at a time, shaders built ahead off the
   page's thread, and the picture drawn at most a quarter of the time.
 - `src/screen/`: the flat map for a device with no WebGL 2, and the card after a run. `src/guide.ts` is the first-screen card.
 - `src/audio.ts`, `src/concert.ts`, `src/feedback.ts`: a lullaby, the show's groove and the effects, as data, and which effect each kind
   of news plays.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest pins its digest.
 - `src/main.ts`: joins the above to the page and the platform.
+
+## How the people were made
+
+`art/people/` is where the family comes from: Python that runs Blender as a module (`bpy`) and [MakeHuman](http://www.makehumancommunity.org)'s
+base body, which is in the public domain (CC0). For each of the four it shapes a body to their age and build, cuts and drapes their clothes on it as
+cloth, sews on hems, ribs, hoods, bands and jewellery, paints their skin (warmth, freckles, lips, Mama's markings), measures where their hair grows and
+where every joint is, works out what each feeling does to their face, and packs it all into `src/view/body/data/<name>.json` as small whole
+numbers and two pictures in base64. The skin under their clothes is not in the files at all. To build them again:
+
+```
+MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/people/build.py ali heerah kai zora && npx prettier --write src/view/body/data
+```
+
+It needs `bpy`, `numpy`, OpenCV and `gcc`, and none of that is needed to build, test or play the game.
 
 ## How runs are checked
 
@@ -172,7 +205,8 @@ whole breath between brings a step of colour back. Beats and breaths have window
 every milestone can be earned; weak play still finishes. The 3D view is tested without WebGL (a stand-in renderer) by showing it a whole
 run, every kind of moment and every shot, the finale, the farewell and the grey ending; the farewell's choreography is tested too (the
 children in front in the hug, the arms behind them, no hand before a face, Sparky below every face, the held hands meeting). How it looks
-was checked in a browser. The page is played through the bundled game against a simulated platform.
+was checked in a browser. The people are tested as they were packed: every corner held by bones, every neck one smooth line, no curl before
+an eye; and a test keeps anyone from standing inside a lamp or a relic's stand. The page is played through the bundled game against a simulated platform.
 
 ## Dependency
 

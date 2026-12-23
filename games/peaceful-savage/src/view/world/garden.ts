@@ -14,7 +14,7 @@ import { bloomed, planted, sproutTicks } from "../../rules/garden.ts";
 import { gardenBeds } from "../../rules/layout.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { noise, painted, type Tone } from "../palette.ts";
-import { blossom, flowerPaint } from "./flowers.ts";
+import { flowerPaint, poppy } from "./flowers.ts";
 import { groundAt } from "./meadow.ts";
 import { metres } from "./rooms.ts";
 
@@ -39,15 +39,15 @@ const colours = [
 export function buildGarden(tone: Tone): Garden {
   const group = new Group();
   const random = noise(4_049);
-  const earth = painted(tone, { color: "#4a2f1d" });
-  const leaf = painted(tone, { color: "#5fbf4a" });
+  const earth = painted(tone, { color: "#4a2f1d", stuff: "soil" });
+  const leaf = painted(tone, { color: "#4f9a3e", stuff: "leaf" });
   const shoots = new InstancedMesh(
     new ConeGeometry(0.03, 0.22, 5).translate(0, 0.11, 0),
     leaf,
     shootsPerBed * gardenBeds.length,
   );
   const flowers = new InstancedMesh(
-    blossom(),
+    poppy(),
     flowerPaint(tone),
     flowersPerBed * gardenBeds.length,
   );

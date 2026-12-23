@@ -17,7 +17,7 @@ import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { byInput } from "@frostbite/game-sdk/touch";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
 
-import { effects, track } from "./audio.ts";
+import { type EffectName, effects, track } from "./audio.ts";
 import { soundOf } from "./feedback.ts";
 import { guide } from "./guide.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
@@ -77,6 +77,7 @@ const sound = setUpSound({
   track,
 });
 
+const sfx = (cue: EffectName): void => void sound.sfx(cue);
 const running = (): boolean => phase === "running" && current !== null;
 const shownState = (): PlayState => current?.state() ?? waiting;
 
@@ -93,10 +94,11 @@ const screen = createScreen({
   },
   overlay,
   select,
+  sfx,
 });
 
 function hear(news: News): void {
-  const effect = soundOf(news.kind);
+  const effect = soundOf(news);
   if (effect !== null) sound.sfx(effect);
   overlay.hear(news, now());
   cards.hear(news, shownState(), now());
@@ -157,10 +159,7 @@ const loop = createRunLoop({
 });
 
 // The card after a run, once its end has played out (at once, for a run the player ended); in the show, the player moves the family.
-const ending = createEnding(
-  () => void setPhase("over"),
-  (cue) => void sound.sfx(cue),
-);
+const ending = createEnding(() => void setPhase("over"), sfx);
 const show = createStageHands(() => phase === "ending", now);
 
 async function finish(run: Play): Promise<void> {

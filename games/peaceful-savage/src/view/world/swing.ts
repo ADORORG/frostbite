@@ -4,21 +4,14 @@ import {
   type DataTexture,
   Group,
   Mesh,
-  SphereGeometry,
   Vector3,
 } from "three";
 
 import { taperedTube } from "../body/tube.ts";
-import {
-  brushed,
-  noise,
-  painted,
-  srgb,
-  texture,
-  type Tone,
-} from "../palette.ts";
+import { noise, painted, srgb, texture, type Tone } from "../palette.ts";
 import { ropeApart, swingHigh, swingRope, swingSeat } from "../seats.ts";
 import { groundAt } from "./meadow.ts";
+import { clothe, type Crown, foliage, hearts } from "./plants.ts";
 import { drum } from "./shapes.ts";
 
 // The rope swing in the meadow: a round storybook tree with one long bough reaching out, two ropes hung from it, and its seat: a
@@ -74,7 +67,7 @@ function mahoganySeat(tone: Tone): Mesh {
   slice.computeVertexNormals();
   const face = painted(tone, { color: "#ffffff", map: ringsMap() });
   const seat = new Mesh(slice, [
-    painted(tone, { color: "#4a1f14" }),
+    painted(tone, { color: "#4a1f14", stuff: "wood" }),
     face,
     face,
   ]);
@@ -83,13 +76,13 @@ function mahoganySeat(tone: Tone): Mesh {
   return seat;
 }
 
-export function buildSwing(tone: Tone): Swing {
+export function buildSwing(tone: Tone, amount = 1): Swing {
   const group = new Group();
   const { x, z } = swingSeat;
   const floor = groundAt(x, z);
   const bark = painted(tone, {
-    color: "#8d6548",
-    map: brushed("#8d6548", 97, 3),
+    color: "#7a5a4a",
+    stuff: "bark",
   });
   const trunk = new Mesh(
     taperedTube(
@@ -108,13 +101,15 @@ export function buildSwing(tone: Tone): Swing {
   // The bough: out from the trunk over the seat and a little beyond, sagging a hand's breadth under its own weight.
   const bough = new Mesh(
     taperedTube(
-      [
-        [trunkAway, 3.5],
-        [0.75, 3.28],
-        [0, 3.15],
-        [-0.8, 3.12],
-        [-1.5, 3.2],
-      ].map(([out = 0, y = 0]) => new Vector3(x + out, floor + y, z)),
+      (
+        [
+          [trunkAway, 3.5],
+          [0.75, 3.28],
+          [0, 3.15],
+          [-0.8, 3.12],
+          [-1.5, 3.2],
+        ] as const
+      ).map(([out, y]) => new Vector3(x + out, floor + y, z)),
       { radius: (t) => 0.17 - t * 0.1, sides: 8 },
     ),
     bark,
@@ -122,32 +117,33 @@ export function buildSwing(tone: Tone): Swing {
   trunk.castShadow = true;
   bough.castShadow = true;
   group.add(trunk, bough);
-  // The crown: big round puffs of leaves, high enough to walk and swing under.
-  const leaf = painted(tone, { color: "#ffffff" });
-  const puffs: readonly (readonly [number, number, number, number, string])[] =
+  // The crown: boughs of leaves, high enough to walk and swing under.
+  const crowns = (
     [
-      [1.2, 5.7, 0, 1.9, "#2d4f6e"],
-      [0.1, 5.2, 0.9, 1.45, "#24586a"],
-      [2.2, 5.1, -0.8, 1.5, "#3b3f7a"],
-      [0.6, 6.5, -0.5, 1.4, "#2f6672"],
-      [-0.9, 4.75, -0.2, 1.05, "#3b3f7a"],
-    ];
-  for (const [out, y, across, size, tint] of puffs) {
-    const paint = leaf.clone();
-    paint.color = new Color(tint);
-    const puff = new Mesh(new SphereGeometry(size, 16, 12), paint);
-    puff.scale.y = 0.85;
-    puff.position.set(x + out, floor + y, z + across);
-    puff.castShadow = true;
-    group.add(puff);
-  }
+      [1.2, 5.7, 0, 1.9],
+      [0.1, 5.2, 0.9, 1.45],
+      [2.2, 5.1, -0.8, 1.5],
+      [0.6, 6.5, -0.5, 1.4],
+      [-0.9, 4.75, -0.2, 1.05],
+    ] as const
+  ).map(([out, y, across, size]): Crown => ({
+    at: new Vector3(x + out, floor + y, z + across),
+    count: Math.round(150 * amount * size) + 20,
+    radii: new Vector3(size, size * 0.82, size),
+    size: 0.62,
+    tints: ["#23606a", "#2f7a5c", "#3b4f9a", "#1f5560"],
+  }));
+  group.add(
+    hearts(crowns, tone, 0.62),
+    clothe(crowns, foliage(tone, 0.08), 97),
+  );
   // The ropes and the board, hung from the bough and turning about it.
   const hung = new Group();
   hung.position.set(x, floor + swingHigh, z);
   hung.rotation.y = swingSeat.yaw;
   const swinging = new Group();
   hung.add(swinging);
-  const rope = painted(tone, { color: "#d9c08a" });
+  const rope = painted(tone, { color: "#d9c08a", stuff: "linen" });
   for (const side of [ropeApart, -ropeApart])
     swinging.add(drum(rope, 0.014, swingRope, [side, -swingRope / 2, 0], 6));
   swinging.add(mahoganySeat(tone));

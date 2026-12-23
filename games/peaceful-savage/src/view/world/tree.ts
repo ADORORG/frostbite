@@ -4,15 +4,14 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
-  type MeshToonMaterial,
+  type MeshStandardMaterial,
   PointsMaterial,
   SphereGeometry,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { noise, sigils } from "../palette.ts";
-import { toon } from "../toon.ts";
+import { noise, painted } from "../palette.ts";
 import { taperedTube } from "../body/tube.ts";
 import { figures, galaxy, leaves, under } from "./canopy.ts";
 import { buildStrand, steadyStrands } from "./strands.ts";
@@ -28,8 +27,8 @@ export interface Tree {
   update(lit: number, time: number, dt: number, flare?: number): void;
 }
 
-const silverBark = new Color("#8c8fb0");
-const goldBark = new Color("#d99a3a");
+const silverBark = new Color("#77748c");
+const goldBark = new Color("#8a5426");
 const silverLeaf = [
   new Color("#9aa6d8"),
   new Color("#c3c8ea"),
@@ -136,14 +135,22 @@ export function buildTree(): Tree {
   const random = noise(1_701);
   const group = new Group();
   const grown = grow(random);
-  const bark: MeshToonMaterial = toon(
+  const bark: MeshStandardMaterial = painted(
     { value: 1 },
     {
       color: silverBark.clone(),
-      emissive: "#ffc04a",
+      emissive: "#ffb03a",
       emissiveIntensity: 0.05,
-      emissiveMap: sigils(53, 0.8),
-      rim: 0.3,
+      stuff: "bark",
+    },
+    // Light lives in the cracks of its bark: it wells up from the roots, and the ridges stand dark against it.
+    {
+      glow: `
+  {
+    float crack_ = pow(1.0 - high_, 2.6); float well_ = 0.55 + 0.45 * sin(savageClock * 0.9 - vWhere_.y * 2.6 + cloud_(vWhere_ * 1.3) * 7.0);
+    totalEmissiveRadiance *= (0.03 + 1.25 * crack_ * well_);
+  }`,
+      key: "ancestor",
     },
   );
   const wood = new Mesh(

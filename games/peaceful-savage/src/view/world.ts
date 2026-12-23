@@ -19,6 +19,7 @@ import { beatsPerSecond, buildStage } from "./world/stage.ts";
 import { buildCoil } from "./world/coil.ts";
 import { buildGarden } from "./world/garden.ts";
 import { buildMeadow, groundAt } from "./world/meadow.ts";
+import { clock } from "./matter.ts";
 import { createRooms } from "./world/rooms.ts";
 import type { Riding } from "./ride.ts";
 import { buildBurrow, healedAt } from "./world/burrow.ts";
@@ -90,13 +91,14 @@ export function buildWorld(
   amount: number,
   lights: boolean,
   glass = 256,
+  detail = 2,
 ): World {
   const group = new Group();
   const rooms = createRooms();
-  const house = buildHouse(rooms);
+  const house = buildHouse(rooms, amount);
   const furniture = buildFurniture(rooms, lights);
   const things = buildThings(rooms, lights);
-  const meadow = buildMeadow(rooms.tones.meadow, amount);
+  const meadow = buildMeadow(rooms.tones.meadow, amount, detail);
   const tree = buildTree();
   tree.group.position.set(0, 0, 6);
   const greys = buildGreys();
@@ -110,10 +112,10 @@ export function buildWorld(
   const made = buildCreations();
   const garden = buildGarden(rooms.tones.meadow);
   const coil = buildCoil();
-  const ancestors = buildAncestors();
+  const ancestors = buildAncestors(detail > 0);
   const stage = buildStage(rooms.tones.meadow);
-  const crowd = buildCrowd();
-  const swing = buildSwing(rooms.tones.meadow);
+  const crowd = buildCrowd(detail > 0);
+  const swing = buildSwing(rooms.tones.meadow, amount);
   const sky = buildSky();
   group.add(sky.mesh);
   for (const part of [
@@ -162,7 +164,7 @@ export function buildWorld(
       sky.update(warmth, time);
       furniture.update(state, time, dt);
       things.update(state, time, dt);
-      meadow.update(time);
+      clock.value = time;
       swing.update(frame.swing ?? 0);
       // Never quite lit until the snake is healed: its third strand lights fully only then, at home.
       tree.update(

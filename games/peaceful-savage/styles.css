@@ -2,6 +2,7 @@
 @import "@frostbite/game-sdk/badges.css";
 @import "@frostbite/game-sdk/phone.css";
 @import "./overlay.css";
+@import "./cards.css";
 
 /* The book's colours: a deep night purple, gold line-work, warm cream for words, and teal for what grows. */
 :root {

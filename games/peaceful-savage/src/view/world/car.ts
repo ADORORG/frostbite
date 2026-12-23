@@ -9,7 +9,7 @@ import {
 } from "three";
 
 import { taperedTube } from "../body/tube.ts";
-import { brushed, glowing, painted, type Tone } from "../palette.ts";
+import { glowing, painted, type Tone } from "../palette.ts";
 import { carFloor, type Riding } from "../ride.ts";
 import { block } from "./shapes.ts";
 
@@ -30,11 +30,11 @@ export function buildCar(tone: Tone): Car {
   const body = new Group();
   group.add(body);
   const shell = painted(tone, {
-    color: "#ffffff",
-    map: brushed("#5d3aa8", 61, 3, 0.5),
+    color: "#3d1f86",
     side: DoubleSide,
+    stuff: "lacquer",
   });
-  const gold = glowing("#e7b04a", 1);
+  const gold = painted(tone, { color: "#d9973f", stuff: "brass" });
   // The hull: the lower half of a long egg, open at the top.
   const hull = new Mesh(
     new SphereGeometry(1, 40, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
@@ -48,11 +48,11 @@ export function buildCar(tone: Tone): Car {
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.62;
   // The floor inside, and the two benches: the children's in front, the grown-ups' behind and higher.
-  const inside = painted(tone, { color: "#2a1a4a" });
+  const inside = painted(tone, { color: "#2a1a4a", stuff: "carpet" });
   const floor = new Mesh(new SphereGeometry(1, 28, 6), inside);
   floor.scale.set(half.wide * 0.82, 0.04, half.long * 0.82);
   floor.position.y = carFloor;
-  const cushion = painted(tone, { color: "#1fa39a" });
+  const cushion = painted(tone, { color: "#c9b094", stuff: "leather" });
   const benches = [
     block(cushion, [1.5, 0.16, 0.5], [0, carFloor + 0.26, 0.36]),
     block(cushion, [1.6, 0.18, 0.5], [0, carFloor + 0.41, -0.7]),

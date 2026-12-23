@@ -133,12 +133,14 @@ function shotFor(frame: CameraFrame): Shot {
     case "talk": {
       const other =
         frame.focus ?? head.clone().add(forward(lead.yaw).multiplyScalar(2));
+      // A two-shot: from beside the line between them, far enough back to hold both, so neither stands in front of the other.
       return {
-        distance: h * 1.55,
-        fov: 46,
-        height: h * 1.02,
-        look: head.clone().lerp(other, 0.6),
-        swing: 0.55,
+        distance: h * 1.25 + 1.35,
+        flex: true,
+        fov: 44,
+        height: h * 0.98,
+        look: head.clone().lerp(other, 0.5),
+        swing: 1.12,
       };
     }
     case "vision":
@@ -153,12 +155,13 @@ function shotFor(frame: CameraFrame): Shot {
       const hands =
         frame.hands ?? lead.at.clone().add(new Vector3(0, h * 0.6, 0));
       return {
-        distance: 0.45 + h * 0.38,
+        // With someone before the lead, from beside the two of them.
+        distance: 0.45 + h * 0.38 + (frame.focus === null ? 0 : 0.4),
         flex: true,
         fov: 40,
         height: h * 0.68,
         look: hands.clone().lerp(head, 0.2),
-        swing: 2.35,
+        swing: frame.focus === null ? 2.35 : 1.6,
       };
     }
     case "breath":
@@ -168,7 +171,7 @@ function shotFor(frame: CameraFrame): Shot {
         fov: 42,
         height: h * 0.8,
         look: lead.at.clone().add(new Vector3(0, h * 0.74, 0)),
-        swing: 2.6,
+        swing: frame.focus === null ? 2.6 : 1.75,
       };
     case "dance":
       return {

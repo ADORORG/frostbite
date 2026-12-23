@@ -5198,6 +5198,20 @@
     },
     {
       "h": 0,
+      "name": "div#card-deal.card-deal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-dealt.card-dealt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div#card-panel.card-panel",
       "w": 0,
       "x": 0,
@@ -5212,7 +5226,35 @@
     },
     {
       "h": 0,
-      "name": "img#card-image",
+      "name": "div#card-holder.card-holder",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-turner.card-turner",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-image.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-back.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.card-foil",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5248,6 +5290,13 @@
     {
       "h": 0,
       "name": "button#card-next",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-turn",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5746,6 +5795,20 @@
     },
     {
       "h": 0,
+      "name": "div#card-deal.card-deal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-dealt.card-dealt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div#card-panel.card-panel",
       "w": 0,
       "x": 0,
@@ -5760,7 +5823,35 @@
     },
     {
       "h": 0,
-      "name": "img#card-image",
+      "name": "div#card-holder.card-holder",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-turner.card-turner",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-image.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-back.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.card-foil",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5796,6 +5887,13 @@
     {
       "h": 0,
       "name": "button#card-next",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#card-turn",
       "w": 0,
       "x": 0,
       "y": 0

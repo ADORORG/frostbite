@@ -136,12 +136,12 @@ export interface Relic extends Point {
 }
 
 export const relics: readonly Relic[] = [
-  { id: "banneker", x: -2_500, z: 2_600 },
+  { id: "banneker", x: -2_550, z: 1_850 },
   { id: "mccoy", x: -11_200, z: 6_200 },
   { id: "jones", x: -8_400, z: 13_500 },
   { id: "woods", x: 4_400, z: 2_000 },
   { id: "walker", x: 4_300, z: 9_300 },
-  { id: "morgan", x: -7_300, z: -9_400 },
+  { id: "morgan", x: -6_600, z: -9_500 },
 ];
 
 // The mirrors (a still pond in the meadow is one too): a breath and a look, and the lead is re-centred.

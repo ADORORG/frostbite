@@ -6,25 +6,22 @@ import {
   Mesh,
   PlaneGeometry,
   Shape,
+  ShapeGeometry,
   TorusGeometry,
   Vector3,
 } from "three";
 
-import type { ZoneId } from "../../rules/constants.ts";
 import { zoneAt } from "../../rules/geometry.ts";
-import { shell, ways } from "../../rules/layout.ts";
+import { shell } from "../../rules/layout.ts";
 import { taperedTube } from "../body/tube.ts";
-import {
-  brushed,
-  glowing,
-  painted,
-  planks,
-  starMap,
-  tiles,
-} from "../palette.ts";
-import { buildSliders, glazedWall, wayTop } from "./house-glass.ts";
+import { glowing, painted, starMap } from "../palette.ts";
 import { buildGreatWindow } from "./house-end.ts";
+import { buildFront } from "./house-front.ts";
+import { buildSliders, glazedWall } from "./house-glass.ts";
 import { buildOutside } from "./house-outside.ts";
+import { doorways, floors } from "./house-plan.ts";
+import { buildShell } from "./house-shell.ts";
+import { buildPorch } from "./porch.ts";
 import { metres, type Rooms } from "./rooms.ts";
 import { archway, prism, roundPlan } from "./shapes.ts";
 
@@ -34,45 +31,6 @@ import { archway, prism, roundPlan } from "./shapes.ts";
 // scales, its cream lip, the glowing windows and the round-topped front door. Only the walls and furniture of the plan block a body; the curves
 // here take a hand's breadth off a corner at most.
 export const wallHeight = 3.5;
-
-const floors: readonly {
-  readonly colour: string;
-  readonly x0: number;
-  readonly x1: number;
-  readonly z0: number;
-  readonly z1: number;
-  readonly zone: ZoneId;
-}[] = [
-  { colour: "#a5713f", x0: -3, x1: 3, z0: 0, z1: 14, zone: "hall" },
-  { colour: "#2f8c85", x0: -12, x1: -3, z0: 0, z1: 7, zone: "kitchen" },
-  { colour: "#6a4f9e", x0: -12, x1: -3, z0: 7, z1: 14, zone: "kids" },
-  { colour: "#5c3b22", x0: 3, x1: 12, z0: 0, z1: 7, zone: "office" },
-  { colour: "#9a4f63", x0: 3, x1: 12, z0: 7, z1: 14, zone: "parents" },
-];
-
-// The doorways: the four from the hall (in walls running north to south), and the ways through the outer walls.
-const doorways: readonly {
-  readonly along: "x" | "z";
-  readonly at: number;
-  readonly from: number;
-  readonly to: number;
-  readonly top: number;
-}[] = [
-  { along: "z", at: -3, from: 2.4, to: 3.8, top: 2.75 },
-  { along: "z", at: -3, from: 9.6, to: 11, top: 2.75 },
-  { along: "z", at: 3, from: 2.4, to: 3.8, top: 2.75 },
-  { along: "z", at: 3, from: 9.6, to: 11, top: 2.75 },
-  ...ways.map((way, index) => {
-    const flat = way.x1 - way.x0 > way.z1 - way.z0;
-    return {
-      along: flat ? ("x" as const) : ("z" as const),
-      at: flat ? metres(way.z0 + way.z1) / 2 : metres(way.x0 + way.x1) / 2,
-      from: metres(flat ? way.x0 : way.z0),
-      to: metres(flat ? way.x1 : way.z1),
-      top: wayTop(index),
-    };
-  }),
-];
 
 // How far a room's corner is swept round, and how high its vault rises in the middle.
 const sweep = 0.75;
@@ -84,37 +42,32 @@ export interface House {
   update(x: number, z: number, dt: number): void;
 }
 
-export function buildHouse(rooms: Rooms): House {
+export function buildHouse(rooms: Rooms, amount = 1): House {
   const group = new Group();
   group.name = "house";
   const plaster = Object.fromEntries(
     (["hall", "kitchen", "kids", "office", "parents", "meadow"] as const).map(
-      (zone, index) => [
+      (zone) => [
         zone,
         painted(rooms.tones[zone], {
-          color: "#efe2c8",
-          map: brushed("#f1e4cb", 40 + index, 1, 0.4),
+          color: "#cbb394",
           side: DoubleSide,
+          stuff: "plaster",
         }),
       ],
     ),
   );
-  const line = glowing("#e7b04a", 0.9);
-  const rib = glowing("#e7b04a", 0.6);
-  floors.forEach((floor, index) => {
+  const line = glowing("#ffb75e", 0.9);
+  const rib = painted(rooms.tones.hall, { color: "#c98a3c", stuff: "brass" });
+  floors.forEach((floor) => {
     const wide = floor.x1 - floor.x0;
     const deep = floor.z1 - floor.z0;
     const middle = [(floor.x0 + floor.x1) / 2, (floor.z0 + floor.z1) / 2];
     const mesh = new Mesh(
       new PlaneGeometry(wide, deep),
       painted(rooms.tones[floor.zone], {
-        color: "#ffffff",
-        map:
-          floor.zone === "kitchen"
-            ? tiles(floor.colour, 9 + index)
-            : floor.zone === "kids"
-              ? brushed(floor.colour, 9 + index, 4)
-              : planks(floor.colour, 9 + index),
+        color: floor.colour,
+        stuff: floor.stuff,
       }),
     );
     mesh.rotation.x = -Math.PI / 2;
@@ -151,10 +104,28 @@ export function buildHouse(rooms: Rooms): House {
     for (let at = 0; at < position.count; at += 1) {
       const u = Math.cos((position.getX(at) / wide) * Math.PI);
       const v = Math.cos((position.getY(at) / deep) * Math.PI);
-      position.setZ(at, -rise * Math.max(0, u) ** 0.7 * Math.max(0, v) ** 0.7);
+      // The kitchen's sweeps up on toward its great window.
+      const toWindow =
+        floor.zone === "kitchen"
+          ? 1.15 *
+            Math.max(0, (position.getY(at) + deep / 2) / deep - 0.45) ** 1.4
+          : 0;
+      position.setZ(
+        at,
+        -rise * Math.max(0, u) ** 0.7 * Math.max(0, v) ** 0.7 - toWindow * 2.2,
+      );
     }
     vault.computeVertexNormals();
-    const ceiling = new Mesh(vault, plaster[floor.zone]);
+    const ceiling = new Mesh(
+      vault,
+      painted(rooms.tones[floor.zone], {
+        color: "#efe0c6",
+        emissive: "#5a4030",
+        emissiveIntensity: 0.35,
+        side: DoubleSide,
+        stuff: "plaster",
+      }),
+    );
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.set(middle[0] ?? 0, wallHeight, middle[1] ?? 0);
     group.add(ceiling);
@@ -162,6 +133,8 @@ export function buildHouse(rooms: Rooms): House {
   // The walls of the house (not the meadow's hedges, which the meadow draws), each end rolled round, and a line of gold round each at
   // the top and at hand height: the house's own line-work.
   for (const wall of shell) {
+    // The front of the house is one wall of its own (house-front.ts).
+    if (wall.z1 <= 100) continue;
     const [x0, z0, x1, z1] = [wall.x0, wall.z0, wall.x1, wall.z1].map(metres);
     const zone = zoneAt({
       x: (wall.x0 + wall.x1) / 2,
@@ -243,7 +216,27 @@ export function buildHouse(rooms: Rooms): House {
     ring.position.set(0, wallHeight - 0.3, z);
     group.add(ring);
   }
-  group.add(buildOutside(rooms, rib), buildGreatWindow(rooms, rib));
+  // Between the kitchen's rising vault and the walls at its ends.
+  for (const x of [-3.02, -11.98]) {
+    const fin = new Shape();
+    fin.moveTo(0, 3.35);
+    fin.lineTo(4.2, 3.35);
+    fin.lineTo(4.2, 3.6);
+    fin.lineTo(0, 5.4);
+    group.add(
+      new Mesh(
+        new ShapeGeometry(fin).rotateY(-Math.PI / 2).translate(x, 0, 0),
+        plaster.kitchen,
+      ),
+    );
+  }
+  group.add(
+    buildShell(rooms),
+    buildFront(rooms),
+    buildPorch(rooms, amount),
+    buildOutside(rooms),
+    buildGreatWindow(rooms, rib),
+  );
   const sliders = buildSliders(rooms, rib);
   group.add(sliders.group);
   sliders.update(0, 0, 1);

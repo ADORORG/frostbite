@@ -55,3 +55,27 @@ export function overGround(
   }
   return Math.max(0, lift);
 }
+
+// How solid to draw someone who may stand between the camera and whom it looks at (1 solid, down to nothing): they thin out as they come
+// into the way, or so near the camera that they fill it. `at` is where they stand and `high` how tall they are.
+export function solidness(
+  camera: Vector3,
+  toward: Vector3,
+  at: Vector3,
+  high: number,
+): number {
+  const line = toward.clone().sub(camera);
+  const long = line.length();
+  if (long < 1e-6) return 1;
+  line.divideScalar(long);
+  const heart = at
+    .clone()
+    .add(new Vector3(0, high * 0.6, 0))
+    .sub(camera);
+  const along = heart.dot(line);
+  const aside = Math.hypot(heart.x - line.x * along, heart.z - line.z * along);
+  const between = along > -0.1 && along < long - 0.35;
+  const inWay = between ? Math.max(0, Math.min(1, (0.46 - aside) / 0.1)) : 0;
+  const near = Math.max(0, Math.min(1, (0.8 - heart.length()) / 0.12));
+  return 1 - Math.max(inWay, near);
+}

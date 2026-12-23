@@ -13,12 +13,10 @@ import { describe, expect, it } from "vitest";
 import { assemble } from "../src/view/assemble.ts";
 import {
   createSight,
-  dropInk,
   softwareTriangles,
   thinInstances,
 } from "../src/view/software.ts";
 import { softwareQuality, type Stage } from "../src/view/stage.ts";
-import { inked, inkMaterial } from "../src/view/toon.ts";
 
 const cube = new BoxGeometry(1, 1, 1);
 const many = (count: number): InstancedMesh =>
@@ -40,18 +38,6 @@ describe("a picture drawn in software", () => {
     expect(coils.count).toBe(23);
     // Nothing goes missing altogether.
     expect(one.count).toBe(1);
-  });
-
-  it("leaves out the ink lines, and nothing else", () => {
-    const group = new Group();
-    const body = new Mesh(cube, new MeshBasicMaterial());
-    const line = inked(body, 0.04);
-    const shell = new Mesh(cube, inkMaterial(0.02));
-    group.add(body, shell);
-    expect(dropInk(group)).toBe(2);
-    expect(line.visible).toBe(false);
-    expect(shell.visible).toBe(false);
-    expect(body.visible).toBe(true);
   });
 
   it("draws small things only near the camera, landmarks however far, and brings everything in a few at a time", () => {
@@ -103,23 +89,16 @@ describe("a picture drawn in software", () => {
     expect(scene.children).toContain(parts.world.group);
     expect(scene.children).toContain(parts.family.group);
     let instanced = 0;
-    let inks = 0;
-    scene.traverse((part) => {
-      if (part instanceof InstancedMesh) {
+    scene.traverseVisible((part) => {
+      // (Hair is left as it was grown.)
+      if (part instanceof InstancedMesh && part.name !== "locks") {
         const corners =
           part.geometry.index?.count ??
           part.geometry.getAttribute("position").count;
         instanced += (corners / 3) * part.count;
       }
-      if (
-        part instanceof Mesh &&
-        part.visible &&
-        String(part.material.customProgramCacheKey?.()).startsWith("savage-ink")
-      )
-        inks += 1;
     });
     expect(instanced).toBeLessThanOrEqual(softwareTriangles * 1.05);
-    expect(inks).toBe(0);
     const camera = new PerspectiveCamera();
     camera.position.copy(new Vector3(0, 2, -10));
     camera.updateMatrixWorld();

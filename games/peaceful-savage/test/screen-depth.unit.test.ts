@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createCardMaker } from "../src/page/cards.ts";
+import { dealtMs } from "../src/page/card-deal.ts";
+import { createHud } from "../src/page/hud.ts";
+import { createMomentPanel } from "../src/page/moment.ts";
+import { createOverlay } from "../src/page/overlay.ts";
+import { createScreen, jumpMs } from "../src/page/screen.ts";
+import { createSelect } from "../src/page/select.ts";
+import { byId, loadPage } from "./support/dom.ts";
+import { drawing } from "./support/pen.ts";
+import { led } from "./support/states.ts";
+
+// A stand-in for the three-dimensional view: it notes what it is shown and who it films.
+const view = vi.hoisted(() => ({
+  filmed: [] as string[],
+  shown: [] as { jumped?: number | null }[],
+}));
+vi.mock("../src/view/view.ts", () => ({
+  createDepthView: () => ({
+    forward: () => ({ x: 1, z: 0 }),
+    portrait: (hero: string) => {
+      view.filmed.push(hero);
+      return document.createElement("canvas");
+    },
+    ready: Promise.resolve(),
+    show: (frame: { jumped?: number | null }) => view.shown.push(frame),
+  }),
+}));
+
+beforeEach(() => {
+  loadPage();
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("the screen, where the world can be drawn", () => {
+  it("shows the world, films whoever a card is of, deals the card, and jumps once at a time", () => {
+    drawing();
+    const cards = createCardMaker();
+    const heard: string[] = [];
+    let offered = 0;
+    const screen = createScreen({
+      cards,
+      hud: createHud(() => undefined),
+      moment: createMomentPanel(() => undefined),
+      onCard: () => (offered += 1),
+      overlay: createOverlay(() => "E"),
+      select: createSelect(),
+      sfx: (effect) => heard.push(effect),
+    });
+    expect(screen.build()).toBe(true);
+    expect(byId("world").hidden).toBe(false);
+    expect(screen.forward()).toEqual({ x: 1, z: 0 });
+    let tick = 10;
+    const draw = (time: number): void => {
+      tick += 1;
+      const state = led({ tick });
+      screen.draw({
+        alpha: 1,
+        best: 0,
+        card: null,
+        previous: state,
+        running: true,
+        state,
+        time,
+      });
+    };
+    draw(0);
+    expect(view.shown.at(-1)?.jumped).toBeNull();
+    expect(screen.jump(100)).toBe(true);
+    expect(screen.jump(100 + jumpMs - 1)).toBe(false);
+    draw(600);
+    expect(view.shown.at(-1)?.jumped).toBeCloseTo(0.5);
+    draw(1_600);
+    draw(1_700);
+    expect(heard.filter((one) => one === "land")).toHaveLength(1);
+    expect(screen.jump(100 + jumpMs)).toBe(true);
+    // Two cards one after the other: the second takes the first one's place, and is put away in its turn.
+    cards.hear({ detail: "zora", kind: "found", tick: 1 }, led(), 2_000);
+    cards.hear({ detail: "ali", kind: "found", tick: 1 }, led(), 2_100);
+    draw(3_300);
+    draw(3_400);
+    expect(view.filmed).toEqual(["zora", "ali"]);
+    expect(offered).toBe(2);
+    expect(heard.filter((one) => one === "card")).toHaveLength(2);
+    expect(byId("card-deal").hidden).toBe(false);
+    vi.advanceTimersByTime(dealtMs + 1);
+    expect(byId("card-deal").hidden).toBe(true);
+    expect(byId("card-dealt").children).toHaveLength(0);
+  });
+});

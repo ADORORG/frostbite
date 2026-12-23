@@ -17,8 +17,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { smooth } from "../body/profile.ts";
 import { taperedTube } from "../body/tube.ts";
-import { noise } from "../palette.ts";
-import { inkMaterial, toon } from "../toon.ts";
+import { noise, painted } from "../palette.ts";
 import { buildHead } from "./serpent-head.ts";
 import {
   centre,
@@ -94,22 +93,20 @@ export function buildSerpent(count: number): Serpent {
   const tones = Array.from({ length: placed.count }, (_, index) =>
     toneAt(uv.getX(index), uv.getY(index)),
   );
-  const skin = toon(
+  const skin = painted(
     { value: 1 },
     {
       color: "#ffffff",
       emissive: "#ffc04a",
       emissiveIntensity: 0.1,
       emissiveMap: scales(),
-      rim: 0.3,
+      stuff: "snake",
       transparent: true,
       vertexColors: true,
     },
   );
   const body = new Mesh(shape, skin);
   body.castShadow = true;
-  const ink = new Mesh(shape, inkMaterial(0.03));
-  body.add(ink);
   coil.add(body);
   const head = buildHead(skin);
   coil.add(head.made);
@@ -156,7 +153,7 @@ export function buildSerpent(count: number): Serpent {
   // How far awake the body was last laid out and the figures last placed, and the gold last painted (-1: not yet).
   let built = 0;
   let laid = -1;
-  let painted = -1;
+  let gilded = -1;
   // The body laid out between asleep and awake: the spine eased from one to the other, the tube made again round it.
   const layOut = (wake: number): void => {
     const spine = rest.map((point, row) =>
@@ -172,7 +169,7 @@ export function buildSerpent(count: number): Serpent {
     built = wake;
   };
   const paint = (gold: number): void => {
-    painted = gold;
+    gilded = gold;
     // Healed from the tail (the first row) up to how far the moment has come; each end takes the colour of its row.
     const reach = gold * 1.07;
     tones.forEach((tone, index) => {
@@ -214,11 +211,10 @@ export function buildSerpent(count: number): Serpent {
       const breath = Math.sin(time * 0.55) * (1 - wake);
       coil.scale.set(1 + breath * 0.012, 1 + breath * 0.02, 1 + breath * 0.012);
       if (Math.abs(wake - built) > 0.002) layOut(wake);
-      if (Math.abs(gold - painted) > 0.005) paint(gold);
+      if (Math.abs(gold - gilded) > 0.005) paint(gold);
       skin.emissiveIntensity = 0.1 + gold * 1.4 + fade;
       skin.opacity = 1 - fade;
       body.visible = fade < 0.999;
-      ink.visible = fade < 0.2;
       // The head rides the end of the neck: level on the coil asleep, looking down at the family awake.
       const last = rows - 1;
       end.copy(rest[last] ?? end).lerp(risen[last] ?? end, wake);

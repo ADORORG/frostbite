@@ -5,6 +5,7 @@ import type { PlayState } from "../rules/types.ts";
 import type { Acting } from "./acting.ts";
 import { buildCharacter, type Character } from "./body/character.ts";
 import { idle } from "./body/poses.ts";
+import type { Tone } from "./palette.ts";
 import { playFarewell, type Played } from "./family-farewell.ts";
 import { createLed } from "./family-led.ts";
 export { yawOf } from "./family-led.ts";
@@ -98,12 +99,12 @@ const turnToward = (
 const standAt = new Vector3(0, 0, -7);
 
 // Each of the family has a colour of their own, so a lead greyed by poor choices greys alone.
-export type Tones = Record<HeroId, { value: number }>;
+export type Tones = Record<HeroId, Tone>;
 export const familyTones = (): Tones => ({
-  ali: { value: 1 },
-  heerah: { value: 1 },
-  kai: { value: 1 },
-  zora: { value: 1 },
+  ali: { fade: { value: 1 }, value: 1 },
+  heerah: { fade: { value: 1 }, value: 1 },
+  kai: { fade: { value: 1 }, value: 1 },
+  zora: { fade: { value: 1 }, value: 1 },
 });
 
 // The family, from its four made ahead (one at a time, so the page can answer between them: `assemble.ts`) with their tones, or made

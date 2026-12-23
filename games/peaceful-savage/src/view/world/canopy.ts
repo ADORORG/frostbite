@@ -23,36 +23,68 @@ export const under = (point: Vector3): Vector3 => {
   return point.setY(Math.min(point.y, roof));
 };
 
+// A leaf: a pointed oval folded a little along its rib.
+function leaf(): BufferGeometry {
+  const at: number[] = [];
+  const index: number[] = [];
+  for (let k = 0; k <= 4; k += 1) {
+    const t = k / 4;
+    const half = 0.3 * Math.sin(Math.min(1, t * 0.94 + 0.03) * Math.PI) ** 0.8;
+    const bow = -0.16 * t * t;
+    at.push(
+      -half,
+      half * 0.35 + bow,
+      t - 0.5,
+      0,
+      bow,
+      t - 0.5,
+      half,
+      half * 0.35 + bow,
+      t - 0.5,
+    );
+    if (k < 4) {
+      const n = k * 3;
+      index.push(n, n + 3, n + 1, n + 1, n + 3, n + 4);
+      index.push(n + 1, n + 4, n + 2, n + 2, n + 4, n + 5);
+    }
+  }
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new BufferAttribute(new Float32Array(at), 3));
+  shape.setIndex(index);
+  shape.computeVertexNormals();
+  return shape;
+}
+
 export function leaves(
   tips: readonly Vector3[],
   random: () => number,
 ): InstancedMesh {
-  const perTip = 34;
+  const perTip = 74;
   const mesh = new InstancedMesh(
-    new SphereGeometry(1, 7, 5),
-    new MeshBasicMaterial({ color: "#ffffff", toneMapped: true }),
+    leaf(),
+    new MeshBasicMaterial({ color: "#ffffff", side: 2, toneMapped: true }),
     tips.length * perTip,
   );
   const matrix = new Matrix4();
   const spin = new Quaternion();
   tips.forEach((tip, index) => {
-    for (let leaf = 0; leaf < perTip; leaf += 1) {
+    for (let k = 0; k < perTip; k += 1) {
       const offset = new Vector3(
         random() - 0.5,
-        random() * 0.7 - 0.25,
+        (random() - 0.4) * 0.6,
         random() - 0.5,
-      ).multiplyScalar(0.8);
+      ).multiplyScalar(1.15);
       spin.setFromAxisAngle(
-        new Vector3(random(), random(), random()).normalize(),
-        random() * Math.PI,
+        new Vector3(random() - 0.5, random(), random() - 0.5).normalize(),
+        random() * Math.PI * 2,
       );
-      const size = 0.05 + random() * 0.05;
+      const size = 0.085 + random() * 0.075;
       matrix.compose(
         under(tip.clone().add(offset)),
         spin,
-        new Vector3(size, size * 0.45, size * 1.4),
+        new Vector3(size, size, size),
       );
-      mesh.setMatrixAt(index * perTip + leaf, matrix);
+      mesh.setMatrixAt(index * perTip + k, matrix);
     }
   });
   return mesh;

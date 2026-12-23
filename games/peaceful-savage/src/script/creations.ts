@@ -14,6 +14,8 @@ export interface CreationWords {
 export const creationWords: Readonly<Record<CreationId, CreationWords>> = {
   hologram: {
     card: {
+      hero: "kai",
+      id: "made-kai",
       line: "Line by line of light, the builder built something brilliant.",
       title: "Kai's hologram",
     },
@@ -23,6 +25,8 @@ export const creationWords: Readonly<Record<CreationId, CreationWords>> = {
   },
   masterpiece: {
     card: {
+      hero: "zora",
+      id: "made-zora",
       line: "Split the colours, swirl them, breathe, and let them go.",
       title: "Zora's masterpiece",
     },
@@ -32,6 +36,8 @@ export const creationWords: Readonly<Record<CreationId, CreationWords>> = {
   },
   release: {
     card: {
+      hero: "ali",
+      id: "made-ali",
       line: "What the drawer kept is let go, and now it shines for everyone.",
       title: "Daddy's relic",
     },
@@ -42,6 +48,8 @@ export const creationWords: Readonly<Record<CreationId, CreationWords>> = {
   },
   song: {
     card: {
+      hero: "heerah",
+      id: "made-heerah",
       line: "She breathed in deep, held the note, and let it go.",
       title: "Mama's song",
     },

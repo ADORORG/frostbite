@@ -112,7 +112,7 @@ export function buildSparky(lights: boolean): Sparky {
       );
       group.position.addScaledVector(velocity, dt);
       halo.material.opacity = 0.06 + brightness * 0.12;
-      if (light !== null) light.intensity = 0.4 + brightness * 0.9;
+      if (light !== null) light.intensity = 0.2 + brightness * 0.32;
     },
   };
 }

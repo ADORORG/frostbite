@@ -143,10 +143,17 @@ describe("the words of the story", () => {
       "tricked",
       "vision",
     ] as const) {
-      const effect = soundOf(kind);
+      const effect = soundOf({ detail: "", kind });
       expect(effect === null ? undefined : effects[effect]).toBeDefined();
     }
-    expect(soundOf("moment")).toBeNull();
+    expect(soundOf({ detail: "", kind: "moment" })).toBeNull();
+    // A thing that is touched answers in its own voice.
+    thingIds.forEach((id, index) => {
+      const voice = soundOf({ detail: String(index), kind: "thing" });
+      expect(voice).toBe(`thing-${id}`);
+      expect(effects[voice ?? "miss"].length).toBeGreaterThan(0);
+    });
+    expect(soundOf({ detail: "999", kind: "thing" })).toBe("thing");
   });
 
   it("ends a run with a card that says whether the tree was lit, how far the family came, and the best", () => {

@@ -6,6 +6,9 @@ import { type Point, zoneAt } from "../../src/rules/geometry.ts";
 const nodes = {
   frontIn: { x: 0, z: 800 },
   frontOut: { x: 0, z: -1_500 },
+  // The porch, between its rails, and the foot of its steps.
+  porch: { x: 0, z: -4_600 },
+  stepsFoot: { x: 0, z: -8_300 },
   hallDoorE: { x: 1_800, z: 3_100 },
   hallDoorSE: { x: 1_800, z: 10_300 },
   hallDoorSW: { x: -1_800, z: 10_300 },
@@ -60,9 +63,11 @@ type Node = keyof typeof nodes;
 const lines: readonly (readonly [Node, Node])[] = [
   ["hallN", "frontIn"],
   ["frontIn", "frontOut"],
-  ["frontOut", "mWest"],
-  ["frontOut", "mEast"],
-  ["frontOut", "mHill"],
+  ["frontOut", "porch"],
+  ["porch", "stepsFoot"],
+  ["stepsFoot", "mWest"],
+  ["stepsFoot", "mEast"],
+  ["stepsFoot", "mHill"],
   ["mWest", "mFarWest"],
   ["mEast", "mFarEast"],
   ["mWest", "mHill"],

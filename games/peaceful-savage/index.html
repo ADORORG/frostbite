@@ -59,6 +59,9 @@
             <p id="hero-lesson" class="hero-lesson"></p>
             <p id="hero-story" class="hero-story"></p>
           </div>
+          <div id="card-deal" class="card-deal" aria-hidden="true" hidden>
+            <div id="card-dealt" class="card-dealt"></div>
+          </div>
           <div
             id="card-panel"
             class="card-panel"
@@ -66,16 +69,26 @@
             aria-labelledby="card-title"
             hidden
           >
-            <h2 id="card-title">Share cards</h2>
-            <img id="card-image" alt="" />
+            <h2 id="card-title">Your cards</h2>
+            <div id="card-holder" class="card-holder">
+              <div id="card-turner" class="card-turner">
+                <img id="card-image" class="card-face" alt="" />
+                <img id="card-back" class="card-face card-back" alt="" />
+                <span class="card-foil"></span>
+              </div>
+            </div>
             <p id="card-hint" class="card-hint"></p>
             <div class="card-row">
               <button id="card-previous" type="button">Previous</button>
               <span id="card-count"></span>
               <button id="card-next" type="button">Next</button>
+              <button id="card-turn" type="button">Turn over</button>
             </div>
             <div class="card-row">
-              <button type="button" data-shape="square" aria-pressed="true">
+              <button type="button" data-shape="card" aria-pressed="true">
+                Card
+              </button>
+              <button type="button" data-shape="square" aria-pressed="false">
                 Post
               </button>
               <button type="button" data-shape="story" aria-pressed="false">
@@ -83,7 +96,7 @@
               </button>
             </div>
             <div class="card-row">
-              <button id="card-download" type="button">Download</button>
+              <button id="card-download" type="button">Save</button>
               <button id="card-share" type="button">Share</button>
               <button id="card-close" type="button">Close</button>
             </div>

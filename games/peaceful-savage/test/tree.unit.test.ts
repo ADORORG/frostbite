@@ -1,4 +1,4 @@
-import { Color, Mesh, MeshToonMaterial } from "three";
+import { Color, Mesh, MeshStandardMaterial } from "three";
 import { describe, expect, it } from "vitest";
 
 import { buildSparky, sparkySize } from "../src/view/world/sparky.ts";
@@ -9,8 +9,8 @@ import {
   steadyStrands,
 } from "../src/view/world/strands.ts";
 
-const materialOf = (mesh: Mesh): MeshToonMaterial => {
-  if (!(mesh.material instanceof MeshToonMaterial))
+const materialOf = (mesh: Mesh): MeshStandardMaterial => {
+  if (!(mesh.material instanceof MeshStandardMaterial))
     throw new Error("the strand is not painted");
   return mesh.material;
 };

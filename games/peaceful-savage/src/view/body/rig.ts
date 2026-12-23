@@ -1,4 +1,4 @@
-import { Bone, Object3D, Skeleton } from "three";
+import { Bone, type Matrix4, Object3D, Skeleton } from "three";
 
 // A body's skeleton, built joint by joint in code: pelvis, three joints of spine, neck, head and jaw; clavicle, shoulder, elbow, forearm
 // twist and wrist on each arm; thumb and four fingers of three joints each; hip, knee, ankle and toes on each leg. A pose names how far
@@ -117,7 +117,15 @@ function joint(
   return made;
 }
 
-export function buildRig(build: Build): Rig {
+// Measured on a person as they were modelled: where each joint is from the one it hangs on, how high their hips stand, and the way back
+// from the shape to each joint (for the skin).
+export interface Measured {
+  readonly bindings: ReadonlyMap<string, Matrix4>;
+  readonly legs: number;
+  readonly offsets: Readonly<Record<string, readonly number[]>>;
+}
+
+export function buildRig(build: Build, measured?: Measured): Rig {
   const joints = new Map<string, Bone>();
   const add = (
     name: string,
@@ -126,13 +134,21 @@ export function buildRig(build: Build): Rig {
     y: number,
     z: number,
   ) => {
-    const made = joint(name, parent, x, y, z);
+    const own = measured?.offsets[name];
+    const made = joint(
+      name,
+      parent,
+      own?.[0] ?? x,
+      own?.[1] ?? y,
+      own?.[2] ?? z,
+    );
     joints.set(name, made);
     return made;
   };
   const root = new Object3D();
   root.name = "root";
-  const legLength = build.thigh + build.shin + build.foot * 0.35;
+  const legLength =
+    measured?.legs ?? build.thigh + build.shin + build.foot * 0.35;
   const pelvis = add("pelvis", root, 0, legLength, 0);
   const spine = add("spine", pelvis, 0, build.torso * 0.18, 0);
   const spine2 = add("spine2", spine, 0, build.torso * 0.28, 0);
@@ -189,7 +205,14 @@ export function buildRig(build: Build): Rig {
     add(`toes${side}`, ankle, 0, -build.foot * 0.3, build.foot * 0.62);
   }
   const bones = [...joints.values()];
-  const skeleton = new Skeleton(bones);
+  const inverses = bones.flatMap((bone) => {
+    const known = measured?.bindings.get(bone.name);
+    return known === undefined ? [] : [known];
+  });
+  const skeleton =
+    inverses.length === bones.length
+      ? new Skeleton(bones, inverses)
+      : new Skeleton(bones);
   return {
     boneIndex(name) {
       const found = joints.get(name);
@@ -208,15 +231,11 @@ export function buildRig(build: Build): Rig {
   };
 }
 
-const at = (pose: Pose, channel: string): number => {
-  const record: Readonly<Record<string, number | undefined>> = pose;
-  return clampTo(channel, record[channel] ?? 0);
-};
-
 // Sets every joint from a pose. Values not named are the rest pose (arms a little out from the body, legs straight).
 export function applyPose(rig: Rig, pose: Pose): void {
   const j = (name: string) => rig.joint(name);
-  const value = (channel: string) => at(pose, channel);
+  const asked: Readonly<Record<string, number | undefined>> = pose;
+  const value = (channel: string) => clampTo(channel, asked[channel] ?? 0);
   j("pelvis").position.set(
     value("hips.sway"),
     rig.legLength + value("hips.drop"),

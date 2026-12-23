@@ -2,12 +2,11 @@ import {
   type BufferGeometry,
   Color,
   Mesh,
-  type MeshToonMaterial,
+  type MeshStandardMaterial,
   Vector3,
 } from "three";
 
-import { sigils } from "../palette.ts";
-import { toon } from "../toon.ts";
+import { painted, sigils } from "../palette.ts";
 import { taperedTube } from "../body/tube.ts";
 
 // The ancestor tree's trunk is three strands twisting round each other. Two hold steady. The third has lost its balance: it bows out of
@@ -68,14 +67,14 @@ export function buildStrand(): Strand {
   const loose = taperedTube(path(third * 2, 1), thickness);
   balanced.morphAttributes.position = [loose.getAttribute("position")];
   balanced.morphAttributes.normal = [loose.getAttribute("normal")];
-  const material: MeshToonMaterial = toon(
+  const material: MeshStandardMaterial = painted(
     { value: 1 },
     {
       color: faded.clone(),
       emissive: "#ffc04a",
       emissiveIntensity: 0.1,
       emissiveMap: sigils(57, 1.2),
-      rim: 0.3,
+      stuff: "brass",
       transparent: true,
     },
   );

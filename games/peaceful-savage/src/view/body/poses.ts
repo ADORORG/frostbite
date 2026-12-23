@@ -29,12 +29,12 @@ export const breathOut: Pose = {
 };
 
 // Folded arms: the upper arms turned in, so the forearms cross the body.
-const folded = both({
-  "arm.front": 0.35,
-  "arm.side": 0.08,
-  "arm.twist": -1.25,
-  elbow: 1.85,
-  ...hand(0.6),
+export const folded = both({
+  "arm.front": 0.62,
+  "arm.side": 0.16,
+  "arm.twist": -1.05,
+  elbow: 1.75,
+  ...hand(0.25, 0.3),
 });
 
 // Back to a wall, one foot up against it, arms folded: the lead leaning in.

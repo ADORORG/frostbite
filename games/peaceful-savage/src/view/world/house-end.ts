@@ -10,7 +10,7 @@ import {
 } from "three";
 
 import { taperedTube } from "../body/tube.ts";
-import { brushed, painted } from "../palette.ts";
+import { painted } from "../palette.ts";
 import { glassPaint } from "./glass-paint.ts";
 import { roofAt } from "./roof.ts";
 import type { Rooms } from "./rooms.ts";
@@ -105,7 +105,10 @@ export function buildGreatWindow(rooms: Rooms, rib: Material): Group {
     );
   }
   // The steps at its foot, outside: two low rounds of warm stone.
-  const stone = painted(rooms.tones.meadow, { color: "#c9b79a" });
+  const stone = painted(rooms.tones.meadow, {
+    color: "#b89a7c",
+    stuff: "stone",
+  });
   for (const [reach, high] of [
     [3.2, 0.06],
     [2.5, 0.13],
@@ -118,9 +121,9 @@ export function buildGreatWindow(rooms: Rooms, rib: Material): Group {
   }
   // Inside, the office's other walls carried up to the roof: over the wall to the hall, and over the wall to the parents' room.
   const cream = painted(rooms.tones.office, {
-    color: "#efe2c8",
-    map: brushed("#f1e4cb", 47, 1, 0.4),
+    color: "#cbb394",
     side: DoubleSide,
+    stuff: "plaster",
   });
   const hall = new Shape();
   hall.moveTo(0, 3.4);

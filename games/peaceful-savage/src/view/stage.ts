@@ -18,6 +18,12 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
+import type { Character } from "./body/character.ts";
+import type { Tone } from "./palette.ts";
+import { tall } from "./matter.ts";
+import { filmAlone } from "./portrait.ts";
+import { surroundOf } from "./surround.ts";
+
 // The stage the world is drawn on: a WebGL renderer on the page's world canvas (behind the game screen, whose words are drawn over it),
 // filmic tone mapping, soft shadows from one key light that follows the lead, a sky light (cool above, purple from below, the book's
 // shadows), fog, and a soft bloom so every line of gold, every lit window and every firefly glows. Its light warms from cold moonlight
@@ -137,6 +143,8 @@ export interface Stage {
   lens(fov: number): void;
   // Builds every shader the scene needs, without holding the page where the browser can build them on another thread.
   prepare(): Promise<void>;
+  // One of the family alone, on nothing, for a card; null where they cannot be filmed.
+  portrait(character: Character, tone: Tone): HTMLCanvasElement | null;
   render(): void;
   readonly scene: Scene;
   // Moves the key light's shadows to where the lead is.
@@ -167,11 +175,12 @@ export function createStage(
   }
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.7;
+  renderer.toneMappingExposure = 1.45;
   renderer.shadowMap.enabled = quality.shadows > 0;
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
   const night = new Color("#1b1440");
+  if (!software) scene.environment = surroundOf(renderer);
   scene.background = night.clone();
   scene.fog = new FogExp2(night.getHex(), 0.018);
   const sky = new HemisphereLight("#9fb2ff", "#5b3f86", 0.7);
@@ -214,6 +223,7 @@ export function createStage(
       fitted = size;
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
+      tall.value = height * ratio;
       camera.aspect = width / Math.max(1, height);
       glow?.resize(width, height, ratio);
     },
@@ -239,6 +249,13 @@ export function createStage(
         // Whatever could not be built ahead is built when it is first drawn.
       }
     },
+    portrait: (character, tone) =>
+      filmAlone(
+        { fill, key, renderer, scene },
+        character,
+        tone,
+        software ? 360 : 900,
+      ),
     render() {
       if (glow === null) renderer.render(scene, camera);
       else glow.render();
@@ -249,7 +266,8 @@ export function createStage(
       key.color.copy(moon).lerp(gold, t);
       key.intensity = 0.9 + t * 0.6;
       sky.color.copy(coolSky).lerp(warmSky, t * 0.6);
-      sky.intensity = 0.7 + t * 0.2;
+      sky.intensity = (software ? 0.9 : 0.5) + t * 0.2;
+      scene.environmentIntensity = 0.42 + t * 0.3;
       const back = night.clone().lerp(dusk, t);
       scene.background = back;
       if (scene.fog instanceof FogExp2) scene.fog.color.copy(back);
