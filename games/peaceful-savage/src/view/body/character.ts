@@ -14,9 +14,11 @@ import { hairOf } from "../hair/hair.ts";
 import { softGlow, type Tone } from "../palette.ts";
 import { clothsOf, sewn } from "./cloths.ts";
 import { faceOf, lookNames } from "./face.ts";
+import { type Hands, handsOf } from "./hands.ts";
 import { adorn } from "./jewels.ts";
 import { createMotion, type MotionInput } from "./motion.ts";
 import { gaits, type MoveName } from "./moves.ts";
+import { recolour } from "./outfits.ts";
 import {
   bindingsOf,
   coarser,
@@ -25,13 +27,12 @@ import {
   placeOf,
   shapeOf,
 } from "./people.ts";
-import { reach } from "./reach.ts";
 import { buildRig } from "./rig.ts";
 import { skinsOf } from "./skins.ts";
 
 // One of the family, whole: a person modelled and dressed (`art/people`), hung on a skeleton with every joint of their fingers, with a face
 // that feels, eyes that look, hair that moves, and the soft light of their spark around them.
-export interface Character {
+export interface Character extends Hands {
   readonly hero: HeroId;
   readonly height: number;
   // How high the hips stand over the feet.
@@ -40,10 +41,10 @@ export interface Character {
   hand(side: "L" | "R"): Vector3;
   // Where one of its joints is in the world (a shoulder, say), for another's hand to find.
   joint(name: string): Vector3;
-  // Brings a hand to a point in the world after the pose, the elbow bending toward `pole` (see reach.ts).
-  reach(side: "L" | "R", target: Vector3, pole: Vector3): void;
   // Puts the jacket on or takes it off, and how brightly its gold shines (0 as woven, 1 lit up by the ancestors).
   dress(jacket: boolean, shine?: number): void;
+  // Which of what they have they wear (see cloths.ts), changed over a moment.
+  outfit(which: number, dt: number): void;
   // How brightly their spark shows (0 to 1): in the light round them, the gold in their skin and the galaxy in their hair.
   glow(amount: number): void;
   place(x: number, z: number, heading: number): void;
@@ -170,8 +171,12 @@ export function buildCharacter(
   );
   aura.scale.setScalar(person.build.shoulder * 5);
   rig.joint("chest").add(aura);
+  const teeth = meshes.get("mouth")?.geometry;
+  const hands = handsOf(rig, person, teeth, face);
+  let changed = false;
   let last: MotionInput | null = null;
   return {
+    ...hands,
     dress(jacket, lit = 0) {
       shine.value = lit;
       for (const [name, mesh] of meshes) {
@@ -185,6 +190,11 @@ export function buildCharacter(
         0,
         jacket ? Math.min(shirt.body, shirt.all) : shirt.all,
       );
+    },
+    outfit(which, dt) {
+      if (which === 0 && !changed) return;
+      changed = true;
+      recolour(hero, cloths, which, 1 - Math.exp(-5 * dt));
     },
     glow(amount) {
       const much = Math.max(0, Math.min(1, amount));
@@ -202,15 +212,6 @@ export function buildCharacter(
     legs: rig.legLength,
     joint(name) {
       return rig.joint(name).getWorldPosition(new Vector3());
-    },
-    reach(side, target, pole) {
-      reach(
-        rig.joint(`shoulder${side}`),
-        rig.joint(`elbow${side}`),
-        rig.joint(`wrist${side}`),
-        target,
-        pole,
-      );
     },
     place(x, z, heading) {
       rig.root.position.set(x, rig.root.position.y, z);

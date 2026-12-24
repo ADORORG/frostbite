@@ -11,6 +11,7 @@ import type { Find } from "../script/finds.ts";
 import type { Apart } from "../view/apart.ts";
 import type { StageControl } from "../view/show.ts";
 import type { Turned } from "../view/camera.ts";
+import { hugLasts } from "../view/body/hug.ts";
 import { leapSeconds } from "../view/body/leap.ts";
 import { createNudge } from "../view/nudge.ts";
 import { hangingOver } from "../view/hanging.ts";
@@ -64,6 +65,8 @@ export interface Screen {
   readonly picture: (find: Find) => HTMLCanvasElement | null;
   // The lead jumps (a thing only seen), unless they are still in the air from the last one; whether they did.
   readonly jump: (time: number) => boolean;
+  // The lead hugs one of those with them (a thing only seen), unless they are in the middle of one; whether they did.
+  readonly hug: (time: number) => boolean;
 }
 
 // How long one jump must be over before the next may begin, in milliseconds.
@@ -88,6 +91,7 @@ export function createScreen(parts: ScreenParts): Screen {
   let depth: DepthView | null = null;
   let flat: CanvasRenderingContext2D | null = null;
   let jumpedAt: number | null = null;
+  let huggedAt: number | null = null;
   // Whether the way on is shown, the lead having stood still: worked out once a frame for the picture and for the words over it.
   const nudge = createNudge();
   const deal = createDealer();
@@ -140,6 +144,7 @@ export function createScreen(parts: ScreenParts): Screen {
           alpha: frame.alpha,
           apart: frame.apart ?? null,
           previous: frame.previous,
+          hugged: huggedAt === null ? null : (frame.time - huggedAt) / 1000,
           jumped: jumpedAt === null ? null : (frame.time - jumpedAt) / 1000,
           select: chosen,
           stage: frame.stage ?? null,
@@ -185,6 +190,11 @@ export function createScreen(parts: ScreenParts): Screen {
       layer.show(frame.card);
     },
     forward: () => depth?.forward() ?? north,
+    hug(time) {
+      if (huggedAt !== null && time - huggedAt < hugLasts * 1_000) return false;
+      huggedAt = time;
+      return true;
+    },
     jump(time) {
       if (jumpedAt !== null && time - jumpedAt < jumpMs) return false;
       jumpedAt = time;

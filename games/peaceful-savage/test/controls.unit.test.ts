@@ -18,6 +18,7 @@ const hands = (): Hands => ({
   cards: vi.fn(),
   choose: vi.fn(),
   choosing: () => choosing,
+  hug: vi.fn(),
   end: vi.fn(),
   inMoment: () => inMoment,
   jump: vi.fn(),

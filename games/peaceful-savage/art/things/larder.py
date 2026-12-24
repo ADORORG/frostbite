@@ -50,7 +50,7 @@ def door(t, stuff, w, h, r, thick, colour, deep=0.012):
     """A door hung at x = 0 and shut at z = 0, its face a little pillowed."""
     mid = h / 2
     ring = lambda inset, z: outline(w, h, r, inset, z, 8, w / 2, mid)
-    t.add(stuff, loft([ring(0.012, 0), ring(0.003, 0.003), ring(0, 0.01), ring(0, thick - 0.018), ring(0.006, thick - 0.006), ring(0.02, thick), ring(0.08, thick + deep * 0.7), ring(0.15, thick + deep)]), colour)
+    t.add(stuff, loft([ring(0.012, 0), ring(0.003, 0.003), ring(0, 0.01), ring(0, thick - 0.018), ring(0.004, thick - 0.007), ring(0.012, thick - 0.001), *[ring(0.012 + (min(w, h) / 2 - 0.02) * k / 6, thick - 0.001 + deep * math.sin(math.pi / 2 * k / 6)) for k in range(1, 7)]]), colour)
 
 
 def bitten(bm, bites, flesh, skin):
@@ -297,7 +297,7 @@ def fridge_door():
     # Its lining, and four bins to it.
     ring = lambda inset, z: outline(0.448, 1.94, 0.075, inset, z, 6, 0.224, 0.97)
     t.add("lining", loft([ring(0.02, -0.0005), ring(0.024, -0.008), ring(0.04, -0.011)]), "#ffffff")
-    t.add("dark", loft([ring(0.004, 0.0006), ring(0.02, 0.0004)], (False, False)), "#55606a")
+    t.add("steel", loft([ring(0.006, -0.002), ring(0.022, -0.003)], (False, False)), "#aebac0")
     for y in (0.22, 0.62, 1.02, 1.42):
         bin_ = lambda inset, up: [(x + 0.224, up, z - 0.065) for x, z, _ in outline(0.36, 0.11, 0.03, inset, 0, 4)][::-1]
         t.add("glass", loft([bin_(0.012, y), bin_(0.002, y + 0.008), bin_(0, y + 0.085)], (True, False)), "#ffffff")

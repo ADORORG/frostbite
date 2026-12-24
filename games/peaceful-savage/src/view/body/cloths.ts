@@ -114,7 +114,7 @@ const satin = (border: boolean) => ({
   glow: `
   {
     float lean_ = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-    totalEmissiveRadiance += diffuseColor.rgb * (0.03 + 0.3 * pow(lean_, 2.0)) + vec3(0.2, 0.8, 0.8) * pow(lean_, 4.5) * 0.08 + trim * gold_ * 0.08;
+    totalEmissiveRadiance += diffuseColor.rgb * (0.03 + 0.3 * pow(lean_, 2.0)) + diffuseColor.rgb / (max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) + 0.02) * pow(lean_, 4.5) * 0.066 + trim * gold_ * 0.08;
   }`,
   head: "uniform vec3 trim;",
   rough: 0.5,

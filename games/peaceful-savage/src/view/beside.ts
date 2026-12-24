@@ -77,14 +77,15 @@ export function besideLead(
   return null;
 }
 
-// Where each of the found walks with the lead (null where there is no room beside them), the nearest places settled first.
+// Where each of the found walks with the lead, clear of whoever has a place `already` (null where there is no room beside them), the nearest places settled first.
 export function walkingPlaces(
   lead: HeroId,
   at: Vector3,
   yaw: number,
   party: readonly HeroId[],
+  already: readonly Vector3[] = [],
 ): ReadonlyMap<HeroId, Vector3 | null> {
-  const taken: Vector3[] = [];
+  const taken: Vector3[] = [...already];
   const settled = new Map<HeroId, Vector3 | null>();
   const order = party
     .filter((hero) => hero !== lead)

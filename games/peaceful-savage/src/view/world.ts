@@ -140,7 +140,14 @@ export function buildWorld(
         (1 - Math.exp(-1.5 * dt));
       sky.update(warmth, time);
       furniture.update(state, time, dt);
-      things.update(state, time, dt);
+      things.update(
+        state,
+        time,
+        dt,
+        [frame.lead, ...(frame.others ?? [])].flatMap((one) =>
+          one === null ? [] : [one.at],
+        ),
+      );
       clock.value = time;
       beacons.update(state, dt);
       living.update({

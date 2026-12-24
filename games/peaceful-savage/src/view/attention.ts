@@ -10,6 +10,7 @@ import { dancing } from "./acting.ts";
 import type { Intent } from "./camera.ts";
 import { hung } from "./world/hung.ts";
 import { groundAt } from "./world/meadow.ts";
+import { peeringOf } from "./world/swinging.ts";
 
 const metresAt = (
   point: { readonly x: number; readonly z: number },
@@ -89,6 +90,7 @@ export function intentOf(state: PlayState): Intent {
   if (step?.kind === "huddle") return "group";
   if (moment !== null && moment.kind !== "practice") return "talk";
   if (dancing(state)) return "dance";
+  if (peeringOf(state) !== null) return "peer";
   if (state.tick < state.visionUntil) return "vision";
   return "follow";
 }

@@ -4,7 +4,7 @@ import { attachTouchButtons } from "@frostbite/game-sdk/touch-buttons";
 import { type Held, pushOf } from "./steer.ts";
 
 // The player's hands. On a keyboard: the arrows or WASD walk (and, before a run, turn to who leads), Shift held runs, E acts (held, it
-// breathes in), Space jumps (in a moment it acts, as E does: a beat lands easier under the big key), Q opens Savage Vision, 1 to 8
+// breathes in, and with nothing in reach it hugs, as H does), Space jumps (in a moment it acts, as E does: a beat lands easier under the big key), Q opens Savage Vision, 1 to 8
 // practise a skill (1 and 2 answer, when there is a choice), Enter starts and P pauses. On a touch screen: a swipe turns to who leads and
 // a tap starts; in a run a finger dragged on the screen walks (dragged further, it runs), a tap acts (held, it breathes in), and four
 // buttons in the corner jump, open vision, practise and open the backpack.
@@ -19,6 +19,8 @@ export interface Hands {
   // Ends the run where it stands.
   readonly end: () => void;
   readonly inMoment: () => boolean;
+  // A hug for one of those with the lead, which is only seen.
+  readonly hug: () => void;
   // A jump, which is only seen: it changes nothing in the run.
   readonly jump: () => void;
   readonly pause: () => void;
@@ -38,6 +40,7 @@ export interface Hands {
 type Action =
   | "act"
   | "down"
+  | "hug"
   | "jump"
   | "left"
   | "pause"
@@ -57,6 +60,7 @@ const keys: Readonly<Record<string, Action>> = {
   KeyA: "left",
   KeyD: "right",
   KeyE: "act",
+  KeyH: "hug",
   KeyP: "pause",
   KeyQ: "vision",
   KeyS: "down",
@@ -140,6 +144,7 @@ export function attachKeyboard(hands: Hands): () => void {
     if (action === "start") hands.start();
     else if (action === "pause") hands.pause();
     else if (action === "vision") hands.vision();
+    else if (action === "hug") hands.hug();
     else {
       const skill = Number(action.slice("skill".length));
       if (hands.choosing() && skill < 2) hands.choose(skill);

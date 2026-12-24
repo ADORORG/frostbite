@@ -29,6 +29,8 @@ export interface ViewFrame {
   readonly select: HeroId;
   // The seconds since the player last jumped (null before any jump); a jump is only seen.
   readonly jumped?: number | null;
+  // The seconds since the player last asked for a hug (null before any); a hug is only seen.
+  readonly hugged?: number | null;
   // The show at the end: who the player moves on the stage, and where.
   readonly stage?: StageControl | null;
   readonly state: PlayState;
@@ -106,7 +108,8 @@ export function createDepthView(
             close,
           );
     },
-    sounds: () => parts?.world.sounds() ?? [],
+    sounds: () =>
+      parts === null ? [] : [...parts.world.sounds(), ...parts.family.sounds()],
     spot(at) {
       if (parts === null) return null;
       seen.copy(at).project(stage.camera);

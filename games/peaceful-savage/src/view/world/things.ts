@@ -1,4 +1,4 @@
-import { Group, Object3D, PointLight } from "three";
+import { Group, Object3D, PointLight, type Vector3 } from "three";
 
 import type { ZoneId } from "../../rules/constants.ts";
 import { zoneAt } from "../../rules/geometry.ts";
@@ -141,7 +141,13 @@ const specs: Readonly<Record<string, Spec>> = {
 
 export interface Thing {
   readonly group: Object3D;
-  update(on: boolean, touched: boolean, time: number, dt: number): void;
+  update(
+    on: boolean,
+    touched: boolean,
+    time: number,
+    dt: number,
+    people: readonly Vector3[],
+  ): void;
 }
 
 function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
@@ -192,7 +198,7 @@ function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
   }
   return {
     group,
-    update(on, touched, time, dt) {
+    update(on, touched, time, dt, people) {
       if (on !== wasOn) kick = 1;
       wasOn = on;
       kick = Math.max(0, kick - dt * 1.6);
@@ -203,6 +209,12 @@ function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
       if (props.stream !== undefined) props.stream.visible = on;
       if (props.lid !== undefined) props.lid.rotation.x = -swing * 1.1;
       if (props.door !== undefined) props.door.rotation.y = -swing * 1.3;
+      if (props.opens !== undefined) {
+        const about = people
+          .map((at) => moving.worldToLocal(at.clone()))
+          .map(({ x, z }) => ({ across: x, out: z }));
+        props.opens(swing, time, about);
+      }
       if (props.turns !== undefined) props.turns.rotation.y += dt * swing * 3;
       if (look.kind === "bounce")
         moving.position.y =
@@ -228,6 +240,8 @@ export interface ThingSet {
     },
     time: number,
     dt: number,
+    // Where each of the family is, for a door not to go through them.
+    people?: readonly Vector3[],
   ): void;
 }
 
@@ -260,13 +274,14 @@ export function buildThings(rooms: Rooms, lights: boolean): ThingSet {
   });
   return {
     group,
-    update(state, time, dt) {
+    update(state, time, dt, people = []) {
       built.forEach((thing, index) =>
         thing.update(
           state.thingsOn[index] === true,
           state.thingsTouched[index] === true,
           time,
           dt,
+          people,
         ),
       );
       bulbs.forEach(({ bulb, filament, light }, index) => {

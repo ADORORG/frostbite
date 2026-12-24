@@ -1,6 +1,7 @@
 import { Group, Vector3 } from "three";
 
 import type { EffectName } from "../audio.ts";
+import { ticksPerSecond } from "../rules/constants.ts";
 import { zoneAt } from "../rules/geometry.ts";
 import { things } from "../rules/things.ts";
 import type { PlayState } from "../rules/types.ts";
@@ -8,6 +9,7 @@ import { type Air, createAir } from "./fx/air.ts";
 import { createPrints } from "./fx/prints.ts";
 import { createRipples } from "./fx/ripples.ts";
 import type { Walker } from "./fx/rubble.ts";
+import { changesAt } from "./dressing.ts";
 import { createTreading, wetFor } from "./treading.ts";
 import { breachAt, burrowAt, pace } from "./world/burrow.ts";
 import { buildCurtain } from "./world/curtain.ts";
@@ -48,9 +50,11 @@ const knocks: Readonly<Record<Kind, readonly EffectName[]>> = {
 // The least time between two knocks, and between two rustles (seconds).
 const apart = { knock: 0.13, rustle: 0.3 } as const;
 
-const [chestAt, curtainAt] = ["toychest", "curtain"].map((id) =>
-  things.findIndex((thing) => thing.id === id),
-);
+const [chestAt, curtainAt, wardrobeAt] = [
+  "toychest",
+  "curtain",
+  "wardrobe",
+].map((id) => things.findIndex((thing) => thing.id === id));
 
 const standsAt = (at: Vector3): number =>
   zoneAt({ x: at.x * 1000, z: at.z * 1000 }) === "meadow"
@@ -93,6 +97,9 @@ export function buildLiving(
   let turn = 0;
   let shaken = 0;
   let risen = -1;
+  // When the wardrobe was last opened, and nobody changed yet.
+  let opened = -1;
+  let dressedAt = -1;
   const one = <T>(of: readonly T[]): T | undefined => {
     turn += 1;
     return of[turn % of.length];
@@ -163,6 +170,28 @@ export function buildLiving(
         const snake = burrowAt(time * pace);
         const near = 1 - Math.hypot(snake.x - lead.x, snake.z - lead.z) / 8;
         shaken = Math.max(0, near) * breachAt(time) * 0.09;
+      }
+      if (
+        news?.kind === "thing" &&
+        news.tick !== dressedAt &&
+        Number(news.detail) === wardrobeAt &&
+        state.thingsOn[wardrobeAt] === true &&
+        state.tick - news.tick < ticksPerSecond
+      ) {
+        dressedAt = news.tick;
+        opened = time;
+      }
+      if (opened >= 0 && time - opened > changesAt) {
+        opened = -1;
+        if (lead !== undefined && state.moving < 0) {
+          say("woven");
+          for (const { x, y, z } of walkers)
+            for (const high of [0.3, 0.8, 1.3])
+              air.puff("spark", [x, y + high, z], [0, 1.1, 0], {
+                count: 9,
+                spread: 1.1,
+              });
+        }
       }
       const { hard, on } = loose.update(walkers, dt);
       if (hard > 0.12 && time - knocked > apart.knock) {

@@ -17,9 +17,17 @@ export const expressions: readonly Expression[] = [
   "worry",
 ];
 
+// A mouth at a meal: how far it is open for a bite, and how much it is chewing (0 to 1).
+export interface Eating {
+  readonly chews: number;
+  readonly opens: number;
+}
+const fasting: Eating = { chews: 0, opens: 0 };
+
 export interface Face {
   blink(closed: number): void;
   brows(lift: number): void;
+  eat(eating?: Eating): void;
   look(yaw: number, pitch: number): void;
   // Eases into what has been asked.
   settle(dt: number): void;
@@ -77,6 +85,7 @@ export function faceOf(
   let shut = 0;
   let lift = 0;
   let talking = 0;
+  let meal = fasting;
   let begun = false;
   // Its own time, set off differently for each of them so no two faces keep step.
   let time = person.height * 97;
@@ -88,10 +97,16 @@ export function faceOf(
     const rest = restless(time);
     const worried = expression === "worry";
     // Words need the lips: a grin or an open mouth gives way to them.
-    const free = 1 - talking * 0.65;
+    const free = 1 - Math.max(talking, meal.opens, meal.chews * 0.6) * 0.65;
+    // Chewing: the jaw goes round, the lips shut.
+    const chew = meal.chews * (0.5 + 0.5 * Math.sin(time * 10.4));
     return {
       ...felt,
-      ah: said.ah * talking + Math.max(0, rest.breath) * 0.05,
+      ah:
+        said.ah * talking +
+        meal.opens * 0.95 +
+        chew * 0.2 +
+        Math.max(0, rest.breath) * 0.05,
       brows:
         (felt.brows ?? 0) +
         Math.max(0, lift) * 0.5 +
@@ -102,7 +117,7 @@ export function faceOf(
         ? 0
         : Math.max(0, -lift) * 0.4 + Math.max(0, -rest.brow) * 0.05,
       grin: (felt.grin ?? 0) * free,
-      oo: said.oo * talking,
+      oo: said.oo * talking + meal.chews * 0.22 * (1 - chew * 0.6),
       open: (felt.open ?? 0) * free,
       smile: (felt.smile ?? 0) + rest.corner * (worried ? 0 : 0.07),
       smirk: (felt.smirk ?? 0) + Math.max(0, rest.corner) * 0.06,
@@ -114,6 +129,9 @@ export function faceOf(
     },
     brows(value) {
       lift = value;
+    },
+    eat(eating = fasting) {
+      meal = eating;
     },
     look(yaw, pitch) {
       gaze.yaw = yaw;

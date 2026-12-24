@@ -2,6 +2,7 @@ import type { Pause } from "@frostbite/game-sdk/pause";
 import type { RunLoop } from "@frostbite/game-sdk/run-loop";
 
 import type { EffectName } from "../audio.ts";
+import { aimOf } from "../rules/act.ts";
 import { stepOf } from "../rules/moment.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { Aside } from "./aside/aside.ts";
@@ -23,7 +24,7 @@ export interface Holding {
   readonly loop: Pick<RunLoop, "active" | "running" | "stop">;
   readonly pause: Pick<Pause, "paused" | "set" | "toggle">;
   readonly running: () => boolean;
-  readonly screen: Pick<Screen, "forward" | "jump">;
+  readonly screen: Pick<Screen, "forward" | "hug" | "jump">;
   readonly sfx: (effect: EffectName) => void;
   readonly start: () => void;
   readonly state: () => PlayState;
@@ -39,8 +40,16 @@ export function handsOn(page: Holding): Hands {
     const run = page.current();
     if (playing() && run !== null) does(run);
   };
+  const hug = (): void => {
+    const { moment, party } = page.state();
+    if (moment === null && party.length > 0 && playing() && !pause.paused())
+      screen.hug(performance.now());
+  };
   return {
     act(down) {
+      // With nothing to put a hand to, and somebody there, the hand goes round them.
+      if (down && page.state().moment === null && aimOf(page.state()) === null)
+        hug();
       play((run) => {
         run.act(down);
       });
@@ -64,6 +73,7 @@ export function handsOn(page: Holding): Hands {
       loop.stop();
       page.finish(run);
     },
+    hug,
     inMoment: () => page.state().moment !== null,
     jump() {
       if (playing() && !pause.paused() && screen.jump(performance.now()))

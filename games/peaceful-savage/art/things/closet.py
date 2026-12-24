@@ -57,10 +57,12 @@ def hanger(t, place, wide):
 
 def garment(t, place, colour, *, wide=0.2, long=0.7, sleeve=0.0, flare=1.0, thick=0.028, seed=0, bands=(), stuff="cloth", neck=0.055, drop=0.055):
     """Something on a hanger: from its shoulders down in folds, open at the neck, with sleeves hanging at its sides."""
-    n, rows = 26, 9
+    n = 26
+    # A row of threads at the edge of every band, so each is a clean line.
+    levels = sorted({k / 8 for k in range(9)} | {round(v + e, 4) for low, high, _ in bands for v in (low, high) for e in (-0.002, 0.002) if 0 < v + e < 1})
+    levels = [v for k, v in enumerate(levels) if k == 0 or v - levels[k - 1] > 0.0015]
     rings = []
-    for r in range(rows):
-        v = r / (rows - 1)
+    for v in levels:
         fall = v * v * (3 - 2 * v) if v < 0.1 else v
         y = -long * fall
         half = wide * (0.98 + (flare - 1) * v)
@@ -142,9 +144,10 @@ def basket(t, place, r=0.13, h=0.17):
     t.add("rough", lathe([(0, 0.006), (r * 0.86, 0.006), (r * 0.86, 0.0)], 24), "#8a5a2c", place)
 
 
-def clothes():
+def hung():
+    """What hangs on the rail, the rail's middle at nothing."""
     t = Thing()
-    rail = lambda x, turn=0.0: put(x, 1.655, -0.02, ry=turn)
+    rail = lambda x, turn=0.0: put(x, -0.045, 0, ry=turn)
     zig = lambda base, a, b: [(k, k + 0.028, c) for k, c in ((0.8, a), (0.83, base), (0.86, b), (0.89, base), (0.92, a), (0.95, b))]
     # Long things on the left, over nothing; short things on the right, over the shelves.
     long_things = [
@@ -167,6 +170,12 @@ def clothes():
     for x, turn, colour, more in (*long_things, *short_things):
         hanger(t, rail(x, turn), more["wide"] * 0.96)
         garment(t, rail(x, turn), colour, **more)
+    return t
+
+
+def kept():
+    """What lies on its shelves and stands on its floor."""
+    t = Thing()
     # On the shelf over the rail: blankets, a hat, a round box.
     y = 1.803
     for k, (colour, edge) in enumerate((("#e8dcc4", "#a8234f"), ("#24346f", "#e6b94a"), ("#c98f35", None))):
@@ -200,4 +209,4 @@ def clothes():
     return t
 
 
-CLOSET = {"wardrobe": case, "wardrobe-clothes": clothes, "wardrobe-knob": knob, "wardrobe-leaf": leaf}
+CLOSET = {"wardrobe": case, "wardrobe-hung": hung, "wardrobe-kept": kept, "wardrobe-knob": knob, "wardrobe-leaf": leaf}

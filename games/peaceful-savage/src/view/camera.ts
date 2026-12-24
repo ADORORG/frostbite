@@ -128,7 +128,11 @@ export function createCameraRig(): CameraRig {
       position.y += overGround(position, head, ground);
       // Swung round, it looks at the lead rather than past them.
       const by = Math.min(1, Math.abs(round) * 1.4 + Math.abs(over));
-      look.lerp(shot.look.clone().lerp(head, by), ease(by > 0.05 ? 14 : 6));
+      // While they stand still it stays where it is, whichever way they have turned, and looks on past them its own way.
+      const past = stays
+        ? head.clone().addScaledVector(forward(yaw), shot.look.distanceTo(head))
+        : shot.look.clone();
+      look.lerp(past.lerp(head, by), ease(by > 0.05 ? 14 : 6));
       fov += (shot.fov - fov) * ease(3);
       fresh = false;
       frame.camera.position.copy(position);

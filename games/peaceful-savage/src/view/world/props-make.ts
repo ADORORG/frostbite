@@ -26,6 +26,12 @@ export interface Prop {
   readonly door?: Object3D;
   readonly lid?: Object3D;
   readonly lights?: readonly Object3D[];
+  // How far it stands open (0 to 1), for what has a way of opening of its own, and who is about it: each from its middle, across and out.
+  opens?(
+    much: number,
+    time: number,
+    people: readonly { readonly out: number; readonly across: number }[],
+  ): void;
   readonly parts: readonly Object3D[];
   readonly stream?: Object3D;
   readonly turns?: Object3D;
@@ -42,34 +48,6 @@ export const stuffOf =
     painted(tone, { color, side: 2, stuff });
 
 export type Builder = (making: Making) => Prop;
-
-// A cupboard with a door hung at its left edge.
-export const cupboard =
-  (colour: string, stuff: Stuff, inside: string): Builder =>
-  ({ accent, size: [w, h, d], tone }) => {
-    const made = stuffOf(tone);
-    const skin = made(colour, stuff);
-    const brass = made("#d9973f", "brass");
-    const door = gathered(
-      block(skin, [w * 0.95, h * 0.94, 0.045], [w * 0.475, h / 2, 0]),
-      drum(brass, 0.012, h * 0.3, [w * 0.86, h * 0.52, 0.045], 8),
-    );
-    door.position.set(-w * 0.475, 0, d / 2 + 0.03);
-    const light = block(accent, [w * 0.84, h * 0.84, 0.02], [0, h / 2, d / 2]);
-    return {
-      door,
-      parts: [
-        block(skin, [w, h, d], [0, h / 2, 0]),
-        block(
-          made(inside, "plain"),
-          [w * 0.88, h * 0.88, 0.02],
-          [0, h / 2, d / 2 - 0.004],
-        ),
-        light,
-        door,
-      ],
-    };
-  };
 
 export const screen =
   (frame: string): Builder =>

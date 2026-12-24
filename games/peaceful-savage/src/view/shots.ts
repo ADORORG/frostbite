@@ -7,6 +7,7 @@ import type { Framing } from "./farewell.ts";
 import { handsShot } from "./hands-shot.ts";
 import type { Seat } from "./seats.ts";
 import { intoGlass, pairOf, twoShot } from "./two-shot.ts";
+import type { Peering } from "./world/swinging.ts";
 
 // The shots the camera knows: how far off it stands, how high, where round the lead, what it looks at and through how wide a lens.
 export type Intent =
@@ -19,6 +20,7 @@ export type Intent =
   | "hands"
   | "lean"
   | "making"
+  | "peer"
   | "read"
   | "seat"
   | "select"
@@ -58,6 +60,8 @@ export interface CameraFrame {
   readonly intent: Intent;
   // The seat the lead sits on, if any, and from where it is best seen.
   readonly seat?: Pick<Seat, "seen"> | null;
+  // What has just been opened, for a look at what is in it.
+  readonly peering?: Peering | null;
   readonly lead: Placed;
   // How far the player has turned the camera themselves; and whether the lead is walking (the camera comes round behind them only then).
   readonly turned?: Turned | null;
@@ -177,6 +181,18 @@ export function shotFor(frame: CameraFrame): Shot {
         ...(framed == null ? {} : { stand: framed.eye }),
       };
     }
+    // A look at what is in something just opened, past whoever opened it.
+    case "peer":
+      return {
+        distance: 2.4,
+        fov: 46,
+        height: h,
+        look: frame.peering?.look ?? head,
+        swing: 0,
+        ...(frame.peering == null
+          ? {}
+          : { stand: frame.peering.stand.clone() }),
+      };
     // While something is being made: beside its maker, where it is seen best, wide enough for the whole of it.
     case "making": {
       const made = frame.focus ?? head;

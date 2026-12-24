@@ -32,7 +32,11 @@ const known = new Map<string, ReadonlyMap<string, BufferGeometry>>();
 
 function unpacked(piece: PackedPiece): BufferGeometry {
   const at = new Uint16Array(bytesOf(piece.at));
-  const uv = new Uint16Array(bytesOf(piece.uv));
+  // Nothing is said of where a picture is laid on what has none.
+  const uv =
+    piece.uv === ""
+      ? new Uint16Array((at.length / 3) * 2)
+      : new Uint16Array(bytesOf(piece.uv));
   const to = new Int8Array(bytesOf(piece.to));
   const tone = new Uint8Array(bytesOf(piece.tone));
   const shape = new BufferGeometry();

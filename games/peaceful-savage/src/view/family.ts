@@ -1,5 +1,6 @@
 import { Group, Vector3 } from "three";
 
+import type { EffectName } from "../audio.ts";
 import { type HeroId, heroIds } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { Acting } from "./acting.ts";
@@ -39,6 +40,8 @@ export interface FamilyFrame {
   readonly ending: Ending;
   // The seconds since the player last jumped (null before any jump).
   readonly jumped?: number | null;
+  // The seconds since the player last asked for a hug (null before any).
+  readonly hugged?: number | null;
   // What the lead holds up to look at, if anything (see reading.ts).
   readonly look?: Look | null;
   readonly lookAt: Vector3 | null;
@@ -63,8 +66,12 @@ export interface Family {
   middle(): Vector3;
   // What the farewell did this frame (where Sparky is, who the player moves on the stage), while it plays.
   played(): Played | null;
+  // Whom the lead holds in a hug this frame, if anyone.
+  hugging(): Placed | null;
   // The seat the lead sits on this frame, if any (see seats.ts).
   sitting(): Sitting | null;
+  // What has just been heard of them, once.
+  sounds(): readonly EffectName[];
   chosen(hero: HeroId): Placed;
   update(frame: FamilyFrame): void;
 }
@@ -141,6 +148,7 @@ export function buildFamily(
   let walking: readonly Placed[] = [];
   let played: Played | null = null;
   let sat: Sitting | null = null;
+  let held: Placed | null = null;
   let filmed = false;
   // Puts one of the family at a place and a facing: `ease` glides both there, `follow` takes the place as it is (already eased between
   // ticks) and turns toward the facing, `snap` jumps to both. `more` is what a seat, the swing or a jump adds (see family-seat.ts).
@@ -175,6 +183,7 @@ export function buildFamily(
     // On the ground and upright, unless a seat, the swing or a jump says otherwise (the farewell lifts them itself, after this).
     character.fly(more?.lift ?? origin, null, more?.lean ?? 0);
     acting.after?.(character);
+    character.eat(acting.holds ?? null, acting.mouth);
     more?.after?.(character);
     // The ancestors pour into the family's jackets once the tree is lit, and light them up.
     const lit = frame.ending.kind === "lit";
@@ -196,9 +205,11 @@ export function buildFamily(
     characters,
     companions: () => walking,
     group,
+    hugging: () => held,
     lead: () => leadPlaced,
     played: () => played,
     sitting: () => sat,
+    sounds: led.sounds,
     middle: () =>
       heroIds
         .reduce((sum, hero) => sum.add(spots[hero].at), new Vector3())
@@ -224,6 +235,7 @@ export function buildFamily(
       const { state } = frame;
       const lead = state.lead;
       played = null;
+      held = null;
       const cast = frame.cast ?? null;
       // Into a film and out of it they are simply there: nobody walks from the one to the other.
       if (filmed !== (cast !== null))
@@ -277,6 +289,7 @@ export function buildFamily(
       leadPlaced = shown.lead;
       walking = shown.walking;
       sat = shown.sitting;
+      held = shown.hugged;
     },
   };
 }

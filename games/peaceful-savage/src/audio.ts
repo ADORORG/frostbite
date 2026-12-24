@@ -11,6 +11,7 @@ import { forFilms } from "./sound/films.ts";
 import { living } from "./sound/living.ts";
 import { speaking } from "./sound/speaking.ts";
 import { steps } from "./sound/steps.ts";
+import { table } from "./sound/table.ts";
 
 // The game's sound, as data: a slow, warm lullaby in a pentatonic key (a low drone, a soft bass that walks, a music-box tune), and an
 // effect for each thing that happens, a step for every floor and a voice for everything a hand can touch (sound/). Nothing here is a file: the SDK plays it with the browser's audio.
@@ -102,6 +103,7 @@ export const effects = {
   ...living,
   ...speaking,
   ...steps,
+  ...table,
   ...voices,
   beat: [...bell(784), ...bell(1175, 0.06, 0.2)],
   // A card dealt: the flick of it, twice as it turns, and a run of small bells as it catches the light.

@@ -16,6 +16,7 @@ import { partWays } from "./part-ways.ts";
 import type { Stage } from "./stage.ts";
 import type { Ending } from "./world-frame.ts";
 import { groundAt } from "./world/meadow.ts";
+import { peeringOf } from "./world/swinging.ts";
 
 // Whoever holds the camera: they choose the shot each frame asks for (walking behind the lead, a moment's own, a seat, the farewell's), cut
 // where a cut belongs, hand it over to a film while one plays, and see that nobody stands in the way of who it is of.
@@ -72,6 +73,7 @@ export function createOperator(stage: Stage): Operator {
       const { family, tones, world } = input.parts;
       const { time } = input;
       const sitting = family.sitting();
+      const hugged = family.hugging();
       // The farewell is filmed at home whatever happened on the hill: the camera cuts there as it begins.
       const farewelling = ending.kind === "lit";
       if (farewelling !== wasFarewell) rig.cut();
@@ -81,9 +83,11 @@ export function createOperator(stage: Stage): Operator {
         ? "farewell"
         : eyes !== null && near > 0.12
           ? "read"
-          : sitting === null
-            ? intentOf(state)
-            : sitting.seat.kind;
+          : sitting !== null
+            ? sitting.seat.kind
+            : hugged !== null
+              ? "talk"
+              : intentOf(state);
       // On the hill the camera cuts, on the beat, between the hands and the snake.
       const pair = [intent, wasIntent];
       if (pair.includes("hands") && pair.includes("finale")) rig.cut();
@@ -108,8 +112,11 @@ export function createOperator(stage: Stage): Operator {
       if (!still()) rig.shake(world.shaking());
       const [left, right] = hands;
       const kindOf = state.moment?.kind;
-      const other = kindOf !== undefined && isHero(kindOf) ? kindOf : null;
+      const other =
+        hugged?.hero ??
+        (kindOf !== undefined && isHero(kindOf) ? kindOf : null);
       const making = intent === "making";
+      const peering = intent === "peer" ? peeringOf(state) : null;
       const glass = kindOf === "mirror" && focus !== null && focus.z > 0;
       rig.update({
         camera: stage.camera,
@@ -132,7 +139,13 @@ export function createOperator(stage: Stage): Operator {
             : left.clone().lerp(right, 0.5),
         intent,
         lead: framed,
-        other: other === null ? null : family.characters[other].joint("head"),
+        other:
+          hugged !== null
+            ? grounded(hugged).at.add(new Vector3(0, hugged.height * 0.88, 0))
+            : other === null
+              ? null
+              : family.characters[other].joint("head"),
+        peering,
         seat: sitting?.seat ?? null,
         turned: input.turned,
         walking: state.moving >= 0,
@@ -153,9 +166,11 @@ export function createOperator(stage: Stage): Operator {
           stage.camera.position,
           lead === null || farewelling || state.cause === "lit"
             ? null
-            : (making || glass) && focus !== null
-              ? focus
-              : framed.at.clone().setY(framed.at.y + framed.height * 0.7),
+            : peering !== null
+              ? peering.look
+              : (making || glass) && focus !== null
+                ? focus
+                : framed.at.clone().setY(framed.at.y + framed.height * 0.7),
           [state.lead, other],
           dt,
         );

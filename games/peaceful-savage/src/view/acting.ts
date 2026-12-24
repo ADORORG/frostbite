@@ -9,9 +9,10 @@ import { creationOf } from "../rules/create.ts";
 import { stepOf } from "../rules/moment.ts";
 import type { NewsKind, PlayState } from "../rules/types.ts";
 import type { Character } from "./body/character.ts";
-import type { Expression } from "./body/face.ts";
+import type { Eating, Expression } from "./body/face.ts";
 import { handKey, openHand } from "./body/keys.ts";
 import type { Moving } from "./body/mover.ts";
+import type { Holding } from "./table/eating.ts";
 import { danceOf, type MoveName, waveOf } from "./body/moves.ts";
 import { breathIn, breathOut, busy, huddle, lean } from "./body/poses.ts";
 import type { Pose } from "./body/rig.ts";
@@ -26,6 +27,10 @@ export interface Acting {
   readonly after?: ((one: Character) => void) | undefined;
   readonly arms: boolean;
   readonly expression: Expression;
+  // What they have in their hand to eat or drink.
+  readonly holds?: Holding | null | undefined;
+  // What their mouth is about: opening for a bite, and chewing (0 to 1).
+  readonly mouth?: Eating | undefined;
   readonly moving?: Moving | null | undefined;
   readonly pose: Pose | null;
   readonly shut?: boolean | undefined;
