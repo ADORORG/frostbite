@@ -1,14 +1,10 @@
 import {
   BufferGeometry,
-  Color,
-  Group,
-  InstancedBufferAttribute,
-  InstancedMesh,
+  Float32BufferAttribute,
   LatheGeometry,
-  type Matrix4,
   Quaternion,
-  ShaderMaterial,
   SphereGeometry,
+  Uint16BufferAttribute,
   Vector2,
   Vector3,
 } from "three";
@@ -23,69 +19,57 @@ import {
   shapeOf,
 } from "../body/people.ts";
 import { noise } from "../palette.ts";
+import { danceJoint } from "./spirit-steps.ts";
 
 // The ancestors as they are seen when they come home: people, whole, drawn in gold light (bright where a cheek, a fold or a hand turns
 // away from the eye, clear through the middle). There are three of them to look at: a mother with a great crown of hair, a father in a
-// long robe with his locs standing up, and a grandmother in a tall headwrap; a gathering is made of many of each.
-const vertexShader = /* glsl */ `
-  attribute float shown;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vShown;
-  void main() {
-    vec4 seen = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
-    vView = -seen.xyz;
-    vShown = shown;
-    gl_Position = projectionMatrix * seen;
-  }
-`;
+// long robe with his locs standing up, and a grandmother in a tall headwrap; a gathering is
+// made of many of each (gathering.ts).
 
-const fragmentShader = /* glsl */ `
-  uniform vec3 uBody;
-  uniform vec3 uGold;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vShown;
-  void main() {
-    float facing = abs(dot(normalize(vNormal), normalize(vView)));
-    float rim = pow(1.0 - facing, 1.7);
-    float alpha = (0.36 + rim * 0.64) * vShown;
-    if (alpha < 0.004) discard;
-    gl_FragColor = vec4(mix(uBody, uGold * 2.3, rim), alpha);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
+// What a shape hangs on: so much of it on each of some joints, by how high it is and which side.
+type Hung = (x: number, y: number) => readonly (readonly [string, number])[];
+const on =
+  (joint: string): Hung =>
+  () => [[joint, 1]];
+// A long robe goes with the hips, and lower down with whichever leg is under it.
+const robed: Hung = (x, y) => {
+  const leg = Math.max(0, Math.min(1, (0.85 - y) / 0.4)) * 0.75;
+  const low = leg * Math.max(0, Math.min(1, (0.5 - y) / 0.25)) * 0.7;
+  const left = Math.max(0, Math.min(1, 0.5 + x * 3));
+  const back = Math.max(0, Math.min(1, (y - 0.95) / 0.25));
+  return [
+    ["pelvis", (1 - leg) * (1 - back)],
+    ["chest", (1 - leg) * back],
+    ["hipL", (leg - low) * left],
+    ["hipR", (leg - low) * (1 - left)],
+    ["kneeL", low * left],
+    ["kneeR", low * (1 - left)],
+  ];
+};
 
-const spiritPaint = (): ShaderMaterial =>
-  new ShaderMaterial({
-    depthWrite: false,
-    fragmentShader,
-    transparent: true,
-    uniforms: {
-      uBody: { value: new Color("#b8752a") },
-      uGold: { value: new Color("#ffd27a") },
-    },
-    vertexShader,
-  });
-
-// Drawn first and unseen, so each hides what is behind it and only its nearest side shows.
-const spiritDepth = (): ShaderMaterial =>
-  new ShaderMaterial({
-    colorWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: 2,
-    polygonOffsetUnits: 4,
-    fragmentShader:
-      "varying float vShown; void main() { if (vShown < 0.05) discard; gl_FragColor = vec4(1.0); }",
-    vertexShader:
-      "attribute float shown; varying float vShown; void main() { vShown = shown; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }",
-  });
-
-// Only where it is and which way it faces, so shapes of every make can be joined.
-function plainOf(shape: BufferGeometry): BufferGeometry {
+// Only where it is, which way it faces and what it hangs on, so shapes of every make can be joined.
+function plainOf(shape: BufferGeometry, hung?: Hung): BufferGeometry {
   const plain = new BufferGeometry();
+  if (hung === undefined) {
+    plain.setAttribute("bone", shape.getAttribute("skinIndex"));
+    plain.setAttribute("much", shape.getAttribute("skinWeight"));
+  } else {
+    const at = shape.getAttribute("position");
+    const bone = new Uint16Array(at.count * 4);
+    const much = new Float32Array(at.count * 4);
+    for (let i = 0; i < at.count; i += 1) {
+      const most = [...hung(at.getX(i), at.getY(i))]
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 4);
+      const all = most.reduce((sum, [, share]) => sum + share, 0);
+      most.forEach(([joint, share], k) => {
+        bone[i * 4 + k] = danceJoint(joint);
+        much[i * 4 + k] = share / Math.max(1e-6, all);
+      });
+    }
+    plain.setAttribute("bone", new Uint16BufferAttribute(bone, 4));
+    plain.setAttribute("much", new Float32BufferAttribute(much, 4));
+  }
   plain.setAttribute("position", shape.getAttribute("position"));
   plain.setAttribute("normal", shape.getAttribute("normal"));
   plain.setIndex(shape.index);
@@ -104,13 +88,15 @@ function bodyOf(
   wears: readonly string[],
   fine: boolean,
 ): BufferGeometry[] {
-  return people[hero].parts
+  const { names, parts } = people[hero];
+  const joints = names.map(danceJoint);
+  return parts
     .filter(({ name }) => wears.includes(name))
     .map((part) =>
       plainOf(
         coarser(
-          shapeOf(part, () => 0),
-          (part.name === "face" ? 0.008 : 0.016) * (fine ? 1 : 3.4),
+          shapeOf(part, (packed) => joints[packed] ?? 0),
+          (part.name === "face" ? 0.01 : 0.021) * (fine ? 1 : 2.7),
         ),
       ),
     );
@@ -121,6 +107,7 @@ function folded(
   outline: readonly (readonly [number, number])[],
   folds: number,
   deep: number,
+  hung: Hung,
 ): BufferGeometry {
   const shape = new LatheGeometry(
     outline.map(([r, y]) => new Vector2(r, y)),
@@ -137,7 +124,7 @@ function folded(
     at.setXYZ(i, x * much, y, z * much * 0.86);
   }
   shape.computeVertexNormals();
-  return plainOf(shape);
+  return plainOf(shape, hung);
 }
 
 // Hair of so many tufts round a head, each standing out from it: round ones for a cloud of curls, long ones for locs.
@@ -159,13 +146,13 @@ function tufts(
     const way = new Vector3(Math.cos(a) * flat, high, Math.sin(a) * flat);
     const one = new SphereGeometry(
       size * (0.8 + random() * 0.45) * (fine ? 1 : 1.8),
-      fine ? 7 : 4,
-      fine ? 5 : 3,
+      fine ? 6 : 4,
+      fine ? 4 : 3,
     );
     one.scale(1, long * (0.8 + random() * 0.4), 1);
     one.applyQuaternion(new Quaternion().setFromUnitVectors(up, way));
     one.translate(way.x * far.x, way.y * far.y, way.z * far.z);
-    return plainOf(one);
+    return plainOf(one, on("head"));
   });
 }
 
@@ -174,6 +161,8 @@ const placed = (
   at: Vector3,
 ): BufferGeometry[] => shapes.map((shape) => shape.translate(at.x, at.y, at.z));
 
+// Whose body each of the three has.
+export const bodies: readonly HeroId[] = ["heerah", "ali", "heerah"];
 const makes: readonly ((fine: boolean) => BufferGeometry[])[] = [
   // A mother: her hair a great cloud.
   (fine) => [
@@ -196,6 +185,7 @@ const makes: readonly ((fine: boolean) => BufferGeometry[])[] = [
       ],
       9,
       0.1,
+      robed,
     ),
     ...placed(
       tufts(fine, 70, 0.014, 5.2, new Vector3(0.13, 0.17, 0.13), 5),
@@ -219,6 +209,7 @@ const makes: readonly ((fine: boolean) => BufferGeometry[])[] = [
           ],
           7,
           -0.05,
+          on("head"),
         ),
       ],
       headOf("heerah").add(new Vector3(0, 0.035, -0.02)),
@@ -232,6 +223,7 @@ const makes: readonly ((fine: boolean) => BufferGeometry[])[] = [
       ],
       8,
       0.09,
+      on("chest"),
     ),
   ],
 ];
@@ -247,48 +239,4 @@ export function spiritShapes(fine: boolean): readonly BufferGeometry[] {
     });
   known.set(fine, made);
   return made;
-}
-
-// So many of them together: where each stands and how much of it shows (0 to 1) are set one at a time, then drawn at once.
-export interface Gathering {
-  readonly group: Group;
-  put(index: number, matrix: Matrix4, shown: number): void;
-  settle(): void;
-}
-
-export function gather(count: number, fine: boolean): Gathering {
-  const group = new Group();
-  group.visible = false;
-  const kinds = spiritShapes(fine).map((shape, kind, all) => {
-    const own = Math.max(1, Math.ceil((count - kind) / all.length));
-    const shown = new InstancedBufferAttribute(new Float32Array(own), 1);
-    const figure = plainOf(shape);
-    figure.setAttribute("shown", shown);
-    const drawn = new InstancedMesh(figure, spiritPaint(), own);
-    const hidden = new InstancedMesh(figure, spiritDepth(), own);
-    hidden.instanceMatrix = drawn.instanceMatrix;
-    drawn.renderOrder = 2;
-    hidden.renderOrder = 1;
-    for (const mesh of [hidden, drawn]) {
-      mesh.name = "spirits";
-      mesh.frustumCulled = false;
-      group.add(mesh);
-    }
-    return { drawn, shown };
-  });
-  return {
-    group,
-    put(index, matrix, shown) {
-      const kind = kinds[index % kinds.length];
-      const at = Math.floor(index / kinds.length);
-      kind?.drawn.setMatrixAt(at, matrix);
-      kind?.shown.setX(at, shown);
-    },
-    settle() {
-      for (const { drawn, shown } of kinds) {
-        drawn.instanceMatrix.needsUpdate = true;
-        shown.needsUpdate = true;
-      }
-    },
-  };
 }

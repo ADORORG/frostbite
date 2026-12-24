@@ -218,7 +218,7 @@ export function buildWorld(
       house.update(state.x / 1000, state.z / 1000, dt);
       const ride = frame.car ?? null;
       car.update(ride, ride === null ? 0 : groundAt(ride.x, ride.z), time);
-      crowd.update(lit, time, (time * beatsPerSecond) % 1);
+      crowd.update(lit, (time * beatsPerSecond) % 1);
       // A lead gone grey is taken gently into a coil of grey figures.
       coil.update(
         ending.kind === "grey" ? (frame.lead?.at ?? null) : null,

@@ -46,6 +46,12 @@ MOVES = {
     "danceZora": lambda: loop("141_12", 0.9, 3.2, 0.4),
     "groove": lambda: loop("15_04", 109.4, 113.6, 0.5),
     "swing": lambda: loop("15_04", 98.9, 102.7, 0.4),
+    # The ancestors' own: deep in the knees, an arm swept up to the sky and round again, one side and then the other; a whirl with both
+    # arms up; and a stamp and a kick.
+    "praise": lambda: loop("94_09", 2.2, 6.6, 0.8),
+    "answer": lambda: loop("94_09", 8.0, 14.0, 0.9),
+    "whirl": lambda: loop("55_01", 2.4, 8.0, 0.8),
+    "stamp": lambda: loop("94_05", 1.8, 6.2, 0.8),
     # What they get up to, left alone.
     "jacks": lambda: loop("13_30", 0.0, 1.5, 0.3, 20, 0.0),
     "twists": lambda: loop("13_30", 3.4, 6.6, 0.4),

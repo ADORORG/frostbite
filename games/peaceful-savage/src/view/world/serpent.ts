@@ -8,7 +8,7 @@ import { centre, headAt, lie, risingLasts, risingWay } from "./snake/rising.ts";
 import { snakeFacts } from "./snake/shapes.ts";
 import { snakeLight } from "./snake/skin.ts";
 import { createSpine } from "./snake/spine.ts";
-import { gather } from "./spirits.ts";
+import { gather } from "./gathering.ts";
 
 // The giant sly snake, made of every feeling the bloodline was told to put away: a great grey body with the ancestors asleep in it, one
 // against another, all along it, as they were modelled in Blender (`art/serpent`). Until the family comes to the hill in their jackets it
@@ -98,6 +98,18 @@ export function buildSerpent(fine = true): Serpent {
           size.setScalar(0.35 + 0.6 * woken),
         ),
         woken * (1 - smooth(start + 1.7, start + 2.5, release)),
+        // Free, they dance as they go up.
+        {
+          at: time + k * 0.37,
+          dance: "greet",
+          next: {
+            at: Math.max(0, release - start) + (k % 5) * 0.2,
+            dance:
+              (["praise", "whirl", "answer", "swing"] as const)[k % 4] ??
+              "praise",
+            much: smooth(start + 0.3, start + 0.9, release),
+          },
+        },
       );
     });
     free.settle();
