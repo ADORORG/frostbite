@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Line3, Vector3 } from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { HeroId } from "../src/rules/constants.ts";
@@ -87,6 +87,23 @@ describe("a hug", () => {
           );
         }
       }
+      // Nobody's knee is in the other's leg.
+      for (const [one, held] of [
+        [a, b],
+        [b, a],
+      ] as const)
+        for (const mine of ["L", "R"] as const)
+          for (const side of ["L", "R"] as const) {
+            const knee = one.joint(`knee${mine}`);
+            const near = new Line3(
+              held.joint(`hip${side}`),
+              held.joint(`ankle${side}`),
+            ).closestPointToPoint(knee, true, new Vector3());
+            expect(
+              near.distanceTo(knee),
+              `${one.hero} ${mine} ${side}`,
+            ).toBeGreaterThan((one.height + held.height) * 0.036);
+          }
       show(family, state, hugLasts);
       expect(family.hugging()).toBeNull();
       expect(family.sounds()).toContain("hug");

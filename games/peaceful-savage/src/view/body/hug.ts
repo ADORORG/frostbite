@@ -3,6 +3,7 @@ import { Vector3 } from "three";
 import type { HeroId } from "../../rules/constants.ts";
 import type { Character } from "./character.ts";
 import { both, hand } from "./keys.ts";
+import { people } from "./people.ts";
 import { smooth } from "./profile.ts";
 import type { Quiet } from "./quiet.ts";
 
@@ -19,8 +20,11 @@ const front: Readonly<Record<HeroId, number>> = {
   zora: 0.105,
 };
 // How far apart two of them stand, the middle of one from the middle of the other, held close.
+// A grown-up who bends to a child leans in from further off, or their knees go through the child's.
+const stoop = (one: HeroId, other: HeroId): number =>
+  Math.max(0, Math.abs(people[one].height - people[other].height) - 0.1);
 export const hugApart = (one: HeroId, other: HeroId): number =>
-  front[one] + front[other] + 0.02;
+  front[one] + front[other] + 0.02 + stoop(one, other) * 0.3;
 
 // How closed the arms are (0 open, 1 round each other), `since` seconds after it began.
 export const closeness = (since: number): number =>
@@ -92,9 +96,9 @@ export function hugging(
       "head.nod": taller > 0.25 ? 0.25 * close : -0.1 * close,
       "head.tilt": 0.24 * close,
       "head.turn": (taller < -0.25 ? 0.75 : 0.3) * close,
-      "hips.drop": -Math.min(0.34, down * 0.55),
+      "hips.drop": -Math.min(0.1, down * 0.2),
       "hips.sway": rock * 0.018,
-      "spine.bend": Math.min(0.62, 0.1 * close + down * 0.72),
+      "spine.bend": Math.min(1, 0.1 * close + down * 1.6),
       "spine.side": rock * 0.05,
     },
   };
