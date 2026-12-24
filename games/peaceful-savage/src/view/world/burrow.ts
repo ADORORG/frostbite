@@ -9,7 +9,6 @@ import {
   SphereGeometry,
   Sprite,
   SpriteMaterial,
-  TorusGeometry,
   Vector3,
 } from "three";
 
@@ -18,9 +17,13 @@ import { noise, painted, softGlow, type Tone } from "../palette.ts";
 import { groundAt } from "./meadow.ts";
 import { shapesOf } from "./modelled.ts";
 import { metres } from "./rooms.ts";
+import { buildSnakeBody } from "./snake/body.ts";
+import { snakeLight } from "./snake/skin.ts";
+import { createSpine } from "./snake/spine.ts";
 
 // The giant snake, before anyone has seen it: it moves under the meadow. A ridge of turned earth runs along over it wherever it goes,
-// settling behind it; from time to time a loop of its grey back rolls up out of the grass and slides under again, never its head.
+// settling behind it; from time to time a loop of its body rolls up out of the grass, the sleepers in it going by, and slides under again;
+// never its head.
 // The hill it rests under is plain grass like the rest. It is seen whole only at the end, when the family comes to the hill in their
 // jackets: then the ground breaks open, clods of earth are thrown out all round, and it rises out of the torn earth (see
 // serpent.ts). All of this is only seen: the rules know the hill, and nothing else of the snake.
@@ -35,6 +38,7 @@ export interface Burrow {
     time: number,
     vision: boolean,
     healed?: number,
+    eye?: Vector3 | null,
   ): void;
 }
 
@@ -64,11 +68,17 @@ export function breachAt(time: number): number {
     : 0;
 }
 
+// The loop of it that shows: how much of its body is laid out for it, how deep it goes and how high it comes, in metres.
+const loop = { deep: -1.6, high: 0.7, long: 13.2, wide: 2.7 } as const;
+// How many metres it goes for each radian of its way round, there.
+const strideAt = (round: number): number =>
+  burrowAt(round + 0.01).distanceTo(burrowAt(round - 0.01)) / 0.02;
+
 const clods = 44;
 const over = new Vector3(0.6, 0.2, 0.77).normalize();
 const up_ = new Vector3(0, 1, 0);
 
-export function buildBurrow(tone: Tone): Burrow {
+export function buildBurrow(tone: Tone, fine = true): Burrow {
   const group = new Group();
   group.name = "burrow";
   const earth = painted(tone, { color: "#6b4a32", stuff: "soil" });
@@ -77,12 +87,11 @@ export function buildBurrow(tone: Tone): Burrow {
   const ridge = new InstancedMesh(lump, earth, clods);
   ridge.frustumCulled = false;
   ridge.receiveShadow = true;
-  // The loop of its back: an arch of grey.
-  const back = new Mesh(
-    new TorusGeometry(1.5, 0.46, 10, 28, Math.PI),
-    painted(tone, { color: "#a9a7bf", stuff: "snake" }),
-  );
-  back.castShadow = true;
+  // The loop of its body, on a spine of its own.
+  const spine = createSpine(loop.long, 54);
+  const glow = snakeLight();
+  const body = buildSnakeBody(spine, tone, glow, fine);
+  const back = body.group;
   // The torn ground where it comes up, and the clods thrown out of it. The torn ground lies on the hill, following its curve: a disc of
   // rings whose points are laid on the ground wherever it reaches (a flat plate would stand out over the hill's slopes like a table).
   const disc = new RingGeometry(0.02, 1, 36, 8).rotateX(-Math.PI / 2);
@@ -101,7 +110,7 @@ export function buildBurrow(tone: Tone): Burrow {
     unit.forEach(([across = 0, along = 0], index) => {
       const x = hill.x + across * torn.wide * reach;
       const z = torn.z + along * torn.deep * reach;
-      spot.setXYZ(index, x, groundAt(x, z) + 0.04, z);
+      spot.setXYZ(index, x, groundAt(x, z) + 0.1, z);
     });
     spot.needsUpdate = true;
     disc.computeVertexNormals();
@@ -140,7 +149,7 @@ export function buildBurrow(tone: Tone): Burrow {
   const size = new Vector3();
   return {
     group,
-    update(under, up, time, vision, healed = 0) {
+    update(under, up, time, vision, healed = 0, eye = null) {
       // As it rises the ground tears open under it, and the clods fly out, fall and lie where they land. Once the tree is lit the earth
       // grows over again: the tear closes and the clods sink into the grass, so the hill is whole for the family's show.
       const open = up * (1 - healed);
@@ -190,12 +199,30 @@ export function buildBurrow(tone: Tone): Burrow {
         ridge.setMatrixAt(clod, matrix);
       }
       ridge.instanceMatrix.needsUpdate = true;
-      const here = burrowAt(along - 0.1);
       const ahead = burrowAt(along - 0.05);
       const out = breachAt(time);
       back.visible = out > 0.01;
-      back.position.set(here.x, here.y - 1.96 + out * 1.5, here.z);
-      back.rotation.y = Math.atan2(-(ahead.z - here.z), ahead.x - here.x);
+      if (back.visible) {
+        // It comes up at one place, and the body goes by through it, up out of the grass and under again.
+        const began = Math.floor(time / breach.every) * breach.every;
+        const middle = (began + breach.lasts / 2) * pace - 0.1;
+        const stride = strideAt(middle);
+        spine.lay(
+          (far, at, way) => {
+            const off = far - loop.long / 2;
+            at.copy(burrowAt(middle + off / stride));
+            at.y +=
+              loop.deep +
+              (loop.high - loop.deep) *
+                out *
+                Math.exp(-((off / loop.wide) ** 2));
+            way.copy(up_);
+          },
+          () => 0.86,
+        );
+        body.settle(eye, -time * pace * stride);
+        glow.seen.value = vision ? 1 : 0;
+      }
       if (vision) {
         light.material.opacity = 0.5 + Math.sin(time * 2.2) * 0.12;
         light.position.set(ahead.x, ahead.y + 0.4, ahead.z);

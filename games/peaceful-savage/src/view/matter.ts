@@ -30,7 +30,9 @@ vec3 bent_(vec3 n, float high, float much) {
   vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition);
   vec3 r = cross(b, n), s = cross(n, a);
   float d = dot(a, r);
-  return normalize(abs(d) * n - much * sign(d) * (dFdx(high) * r + dFdy(high) * s));
+  // No step is steeper than a cliff, or its edge glints pixel by pixel.
+  float up = clamp(dFdx(high), -length(a), length(a)), along = clamp(dFdy(high), -length(b), length(b));
+  return normalize(abs(d) * n - much * sign(d) * (up * r + along * s));
 }
 // How much of a fine pattern of this many repeats can still be seen: gone where a repeat is smaller than the picture's own grain.
 float seen_(vec2 at) { vec2 w = fwidth(at); return 1.0 - smoothstep(0.22, 0.6, max(w.x, w.y)); }

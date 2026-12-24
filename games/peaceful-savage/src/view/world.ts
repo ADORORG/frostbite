@@ -6,6 +6,7 @@ import { createBeacons } from "./beacons.ts";
 import { createGuiding } from "./guiding.ts";
 import { buildLiving } from "./living.ts";
 import { drawingOf } from "./acting.ts";
+import { smooth } from "./body/profile.ts";
 import { buildEffects } from "./fx.ts";
 import { buildHolograms } from "./world/holograms.ts";
 import { buildSky } from "./sky.ts";
@@ -27,6 +28,7 @@ import { createRooms } from "./world/rooms.ts";
 import { buildBurrow, healedAt } from "./world/burrow.ts";
 import { buildCar } from "./world/car.ts";
 import { buildSerpent } from "./world/serpent.ts";
+import { risingLasts } from "./world/snake/rising.ts";
 import { buildSparky } from "./world/sparky.ts";
 import { buildSwing } from "./world/swing.ts";
 import { buildThings } from "./world/things.ts";
@@ -67,8 +69,8 @@ export function buildWorld(
   const tree = buildTree();
   tree.group.position.set(0, 0, 6);
   const greys = buildGreys();
-  const serpent = buildSerpent(Math.round(1200 * amount) + 200);
-  const burrow = buildBurrow(rooms.tones.meadow);
+  const serpent = buildSerpent(detail > 0);
+  const burrow = buildBurrow(rooms.tones.meadow, detail > 0);
   const car = buildCar(rooms.tones.meadow);
   const sparky = buildSparky(lights);
   const gathered = buildGathered(glass);
@@ -116,11 +118,11 @@ export function buildWorld(
     living,
   ])
     group.add(part.group);
-  const snake = new Vector3(0, groundAt(0, -18) + 3.4, -18);
+  const snake = serpent.face;
   const lamp = new Vector3(2.05, 1.3, 11.8);
   let warmth = 0;
   let heard = -1;
-  let rise = 0;
+  let risen: number | null = null;
   let gold = 0;
   return {
     group,
@@ -169,25 +171,38 @@ export function buildWorld(
       const finale = state.moment?.kind === "finale";
       const steps =
         finale && state.moment !== null ? state.moment.step / 11 : 0;
-      rise +=
-        ((finale || state.cause === "lit" ? 1 : 0) - rise) *
-        (1 - Math.exp(-0.8 * dt));
+      // It comes up out of its hill as the finale begins, and is seen whole for the first time; the film of it keeps its own time.
+      if (!finale && state.cause !== "lit") risen = null;
+      else
+        risen =
+          frame.rising ??
+          (risen === null ? (finale ? 0 : risingLasts) : risen + dt);
       gold +=
         ((state.cause === "lit" ? 1 : steps) - gold) *
         (1 - Math.exp(-1.2 * dt));
       const ending = frame.ending;
-      // It comes up out of its mound as the finale begins, and is seen whole for the first time.
-      const up = Math.min(1, rise * 2.5);
-      serpent.update(
-        rise,
+      serpent.update({
+        eye: frame.camera ?? null,
+        gaze:
+          frame.lead === null
+            ? null
+            : frame.lead.at.clone().setY(frame.lead.at.y + frame.lead.height),
         gold,
-        ending.kind === "lit" ? ending.since : 0,
+        release: ending.kind === "lit" ? ending.since : 0,
+        risen,
         time,
         vision,
-        up,
-      );
+      });
+      const up = risen === null ? 0 : smooth(0.6, 2.2, risen);
       const healed = ending.kind === "lit" ? healedAt(ending.since) : 0;
-      burrow.update(!finale && state.cause === null, up, time, vision, healed);
+      burrow.update(
+        !finale && state.cause === null,
+        up,
+        time,
+        vision,
+        healed,
+        frame.camera ?? null,
+      );
       // The ones it let go come home to the tree, and greet the family; and then the show, with them all round the stage.
       const lit = ending.kind === "lit" ? ending.since : null;
       ancestors.update(lit, time);

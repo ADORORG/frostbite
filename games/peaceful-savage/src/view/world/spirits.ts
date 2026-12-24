@@ -28,7 +28,11 @@ import { noise } from "../palette.ts";
 // away from the eye, clear through the middle). There are three of them to look at: a mother with a great crown of hair, a father in a
 // long robe with his locs standing up, and a grandmother in a tall headwrap; a gathering is made of many of each.
 const vertexShader = /* glsl */ `
-  attribute float shown;
+  #ifdef ALL_SHOWN
+    const float shown = 1.0;
+  #else
+    attribute float shown;
+  #endif
   varying vec3 vNormal;
   varying vec3 vView;
   varying float vShown;
@@ -58,8 +62,10 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-const spiritPaint = (): ShaderMaterial =>
+// `all` is for a shape that does not say how much of each is shown: all of it is.
+export const spiritPaint = (all = false): ShaderMaterial =>
   new ShaderMaterial({
+    ...(all ? { defines: { ALL_SHOWN: "" } } : {}),
     depthWrite: false,
     fragmentShader,
     transparent: true,

@@ -1,256 +1,152 @@
-import {
-  AdditiveBlending,
-  BufferAttribute,
-  CapsuleGeometry,
-  type CatmullRomCurve3,
-  Color,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshBasicMaterial,
-  Quaternion,
-  SphereGeometry,
-  Vector3,
-} from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
 
 import { smooth } from "../body/profile.ts";
-import { taperedTube } from "../body/tube.ts";
-import { noise, painted } from "../palette.ts";
-import { buildHead } from "./serpent-head.ts";
-import {
-  centre,
-  girth,
-  golds,
-  greys,
-  path,
-  rows,
-  scales,
-  sides,
-  toneAt,
-} from "./serpent-shape.ts";
+import { noise } from "../palette.ts";
+import { buildSnakeBody } from "./snake/body.ts";
+import { buildSnakeHead } from "./snake/head.ts";
+import { centre, headAt, lie, risingLasts, risingWay } from "./snake/rising.ts";
+import { snakeFacts, snakeShape } from "./snake/shapes.ts";
+import { snakeLight } from "./snake/skin.ts";
+import { createSpine } from "./snake/spine.ts";
+import { spiritPaint } from "./spirits.ts";
 
-// The giant sly snake on the hill, made of every feeling the bloodline was told to put away (designed in Blender, built here from the
-// same numbers). From the start it lies asleep round the hilltop: three loops laid one on another, grey with dark saddles down its back
-// and a pale belly, its chin on its own coil and its eyes shut, breathing slow and deep. Savage Vision shows what is hidden in it: the
-// small curled figures of the ancestors, all along it. When the family comes in their jackets it wakes and rears up in an S to look down
-// at them with sorrowful eyes; as the family works the moment through it warms to gold from the tail up; and when the tree is lit it
-// lets them go: the body fades, and the ancestors light up and rise out of it, home (they come to the tree in the hall: see
-// ancestors.ts).
+// The giant sly snake, made of every feeling the bloodline was told to put away: a great grey body with the ancestors asleep in it, one
+// against another, all along it, as they were modelled in Blender (`art/serpent`). Until the family comes to the hill in their jackets it
+// is under the ground (burrow.ts); then it breaks out and winds itself round the hilltop (`snake/rising.ts`), and rears up to look down at
+// them with sorrowful eyes. As the family works the moment through it warms to gold from the tail up; and when the tree is lit it lets them
+// go: the body fades from the tail, and each of them rises out of it as light, home (they come to the tree in the hall: see ancestors.ts).
+export interface SerpentFrame {
+  // The seconds since it began to rise (null while it is still under the ground), how much of it is gold (0 to 1), and the seconds since the
+  // tree was lit (0 before).
+  readonly risen: number | null;
+  readonly gold: number;
+  readonly release: number;
+  readonly eye: Vector3 | null;
+  // Whom it looks at.
+  readonly gaze: Vector3 | null;
+  readonly time: number;
+  readonly vision: boolean;
+}
+
 export interface Serpent {
   readonly group: Group;
-  // `wake` 0 asleep to 1 risen, `gold` 0 to 1 as it is healed, the seconds since the tree was lit (0 before), and whether Savage
-  // Vision is open.
-  update(
-    wake: number,
-    gold: number,
-    release: number,
-    time: number,
-    vision: boolean,
-    up?: number,
-  ): void;
+  // Where its face is, for the camera.
+  readonly face: Vector3;
+  update(frame: SerpentFrame): void;
 }
 
-// Where one of the curled ancestors lies in the body, on its top or its sides: `around` 0 is one side, a quarter turn the top.
-function lying(curve: CatmullRomCurve3, t: number, around: number): Vector3 {
-  const along = curve.getTangentAt(t);
-  const side = along.clone().cross(new Vector3(0, 1, 0));
-  if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-  side.normalize();
-  const top = side.clone().cross(along).normalize();
-  const r = girth(t) * 0.92;
-  return curve
-    .getPointAt(t)
-    .addScaledVector(side, Math.cos(around) * r)
-    .addScaledVector(top, Math.sin(around) * r);
-}
+export const letGoLasts = 4;
+// How much of its body there is, in metres: more than the whole of its way, so the tail is always under the ground.
+const bodyLong = 54;
+const places = 170;
+const perLength = 8;
 
-// How deep it lies under the hill before it rises.
-const depth = 3.4;
-
-export function buildSerpent(count: number): Serpent {
-  const random = noise(2_027);
+export function buildSerpent(fine = true): Serpent {
   const group = new Group();
-  // Everything is placed from the hilltop, so the whole of it can breathe.
-  const coil = new Group();
-  coil.position.copy(centre);
-  group.add(coil);
-  const asleep = path(false);
-  const awake = path(true);
-  const rest = asleep.getSpacedPoints(rows - 1);
-  const risen = awake.getSpacedPoints(rows - 1);
-  const shape = taperedTube(rest, { radius: girth, sides });
-  const positions = Float32Array.from(shape.getAttribute("position").array);
-  const normals = Float32Array.from(shape.getAttribute("normal").array);
-  const placed = new BufferAttribute(positions, 3);
-  const turned = new BufferAttribute(normals, 3);
-  shape.setAttribute("position", placed);
-  shape.setAttribute("normal", turned);
-  const shades = new BufferAttribute(new Float32Array(placed.count * 3), 3);
-  shape.setAttribute("color", shades);
-  const uv = shape.getAttribute("uv");
-  const tones = Array.from({ length: placed.count }, (_, index) =>
-    toneAt(uv.getX(index), uv.getY(index)),
-  );
-  const skin = painted(
-    { value: 1 },
-    {
-      color: "#ffffff",
-      emissive: "#ffc04a",
-      emissiveIntensity: 0.1,
-      emissiveMap: scales(),
-      stuff: "snake",
-      transparent: true,
-      vertexColors: true,
-    },
-  );
-  const body = new Mesh(shape, skin);
-  body.castShadow = true;
-  coil.add(body);
-  const head = buildHead(skin);
-  coil.add(head.made);
-  // The ancestors hidden in it, curled small all along the body: light, seen in Savage Vision and as they are let go.
-  const figure = mergeGeometries([
-    new CapsuleGeometry(0.09, 0.13, 4, 8).rotateX(1.2),
-    new SphereGeometry(0.085, 8, 6).translate(0, 0.1, 0.1),
-  ]);
-  const light = new MeshBasicMaterial({
-    blending: AdditiveBlending,
-    depthWrite: false,
-    opacity: 0,
-    transparent: true,
-  });
-  const figures = new InstancedMesh(
-    figure ?? new SphereGeometry(0.1),
-    light,
+  group.name = "serpent";
+  const tone = { value: 1 };
+  const light = snakeLight();
+  const spine = createSpine(bodyLong, places);
+  const body = buildSnakeBody(spine, tone, light, fine);
+  const head = buildSnakeHead(tone, light, bodyLong, fine);
+  const way = risingWay();
+  group.add(body.group, head.group);
+  // Each of them, as light, once they are let go.
+  const count = Math.floor(bodyLong / snakeFacts.long) * perLength;
+  const free = new InstancedMesh(
+    snakeShape("sleeper"),
+    spiritPaint(true),
     count,
   );
-  figures.frustumCulled = false;
-  coil.add(figures);
-  const slots = Array.from({ length: count }, () => {
-    const t = 0.06 + random() * 0.92;
-    const around = (random() * 1.5 - 0.25) * Math.PI;
-    return {
-      awake: lying(awake, t, around),
-      rest: lying(asleep, t, around),
-      spin: random() * Math.PI * 2,
-      t,
-    };
-  });
+  free.frustumCulled = false;
+  free.visible = false;
+  group.add(free);
+  const random = noise(2_027);
+  const ones = Array.from({ length: count }, (_, k) => ({
+    far: ((k + 0.5) / count) * bodyLong,
+    off: random() * 0.5,
+    round: (random() - 0.5) * 3.6,
+    spin: (random() - 0.5) * 2.4,
+  }));
   const matrix = new Matrix4();
-  const here = new Vector3();
-  const size = new Vector3();
+  const at = new Vector3();
+  const out = new Vector3();
   const turn = new Quaternion();
-  const spinAxis = new Vector3(0, 1, 0);
-  const shade = new Color();
-  const palette = greys.map((grey) => grey.clone());
-  const pale = new Color("#d9d2ff");
-  const warm = new Color("#ffc65e");
-  const end = new Vector3();
-  const facing = new Vector3();
-  const origin = new Vector3();
-  // How far awake the body was last laid out and the figures last placed, and the gold last painted (-1: not yet).
-  let built = 0;
-  let laid = -1;
-  let gilded = -1;
-  // The body laid out between asleep and awake: the spine eased from one to the other, the tube made again round it.
-  const layOut = (wake: number): void => {
-    const spine = rest.map((point, row) =>
-      point.clone().lerp(risen[row] ?? point, wake),
-    );
-    const next = taperedTube(spine, { radius: girth, sides });
-    positions.set(next.getAttribute("position").array);
-    normals.set(next.getAttribute("normal").array);
-    next.dispose();
-    placed.needsUpdate = true;
-    turned.needsUpdate = true;
-    shape.computeBoundingSphere();
-    built = wake;
-  };
-  const paint = (gold: number): void => {
-    gilded = gold;
-    // Healed from the tail (the first row) up to how far the moment has come; each end takes the colour of its row.
-    const reach = gold * 1.07;
-    tones.forEach((tone, index) => {
-      const row =
-        index < rows * sides
-          ? Math.floor(index / sides)
-          : index === rows * sides
-            ? 0
-            : rows - 1;
-      shade
-        .copy(greys[tone] ?? shade)
-        .lerp(
-          golds[tone] ?? shade,
-          1 - smooth(reach - 0.06, reach, row / rows),
-        );
-      shades.setXYZ(index, shade.r, shade.g, shade.b);
+  const own = new Quaternion();
+  const size = new Vector3();
+  const up = new Vector3(0, 1, 0);
+  const face = new Vector3(centre.x, centre.y + 6.2, centre.z + 3.6);
+  const gazed = new Vector3();
+  const facing = new Quaternion();
+  const level = new Quaternion();
+  const toward = new Matrix4();
+  const letGo = (release: number, time: number): void => {
+    free.visible = release > 0;
+    if (!free.visible) return;
+    ones.forEach(({ far, off, round, spin }, k) => {
+      spine.place(far, at);
+      spine.turn(far, turn);
+      out.set(Math.sin(round), Math.cos(round), 0).applyQuaternion(turn);
+      at.addScaledVector(out, snakeFacts.wide);
+      // The tail first: each comes up out of it, uncurling into light, and away.
+      const start = (far / bodyLong) * 1.7 + off * 0.4;
+      const going = smooth(start, start + 1.9, release);
+      at.addScaledVector(out, going * 0.9);
+      at.y += going * going * 9;
+      at.x += Math.sin(time * 1.4 + k) * 0.25 * going;
+      size.setScalar(
+        1.2 *
+          smooth(start - 0.25, start + 0.2, release) *
+          (1 - smooth(start + 1.2, start + 2.1, release)),
+      );
+      own.setFromAxisAngle(up, spin * (1 + going * 2));
+      free.setMatrixAt(k, matrix.compose(at, turn.multiply(own), size));
     });
-    shades.needsUpdate = true;
-    slots.forEach((slot, index) => {
-      figures.setColorAt(index, slot.t < gold ? warm : pale);
-    });
-    if (figures.instanceColor !== null)
-      figures.instanceColor.needsUpdate = true;
-    palette.forEach((tone, index) => {
-      tone
-        .copy(greys[index] ?? tone)
-        .lerp(golds[index] ?? tone, smooth(0.9, 1, gold));
-    });
+    free.instanceMatrix.needsUpdate = true;
   };
   return {
+    face,
     group,
-    update(wake, gold, release, time, vision, up = 1) {
-      // Under the ground until it rises (burrow.ts shows where it is); gone once the last of them has risen out of it.
-      group.visible = release < 4 && up > 0.001;
-      group.position.y = -(1 - up) * depth;
-      if (!group.visible) return;
-      const fade = smooth(0, 1.6, release);
-      // Asleep it breathes, slow and deep; awake it holds its breath.
-      const breath = Math.sin(time * 0.55) * (1 - wake);
-      coil.scale.set(1 + breath * 0.012, 1 + breath * 0.02, 1 + breath * 0.012);
-      if (Math.abs(wake - built) > 0.002) layOut(wake);
-      if (Math.abs(gold - gilded) > 0.005) paint(gold);
-      skin.emissiveIntensity = 0.1 + gold * 1.4 + fade;
-      skin.opacity = 1 - fade;
-      body.visible = fade < 0.999;
-      // The head rides the end of the neck: level on the coil asleep, looking down at the family awake.
-      const last = rows - 1;
-      end.copy(rest[last] ?? end).lerp(risen[last] ?? end, wake);
-      end.y += Math.sin(time) * 0.08 * wake;
-      head.made.position.copy(end);
-      facing
-        .set(Math.sin(time * 0.4) * 0.14 * wake, -0.08 - 0.52 * wake, 1)
-        .normalize();
-      head.made.quaternion.setFromRotationMatrix(
-        matrix.lookAt(facing, origin, spinAxis),
+    update({ eye, gaze, gold, release, risen, time, vision }) {
+      group.visible = risen !== null && release < letGoLasts;
+      if (risen === null || !group.visible) return;
+      const to = headAt(risen, way.long);
+      const tail = to - bodyLong;
+      const settled = smooth(risingLasts - 3, risingLasts, risen);
+      spine.lay(
+        (far, spot, above) => {
+          lie(way, tail + far, to, time * (0.4 + 0.6 * settled), spot, above);
+        },
+        // A little finer where the neck comes to the head.
+        (far) => 0.94 + 0.06 * smooth(0, 6, bodyLong - far),
       );
-      head.made.scale.setScalar(1 - fade);
-      head.made.visible = fade < 0.999;
-      head.update(wake, palette);
-      // Savage Vision shows who is curled up inside it; healed, they glow through; let go, they light up and rise.
-      const seen = vision ? 0.55 + Math.sin(time * 2.2) * 0.12 : 0;
-      const going = smooth(0, 1.2, release);
-      light.opacity = Math.max(seen, gold * 0.22, going * 0.9);
-      figures.visible = light.opacity > 0.01;
-      // The figures lie still while it sleeps; they are placed again only while it wakes, sways awake, or lets them go.
-      if (!figures.visible) return;
-      if (laid >= 0 && wake < 0.001 && laid < 0.001 && release === 0) return;
-      laid = wake;
-      slots.forEach((slot, index) => {
-        here.copy(slot.rest).lerp(slot.awake, wake);
-        // Let go, the tail first: each rises out of the body, home.
-        const rising = smooth(slot.t * 0.5, slot.t * 0.5 + 1.5, release);
-        here.y += rising * 7;
-        size.setScalar(
-          1 - smooth(slot.t * 0.5 + 1, slot.t * 0.5 + 2.6, release),
-        );
-        turn.setFromAxisAngle(spinAxis, slot.spin + time * 0.2 * wake);
-        matrix.compose(here, turn, size);
-        figures.setMatrixAt(index, matrix);
-      });
-      figures.instanceMatrix.needsUpdate = true;
+      body.settle(eye);
+      light.gold.value = gold * 1.05;
+      light.gone.value =
+        release > 0 ? smooth(0, 2.6, release) * 1.12 - 0.04 : -1;
+      light.seen.value = vision ? 1 : 0;
+      // The head rides the end of its neck. While it goes, it looks where it is going; once it has come up, down at whoever has come.
+      spine.place(bodyLong, at);
+      spine.turn(bodyLong, turn);
+      head.group.position.copy(at);
+      gazed.copy(gaze ?? at.clone().add(new Vector3(0, -2, 6)));
+      toward.lookAt(gazed, at, up);
+      level.setFromRotationMatrix(toward);
+      facing.copy(turn).slerp(level, settled * 0.78);
+      own.setFromAxisAngle(
+        new Vector3(0, 0, 1),
+        0.09 * Math.sin(time * 0.43) * settled,
+      );
+      head.group.quaternion.copy(facing).multiply(own);
+      head.group.updateMatrixWorld();
+      head.update(
+        gaze === null ? null : head.group.worldToLocal(gazed.copy(gaze)),
+        0.9 + 0.08 * Math.sin(time * 0.31) + (gold > 0.6 ? 0.1 : 0),
+        time,
+      );
+      head.group.visible = light.gone.value < 1;
+      face.set(0, 0.1, 1.3).applyQuaternion(head.group.quaternion).add(at);
+      letGo(release, time);
     },
   };
 }

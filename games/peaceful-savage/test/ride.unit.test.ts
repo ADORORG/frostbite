@@ -216,7 +216,7 @@ describe("the giant snake under the meadow", () => {
         spot?.getY(index),
         spot?.getZ(index),
       ];
-      expect(y).toBeCloseTo(groundAt(x ?? 0, z ?? 0) + 0.04, 5);
+      expect(y).toBeCloseTo(groundAt(x ?? 0, z ?? 0) + 0.1, 5);
     }
     // Once the tree is lit it grows over: half closed, then gone, clods and all, before the show begins.
     burrow.update(false, 1, 5, false, 0.5);

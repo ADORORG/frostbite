@@ -31,6 +31,8 @@ export interface WorldFrame {
   readonly marked?: Vector3 | null;
   // The hover car after the show (null: not there).
   readonly car?: Riding | null;
+  // The seconds into the film of the great snake rising, while it plays.
+  readonly rising?: number | null;
   // How far forward the swing in the meadow has swung, in radians (0 at rest).
   readonly swing?: number;
   // Whether Sparky tugs the lead on toward the next step of the story.
