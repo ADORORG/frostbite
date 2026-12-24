@@ -22,6 +22,7 @@ const momentOf = (kind: MomentKind, over: Partial<Moment> = {}): Moment => ({
   exhaleUntil: -1,
   holding: -1,
   kind,
+  misses: 0,
   since: 0,
   skill: -1,
   step: 0,
@@ -134,8 +135,28 @@ describe("the shapes of light the lead draws", () => {
   });
 });
 
-describe("Sparky's tug when the story stalls", () => {
-  it("tugs only after a long while with no story and no moment, far from where the story goes next, and stops as it moves", () => {
+describe("the way on, shown to somebody who stands still", () => {
+  it("goes as soon as they set off the right way, and comes back only after nine more seconds still", () => {
+    const nudge = createNudge();
+    const at = (tick: number, moving = -1) =>
+      led({ moving, tick, x: 0, z: 1_800 });
+    nudge.update(at(100));
+    expect(nudge.update(at(100 + stallTicks))).toBe(true);
+    // Walking away from the tree (north, out of the door): still shown.
+    for (let k = 1; k < 30; k += 1)
+      expect(nudge.update(at(100 + stallTicks + k, 0))).toBe(true);
+    // Round, and toward it.
+    const back = 130 + stallTicks;
+    for (let k = 1; k < 20; k += 1) nudge.update(at(back + k, 8));
+    expect(nudge.update(at(back + 20, 8))).toBe(false);
+    expect(nudge.update(at(back + 25))).toBe(false);
+    expect(nudge.update(at(back + 10 + stallTicks))).toBe(false);
+    expect(nudge.update(at(back + 25 + stallTicks))).toBe(true);
+    // Sat down, or looking at something, is not being lost.
+    expect(nudge.update(at(back + 26 + stallTicks), true)).toBe(false);
+  });
+
+  it("is shown only far from where the story goes next, with no moment under way and nothing just done", () => {
     const nudge = createNudge();
     const far = led({ sparky: true, tick: 100, x: 0, z: -20_000 });
     expect(nudge.update(far)).toBe(false);

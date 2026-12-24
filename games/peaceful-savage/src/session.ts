@@ -24,6 +24,7 @@ export type InputType =
   | "end"
   | "hurry"
   | "lead"
+  | "leave"
   | "move"
   | "practice"
   | "release"

@@ -25,12 +25,14 @@ export interface Spot {
 
 export interface Overlay {
   // `look` is what the lead holds up to look at, if anything (see reading.ts), and `spot` where the thing in reach is seen on the screen
-  // (null for the prompt's own place at the foot).
+  // (null for the prompt's own place at the foot). While somebody is `talking`, or a challenge is under way, theirs are the only words: the
+  // prompt is only its key, and nothing else is written.
   readonly show: (
     state: PlayState,
     now: number,
     look?: Look | null,
     spot?: Spot | null,
+    talking?: boolean,
   ) => void;
   readonly hear: (news: News, now: number) => void;
 }
@@ -79,7 +81,7 @@ export function createOverlay(actWord: () => string): Overlay {
       toast.textContent = line;
       until = now + toastMs;
     },
-    show(state, now, look = null, spot = null) {
+    show(state, now, look = null, spot = null, talking = false) {
       const aim = aimOf(state);
       const sat = seating.update(state, 0);
       const open = look?.at.kind === "book" ? look.at : null;
@@ -95,7 +97,11 @@ export function createOverlay(actWord: () => string): Overlay {
               ? promptFor(aim.target, state, thingIds)
               : seatedWords[sat.seat.kind];
       const line =
-        does === null ? (hillHint(state) ?? "") : `[${actWord()}] ${does}`;
+        does === null
+          ? talking
+            ? ""
+            : (hillHint(state) ?? "")
+          : `[${actWord()}] ${does}`;
       if (line !== written) {
         written = line;
         writeWithCaps(prompt, line);
@@ -103,6 +109,7 @@ export function createOverlay(actWord: () => string): Overlay {
       // Over the thing itself, unless a book is open, the lead is sat down, or the thing is out of the picture.
       const over = does !== null && open === null && sat === null ? spot : null;
       prompt.dataset.over = String(over !== null);
+      prompt.dataset.brief = String(talking && does !== null);
       // As much of it as there is either side of the thing must be in the picture.
       const half = prompt.offsetWidth / Math.max(1, picture.offsetWidth) / 2;
       const side = Math.max(0.16, half + 0.02);
@@ -123,7 +130,8 @@ export function createOverlay(actWord: () => string): Overlay {
       if (page.textContent !== words) page.textContent = words;
       // A clue is read from its scroll, so its line over the screen is kept for the ear.
       toast.dataset.read = String(look?.at.kind === "clue");
-      if (now >= until) toast.textContent = "";
+      if (now >= until || talking || state.moment !== null)
+        toast.textContent = "";
     },
   };
 }

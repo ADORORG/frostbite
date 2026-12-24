@@ -14,8 +14,9 @@ import type { News, PlayState } from "../src/rules/types.ts";
 import { library } from "../src/script/books.ts";
 import { questPresses } from "../src/script/press.ts";
 import { readingWords, seatedWords } from "../src/script/prompts.ts";
-import { firstLines, roomLines } from "../src/script/speech.ts";
+import { firstLines } from "../src/script/speech.ts";
 import { beatSteps } from "../src/script/steps.ts";
+import { sideTips } from "../src/script/tips.ts";
 import type { Look } from "../src/view/reading.ts";
 import { byId, loadPage } from "./support/dom.ts";
 import { drawing, noDrawing } from "./support/pen.ts";
@@ -149,17 +150,28 @@ describe("the box the family talks in", () => {
         () => undefined,
         createFaces(() => null),
       );
-      const room = { lead, spark: 60, x: 6_900, z: 9_400 };
+      // The bench on the porch, with Kai found and his tower in pieces: a while with nothing said, and somebody thinks of it.
       let words = "";
-      for (let tick = 1; tick < 900; tick += 3) {
-        const x = room.x + (tick % 2) * 900;
-        speech.show(led({ ...room, tick, x }), tick * 33, false, false);
+      for (let tick = 1; tick < 3_600; tick += 3) {
+        const state = led({
+          deck: true,
+          lead,
+          pancakes: true,
+          party: lead === "kai" ? ["heerah"] : ["kai"],
+          spark: 60,
+          sparky: true,
+          tick,
+          touchedTree: true,
+          ...nowhere,
+          x: nowhere.x + (tick % 2) * 900,
+        });
+        speech.show(state, tick * 33, false, false);
         words += ` ${byId("speech-heard").textContent}`;
       }
       return words;
     };
-    expect(said("kai")).toContain(roomLines.parents.words);
-    expect(said("heerah")).toContain(roomLines.parents.own?.words);
+    expect(said("heerah")).toContain(plainOf(sideTips.tower.words));
+    expect(said("kai")).toContain(plainOf(sideTips.tower.own?.words ?? "?"));
   });
 });
 
@@ -182,7 +194,7 @@ describe("whoever leads, in a challenge's panel", () => {
       plainOf(beatSteps.first.words),
     );
     expect(byId("moment-hint").querySelector("kbd")?.textContent).toBe("E");
-    expect(byId("moment-heard").textContent).toContain("Zora: Watch");
+    expect(byId("moment-heard").textContent).toContain("Zora: Press E when");
     expect(heard).toEqual(["zoraA"]);
     const missed = { ...forging, news: news("beat-miss", "", 40) };
     voice.show(missed);

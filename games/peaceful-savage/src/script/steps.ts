@@ -7,98 +7,98 @@ const say = (words: string, touch: string, mood: Line["mood"] = "calm") =>
 
 export const beatSteps = {
   first: say(
-    "Watch the ring close! Press [E] right as it lands on the gold.",
-    "Watch the ring close! Tap right as it lands on the gold.",
+    "Press [E] when the ring touches the gold.",
+    "Tap when the ring touches the gold.",
+  ),
+  // Missed again and again: the ring waits longer each time, and nobody has to stay.
+  leave: say(
+    "It gets easier. Or walk away, and it'll wait for us.",
+    "It gets easier. Or drag to walk away. It'll wait for us.",
+    "smile",
   ),
   missed: say(
-    "Nearly! Wait until the ring touches the gold, then press [E].",
-    "Nearly! Wait until the ring touches the gold, then tap.",
+    "So close! Wait for the gold, then [E].",
+    "So close! Wait for the gold, then tap.",
     "smile",
   ),
 } as const;
 // Each hand-key after the first beat, by its name.
 export const keySteps: readonly Line[] = [
   say(
-    "Now the Cup, to listen. Press [E] as the ring lands.",
-    "Now the Cup, to listen. Tap as the ring lands.",
+    "The Cup, to listen. [E] on the gold.",
+    "The Cup, to listen. Tap on the gold.",
   ),
   say(
-    "Now the Comb, to search. Press [E] as the ring lands.",
-    "Now the Comb, to search. Tap as the ring lands.",
+    "The Comb, to search. [E] on the gold.",
+    "The Comb, to search. Tap on the gold.",
   ),
   say(
-    "Now the Knot, to hold on. Press [E] as the ring lands.",
-    "Now the Knot, to hold on. Tap as the ring lands.",
+    "The Knot, to hold on. [E] on the gold.",
+    "The Knot, to hold on. Tap on the gold.",
   ),
   say(
-    "Now the Knock, to ask. Press [E] as the ring lands.",
-    "Now the Knock, to ask. Tap as the ring lands.",
+    "The Knock, to ask. [E] on the gold.",
+    "The Knock, to ask. Tap on the gold.",
   ),
   say(
-    "Now the Split, to open. Press [E] as the ring lands.",
-    "Now the Split, to open. Tap as the ring lands.",
+    "The Split, to open. [E] on the gold.",
+    "The Split, to open. Tap on the gold.",
   ),
-  say(
-    "Now the Let-Go. Press [E] as the ring lands, and let it go.",
-    "Now the Let-Go. Tap as the ring lands, and let it go.",
-  ),
+  say("And the Let-Go. [E] on the gold.", "And the Let-Go. Tap on the gold."),
 ];
 
 export const breathSteps = {
   in: say(
-    "Breathe in with me. Hold [E] down, and don't let go yet.",
-    "Breathe in with me. Press and hold, and don't let go yet.",
+    "Breathe in with me. Hold [E] down.",
+    "Breathe in with me. Press and hold.",
   ),
-  letGo: say("Now! Let go of [E].", "Now! Lift your finger.", "open"),
+  letGo: say("Now let go of [E].", "Now lift your finger.", "open"),
   missed: say(
-    "Not quite. Hold [E], count to four with me, then let go.",
-    "Not quite. Hold, count to four with me, then let go.",
+    "Once more. Hold [E], and count to four.",
+    "Once more. Hold, and count to four.",
     "smile",
   ),
-  out: say(
-    "And breathe out, nice and slow. You don't have to press anything.",
-    "And breathe out, nice and slow. You don't have to tap anything.",
-  ),
+  out: say("And breathe out, slow.", "And breathe out, slow."),
 } as const;
 // The counts of the breath in.
 export const countSteps: readonly Line[] = [
-  say("Keep holding. One...", "Keep holding. One..."),
-  say("Keep holding. Two...", "Keep holding. Two..."),
-  say("Keep holding. Three...", "Keep holding. Three..."),
-  say("Keep holding. Four...", "Keep holding. Four..."),
+  say("One...", "One..."),
+  say("Two...", "Two..."),
+  say("Three...", "Three..."),
+  say("Four...", "Four..."),
 ];
 
 export const chooseSteps = {
   family: say(
-    "What should I say? Press [1] or [2]. Pick the one that's kind and true.",
-    "What should I say? Tap the one that's kind and true.",
+    "[1] or [2]? Say what's kind and true.",
+    "Tap what's kind and true.",
   ),
   giant: say(
-    "They want to be heard. Press [1] or [2], and say the kind, true thing.",
-    "They want to be heard. Tap the kind, true thing to say.",
+    "They want to be heard. [1] or [2]?",
+    "They want to be heard. Tap what's true.",
   ),
   snake: say(
-    "It's trying to trick us. Press [1] or [2], and tell it something true.",
-    "It's trying to trick us. Tap the answer that's true.",
+    "It's a trick. Tell it what's true: [1] or [2]?",
+    "It's a trick. Tap what's true.",
     "worry",
   ),
   tricked: say(
-    "That one was the trick. Try the other answer.",
-    "That one was the trick. Tap the other answer.",
+    "That was the trick. Try the other one.",
+    "That was the trick. Tap the other one.",
     "worry",
   ),
 } as const;
 
 export const centreStep = say(
-  "Now look up. Press [E], and look yourself right in the eye.",
-  "Now look up. Tap, and look yourself right in the eye.",
+  "Now look up, right in the eye. [E].",
+  "Now look up, right in the eye. Tap.",
 );
 export const huddleStep = say(
-  "Everybody in close! Press [E] for a family huddle.",
-  "Everybody in close! Tap for a family huddle.",
+  "Everybody in close! Press [E].",
+  "Everybody in close! Tap.",
   "smile",
 );
 export const leanStep = say(
-  "He doesn't need fixing. Press [E] and I'll just sit with him.",
-  "He doesn't need fixing. Tap and I'll just sit with him.",
+  "Press [E], and just sit with him.",
+  "Tap, and just sit with him.",
 );

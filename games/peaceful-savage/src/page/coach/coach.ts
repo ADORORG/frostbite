@@ -1,7 +1,5 @@
-import { ticksPerSecond } from "../../rules/constants.ts";
-import { zoneAt } from "../../rules/geometry.ts";
 import type { PlayState } from "../../rules/types.ts";
-import { firstLines, roomLines } from "../../script/speech.ts";
+import { firstLines } from "../../script/speech.ts";
 import { nextOf } from "../../view/compass.ts";
 import { isHere, newsLine } from "./news.ts";
 import { createOnward } from "./onward.ts";
@@ -10,7 +8,7 @@ import type { Saying } from "./saying.ts";
 import { createTips } from "./tips.ts";
 
 // The family helping whoever plays: what has just happened first; then, beside something, what to press; then what to do next; then how to
-// use their hands; and last a word about the room they are in. Everything here is worked out from the run's state and its ticks, so a paused
+// use their hands. Few words, and never two voices. Everything here is worked out from the run's state and its ticks, so a paused
 // game waits, and none of it can change a run. What to do in a challenge is said in the challenge's own panel (step-voice.ts).
 export interface Hearing {
   // Whether what is being said, if anything is, may be broken in on by something of use.
@@ -28,9 +26,6 @@ export interface Coach {
     hearing: Hearing,
   ): Saying | null;
 }
-
-const roomAfter = ticksPerSecond * 12;
-const roomBreath = ticksPerSecond * 2;
 
 export function createCoach(): Coach {
   const said = new Set<string>();
@@ -80,14 +75,11 @@ export function createCoach(): Coach {
       const on = onward.next(state, tugging, idle);
       if (on !== null) return on;
       const side =
-        arrived || onward.pending() ? null : pressing.next(state, idle);
+        arrived || tugging || onward.pending()
+          ? null
+          : pressing.next(state, idle);
       if (side !== null) return side;
-      const quietFor = quiet ? state.tick - spoke : -1;
-      const tip = tips.next(state, quietFor);
-      if (tip !== null) return tip;
-      if (quietFor < roomBreath || state.tick < roomAfter) return null;
-      const zone = zoneAt(state);
-      return once({ key: `room:${zone}`, light: true, line: roomLines[zone] });
+      return tips.next(state, quiet ? state.tick - spoke : -1);
     },
   };
 }

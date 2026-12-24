@@ -6,13 +6,9 @@ import {
   withSound,
   type Progress,
 } from "@frostbite/game-sdk/best-progress";
-import { createGameClient, GameHostError } from "@frostbite/game-sdk/client";
+import { createGameClient } from "@frostbite/game-sdk/client";
 import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
-import {
-  connectToPlatform,
-  type PlatformPlay,
-  sendRun,
-} from "@frostbite/game-sdk/play";
+import { type PlatformPlay, sendRun } from "@frostbite/game-sdk/play";
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { byInput } from "@frostbite/game-sdk/touch";
 import { restartDelayMs } from "@frostbite/game-sdk/touch-start";
@@ -23,7 +19,9 @@ import { guide } from "./guide.ts";
 import { attachButtons, noteFor, type Phase } from "./page/buttons.ts";
 import { createCardPanel } from "./page/card-panel.ts";
 import { createCardMaker } from "./page/cards.ts";
+import { joinPlatform } from "./page/connect.ts";
 import { createEnding } from "./page/ending.ts";
+import { attachLooking } from "./page/looking.ts";
 import { createStageHands } from "./page/stage-hands.ts";
 import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
@@ -97,6 +95,8 @@ const screen = createScreen({
   sfx,
 });
 
+const looking = attachLooking(element("screen", "canvas"), running);
+
 function hear(news: News): void {
   const effect = soundOf(news);
   if (effect !== null) sound.sfx(effect);
@@ -114,6 +114,8 @@ function setPhase(next: Phase): void {
 }
 
 const animate = (): void => {
+  // Asked for first: whatever goes wrong in one frame, there is a next one.
+  if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
   const time = now();
   const state = shownState();
   screen.draw({
@@ -132,14 +134,15 @@ const animate = (): void => {
     stage: show.frame(time),
     state,
     time,
+    turned: looking.frame(time, state.moving >= 0),
   });
-  if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
 };
 
 pause.subscribe((paused) => {
   element("pause", "button").textContent = paused
     ? pauseCopy.resume
     : pauseCopy.pause;
+  main.dataset.paused = String(paused);
   note.textContent = paused ? pauseCopy.paused : noteFor(phase);
 });
 
@@ -268,29 +271,27 @@ const touched: Hands = {
     if (now() - offeredSince >= restartDelayMs) start();
   },
 };
-attachTouch(element("screen", "canvas"), main, show.wrap(touched, true));
+attachTouch(
+  element("screen", "canvas"),
+  main,
+  show.wrap(touched, true),
+  now,
+  looking.grabs,
+);
 
 async function connect(): Promise<void> {
-  let connected: string;
-  try {
-    await client.ready();
-    progress = restore(await client.progress.load());
+  const joined = await joinPlatform(client, (loaded) => {
+    progress = restore(loaded);
     sound.apply(progress.sound);
-    play = await connectToPlatform(client);
-    titles = await badges.learn();
-    connected = "Connected.";
-  } catch (error) {
-    connected =
-      error instanceof GameHostError
-        ? `The platform said: ${error.code}`
-        : "Could not connect to the platform. You can still play.";
-  }
-  status.textContent = connected;
+  });
+  play = joined.play;
+  if (play !== null) titles = await badges.learn();
+  status.textContent = joined.line;
   buttons.start.disabled = false;
   setPhase(phase);
   await new Promise((settle) => setTimeout(settle, 0));
   if (!screen.build())
-    status.textContent = `${connected} This device has no WebGL 2, so you play on a map.`;
+    status.textContent = `${joined.line} This device has no WebGL 2, so you play on a map.`;
 }
 
 setPhase("ready");

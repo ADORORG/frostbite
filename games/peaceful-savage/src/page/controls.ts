@@ -162,6 +162,8 @@ export function attachTouch(
   main: HTMLElement,
   hands: Hands,
   now: () => number = () => performance.now(),
+  // Whether a finger that has just gone down is for looking round with: then it never walks, and only a tap of it acts.
+  elsewhere: (event: PointerEvent) => boolean = () => false,
 ): () => void {
   let finger: number | null = null;
   let fromX = 0;
@@ -169,13 +171,20 @@ export function attachTouch(
   let since = 0;
   let dragging = false;
   let holding = false;
+  let looker: { id: number; since: number; x: number; y: number } | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const settle = (): void => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
   };
   const down = (event: PointerEvent): void => {
-    if (event.pointerType === "mouse" || finger !== null) return;
+    if (event.pointerType === "mouse") return;
+    if (hands.running() && !hands.inMoment() && elsewhere(event)) {
+      const { clientX: x, clientY: y, pointerId: id } = event;
+      looker = { id, since: now(), x, y };
+      return;
+    }
+    if (finger !== null) return;
     finger = event.pointerId;
     fromX = event.clientX;
     fromY = event.clientY;
@@ -204,6 +213,16 @@ export function attachTouch(
     hands.steer({ x, y }, Math.hypot(x, y) >= runPixels);
   };
   const up = (event: PointerEvent): void => {
+    if (looker !== null && event.pointerId === looker.id) {
+      const { since: from, x, y } = looker;
+      looker = null;
+      const still =
+        Math.hypot(event.clientX - x, event.clientY - y) < dragPixels;
+      if (!still || now() - from >= holdMs || !hands.running()) return;
+      hands.act(true);
+      hands.act(false);
+      return;
+    }
     if (event.pointerId !== finger) return;
     finger = null;
     settle();

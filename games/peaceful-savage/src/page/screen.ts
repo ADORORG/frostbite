@@ -8,10 +8,12 @@ import type { PlayState } from "../rules/types.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
 import type { StageControl } from "../view/show.ts";
+import type { Turned } from "../view/camera.ts";
 import { leapSeconds } from "../view/body/leap.ts";
 import { createNudge } from "../view/nudge.ts";
 import { hangingOver } from "../view/hanging.ts";
 import { createReading } from "../view/reading.ts";
+import { createSeating } from "../view/seats.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
 import { createDealer } from "./card-deal.ts";
 import type { Card, CardMaker } from "./cards.ts";
@@ -41,6 +43,8 @@ export interface ScreenFrame {
   readonly stage?: StageControl | null;
   readonly state: PlayState;
   readonly time: number;
+  // How the player has turned the camera.
+  readonly turned?: Turned | null;
 }
 
 export interface Screen {
@@ -75,7 +79,7 @@ export function createScreen(parts: ScreenParts): Screen {
   let depth: DepthView | null = null;
   let flat: CanvasRenderingContext2D | null = null;
   let jumpedAt: number | null = null;
-  // Whether the way on is shown, the story having stalled: worked out once a frame for the picture and for the words over it.
+  // Whether the way on is shown, the lead having stood still: worked out once a frame for the picture and for the words over it.
   const nudge = createNudge();
   const deal = createDealer();
   const sounding = createSounding(parts.sfx);
@@ -86,6 +90,8 @@ export function createScreen(parts: ScreenParts): Screen {
   const quest = createQuest();
   const stepVoice = createStepVoice(parts.sfx, faces);
   let drawnAt = 0;
+  let closely = false;
+  const seating = createSeating();
   return {
     build() {
       depth = createDepthView(
@@ -99,12 +105,14 @@ export function createScreen(parts: ScreenParts): Screen {
     draw(frame) {
       const { state } = frame;
       const chosen = parts.select.chosen();
-      const tugging = nudge.update(state);
+      const sat = seating.update(state, 0) !== null;
+      const tugging = nudge.update(state, sat || closely);
       sounding.update(frame.running ? state : null, frame.time);
       const look = reading.update(
         state,
         Math.max(0, Math.min(0.1, (frame.time - drawnAt) / 1_000)),
       );
+      closely = look !== null;
       drawnAt = frame.time;
       speech.show(
         frame.running ? state : null,
@@ -122,6 +130,7 @@ export function createScreen(parts: ScreenParts): Screen {
           state,
           talking: speech.talking(),
           tugging,
+          turned: frame.turned ?? null,
         });
       else if (flat !== null) drawMap(flat, state, chosen, frame.time / 1000);
       if (depth !== null) for (const heard of depth.sounds()) parts.sfx(heard);
@@ -142,6 +151,7 @@ export function createScreen(parts: ScreenParts): Screen {
         frame.time,
         depth === null ? null : look,
         aim === null ? null : (depth?.spot(hangingOver(aim)) ?? null),
+        speech.up() || state.moment !== null,
       );
       quest(frame.running ? state : null);
       parts.moment.show(state);

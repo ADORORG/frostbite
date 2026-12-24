@@ -9,20 +9,17 @@ import {
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
-  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
 import type { Character } from "./body/character.ts";
 import type { Tone } from "./palette.ts";
 import { tall } from "./matter.ts";
+import { glowFor } from "./glow.ts";
 import { createPace, ratioFor } from "./pace.ts";
 import { filmAlone } from "./portrait.ts";
+import { drawnOnce } from "./rehearsal.ts";
 import { surroundOf } from "./surround.ts";
 
 // The stage the world is drawn on: a WebGL renderer on the page's world canvas (behind the game screen, whose words are drawn over it),
@@ -93,37 +90,6 @@ export function isSoftware(context: Describes): boolean {
   } catch {
     // A context that cannot say what it runs on is taken to be a graphics card.
     return false;
-  }
-}
-
-interface Glow {
-  render(): void;
-  resize(width: number, height: number, ratio: number): void;
-}
-
-// The bloom: the scene drawn, its brightest parts blurred back over it, then tone mapped. Null where it cannot be made.
-function glowFor(
-  renderer: WebGLRenderer,
-  scene: Scene,
-  camera: PerspectiveCamera,
-): Glow | null {
-  try {
-    const composer = new EffectComposer(renderer);
-    const bloom = new UnrealBloomPass(new Vector2(640, 360), 0.38, 0.4, 1.0);
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-    return {
-      render() {
-        composer.render();
-      },
-      resize(width, height, ratio) {
-        composer.setPixelRatio(ratio);
-        composer.setSize(width, height);
-      },
-    };
-  } catch {
-    return null;
   }
 }
 
@@ -260,9 +226,15 @@ export function createStage(
     },
     async prepare() {
       try {
-        await renderer.compileAsync(scene, camera);
+        // Built for where the scene is drawn: built for the screen itself, every one would be built again at the first frame.
+        renderer.setRenderTarget(glow?.target ?? null);
+        const built = renderer.compileAsync(scene, camera);
+        renderer.setRenderTarget(null);
+        await built;
+        if (!software && glow !== null) drawnOnce(scene, glow.unseen);
       } catch {
         // Whatever could not be built ahead is built when it is first drawn.
+        renderer.setRenderTarget(null);
       }
     },
     portrait: (character, tone, close = false) =>

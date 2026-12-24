@@ -7,6 +7,8 @@ import type { Riding } from "./ride.ts";
 // What the world is told each frame, and what it answers (see world.ts).
 export interface WorldFrame {
   readonly dt: number;
+  // The way the camera looks.
+  readonly looking?: Vector3;
   readonly camera?: Vector3 | null;
   // Which of the books that can be read is out of its place, if one is.
   readonly taken?: number | null;

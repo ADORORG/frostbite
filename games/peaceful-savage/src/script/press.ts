@@ -145,7 +145,8 @@ export const questPresses = {
   },
 } as const satisfies Record<string, Prompt>;
 
-// Everything else worth a word: each kind the first time only (and what can be gathered, shorter, after).
+// Everything else worth a word: each kind the first time only (and what can be gathered, shorter, after). What the prompt over a thing says
+// well enough by itself (a lamp, a chair, the fridge) is not said again.
 export const sidePresses = {
   books: {
     first: say(
@@ -188,12 +189,6 @@ export const sidePresses = {
       "smile",
     ),
   },
-  light: {
-    first: say(
-      "It's dark over here. Press [E] and I'll switch the lamp on.",
-      "It's dark over here. Tap and I'll switch the lamp on.",
-    ),
-  },
   masterpiece: {
     first: say(
       "The canvas is all ready. Press [E] and let's mix a masterpiece!",
@@ -231,12 +226,6 @@ export const sidePresses = {
       "smile",
     ),
   },
-  seat: {
-    first: say(
-      "Want to rest a minute? Press [E] and I'll sit down.",
-      "Want to rest a minute? Tap and I'll sit down.",
-    ),
-  },
   song: {
     first: say(
       "There's a song waiting here, by the tree. Press [E] to sing it!",
@@ -263,12 +252,6 @@ export const sidePresses = {
       "They've come up! Press [E] and give them some water.",
       "They've come up! Tap and give them some water.",
       "smile",
-    ),
-  },
-  thing: {
-    first: say(
-      "Nearly everything in here does something. Press [E] and see!",
-      "Nearly everything in here does something. Tap and see!",
     ),
   },
 } as const satisfies Record<string, Prompt>;

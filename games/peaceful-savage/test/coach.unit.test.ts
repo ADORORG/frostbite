@@ -27,7 +27,6 @@ import {
   greetings,
   greyLines,
   newsLines,
-  roomLines,
 } from "../src/script/speech.ts";
 import { at, led } from "./support/states.ts";
 
@@ -113,11 +112,10 @@ describe("what to press", () => {
     });
     expect(besideOf(by(bowl, { thingsOn: lit }))).toBeNull();
     expect(besideOf(led({ x: 9_100, z: 5_950 }))?.kind).toBe("books");
-    expect(besideOf(by(thingAt("couch")))?.kind).toBe("seat");
-    expect(besideOf(by(thingAt("globe")))?.kind).toBe("thing");
-    const lamp = lamps[2] ?? places.lamp;
-    expect(besideOf(by(lamp))?.kind).toBe("light");
-    expect(besideOf(by(lamp, { lamps: lamps.map(() => true) }))).toBeNull();
+    // What the prompt over a thing says well enough.
+    expect(besideOf(by(thingAt("couch")))).toBeNull();
+    expect(besideOf(by(thingAt("globe")))).toBeNull();
+    expect(besideOf(by(lamps[2] ?? places.lamp))).toBeNull();
     const grown = {
       garden: [1, 0, 0],
       gardenAt: [0, -1, -1],
@@ -164,8 +162,13 @@ describe("what to press", () => {
         pressing.next({ ...state, tick: (tick += 20) }, true)?.line ?? null
       );
     };
-    expect(visit(by(thingAt("globe")))).toBe(sidePresses.thing.first);
-    expect(visit(by(thingAt("drum")))).toBeNull();
+    // The prompt over the globe, a lamp or a chair says enough.
+    expect(visit(by(thingAt("globe")))).toBeNull();
+    expect(visit(by(thingAt("couch")))).toBeNull();
+    expect(visit({ ...led(), x: 9_100, z: 5_950 })).toBe(
+      sidePresses.books.first,
+    );
+    expect(visit({ ...led(), x: 9_100, z: 5_950 })).toBeNull();
     const seen = led({ cluesSeen: led().cluesSeen.map(() => true) });
     const clue = (x: number, z: number) => ({
       ...seen,
@@ -175,7 +178,7 @@ describe("what to press", () => {
     });
     expect(visit(clue(-2_000, 7_400))).toBe(sidePresses.clue.first);
     pressing.clear();
-    expect(visit(by(thingAt("drum")))).toBe(sidePresses.thing.first);
+    expect(visit(by(thingAt("swing")))).toBe(sidePresses.swing.first);
   });
 });
 
@@ -235,11 +238,11 @@ describe("what to do next", () => {
     beside(1);
     beside(20);
     expect(beside(40)?.line).toBe(questPresses.tree.first);
-    const elsewhere = asking(createCoach(), at(led(), thingAt("globe")));
+    const elsewhere = asking(createCoach(), at(led(), thingAt("swing")));
     elsewhere(1);
     elsewhere(20);
     expect(elsewhere(40)?.line).toBe(nextLines.kai.tree);
-    expect(elsewhere(80)?.line).toBe(sidePresses.thing.first);
+    expect(elsewhere(80)?.line).toBe(sidePresses.swing.first);
   });
 
   it("points the way when the arrows are laid, and says it again, one way and the other, less and less often", () => {
@@ -268,18 +271,6 @@ describe("what to do next", () => {
     expect(ask(50, {}, { sat: "swing" })).toBeNull();
     expect(ask(60, {}, { idle: false, sat: "seat" })).toBeNull();
     expect(ask(70, {}, { sat: "seat" })?.line).toBe(firstLines.seat);
-  });
-
-  it("has a word about each room walked into, when there is nothing better to say", () => {
-    const ask = asking(createCoach());
-    ask(1);
-    ask(20);
-    ask(40);
-    ask(second * 10, { x: 0 });
-    ask(second * 11, { x: 2_000 });
-    const said = ask(second * 14, { x: 2_100 });
-    expect(said).toMatchObject({ light: true, line: roomLines.meadow });
-    expect(ask(second * 15, { x: 2_200 })).toBeNull();
   });
 
   it("puts away what it said to press once that is left or done", () => {

@@ -30,6 +30,9 @@ export interface Play {
   readonly vision: () => void;
 }
 
+// How long a new push must be held, in ticks, for the lead to walk away from the moment they are in: longer than a key brushed by accident.
+export const leaveTicks = 14;
+
 export interface PlayOptions {
   readonly hero: HeroId;
   readonly onEarned?: (milestone: string) => void;
@@ -45,6 +48,8 @@ export function startPlay(options: PlayOptions): Play {
   let heard: News | null = null;
   let wanted = -1;
   let hurried = false;
+  // The tick at which a push began in the middle of a moment (-1: none has).
+  let turning = -1;
   const listen = (): void => {
     const news = session.state().news;
     if (news === null || news === heard) return;
@@ -90,6 +95,9 @@ export function startPlay(options: PlayOptions): Play {
     record: () => session.record(),
     state: () => session.state(),
     steer(push, forward, fast = false) {
+      const state = session.state();
+      if (push === null || state.moment === null) turning = -1;
+      else if (wanted < 0) turning = state.tick;
       wanted = push === null ? -1 : wayFor(push, forward);
       hurried = fast;
       keepWalking();
@@ -100,6 +108,10 @@ export function startPlay(options: PlayOptions): Play {
       for (let at = 0; at < ticks && !session.state().ended; at += 1) {
         session.tick();
         listen();
+      }
+      if (turning >= 0 && session.state().tick - turning >= leaveTicks) {
+        turning = -1;
+        input("leave");
       }
       keepWalking();
     },

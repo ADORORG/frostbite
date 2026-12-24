@@ -3,11 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import { creations } from "../src/rules/create.ts";
 import type { MomentKind } from "../src/rules/moments.ts";
-import { groundAt } from "../src/view/world/ground.ts";
 import { buildCreations, makers } from "../src/view/world/creations.ts";
 import { darting, mouthing, restless } from "../src/view/body/mouthing.ts";
 import { buildEffects } from "../src/view/fx.ts";
-import { createArrows, laidAlong } from "../src/view/fx/arrows.ts";
+import { createArrows, most, placedBy } from "../src/view/fx/arrows.ts";
 import { createShocks } from "../src/view/fx/shock.ts";
 import { createTrails } from "../src/view/fx/trails.ts";
 import { led } from "./support/states.ts";
@@ -17,6 +16,7 @@ const momentOf = (kind: MomentKind, step: number) => ({
   exhaleUntil: -1,
   holding: -1,
   kind,
+  misses: 0,
   since: 0,
   skill: -1,
   step,
@@ -24,44 +24,54 @@ const momentOf = (kind: MomentKind, step: number) => ({
 });
 
 describe("the arrows that show the way", () => {
-  it("lie along it evenly, each pointing the way to walk, over the ground and up the porch's steps", () => {
-    const way = [
-      new Vector3(0, 0.05, -10),
-      new Vector3(0, 0.05, -0.9),
-      new Vector3(0, 0.05, 2),
-      new Vector3(3, 0.05, 2),
-    ];
-    const laid = laidAlong(way);
-    expect(laid.length).toBeGreaterThan(15);
-    laid.forEach(({ at, yaw }, k) => {
-      expect(at.y).toBeCloseTo(groundAt(at.x, at.z) + 0.05);
-      const before = laid[k - 1];
-      if (before === undefined) return;
-      // Up on the porch they stand higher than on the grass; between them, a stride.
-      const apart = Math.hypot(at.x - before.at.x, at.z - before.at.z);
-      expect(apart).toBeLessThan(0.63);
-      if (at.z < 1.5) expect(yaw).toBeCloseTo(0);
+  const lead = { at: new Vector3(0, 0, 0), height: 1.4 };
+  // Seen from behind, looking along +z: the picture's right is -x.
+  const camera = new Vector3(0, 1.5, -3);
+  const pointing = (to: Vector3): Vector3 => {
+    const [arrow] = placedBy({ camera, lead, route: [new Vector3(), to] });
+    if (arrow === undefined) throw new Error("no arrow");
+    return new Vector3(0, 0, 1).applyQuaternion(arrow.turn);
+  };
+
+  it("are two, at the lead's side, and are read whichever way they point", () => {
+    const shown = placedBy({
+      camera,
+      lead,
+      route: [new Vector3(), new Vector3(-9, 0, 0)],
     });
-    // From the lawn, up the steps, to the floor of the porch.
-    const heights = laid.map(({ at }) => at.y);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.3);
-    expect(laid.at(-1)?.yaw).toBeCloseTo(Math.PI / 2);
-    // Too short a way for any.
-    expect(laidAlong([new Vector3(), new Vector3(0, 0, 0.5)])).toEqual([]);
-    expect(laidAlong([])).toEqual([]);
+    expect(shown).toHaveLength(2);
+    expect(most).toBe(2);
+    // The second further along the way than the first, both to the right of the lead and clear of them.
+    expect(shown[1]?.at.x ?? 0).toBeLessThan((shown[0]?.at.x ?? 0) - 0.2);
+    expect(shown[0]?.at.x ?? 0).toBeLessThan(-0.3);
+    expect(pointing(new Vector3(-9, 0, 0)).x).toBeCloseTo(-1);
+    // Ahead is up the picture, and back toward whoever watches is down it.
+    expect(pointing(new Vector3(0, 0, 9)).y).toBeGreaterThan(0.7);
+    expect(pointing(new Vector3(0, 0, -9)).y).toBeLessThan(-0.7);
+    // With the lead at the left of the picture, they stand to the right of them, whichever way they point.
+    const [left] = placedBy({
+      camera,
+      lead,
+      looking: new Vector3(-0.4, 0, 0.9).normalize(),
+      route: [new Vector3(), new Vector3(9, 0, 0)],
+    });
+    expect(left?.at.x ?? 0).toBeLessThan(-0.3);
+    // Nowhere to go: no arrows.
+    expect(placedBy({ camera, lead, route: [new Vector3()] })).toEqual([]);
   });
 
-  it("come up when there is a way to show, stand a great arrow over its end, and fade when there is none", () => {
+  it("come up when there is a way to show, and fade when there is none", () => {
     const arrows = createArrows();
-    const way = [new Vector3(0, 0, -20), new Vector3(0, 0, -10)];
-    arrows.update(null, 0, 0.1);
+    const route = [new Vector3(), new Vector3(0, 0, 10)];
+    arrows.update(null, 0.1);
     expect(arrows.group.visible).toBe(false);
-    for (let k = 0; k < 30; k += 1) arrows.update(way, k / 10, 0.1);
+    for (let k = 0; k < 30; k += 1) arrows.update({ camera, lead, route }, 0.1);
     expect(arrows.group.visible).toBe(true);
-    const [laid, over] = arrows.group.children;
-    expect((laid as InstancedMesh).count).toBe(laidAlong(way).length);
-    expect(over?.position.z).toBe(-10);
-    for (let k = 0; k < 40; k += 1) arrows.update(null, 3 + k / 10, 0.1);
+    const [laid, ...more] = arrows.group.children;
+    expect((laid as InstancedMesh).count).toBe(most);
+    // Nothing stands over the place itself: two arrows, and no more.
+    expect(more).toEqual([]);
+    for (let k = 0; k < 40; k += 1) arrows.update(null, 0.1);
     expect(arrows.group.visible).toBe(false);
   });
 });
@@ -102,17 +112,34 @@ describe("light in the air", () => {
     expect(seen()).toHaveLength(0);
   });
 
-  it("lays the gold thread along the way, and takes it up when there is none", () => {
+  it("lays the gold thread along the way for Savage Vision only, and takes it up when there is none", () => {
     const effects = buildEffects();
     const count = effects.group.children.length;
     const way = [new Vector3(0, 0, -20), new Vector3(0, 0, -10)];
     effects.burst(new Vector3(), 1);
-    effects.update([], false, way, true, 0.5, 1, 0.1);
-    effects.update([], false, way, true, 0.5, 1.1, 0.1);
-    expect(effects.group.children).toHaveLength(count + 1);
-    effects.update([], false, [new Vector3()], false, 0.5, 1.2, 0.1);
+    const seen = { arrows: null, thread: true };
+    effects.update(
+      [],
+      false,
+      way,
+      {
+        arrows: {
+          camera: new Vector3(),
+          lead: { at: new Vector3(), height: 1 },
+        },
+        thread: false,
+      },
+      0.5,
+      1,
+      0,
+    );
     expect(effects.group.children).toHaveLength(count);
-    effects.update([], false, null, false, 0.5, 1.3, 0.1);
+    effects.update([], false, way, seen, 0.5, 1, 0.1);
+    effects.update([], false, way, seen, 0.5, 1.1, 0.1);
+    expect(effects.group.children).toHaveLength(count + 1);
+    effects.update([], false, [new Vector3()], seen, 0.5, 1.2, 0.1);
+    expect(effects.group.children).toHaveLength(count);
+    effects.update([], false, null, seen, 0.5, 1.3, 0.1);
     expect(effects.group.children).toHaveLength(count);
   });
 });

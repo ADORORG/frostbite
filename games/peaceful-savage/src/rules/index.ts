@@ -15,7 +15,7 @@ import { heroIds, maxTicks, verifierId, verifierVersion } from "./constants.ts";
 import { huddleSkill, skillCount } from "./growth.ts";
 import { familyFacing, familySpots } from "./layout.ts";
 import { earnedBy } from "./milestones.ts";
-import { actInMoment, beginMoment, choose, release } from "./moment.ts";
+import { actInMoment, beginMoment, choose, leave, release } from "./moment.ts";
 import { startRun } from "./state.ts";
 import { advanceTo, hurry, move, vision } from "./tick.ts";
 import type { PlayState } from "./types.ts";
@@ -28,6 +28,7 @@ import type { PlayState } from "./types.ts";
 // - `move` `{ tick, way }`: walk one of sixteen ways (0 is north, round clockwise), or stand still (-1);
 // - `act`: reach for the nearest thing (or, in a moment, press the beat, begin a breath in, or lean in);
 // - `release`: let go of a breath in;
+// - `leave`: walk away from a moment, which waits as it was;
 // - `vision`: open Savage Vision;
 // - `choose` `{ tick, option }`: say one of the two things on offer (0 or 1);
 // - `practice` `{ tick, skill }`: practise a skill where the lead stands (0 to 5 the hand-keys, 6 the breath, 7 the huddle, which needs
@@ -124,6 +125,8 @@ function apply(state: PlayState, input: RunInput): Stepped<PlayState> {
       );
     case "release":
       return timed(state, input.data, [], (at) => release(at));
+    case "leave":
+      return timed(state, input.data, [], leave);
     case "vision":
       return timed(state, input.data, [], (at) => needsLead(at, vision));
     case "choose":

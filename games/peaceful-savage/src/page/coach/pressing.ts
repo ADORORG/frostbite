@@ -4,7 +4,6 @@ import { canRise } from "../../rules/growth.ts";
 import { things } from "../../rules/things.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { isQuest, type PressKind, pressOf } from "../../script/press.ts";
-import { seats } from "../../view/seats.ts";
 import type { Saying } from "./saying.ts";
 
 // When whoever you play says what to press. As soon as they come up to something the story waits for they say so, in full for the first of
@@ -23,11 +22,10 @@ const againTicks = ticksPerSecond * 25;
 const settled = { quest: 6, side: 16 } as const;
 const spacing = ticksPerSecond * 4;
 
-function thingKind(index: number): PressKind {
+function thingKind(index: number): PressKind | null {
   const id = things[index]?.id ?? "";
   if (id === "books" || id === "swing") return id;
-  if (id.startsWith("fire")) return "fire";
-  return id in seats ? "seat" : "thing";
+  return id.startsWith("fire") ? "fire" : null;
 }
 
 // What kind of thing a target is to somebody who does not know the game yet; null where there is nothing to say about it.
@@ -41,7 +39,7 @@ export function kindOf(state: PlayState, target: Target): PressKind | null {
     case "bed":
       return state.garden[target.index] === 0 ? "plant" : "tend";
     case "lamp":
-      return state.lamps[target.index] === true ? null : "light";
+      return null;
     case "thing": {
       const kind = thingKind(target.index);
       // A fire that burns needs nothing more.

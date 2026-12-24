@@ -89,6 +89,11 @@ function faceOf(): { eyes: Group; group: Group } {
 export function buildSparky(lights: boolean): Sparky {
   const group = new Group();
   group.scale.setScalar(sparkySize);
+  // What is seen of him. His light is not in it: a light that comes and goes makes every shader in the picture be built again, which holds
+  // the page still for seconds, so it is always there and only turned down.
+  const body = new Group();
+  body.name = "sparky";
+  group.add(body);
   // A ball of warm light in a skin of brighter light that moves over it.
   const core = new Mesh(
     new SphereGeometry(0.105, 28, 20),
@@ -98,7 +103,7 @@ export function buildSparky(lights: boolean): Sparky {
     new SphereGeometry(0.122, 28, 20),
     solidLight("#ffd25a", "#ff8a3d"),
   );
-  group.add(core, skin);
+  body.add(core, skin);
   const { eyes, group: face } = faceOf();
   core.add(face);
   const ways = energy({
@@ -129,7 +134,7 @@ export function buildSparky(lights: boolean): Sparky {
       }),
     );
     ring.add(new Mesh(together(sparks), spark));
-    group.add(ring);
+    body.add(ring);
     return ring;
   });
   const dust = createMotes({
@@ -142,7 +147,7 @@ export function buildSparky(lights: boolean): Sparky {
     wide: 0.42,
   });
   dust.show(1);
-  group.add(dust.points);
+  body.add(dust.points);
   const halo = new Sprite(
     new SpriteMaterial({
       blending: AdditiveBlending,
@@ -154,17 +159,17 @@ export function buildSparky(lights: boolean): Sparky {
     }),
   );
   halo.scale.setScalar(0.5);
-  group.add(halo);
+  body.add(halo);
   // His light reaches a third as far, too (a light's reach does not shrink with its group).
   const light = lights
-    ? new PointLight("#ffcf6a", 0.8, 3.5 * sparkySize, 1.8)
+    ? new PointLight("#ffcf6a", 0, 3.5 * sparkySize, 1.8)
     : null;
   if (light !== null) group.add(light);
   const velocity = new Vector3();
   return {
     group,
     update(lit, at, brightness, time, dt) {
-      group.visible = lit > 0;
+      body.visible = lit > 0;
       rings.forEach((ring, index) => {
         ring.visible = index < lit;
         ring.rotation.z += dt * (1.4 + index * 0.5);
@@ -189,7 +194,8 @@ export function buildSparky(lights: boolean): Sparky {
       );
       group.position.addScaledVector(velocity, dt);
       halo.material.opacity = 0.06 + brightness * 0.12;
-      if (light !== null) light.intensity = 0.2 + brightness * 0.32;
+      if (light !== null)
+        light.intensity = lit > 0 ? 0.2 + brightness * 0.32 : 0;
     },
   };
 }

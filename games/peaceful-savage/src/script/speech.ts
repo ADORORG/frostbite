@@ -1,4 +1,4 @@
-import type { HeroId, ZoneId } from "../rules/constants.ts";
+import type { HeroId } from "../rules/constants.ts";
 
 // What the family says as you play, in the box low on the screen: a word when something happens, what to do next and what to press
 // (press.ts, onward.ts, steps.ts), and what is worth trying (tips.ts). Original words, a draft for the owner. `lead` is whoever you play;
@@ -48,44 +48,6 @@ export const firstLines = {
     "Whee! Tap again and again, and I'll go higher!",
   ),
 } as const satisfies Readonly<Record<string, Line>>;
-
-// Coming into a room for the first time.
-export const roomLines: Readonly<Record<ZoneId, Line>> = {
-  hall: line(
-    "lead",
-    "calm",
-    "The tree goes right up through the middle of the house. It always has.",
-  ),
-  kids: line(
-    "lead",
-    "smile",
-    "Two beds, one rocket and a drum. This is the loud room.",
-  ),
-  kitchen: line(
-    "lead",
-    "calm",
-    "Somebody left in the middle of the pancakes. That's not like us.",
-  ),
-  meadow: line(
-    "lead",
-    "calm",
-    "Smell that? Even grey, the grass remembers rain.",
-  ),
-  office: line(
-    "lead",
-    "calm",
-    "All these books. Take one down and read it, if you promise to put it back.",
-  ),
-  parents: ownedBy(
-    "heerah",
-    "There's my loom, all strung and nothing on it. It's waiting for its threads.",
-    line(
-      "lead",
-      "calm",
-      "Mama's loom, all strung and nothing on it. It's waiting for its threads.",
-    ),
-  ),
-};
 
 // Found again, each in their own words.
 export const greetings: Readonly<Record<HeroId, Line>> = {

@@ -18,6 +18,8 @@ import { plainOf, writeWithCaps } from "./keycaps.ts";
 // time: what has happened breaks in on anything, help breaks in on small talk and on a line that has been read, and a line about a thing
 // goes away as soon as the thing is done or left behind.
 export interface Speech {
+  // Whether the box is up, somebody's words in it.
+  readonly up: () => boolean;
   // Who is talking this moment (their words still coming out), if anyone.
   readonly talking: () => Speaker | null;
   // `quiet` while they had better not (a moment under way, a book open).
@@ -143,6 +145,7 @@ export function createSpeech(
       if (next !== null) say(next, state.lead, state.sparky, time);
       utter(time);
     },
+    up: () => now !== null,
     talking: () => (now !== null && letters < now.length ? now.who : null),
   };
 }

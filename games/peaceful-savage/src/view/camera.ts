@@ -2,14 +2,14 @@ import { Vector3 } from "three";
 
 import { clearance, overGround } from "./clearance.ts";
 import { type CameraFrame, forward, shotFor } from "./shots.ts";
-export type { CameraFrame, Intent } from "./shots.ts";
+export type { CameraFrame, Intent, Turned } from "./shots.ts";
 
 // A camera that knows the family. It is one boom on springs round the lead, eased toward the shot the moment asks for, never snapped:
 //
 // - follow: behind the lead, just above head height, looking past the head to the way ahead; back and up a little more for each of the
 //   family walking with them, so nobody stands in the way. The boom turns slower than the body, so a sharp turn shows the lead's profile
-//   for a beat before the camera swings round behind again; and while the way on is shown to a lead who stands still, it comes round
-//   to look along that way, so the arrows lie before them;
+//   for a beat before the camera swings round behind again, and stays where it is while they stand still. It is the player's to turn: a drag
+//   swings it round the lead, up and nearer, and it keeps to that until they have walked on a while;
 // - lean: when the lead leans in beside someone, the boom swings round to the front and pulls back to show the whole body;
 // - group: with the family gathered, it widens and lifts to keep them all in;
 // - talk: over the lead's shoulder toward whoever (or whatever grey one) they are with;
@@ -38,6 +38,15 @@ export interface CameraRig {
 // The ways round the lead a close shot tries, in turn, when a wall stands in the way of the one it asks for.
 const aside = [0, 0.8, -0.8, 1.5, -1.5];
 
+// The shots the player may turn: walking about and sitting down, but not the shots of a story's moment.
+const freely: ReadonlySet<CameraFrame["intent"]> = new Set([
+  "dance",
+  "follow",
+  "seat",
+  "swing",
+  "vision",
+]);
+
 export function createCameraRig(): CameraRig {
   const position = new Vector3();
   const look = new Vector3();
@@ -47,6 +56,9 @@ export function createCameraRig(): CameraRig {
   let fresh = true;
   let flexed = 0;
   let shaken = 0;
+  let round = 0;
+  let over = 0;
+  let near = 1;
   let clock = 0;
   return {
     cut() {
@@ -62,9 +74,13 @@ export function createCameraRig(): CameraRig {
       // The boom trails the body's turn; the swing to the front or back is slower still.
       const gap = (to: number, from: number) =>
         Math.atan2(Math.sin(to - from), Math.cos(to - from));
-      const showing = frame.intent === "follow" ? (frame.toward ?? null) : null;
-      boom +=
-        gap(showing ?? lead.yaw, boom) * ease(showing === null ? 2.1 : 1.3);
+      const free = freely.has(frame.intent);
+      const turned = free ? (frame.turned ?? null) : null;
+      // The player's hand on it, or a lead who stands still, and it stays as it is.
+      const stays =
+        frame.intent === "follow" &&
+        (turned?.held === true || frame.walking === false);
+      if (!stays || fresh) boom += gap(lead.yaw, boom) * ease(2.1);
       const head = lead.at.clone().add(new Vector3(0, shot.height, 0));
       const clearAt = (offset: number) =>
         clearance(
@@ -83,10 +99,19 @@ export function createCameraRig(): CameraRig {
           0,
         );
       swing += gap(shot.swing + flexed, swing) * ease(1.6);
-      const yaw = boom + swing;
+      // In the player's hand it moves as the hand does, a little softened.
+      const quick = 1 - Math.exp(-14 * dt);
+      round += ((turned?.round ?? 0) - round) * quick;
+      over += ((turned?.over ?? 0) - over) * quick;
+      near += ((turned?.near ?? 1) - near) * quick;
+      const yaw = boom + swing + round;
+      const far = shot.distance * near;
       let wanted =
         shot.stand?.clone() ??
-        head.clone().sub(forward(yaw).multiplyScalar(shot.distance));
+        head
+          .clone()
+          .sub(forward(yaw).multiplyScalar(far * Math.cos(over)))
+          .setY(head.y + far * Math.sin(over));
       const clear =
         shot.stand === undefined ? clearance(head, wanted, frame.walls) : 1;
       // Brought in on this side of a wall, the camera keeps its height and climbs a little more the nearer it is brought, so it looks
@@ -99,9 +124,11 @@ export function createCameraRig(): CameraRig {
       // Never under the hill, nor looking through it: lifted over the ground, where it stands and as it eases there.
       const ground = frame.ground ?? (() => 0);
       wanted.y += overGround(wanted, head, ground);
-      position.lerp(wanted, ease(4.5));
+      position.lerp(wanted, ease(turned?.held === true ? 16 : 4.5));
       position.y += overGround(position, head, ground);
-      look.lerp(shot.look, ease(6));
+      // Swung round, it looks at the lead rather than past them.
+      const by = Math.min(1, Math.abs(round) * 1.4 + Math.abs(over));
+      look.lerp(shot.look.clone().lerp(head, by), ease(by > 0.05 ? 14 : 6));
       fov += (shot.fov - fov) * ease(3);
       fresh = false;
       frame.camera.position.copy(position);

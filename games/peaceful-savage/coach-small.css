@@ -1,16 +1,5 @@
 /* The help for whoever plays (coach.css) where there is little room: on a narrow picture, on a phone held either way, and in the short frame
    the platform gives a phone on its side. Every text has a place of its own, so none ever lies over another. */
-/* Where there is little room, only what to do now. */
-@container (max-inline-size: 44rem) {
-  .quest strong,
-  .quest li:not([data-mark="now"]) {
-    display: none;
-  }
-  .quest {
-    inline-size: max-content;
-    max-inline-size: 58%;
-  }
-}
 @media (pointer: coarse) {
   .quest {
     inset-block-start: 4.35rem;
@@ -33,10 +22,6 @@
   /* Held on its side there is no height to spare: the quest is what to do now, the toast is beside the spark bar, and the talk is along the
      foot, to the left of the thumb's buttons, so the thing itself and its prompt are seen over it. */
   @media (orientation: landscape) {
-    .quest strong,
-    .quest li:not([data-mark="now"]) {
-      display: none;
-    }
     .quest {
       inline-size: max-content;
       max-inline-size: 40%;

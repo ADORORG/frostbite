@@ -15,9 +15,8 @@ import { assemble, type Parts } from "./assemble.ts";
 import { facesOf, focusOf, intentOf } from "./attention.ts";
 import { createHeld } from "./book/held.ts";
 import { bounds, trunks } from "./bounds.ts";
-import { createCameraRig, type Intent } from "./camera.ts";
+import { createCameraRig, type Intent, type Turned } from "./camera.ts";
 import type { Placed } from "./family.ts";
-import { wayOn } from "./compass.ts";
 import { farewellShot } from "./farewell.ts";
 import { partWays } from "./part-ways.ts";
 import { createReading } from "./reading.ts";
@@ -41,8 +40,10 @@ export interface ViewFrame {
   readonly state: PlayState;
   // Who is talking now, if any of the family is.
   readonly talking?: Speaker | null;
-  // Whether the way on is shown, the story having stalled.
+  // Whether the way on is shown, the lead having stood still.
   readonly tugging?: boolean;
+  // How the player has turned the camera.
+  readonly turned?: Turned | null;
 }
 
 export interface DepthView {
@@ -181,6 +182,7 @@ export function createDepthView(
         hands,
         lead,
         camera: stage.camera.position,
+        looking: stage.camera.getWorldDirection(looking),
         car: family.played()?.car ?? null,
         marked: family.played()?.marked ?? null,
         others: family.companions(),
@@ -253,8 +255,8 @@ export function createDepthView(
         lead: framed,
         other: other === null ? null : family.characters[other].joint("head"),
         seat: sitting?.seat ?? null,
-        toward:
-          frame.tugging === true && state.moving < 0 ? wayOn(state) : null,
+        turned: frame.turned ?? null,
+        walking: state.moving >= 0,
         walls: making ? [...bounds, ...trunks] : bounds,
       });
       stage.lens(stage.camera.fov);

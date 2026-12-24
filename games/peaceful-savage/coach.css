@@ -147,14 +147,19 @@
 #choice-1::before {
   content: "2";
 }
-/* The quest, under the spark bar: the step just done, the one to do now, and the next, faint. */
+/* The quest, under the spark bar: only what to do now, so it never competes with whoever is talking. */
+.quest strong,
+.quest li:not([data-mark="now"]) {
+  display: none;
+}
 .quest {
   position: absolute;
   inset-block-start: 1.75rem;
   inset-inline-start: 0.75rem;
-  inline-size: min(15.5rem, 34%);
+  inline-size: max-content;
+  max-inline-size: min(17rem, 38%);
   box-sizing: border-box;
-  padding: 0.4rem 0.7rem 0.5rem;
+  padding: 0.25rem 0.7rem 0.3rem;
   border-inline-start: 0.1875rem solid var(--gold);
   border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
   background: linear-gradient(
@@ -169,12 +174,6 @@
 .quest[data-on="false"],
 main:not([data-phase="running"]) .quest {
   visibility: hidden;
-}
-.quest strong {
-  display: block;
-  color: var(--gold);
-  font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: 0.03em;
 }
 .quest ul {
   margin: 0;
@@ -198,16 +197,6 @@ main:not([data-phase="running"]) .quest {
   content: "◆";
   animation: quest-now 1.4s ease-in-out infinite alternate;
 }
-.quest li[data-mark="done"] {
-  color: var(--teal);
-}
-.quest li[data-mark="done"]::before {
-  content: "✓";
-  color: var(--teal);
-}
-.quest li[data-mark="next"] {
-  opacity: 0.6;
-}
 @keyframes quest-now {
   to {
     color: #fff6d0;
@@ -219,4 +208,29 @@ main:not([data-phase="running"]) .quest {
   .quest li::before {
     animation: none;
   }
+}
+/* One voice at a time: while somebody talks, the prompt is only its key. */
+.prompt[data-brief="true"] {
+  gap: 0;
+  padding: 0.3rem;
+  font-size: 0;
+}
+.prompt[data-brief="true"] .keycap {
+  font-size: 0.95rem;
+}
+/* How to play is written under the picture until it has been read, and again whenever the game is paused. */
+main[data-phase="running"]:not([data-paused="true"]) #note {
+  animation: note-rest 1.5s 22s ease-in forwards;
+}
+@keyframes note-rest {
+  to {
+    opacity: 0;
+  }
+}
+/* The picture is the player's to turn. */
+main[data-phase="running"] #screen {
+  cursor: grab;
+}
+main[data-phase="running"] #screen[data-looking="true"] {
+  cursor: grabbing;
 }

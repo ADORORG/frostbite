@@ -59,6 +59,8 @@ export function stepSaying(state: PlayState): StepSaying | null {
   });
   switch (step.kind) {
     case "beat": {
+      if (moment.misses >= 3 && moment.kind !== "finale")
+        return at("leave", beatSteps.leave);
       if (wentWrong(state, moment, ["beat-miss"]))
         return at("missed", beatSteps.missed);
       // How a beat works is said at the first of each challenge until a few have landed; after that, only which hand-key it is.

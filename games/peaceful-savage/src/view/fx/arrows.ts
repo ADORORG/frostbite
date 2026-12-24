@@ -2,36 +2,41 @@ import {
   BufferGeometry,
   Color,
   DoubleSide,
-  ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   InstancedMesh,
   Matrix4,
   Quaternion,
   ShaderMaterial,
-  Shape,
   Vector3,
 } from "three";
 
 import { alongRoute } from "../compass.ts";
 import { clock } from "../matter.ts";
 import { groundAt } from "../world/ground.ts";
-import { createDial } from "./dial.ts";
-import { createMotes } from "./motes.ts";
-import { lightMesh, solidLight } from "./solid-light.ts";
 
-// The way on, when the story has stood still for a while: arrows of light laid along the ground from the lead's feet to where it goes next,
-// a wave running through them the way to walk, through the doorways and never through a wall; and over the place itself a great arrow that
-// dips and turns above a dial of light, so it is seen from across the meadow.
+// The way on, when the lead has stood still for a while: two arrows of light in the air beside them, one after the other brightening the way
+// to walk. Only two: enough to say which way, and no line to follow. They stand at the lead's side as the camera sees them, laid like
+// arrows on the ground and then tipped up to be looked at, so they are read from wherever the player has turned the camera: up the
+// picture is ahead, down it is back toward them.
 export interface Arrows {
   readonly group: Group;
-  // The way there (null for none), and the seconds since the last frame.
-  update(route: readonly Vector3[] | null, time: number, dt: number): void;
+  // The way there (null for none), who stands at its start and where they are seen from, and the seconds since the last frame.
+  update(shown: Shown | null, dt: number): void;
 }
 
-const most = 34;
-const apart = 0.62;
-const first = 0.95;
+export interface Shown {
+  readonly camera: Vector3;
+  // The way the camera looks, so the arrows stand on the side of the lead where there is more of the picture.
+  readonly looking?: Vector3;
+  readonly lead: { readonly at: Vector3; readonly height: number };
+  readonly route: readonly Vector3[];
+}
+
+export const most = 2;
+const apart = 0.3;
+const aside = 0.6;
+const tipped = 0.95;
 
 // A chevron with a cleft back, pointing along +z, lying flat, with a rim round it (its edge at 1, its middle at 0).
 function chevron(): BufferGeometry {
@@ -68,54 +73,40 @@ function chevron(): BufferGeometry {
   return made;
 }
 
-// The great arrow, pointing down.
-function marker(): ExtrudeGeometry {
-  const shape = new Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(0.2, 0.24);
-  shape.lineTo(0.085, 0.24);
-  shape.quadraticCurveTo(0.07, 0.42, 0.1, 0.56);
-  shape.quadraticCurveTo(0, 0.51, -0.1, 0.56);
-  shape.quadraticCurveTo(-0.07, 0.42, -0.085, 0.24);
-  shape.lineTo(-0.2, 0.24);
-  shape.closePath();
-  const made = new ExtrudeGeometry(shape, {
-    bevelEnabled: true,
-    bevelSegments: 2,
-    bevelSize: 0.012,
-    bevelThickness: 0.012,
-    depth: 0.05,
-  });
-  made.translate(0, 0, -0.025);
-  return made;
-}
-
 // A point of a way laid just over the ground beneath it, between one turn of the way and the next (up the porch's steps, down into the dip
 // before the house, over the rise of the hill).
 export const overGround = (at: Vector3): Vector3 =>
   at.setY(groundAt(at.x, at.z) + 0.05);
 
-// Where the arrows lie along a way, and which way each points.
-export function laidAlong(
-  route: readonly Vector3[],
-): readonly { readonly at: Vector3; readonly yaw: number }[] {
-  let long = 0;
-  route.forEach((point, k) => {
-    const before = route[k - 1];
-    if (before !== undefined) long += before.distanceTo(point);
-  });
-  const count = Math.min(
-    most,
-    Math.max(0, Math.floor((long - first - 0.5) / apart) + 1),
-  );
-  return Array.from({ length: count }, (_, k) => {
-    const at = alongRoute(route, first + k * apart);
-    const next = alongRoute(route, first + k * apart + 0.25);
-    return {
-      at: overGround(at),
-      yaw: Math.atan2(next.x - at.x, next.z - at.z),
-    };
-  });
+// Where each arrow is and how it is turned.
+export function placedBy({ camera, lead, looking, route }: Shown): readonly {
+  readonly at: Vector3;
+  readonly turn: Quaternion;
+}[] {
+  const up = new Vector3(0, 1, 0);
+  const way = alongRoute(route, 2.4).sub(lead.at).setY(0);
+  const ahead = lead.at.clone().sub(camera).setY(0);
+  if (way.lengthSq() < 1e-6 || ahead.lengthSq() < 1e-6) return [];
+  way.normalize();
+  ahead.normalize();
+  const right = ahead.clone().cross(up);
+  // How far off the middle of the picture the lead is (to the right, above nothing).
+  const off = looking === undefined ? 0 : -looking.dot(right);
+  const side =
+    Math.abs(off) > 0.1 ? -Math.sign(off) : way.dot(right) < -0.2 ? -1 : 1;
+  const tip = new Quaternion().setFromAxisAngle(right, tipped);
+  const turn = tip
+    .clone()
+    .multiply(new Quaternion().setFromAxisAngle(up, Math.atan2(way.x, way.z)));
+  const pointing = way.clone().applyQuaternion(tip);
+  const middle = lead.at
+    .clone()
+    .setY(lead.at.y + lead.height * 0.86)
+    .addScaledVector(right, side * aside);
+  return Array.from({ length: most }, (_, k) => ({
+    at: middle.clone().addScaledVector(pointing, (k - (most - 1) / 2) * apart),
+    turn,
+  }));
 }
 
 export function createArrows(): Arrows {
@@ -133,9 +124,9 @@ export function createArrows(): Arrows {
       depthWrite: false,
       fragmentShader: `varying float vPlace; varying vec2 vIn; varying float vEdge; uniform vec3 tint; uniform float savageClock; uniform float seen;
 void main() {
-  float wave = pow(0.5 + 0.5 * cos(vPlace * 0.75 - savageClock * 6.0), 5.0);
+  float wave = pow(0.5 + 0.5 * cos(vPlace * 1.5 - savageClock * 4.6), 2.0);
   float ruled = 0.86 + 0.14 * sin(vIn.y * 160.0 - savageClock * 7.0);
-  vec3 light = mix(tint, vec3(1.0, 0.92, 0.66), wave * 0.75) * (0.95 + 1.6 * wave) * ruled;
+  vec3 light = mix(tint, vec3(1.0, 0.92, 0.66), wave * 0.75) * (0.8 + 0.5 * wave) * ruled;
   // Gold in the middle, dark violet at its edge, so it reads on pale stone as well as on grass.
   float edge = smoothstep(0.88, 0.98, vEdge);
   gl_FragColor = vec4(mix(light, vec3(0.05, 0.015, 0.11), edge), seen * mix(0.86 + 0.14 * wave, 0.7, edge));
@@ -150,56 +141,28 @@ void main() {
     most,
   );
   laid.frustumCulled = false;
-  const over = new Group();
-  const great = lightMesh(marker(), solidLight("#ffb52e", "#ff9a5c", 0, 1.5));
-  const floor = createDial(0.7, 61.3, ["#ffbf4a", "#ff86c4"]);
-  const dust = createMotes({
-    colours: ["#ffd98a", "#fff3cf", "#ffb0d8"],
-    count: 90,
-    flow: "rise",
-    high: 2.2,
-    seed: 701,
-    size: 0.05,
-    wide: 0.45,
-  });
-  over.add(great, floor.mesh, dust.points);
-  group.add(laid, over);
+  group.add(laid);
   let seen = 0;
-  let shown: readonly Vector3[] | null = null;
   const matrix = new Matrix4();
-  const turn = new Quaternion();
-  const up = new Vector3(0, 1, 0);
-  const one = new Vector3(1.3, 1, 1.3);
+  const size = new Vector3(0.68, 1, 0.68);
+  const ahead = new Vector3();
   return {
     group,
-    update(route, time, dt) {
-      seen += ((route === null ? 0 : 1) - seen) * (1 - Math.exp(-4 * dt));
+    update(shown, dt) {
+      seen += ((shown === null ? 0 : 1) - seen) * (1 - Math.exp(-5 * dt));
       group.visible = seen > 0.01;
       if (!group.visible) return;
-      if (route !== null && route !== shown) {
-        shown = route;
-        const places = laidAlong(route);
-        laid.count = places.length;
-        places.forEach(({ at, yaw }, k) => {
-          laid.setMatrixAt(
-            k,
-            matrix.compose(
-              at.clone().setY(at.y + 0.02),
-              turn.setFromAxisAngle(up, yaw),
-              one,
-            ),
-          );
-        });
-        laid.instanceMatrix.needsUpdate = true;
-        over.position.copy(route[route.length - 1] ?? new Vector3());
-      }
       uniforms.seen.value = seen;
-      great.position.y = 2 + 0.14 * Math.sin(time * 3.2);
-      great.rotation.y = time * 1.4;
-      great.scale.setScalar(0.9 * seen);
-      floor.show(seen * 1.1, seen);
-      floor.mesh.rotation.z = time * 0.2;
-      dust.show(seen);
+      if (shown === null) return;
+      const places = placedBy(shown);
+      laid.count = places.length;
+      // They nudge the way they point.
+      const nudge = 0.05 * Math.max(0, Math.sin(clock.value * 4.6));
+      places.forEach(({ at, turn }, k) => {
+        ahead.set(0, 0, nudge).applyQuaternion(turn);
+        laid.setMatrixAt(k, matrix.compose(at.add(ahead), turn, size));
+      });
+      laid.instanceMatrix.needsUpdate = true;
     },
   };
 }

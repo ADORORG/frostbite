@@ -28,7 +28,7 @@ const second = ticksPerSecond;
 const walked = 700;
 const farEnough = 9_000;
 const lookEvery = second * 20;
-const sideEvery = second * 13;
+const sideEvery = second * 24;
 
 const making = (state: PlayState, kind: SideKind): boolean => {
   const creation = creationOf(kind);

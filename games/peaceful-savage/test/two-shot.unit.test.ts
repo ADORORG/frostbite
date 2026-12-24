@@ -111,6 +111,7 @@ describe("two held in one picture", () => {
         exhaleUntil: -1,
         holding: -1,
         kind: id as MomentKind,
+        misses: 0,
         since: 0,
         skill: -1,
         step: 1,
@@ -157,13 +158,29 @@ describe("two held in one picture", () => {
     }
   });
 
-  it("comes round to look along the way on while it is shown, and back behind the lead after", () => {
+  it("is the player's to turn: round the lead, up and nearer, and never pulled round by itself while they stand", () => {
     const along = (camera: PerspectiveCamera): Vector3 =>
       camera.getWorldDirection(new Vector3()).setY(0).normalize();
+    const turned = { held: false, near: 1, over: 0, round: 0 };
     expect(along(settle("follow", {})).z).toBeGreaterThan(0.95);
-    expect(along(settle("follow", { toward: null })).z).toBeGreaterThan(0.95);
-    const shown = settle("follow", { toward: Math.PI / 2 });
-    expect(along(shown).x).toBeGreaterThan(0.95);
+    // Round to the side, looking at the lead from there.
+    const side = settle("follow", {
+      turned: { ...turned, round: Math.PI / 2 },
+    });
+    expect(along(side).x).toBeGreaterThan(0.95);
+    const plain = settle("follow", { turned });
+    const above = settle("follow", { turned: { ...turned, over: 0.7 } });
+    expect(above.position.y).toBeGreaterThan(plain.position.y + 0.8);
+    const close = settle("follow", { turned: { ...turned, near: 0.5 } });
+    const far = (camera: PerspectiveCamera) => camera.position.length();
+    expect(far(close)).toBeLessThan(far(plain) - 0.5);
+    // The shots of the story are not turned.
+    const talk = settle("talk", { focus: new Vector3(0, 1, 2) });
+    const same = settle("talk", {
+      focus: new Vector3(0, 1, 2),
+      turned: { ...turned, round: 2 },
+    });
+    expect(same.position.distanceTo(talk.position)).toBeLessThan(1e-6);
     // Out by the front door, for a lead on the porch who has not touched the tree.
     const way = wayOn(led({ x: -2_700, z: -3_100 }));
     expect(Math.sin(way ?? 0)).toBeGreaterThan(0.5);

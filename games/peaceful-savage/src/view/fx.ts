@@ -7,7 +7,7 @@ import {
   type Vector3,
 } from "three";
 
-import { overGround, createArrows } from "./fx/arrows.ts";
+import { createArrows, overGround, type Shown } from "./fx/arrows.ts";
 import { energy, ray } from "./fx/energy.ts";
 import { fireflies } from "./fx/fireflies.ts";
 import { createShocks } from "./fx/shock.ts";
@@ -15,19 +15,23 @@ import { createTrails } from "./fx/trails.ts";
 import { brushed } from "./palette.ts";
 
 // The magic, drawn as the book draws it, in lines of light with a current in them: the ribbons a hand-key leaves behind the hands, the wave
-// that runs out over the ground when something good happens, the thread Savage Vision lays to where the story goes next, and the arrows
-// that show the way when it has stood still. The office floor has its grey fog, and the meadow its fireflies.
+// that runs out over the ground when something good happens, the thread Savage Vision lays to where the story goes next, and the two
+// arrows that show the way when the lead has stood still. The office floor has its grey fog, and the meadow its fireflies.
 export interface Effects {
   readonly group: Group;
   // A wave of light spreading from a point.
   burst(at: Vector3, size: number): void;
-  // Where each hand is (for its trail), whether trails are drawn now, the way to where the story goes next (or null) and whether arrows are
-  // to be laid along it, how thick the fog is, and the time.
+  // Where each hand is (for its trail), whether trails are drawn now, the way to where the story goes next (or null) and whether it is shown
+  // as a thread (in Savage Vision), as arrows, or both, how thick the fog is, and the time.
   update(
     hands: readonly Vector3[],
     tracing: boolean,
     path: readonly Vector3[] | null,
-    pointing: boolean,
+    shown: {
+      // Who the arrows stand beside and where they are seen from, or null for none.
+      readonly arrows: Omit<Shown, "route"> | null;
+      readonly thread: boolean;
+    },
     fog: number,
     time: number,
     dt: number,
@@ -72,10 +76,16 @@ export function buildEffects(): Effects {
       shocks.burst(at, size);
     },
     group,
-    update(hands, tracing, path, pointing, fog, time, dt) {
+    update(hands, tracing, way, shown, fog, time, dt) {
       trails.update(hands, tracing);
       shocks.update(dt);
-      arrows.update(pointing ? path : null, time, dt);
+      arrows.update(
+        shown.arrows === null || way === null
+          ? null
+          : { ...shown.arrows, route: way },
+        dt,
+      );
+      const path = shown.thread ? way : null;
       // The thread is laid again only when its way changes.
       if (path !== laid) {
         if (line !== null) {

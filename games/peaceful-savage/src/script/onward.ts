@@ -157,60 +157,26 @@ export const nextLines: Readonly<
   },
 };
 
-// Still on the way, or lost: said as the arrows are laid, by Sparky once he is found, and until then by whoever you play.
+// Stood still for a while, with the two arrows before them: said by Sparky once he is found, and until then by whoever you play.
+const way = (words: string, touch?: string): Line =>
+  line("guide", "calm", words, touch);
 export const arrowLines: Readonly<Record<Next, Line>> = {
-  ali: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows to the office. It's the room with all the books.",
+  ali: way("This way. Daddy's in his office."),
+  grey: way(
+    "This way. Can't see the snake? Press [Q].",
+    "This way. Can't see the snake? Tap [Vision].",
   ),
-  grey: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows. Can't see the snake? Press [Q] and look again.",
-    "Follow the gold arrows. Can't see the snake? Tap [Vision] and look again.",
+  heerah: way("This way. Mama's right beside the tree."),
+  hill: way("This way, up the hill."),
+  kai: way("This way, out to the porch."),
+  lamp: way("This way, to the little light past the tree."),
+  loom: way("This way, to the loom."),
+  thread: way("This way. It's the thing that's glowing."),
+  tree: way(
+    "This way! Walk with the [arrow keys].",
+    "This way! Drag on the screen to walk.",
   ),
-  heerah: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows down the hall. Mama's right beside the tree.",
-  ),
-  hill: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows over the meadow and up the hill.",
-  ),
-  kai: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows to the porch. It's just outside the front door.",
-  ),
-  lamp: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows past the tree, to the little light that's still on.",
-  ),
-  loom: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows to the big bedroom. That's where the loom is.",
-  ),
-  thread: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows to the thread. It's the thing that's glowing.",
-  ),
-  tree: line(
-    "guide",
-    "calm",
-    "See the gold arrows? Use the [arrow keys] and follow them to the tree.",
-    "See the gold arrows? Drag to walk, and follow them to the tree.",
-  ),
-  zora: line(
-    "guide",
-    "calm",
-    "Follow the gold arrows out to the meadow. Zora's by the swing.",
-  ),
+  zora: way("This way. Zora's out by the swing."),
 };
 
 // Each thread picked up, by how many there are now: what it is for, and how many more.

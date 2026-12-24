@@ -9,6 +9,8 @@ export interface Moment {
   readonly exhaleUntil: number;
   readonly holding: number;
   readonly kind: MomentKind;
+  // How many times this step's beat has been missed: the window for it widens each time, so nobody is held at it.
+  readonly misses: number;
   readonly since: number;
   // The skill a practice is for (0 to 5 the hand-keys, 6 the breath), or -1.
   readonly skill: number;

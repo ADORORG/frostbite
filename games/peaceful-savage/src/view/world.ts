@@ -231,7 +231,19 @@ export function buildWorld(
         frame.hands,
         tracing,
         route,
-        tugging,
+        {
+          arrows:
+            tugging && lead !== null && frame.camera != null
+              ? {
+                  camera: frame.camera,
+                  lead,
+                  ...(frame.looking === undefined
+                    ? {}
+                    : { looking: frame.looking }),
+                }
+              : null,
+          thread: vision,
+        },
         1 - (state.colour[zoneIds.indexOf("office")] ?? 0) / 100,
         time,
         dt,

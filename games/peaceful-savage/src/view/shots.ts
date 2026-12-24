@@ -25,6 +25,15 @@ export type Intent =
   | "talk"
   | "vision";
 
+// The camera in the player's own hand: how far round the lead it has been swung and how far up (radians), how near it has been brought (1 is
+// the shot's own distance), and whether it is being held now.
+export interface Turned {
+  readonly held: boolean;
+  readonly near: number;
+  readonly over: number;
+  readonly round: number;
+}
+
 export interface CameraFrame {
   readonly camera: PerspectiveCamera;
   readonly dt: number;
@@ -49,8 +58,9 @@ export interface CameraFrame {
   // The seat the lead sits on, if any, and from where it is best seen.
   readonly seat?: Pick<Seat, "seen"> | null;
   readonly lead: Placed;
-  // While the way on is being shown to a lead who stands still, the way it goes (an angle): the camera comes round to look along it.
-  readonly toward?: number | null;
+  // How far the player has turned the camera themselves; and whether the lead is walking (the camera comes round behind them only then).
+  readonly turned?: Turned | null;
+  readonly walking?: boolean;
   readonly walls: readonly Box[];
 }
 
@@ -267,13 +277,8 @@ export function shotFor(frame: CameraFrame): Shot {
         flex: true,
         fov: 50 + near * 1.5,
         height: h * 1.1 + 0.18 + near * 0.35,
-        look: head.add(
-          forward(frame.toward ?? lead.yaw).multiplyScalar(
-            (frame.toward == null ? 1.6 : 2.6) + near * 0.35,
-          ),
-        ),
-        // Beside the way, not down it, so the lead does not stand on the arrows.
-        swing: frame.toward == null ? 0 : 0.42,
+        look: head.add(forward(lead.yaw).multiplyScalar(1.6 + near * 0.35)),
+        swing: 0,
       };
     }
   }

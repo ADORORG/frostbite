@@ -53,6 +53,7 @@ function opened(moment: Moment, step: Step | undefined, tick: number): Moment {
     ...moment,
     exhaleUntil: -1,
     holding: -1,
+    misses: 0,
     since: tick,
     target: step?.kind === "beat" ? tick + beatLead : -1,
   };
@@ -68,6 +69,7 @@ export function beginMoment(
     exhaleUntil: -1,
     holding: -1,
     kind,
+    misses: 0,
     since: state.tick,
     skill: kind === "practice" ? arg : -1,
     step: 0,
@@ -138,7 +140,11 @@ function missed(state: PlayState, moment: Moment): PlayState {
       {
         ...state,
         beatsMissed: state.beatsMissed + 1,
-        moment: { ...moment, target: state.tick + beatLead },
+        moment: {
+          ...moment,
+          misses: moment.misses + 1,
+          target: state.tick + beatLead,
+        },
       },
       spark.beatMiss,
     ),
@@ -163,6 +169,15 @@ export function actInMoment(state: PlayState): Stepped<PlayState> {
       "breath-in",
     ),
   );
+}
+
+// Nobody is held in a moment they do not want: the lead may walk away from any of them, and it waits as it was. Only on the hill, once the
+// giant snake is awake, does the family see it through.
+export function leave(state: PlayState): Stepped<PlayState> {
+  if (state.moment === null) return refuse("no moment is going");
+  if (state.moment.kind === "finale")
+    return refuse("the family sees this one through");
+  return ok({ ...state, moment: null });
 }
 
 // Letting go of the act key ends a breath in: four counts, near enough, and the breath out begins; too short or too long, and it is
