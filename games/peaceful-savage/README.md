@@ -98,6 +98,14 @@ felt: they bounce, right themselves and each does what it does (the robot marche
 the lid is shut and they leap back in. The curtains of the parents' room are cloth, right across the sliding window: they run along their pole
 on rings, their folds deepen as they are drawn back, the hem swings after them, and whoever walks through brushes them apart.
 
+**People, not puppets.** The family moves as real people were recorded moving: each of them has a walk, a run, a way of standing, a wave and a dance of
+their own (see "How they move"). They step exactly as far as they are carried, so no foot slides; a foot that is down stays down; on the stairs each
+foot finds its own step; they break into a run at the speed people their size do. They cheer when someone is found, the one found waves, they dance at
+a level, and shrug off a trick. Leave them alone for four seconds and they turn round to whoever is watching and get up to something: a wave, a
+song with a hand on the heart, a clap, air drums, slow martial-art steps, squats and star jumps, a stretch and a yawn, a laughing fit, peekaboo,
+sitting cross-legged with eyes shut, a hand on the heart and one on the belly, a finger going up and down the fingers of the other hand with the
+breath. Every fifth turn they all do one together. It is only seen: it changes nothing in the run and stops the moment the lead goes.
+
 **The way on.** The camera is the player's own: it looks where they turn it. Only when the lead has stood idle for nine seconds do two small
 arrows of light show at their feet, the way the story goes next (by the doorways, round the tree, never through a wall), and they go as soon as
 the lead walks that way; Sparky (once he is found) flies on ahead and tugs. It reads the state only and changes nothing in the run.
@@ -249,6 +257,23 @@ MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/people/build.py ali heerah kai zora 
 ```
 
 It needs `bpy`, `numpy`, OpenCV and `gcc`, and none of that is needed to build, test or play the game.
+
+### How they move
+
+`art/motion/` is where their movement comes from: recordings of real people from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu),
+which are free for any use, commercial too (the database was created with funding from NSF EIA-0196217). `retarget.py` reads each joint's turn in the world,
+away from the arms-out pose every recording starts in, and puts it on the family's own joints: elbows and knees as true hinges, forearms as a twist, and
+when each foot is on the ground. `cut.py` cuts a piece out, faces it to the front and leads its end into its start where it goes round; `moves.py` lists
+every one and where it is from; `look.py` draws them to look at. To build them again:
+
+```
+git clone --filter=blob:none https://github.com/una-dinosauria/cmu-mocap
+CMU=cmu-mocap/data python3 art/motion/build.py && npx prettier --write src/view/body/data
+```
+
+In the game, `src/view/body/moves.ts` unpacks and blends them; `mover.ts` goes from one to the next; `wear.ts` puts them on a body under whatever pose it
+is asked to hold (a hand-key keeps its arms, a seat its legs); `feet.ts` keeps the feet on the ground; `quiet.ts` has the few things nobody
+recorded. Who does what, and when, is `acting.ts` and `antics.ts`.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
 five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, and a lump of split earth, modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.

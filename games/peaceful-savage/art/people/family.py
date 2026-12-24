@@ -88,6 +88,9 @@ FAMILY = {
             "nose/nose-width1-decr": 0.45,
             "nose/nose-width2-decr": 0.4,
             "nose/nose-width3-decr": 0.5,
+            "stomach/stomach-navel-in": 0.9,
+            "stomach/stomach-tone-incr": 0.35,
+            "torso/measure-waist-circ-decr": 0.5,
         },
         "head": 1.07,
         "height": 1.74,
@@ -95,6 +98,8 @@ FAMILY = {
         "muscle": {"average": 0.8, "max": 0.2},
         "race": {"african": 0.46, "asian": 0.3, "caucasian": 0.24},
         "sex": "female",
+        # How much narrower than that she is at the waist, side to side.
+        "waist": 0.13,
         "weight": {"average": 0.9, "min": 0.1},
     },
     # Eleven: bright wide eyes, a fine jaw and half a smile.

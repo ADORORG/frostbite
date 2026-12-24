@@ -1,4 +1,4 @@
-"""The family's clothes: Daddy's henley and work trousers, Mama's bodice and gown (its skirt in gown.py), Kai's pyjamas, Zora's hoodie and joggers, and a
+"""The family's clothes: Daddy's henley and work trousers, Mama's cropped bodice and long skirt (in gown.py), Kai's pyjamas, Zora's hoodie and joggers, and a
 maridium jacket for each, hanging open."""
 
 import numpy as np
@@ -46,7 +46,8 @@ def top(body, H, *, room, hem, sleeve, loose, high=0.004, dip=0.03, bend=0.5, sl
     neck = body.j("neck")
     above = neckline(body, high)
     if bust is not None:
-        above = lambda at, dip: at[:, 1] - bust - 0.012 * H * np.cos(np.clip(np.abs(at[:, 0]) / (0.07 * H), 0, 2) * np.pi) * (at[:, 2] > neck[2])
+        # High at the sides, and before, a deep curve down between.
+        above = lambda at, dip: at[:, 1] - bust - H * (0.012 - 0.052 * np.exp(-((np.abs(at[:, 0]) / (0.03 * H)) ** 2))) * (at[:, 2] > neck[2])
     arm = (body.part == 1) | (body.part == 2)
     y = body.at[:, 1]
     trunk = ~arm & (y > hem - 0.02 * H) & (above(body.at, dip) < 0.012 * H)
@@ -66,7 +67,7 @@ def top(body, H, *, room, hem, sleeve, loose, high=0.004, dip=0.03, bend=0.5, sl
             if on.any():
                 at[on] = gathered(body, at, on, (a, b, c), sleeve, cuff)
         body_edge = trunk_of(piece.part[edge])
-        low = body_edge & (at[:, 1] < hem + 0.05 * H)
+        low = body_edge & (at[:, 1] < hem + (0.05 if bust is None else 0.03) * H)
         at[low, 1] = hem
         up = above(at, dip)
         close = ~low & (piece.part[edge] == 0) & (np.abs(up) < 0.035 * H) & ((np.abs(at[:, 0]) < 0.09 * H) | (bust is not None))
@@ -125,9 +126,13 @@ def wardrobe(who, body, H):
     gap = lambda y: H * (0.022 + 0.03 * np.clip((y - hip) / (0.28 * H), 0, 1))
     out = {}
     if who == "heerah":
-        bust = body.j("neck")[1] - 0.088 * H
+        neck = body.j("neck")[1]
+        bust = neck - 0.088 * H
+        # The skirt sits at her waist, well up her back.
+        waist = hip + 0.069 * H
         out["bottom"] = skirt(body, H, waist)
-        out["top"] = top(body, H, room=flat(0.005), hem=waist - 0.012 * H, sleeve=0, loose=0.0, bust=bust, steps=2, frames=0)
+        # Cropped: from there to just under the ribs' widest, her waist bare between it and the skirt.
+        out["top"] = top(body, H, room=flat(0.005), hem=neck - 0.176 * H, sleeve=0, loose=0.0, bust=bust, steps=2, frames=0)
         out["jacket"] = top(
             body, H, room=flat(0.021), hem=waist - 0.03 * H, sleeve=0.93, loose=0.05, slit=gap, dip=0.018, bend=1.0, over=under(body, out["top"], out["bottom"]),
         )

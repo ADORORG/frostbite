@@ -134,9 +134,14 @@ def build(base, who):
     hand = (share(("wrist", "metac", "finger")) > 0.5) | (arm > 0.88)
     near_neck = np.linalg.norm((verts - neck)[:, [0, 2]], axis=1) < 0.085 * H
     chest = (verts[:, 1] > neck[1] - 0.06 * H) & (arm < 0.02) & near_neck
-    feet = np.zeros(len(verts), bool)
+    feet = waist = np.zeros(len(verts), bool)
     if who == "heerah":
-        chest = (verts[:, 1] > neck[1] - 0.12 * H) & (share(("upperleg",)) < 0.1)
+        # As far down as her neckline goes, and her waist between the cropped top and the skirt.
+        trunk = share(("upperleg",)) < 0.1
+        hem = worn["top"].at[:, 1].min()
+        chest = (verts[:, 1] > neck[1] - 0.12 * H) & trunk
+        chest |= (verts[:, 1] > neck[1] - 0.15 * H) & (np.abs(verts[:, 0]) < 0.06 * H) & (verts[:, 2] > neck[2]) & trunk
+        waist = (verts[:, 1] < hem + 0.012 * H) & (verts[:, 1] > worn["bottom"].at[:, 1].max() - 0.01 * H) & (arm < 0.02) & (np.abs(verts[:, 0]) < 0.13 * H)
         feet = verts[:, 1] < body.j("l-ankle")[1] + 0.06 * H
         # And the leg that shows in the slit of her gown.
         rise = worn["bottom"].at[worn["bottom"].slit[0][0], 1]
@@ -144,7 +149,7 @@ def build(base, who):
         feet |= toward & (verts[:, 1] < rise + 0.015 * H) & (verts[:, 0] > 0.004 * H) & (share(("upperleg", "lowerleg", "foot", "toe")) > 0.5)
     ids = {
         "face": on_head[faces].all(1),
-        "bare": (hand | chest | feet | on_head)[faces].all(1) & ~on_head[faces].all(1),
+        "bare": (hand | chest | feet | on_head | waist)[faces].all(1) & ~on_head[faces].all(1),
     }
     # The front of the neck lies on another part of the base's layout than the face: it is painted at its corners, like the hands.
     off = ((base.uvs[face_uv] < paint.BOX[0] - 1e-3) | (base.uvs[face_uv] > paint.BOX[1] + 1e-3)).any((1, 2))
@@ -171,9 +176,11 @@ def build(base, who):
         finish.headband(sew, skin_tree, eyes, centre, head_weight, H, growth)
         for kind_, line, o, u, closed in finish.edges(top, H):
             low = top.sewn[line, 1].mean() < top.sewn[:, 1].mean()
-            sizes = (0.0095, 0.016, -0.02, 72) if low else (0.0032, 0.004, -0.004, 72)
+            sizes = (0.0048, 0.006, -0.006, 72) if low else (0.0032, 0.004, -0.004, 72)
             sew.put("metal", finish.band(top.at[line], top.weights[line], o, u, *sizes, True), finish.GOLD, np.repeat(evened(top.at[line], o, 72, True)[1], 6, 0))
         gown = worn["bottom"]
+        finish.girdle(sew, gown, H)
+        finish.waistbeads(sew, skin_tree, faces, base.weights, body, H, gown.at[:, 1].max())
         for line in gown.slit:
             to = normals(gown.at, gown.quads)[line]
             at, extra, _ = evened(gown.at[line] + to * 0.001, gown.weights[line], 60, False)

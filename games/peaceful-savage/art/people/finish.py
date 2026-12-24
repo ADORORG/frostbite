@@ -287,6 +287,44 @@ def neckpiece(sewing, tree, faces, weights, body, H):
         sewing.put("metal" if colour == GOLD else "shine", sweep(points, out, up, shape, own, True), colour)
 
 
+def girdle(sewing, gown, H):
+    """The gold band her skirt hangs from."""
+    top = gown.sewn[:, 1].max()
+    for line in loops(gown.quads):
+        line = np.array(line)
+        if gown.sewn[line, 1].min() < top - 0.02 * H:
+            continue
+        out, up = level(gown.at[line])
+        made = band(gown.at[line] + out * 0.0045, gown.weights[line], out, up, 0.009, 0.013, -0.013, 72, True)
+        sewing.put("metal", made, GOLD, np.repeat(evened(gown.at[line], out, 72, True)[1], 6, 0))
+
+
+def waistbeads(sewing, tree, faces, weights, body, H, low):
+    """Two strands of beads about her waist, a little lower in front, as her mothers wore them."""
+    middle = np.array([0, 0, body.j("spine-3")[2]])
+    turn = np.linspace(0, 2 * np.pi, 96, endpoint=False)
+    for high, dip, colour, thick in ((0.027, 0.004, GOLD, 0.0024), (0.0205, 0.006, "#0f8f86", 0.0028), (0.0185, 0.0085, "#7b3fb8", 0.0024)):
+        points, own = [], []
+        for a in turn:
+            way = np.array([np.sin(a), 0, np.cos(a)])
+            at = middle + np.array([0, low + H * (high - dip * np.cos(a)), 0])
+            found = laid_on(tree, at + way * 0.17, -way, thick * 0.7)
+            points.append(found[0])
+            own.append(weights[faces[found[1]]].mean(0))
+        points = rolled(np.array(points), 5, True)
+        own = rolled(np.array(own), 7, True)
+        along = np.roll(points, -1, 0) - np.roll(points, 1, 0)
+        along /= np.linalg.norm(along, axis=1)[:, None]
+        out = points - middle
+        out[:, 1] = 0
+        out /= np.linalg.norm(out, axis=1)[:, None]
+        up = np.cross(out, along)
+        up *= np.sign(up[:, 1])[:, None]
+        c = np.linspace(0, 2 * np.pi, 6, endpoint=False)
+        shape = np.stack([np.stack([np.cos(c), np.sin(c)], -1) * thick * (1.0 if k % 2 else 0.55) for k in range(96)])
+        sewing.put("metal" if colour == GOLD else "shine", sweep(points, out, up, shape, own, True), colour)
+
+
 def bangles(sewing, body, H, weights):
     """Gold at each wrist."""
     for side in ("l", "r"):

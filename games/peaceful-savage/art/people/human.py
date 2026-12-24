@@ -118,6 +118,10 @@ def shape(base, person):
     top = verts[: base.ranges["body"][0][1] + 1, 1].max()
     scale = person["height"] / (top - ground)
     verts = (verts - [0, ground, 0]) * scale
+    # A waist drawn in, easing out again over the ribs above it and the hips below.
+    H = person["height"]
+    drawn = np.exp(-(((verts[:, 1] / H - 0.618) / 0.036) ** 2)) * (np.abs(verts[:, 0]) < 0.12 * H)
+    verts[:, 0] *= 1 - person.get("waist", 0) * drawn
     return verts, scale
 
 

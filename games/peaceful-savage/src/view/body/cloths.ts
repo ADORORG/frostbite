@@ -107,7 +107,7 @@ const satin = (border: boolean) => ({
   gold_ = max(gold_, line_(v_ - 0.066 - zig * 0.028, 0.005));
   gold_ = max(gold_, line_(v_ - 0.105 - leaf * leaf * 0.03, 0.0035));
   gold_ = max(gold_, line_(v_ - 0.172 - leaf * 0.012, 0.0025));`
-      : `vec2 w_ = vec2(vUv.x * 26.0, vUv.y * 9.0); w_.x += 0.5 * mod(floor(w_.y), 2.0);
+      : `vec2 w_ = vec2(vUv.x * 26.0, vUv.y * 5.5); w_.x += 0.5 * mod(floor(w_.y), 2.0);
   vec2 q_ = abs(fract(w_) - 0.5); gold_ = line_(q_.x + q_.y - 0.3, 0.035) * 0.8 * seen_(w_);`
   }
   diffuseColor.rgb = mix(diffuseColor.rgb, trim * vColor.r, gold_);`,

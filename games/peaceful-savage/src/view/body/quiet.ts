@@ -149,7 +149,7 @@ export function feeling(time: number): Quiet {
       );
       one.reach(
         "L",
-        on(one, 0.035, -0.075, belly + lift),
+        on(one, 0.045, -0.035, belly + lift),
         elbowsOut(one, "L", 0.8),
       );
     },
