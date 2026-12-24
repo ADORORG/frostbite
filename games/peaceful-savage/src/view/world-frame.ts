@@ -31,12 +31,21 @@ export interface WorldFrame {
   readonly marked?: Vector3 | null;
   // The hover car after the show (null: not there).
   readonly car?: Riding | null;
-  // The seconds into the film of the great snake rising, while it plays.
-  readonly rising?: number | null;
+  // What a film asks of the world while it plays: the seconds since the great snake began to rise (it stays up once its film is over), and
+  // since it began to let its people go; since the ancestors began to come home; and how many of Sparky's rings are lit.
+  readonly told?: Told | null;
   // How far forward the swing in the meadow has swung, in radians (0 at rest).
   readonly swing?: number;
   // Whether Sparky tugs the lead on toward the next step of the story.
   readonly tugging?: boolean;
+}
+
+export interface Told {
+  readonly home?: number;
+  readonly letting?: number;
+  readonly rings?: number;
+  readonly rising?: number;
+  readonly sparkyAt?: Vector3;
 }
 
 export interface Ending {

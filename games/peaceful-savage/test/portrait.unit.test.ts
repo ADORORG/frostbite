@@ -14,12 +14,8 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildCharacter } from "../src/view/body/character.ts";
-import {
-  developed,
-  filmAlone,
-  filmed,
-  sittings,
-} from "../src/view/portrait.ts";
+import { developed, filmed } from "../src/view/developing.ts";
+import { filmAlone, sittings } from "../src/view/portrait.ts";
 import { drawing, noDrawing } from "./support/pen.ts";
 
 afterEach(() => {

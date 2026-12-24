@@ -45,28 +45,12 @@ def packed(at, to, open_, marks, faces):
     }
 
 
-def sleeper():
-    """One of them alone, small and plain, for the lights they become when they are let go."""
-    folk = Folk("elder", "curled", ())
-    head = folk.head > 0.5
-    pieces = [thinned(folk.at, folk.quads[head[folk.quads].all(1)], np.zeros(len(folk.at)), 130), thinned(folk.robe, folk.robe_quads, np.zeros(len(folk.robe)), 210)]
-    at = np.concatenate([p[0] for p in pieces])
-    faces = np.concatenate([pieces[0][1], pieces[1][1] + len(pieces[0][0])])
-    flat = np.cross(at[faces[:, 1]] - at[faces[:, 0]], at[faces[:, 2]] - at[faces[:, 0]])
-    to = np.zeros_like(at)
-    for k in range(3):
-        np.add.at(to, faces[:, k], flat)
-    to /= np.maximum(np.linalg.norm(to, axis=1), 1e-12)[:, None]
-    return at - at.mean(0), to, np.ones(len(at)), np.ones((len(at), 2)), faces
-
-
 made = {}
 for name in LENGTHS:
     made[name] = packed(*length(name, 1.0))
     made[f"{name}-far"] = packed(*length(name, 0.2))
 made["head"] = packed(*crown(7600))
 made["head-far"] = packed(*crown(1500))
-made["sleeper"] = packed(*sleeper())
 facts = {"eye": [float(x) for x in EYE], "eyeRound": EYE_ROUND, "long": LONG, "wide": WIDE}
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump({"facts": facts, "shapes": made}, open(OUT, "w"))

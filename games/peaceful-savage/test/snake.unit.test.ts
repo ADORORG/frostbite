@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh, Quaternion, Vector3 } from "three";
+import { Mesh, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { groundAt } from "../src/view/world/ground.ts";
@@ -27,7 +27,7 @@ const frame = (more: Partial<SerpentFrame> = {}): SerpentFrame => ({
 
 describe("the great snake's shapes", () => {
   it("are whole: every corner has a way of its own to face, and is somebody or some scale", () => {
-    for (const name of ["one", "two", "head", "sleeper"] as const) {
+    for (const name of ["one", "two", "head"] as const) {
       const shape = snakeShape(name);
       const to = shape.getAttribute("normal");
       const about = shape.getAttribute("about");
@@ -116,9 +116,9 @@ describe("the great snake", () => {
 
   it("lets every one of them go when the tree is lit, and is gone", () => {
     const serpent = buildSerpent(false);
-    const free = serpent.group.children.find(
-      (child): child is InstancedMesh =>
-        child instanceof InstancedMesh && child.count > 100,
+    // The gathering of them, of the figures of light.
+    const free = serpent.group.children.find((child) =>
+      child.children.some((one) => one.name === "spirits"),
     );
     serpent.update(frame({ gold: 1, vision: true }));
     expect(free?.visible).toBe(false);

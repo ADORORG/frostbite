@@ -1,14 +1,14 @@
-import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
+import { Group, Matrix4, Quaternion, Vector3 } from "three";
 
 import { smooth } from "../body/profile.ts";
 import { noise } from "../palette.ts";
 import { buildSnakeBody } from "./snake/body.ts";
 import { buildSnakeHead } from "./snake/head.ts";
 import { centre, headAt, lie, risingLasts, risingWay } from "./snake/rising.ts";
-import { snakeFacts, snakeShape } from "./snake/shapes.ts";
+import { snakeFacts } from "./snake/shapes.ts";
 import { snakeLight } from "./snake/skin.ts";
 import { createSpine } from "./snake/spine.ts";
-import { spiritPaint } from "./spirits.ts";
+import { gather } from "./spirits.ts";
 
 // The giant sly snake, made of every feeling the bloodline was told to put away: a great grey body with the ancestors asleep in it, one
 // against another, all along it, as they were modelled in Blender (`art/serpent`). Until the family comes to the hill in their jackets it
@@ -53,14 +53,8 @@ export function buildSerpent(fine = true): Serpent {
   group.add(body.group, head.group);
   // Each of them, as light, once they are let go.
   const count = Math.floor(bodyLong / snakeFacts.long) * perLength;
-  const free = new InstancedMesh(
-    snakeShape("sleeper"),
-    spiritPaint(true),
-    count,
-  );
-  free.frustumCulled = false;
-  free.visible = false;
-  group.add(free);
+  const free = gather(count, false);
+  group.add(free.group);
   const random = noise(2_027);
   const ones = Array.from({ length: count }, (_, k) => ({
     far: ((k + 0.5) / count) * bodyLong,
@@ -81,28 +75,32 @@ export function buildSerpent(fine = true): Serpent {
   const level = new Quaternion();
   const toward = new Matrix4();
   const letGo = (release: number, time: number): void => {
-    free.visible = release > 0;
-    if (!free.visible) return;
+    free.group.visible = release > 0;
+    if (!free.group.visible) return;
     ones.forEach(({ far, off, round, spin }, k) => {
       spine.place(far, at);
       spine.turn(far, turn);
       out.set(Math.sin(round), Math.cos(round), 0).applyQuaternion(turn);
-      at.addScaledVector(out, snakeFacts.wide);
-      // The tail first: each comes up out of it, uncurling into light, and away.
-      const start = (far / bodyLong) * 1.7 + off * 0.4;
-      const going = smooth(start, start + 1.9, release);
-      at.addScaledVector(out, going * 0.9);
-      at.y += going * going * 9;
+      at.addScaledVector(out, snakeFacts.wide * 0.8);
+      // The tail first: each sits up out of it, stands, turned to the family, and goes up as light.
+      const start = (far / bodyLong) * 1.7 + off * 0.5;
+      const woken = smooth(start - 0.2, start + 0.7, release);
+      const going = smooth(start + 0.35, start + 2.4, release);
+      at.addScaledVector(out, woken * 0.35 + going * 1.1);
+      at.y += going * going * 8;
       at.x += Math.sin(time * 1.4 + k) * 0.25 * going;
-      size.setScalar(
-        1.2 *
-          smooth(start - 0.25, start + 0.2, release) *
-          (1 - smooth(start + 1.2, start + 2.1, release)),
+      own.setFromAxisAngle(up, spin * 0.5 * (1 - going) + spin * 0.2);
+      free.put(
+        k,
+        matrix.compose(
+          at,
+          turn.slerp(level.identity(), Math.min(1, 0.25 + woken)).multiply(own),
+          size.setScalar(0.35 + 0.6 * woken),
+        ),
+        woken * (1 - smooth(start + 1.7, start + 2.5, release)),
       );
-      own.setFromAxisAngle(up, spin * (1 + going * 2));
-      free.setMatrixAt(k, matrix.compose(at, turn.multiply(own), size));
     });
-    free.instanceMatrix.needsUpdate = true;
+    free.settle();
   };
   return {
     face,

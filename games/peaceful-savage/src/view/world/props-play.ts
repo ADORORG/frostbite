@@ -1,8 +1,8 @@
 import { Mesh, SphereGeometry, Vector3 } from "three";
 
-import { print } from "../book/print.ts";
 import { taperedTube } from "../body/tube.ts";
 import { createDial } from "../fx/dial.ts";
+import { photoWall } from "./photo-wall.ts";
 import { type Builder, gathered, stuffOf } from "./props-make.ts";
 import { ball, block, drum, ring, turned } from "./shapes.ts";
 
@@ -59,33 +59,13 @@ export const playful: Readonly<Record<string, Builder>> = {
       turns: dancer,
     };
   },
-  photos: ({ accent, tone }) => {
-    const made = stuffOf(tone);
-    // Four prints in their frames, a line of light behind each that wakes when they are looked at.
-    return {
-      parts: (
-        [
-          [-0.38, 0.5, 0.36, 0.46, "tree"],
-          [0.06, 0.6, 0.4, 0.3, "atom"],
-          [0.44, 0.42, 0.26, 0.34, "moon"],
-          [0.05, 0.22, 0.3, 0.32, "tower"],
-        ] as const
-      ).flatMap(([x, y, w, h, picture]) => {
-        const hung = print(w * 0.84, h * 0.84, { picture });
-        hung.position.set(x, y, 0.019);
-        return [
-          block(accent, [w + 0.03, h + 0.03, 0.008], [x, y, -0.008]),
-          block(made("#8a5230", "wood"), [w, h, 0.03], [x, y, 0.002]),
-          block(
-            made("#d9973f", "brass"),
-            [w * 0.9, h * 0.9, 0.006],
-            [x, y, 0.0145],
-          ),
-          hung,
-        ];
-      }),
-    };
-  },
+  photos: ({ accent }) => ({
+    // Five of the family's own, a line of light behind each that wakes when they are looked at.
+    parts: [
+      ...photoWall(),
+      block(accent, [1.5, 0.008, 0.006], [0, 0.345, -0.006]),
+    ],
+  }),
   postbox: ({ accent, tone }) => {
     const made = stuffOf(tone);
     const red = made("#1f4f9a", "lacquer");

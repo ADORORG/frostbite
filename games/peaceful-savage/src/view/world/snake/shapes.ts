@@ -8,11 +8,11 @@ import {
 import { bytesOf } from "../../body/people.ts";
 import packed from "../data/serpent.json" with { type: "json" };
 
-// The great snake as it was modelled in Blender (`art/serpent`): two lengths of its body, each with eight of the bloodline asleep in it, its
-// head, and one of the sleepers alone. Each corner says three things of itself: how open it is to the light, what it is (the trunk's scales
+// The great snake as it was modelled in Blender (`art/serpent`): two lengths of its body, each with eight of the bloodline asleep in it, and its
+// head. Each corner says three things of itself: how open it is to the light, what it is (the trunk's scales
 // at 0, skin in the middle, cloth at 1), and whose.
 export type SnakePart =
-  "head" | "head-far" | "one" | "one-far" | "sleeper" | "two" | "two-far";
+  "head" | "head-far" | "one" | "one-far" | "two" | "two-far";
 
 export const snakeFacts = {
   eye: new Vector3(...packed.facts.eye),

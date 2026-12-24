@@ -137,7 +137,7 @@ function sparkyIn(
 
 // The hug's arms, laid exactly, nothing across a face: Daddy's hand on Kai's shoulder from behind; Kai's arm behind his sister, his hand
 // on her far shoulder; and Mama's hand over Kai's there, on Zora's shoulder. Each comes in as the hug closes.
-function embrace(
+export function embrace(
   since: number,
   characters: Readonly<Record<HeroId, Character>>,
 ): void {

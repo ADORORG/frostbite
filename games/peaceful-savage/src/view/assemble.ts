@@ -31,7 +31,12 @@ const breathe = (): Promise<void> =>
     setTimeout(settle, 0);
   });
 
-export async function assemble(stage: Stage): Promise<Parts> {
+// `more` makes whatever else is to be ready before anything is drawn, once the world and the family are there; it is given a way to rest.
+export async function assemble(
+  stage: Stage,
+  more: (parts: Parts, rest: () => Promise<void>) => Promise<void> = () =>
+    Promise.resolve(),
+): Promise<Parts> {
   const drawn = stage.quality;
   await breathe();
   // Drawn in software, the glasses and the pond show no reflection (each would draw the whole scene again).
@@ -71,6 +76,8 @@ export async function assemble(stage: Stage): Promise<Parts> {
     };
   }
   await picturesRead();
+  const parts = { family, sight, tones, world };
+  await more(parts, breathe);
   await stage.prepare();
-  return { family, sight, tones, world };
+  return parts;
 }

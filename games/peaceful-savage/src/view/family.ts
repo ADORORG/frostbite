@@ -8,6 +8,7 @@ import { idle } from "./body/poses.ts";
 import type { Tone } from "./palette.ts";
 import { playFarewell, type Played } from "./family-farewell.ts";
 import { createLed } from "./family-led.ts";
+import type { Cast } from "./films/films.ts";
 export { yawOf } from "./family-led.ts";
 import type { Shown } from "./family-seat.ts";
 import { farewell } from "./farewell.ts";
@@ -29,6 +30,10 @@ export interface Placed {
 export interface FamilyFrame {
   readonly alpha: number;
   readonly camera: Vector3;
+  // The film they are in, if one plays: where each is, and what they do (null for one who is not in it); and what is done once all of them
+  // are posed.
+  readonly cast?: ((hero: HeroId) => Cast | null) | null;
+  readonly posed?: (() => void) | null;
   readonly dt: number;
   // How the run ended, if it has, and the seconds since.
   readonly ending: Ending;
@@ -79,7 +84,8 @@ export type Move = (
   acting: Acting,
   frame: FamilyFrame,
   how: "ease" | "follow" | "snap",
-  more?: Pick<Shown, "after" | "ground" | "lean" | "lift" | "still">,
+  more?: Pick<Shown, "after" | "ground" | "lean" | "lift" | "still"> &
+    Pick<Cast, "jacket" | "shine">,
 ) => Placed;
 
 const origin = new Vector3();
@@ -137,6 +143,7 @@ export function buildFamily(
   let walking: readonly Placed[] = [];
   let played: Played | null = null;
   let sat: Sitting | null = null;
+  let filmed = false;
   // Puts one of the family at a place and a facing: `ease` glides both there, `follow` takes the place as it is (already eased between
   // ticks) and turns toward the facing, `snap` jumps to both. `more` is what a seat, the swing or a jump adds (see family-seat.ts).
   const move: Move = (hero, to, yaw, acting, frame, how, more) => {
@@ -173,7 +180,7 @@ export function buildFamily(
       ? ease(farewell.shine[0], farewell.shine[1], frame.ending.since)
       : 0;
     character.glow(lit ? 1 : frame.state.spark / 100);
-    character.dress(frame.state.jackets, shine);
+    character.dress(more?.jacket ?? frame.state.jackets, more?.shine ?? shine);
     return {
       at: spot.at.clone(),
       height: character.height,
@@ -215,6 +222,34 @@ export function buildFamily(
       const { state } = frame;
       const lead = state.lead;
       played = null;
+      const cast = frame.cast ?? null;
+      // Into a film and out of it they are simply there: nobody walks from the one to the other.
+      if (filmed !== (cast !== null))
+        for (const hero of heroIds) spots[hero].set = false;
+      filmed = cast !== null;
+      if (cast !== null) {
+        sat = null;
+        walking = [];
+        for (const hero of heroIds) {
+          const part = cast(hero);
+          characters[hero].root.visible = part !== null;
+          tones[hero].value = 1;
+          if (part === null) continue;
+          const placed = move(
+            hero,
+            part.at,
+            part.yaw,
+            part.acting,
+            frame,
+            "follow",
+            part,
+          );
+          if (hero === lead) leadPlaced = placed;
+        }
+        frame.posed?.();
+        return;
+      }
+      for (const hero of heroIds) characters[hero].root.visible = true;
       if (lead === null) {
         // The line-up: the four side by side before the house, the chosen one stepping forward, smiling.
         heroIds.forEach((hero, at) => {

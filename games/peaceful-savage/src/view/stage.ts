@@ -15,8 +15,9 @@ import {
 
 import type { Character } from "./body/character.ts";
 import type { Tone } from "./palette.ts";
+import { pictured } from "./developing.ts";
 import { tall } from "./matter.ts";
-import { glowFor } from "./glow.ts";
+import { glowFor, type Picture } from "./glow.ts";
 import { createPace, ratioFor } from "./pace.ts";
 import { filmAlone } from "./portrait.ts";
 import { drawnOnce } from "./rehearsal.ts";
@@ -108,16 +109,20 @@ export interface Stage {
   fit(took?: number): void;
   // Sets the lens for a shot framed at 16 by 9: on a box narrower than that the view widens, so the sides of the shot stay in.
   lens(fov: number): void;
-  // Builds every shader the scene needs, without holding the page where the browser can build them on another thread.
-  prepare(): Promise<void>;
+  // Builds every shader the scene (or another drawn in its place) needs, without holding the page where the browser can build them on
+  // another thread.
+  prepare(other?: Picture): Promise<void>;
   // One of the family alone, on nothing, for a card (or, `close`, only their face); null where they cannot be filmed.
   portrait(
     character: Character,
     tone: Tone,
     close?: boolean,
   ): HTMLCanvasElement | null;
-  render(): void;
+  // Draws the scene, or another in its place, at its own brightness.
+  render(other?: Picture & { readonly exposure: number }): void;
   readonly scene: Scene;
+  // A small picture of another scene, on nothing.
+  still(other: Picture, size: number): HTMLCanvasElement | null;
   // Moves the key light's shadows to where the lead is.
   follow(at: Vector3): void;
   // Warms the light from moonlight (0) to gold (1).
@@ -224,14 +229,18 @@ export function createStage(
       key.target.position.copy(at);
       key.position.copy(at).add(offset);
     },
-    async prepare() {
+    async prepare(other) {
       try {
+        const drawn = other ?? { camera, scene };
         // Built for where the scene is drawn: built for the screen itself, every one would be built again at the first frame.
         renderer.setRenderTarget(glow?.target ?? null);
-        const built = renderer.compileAsync(scene, camera);
+        const built = renderer.compileAsync(drawn.scene, drawn.camera);
         renderer.setRenderTarget(null);
         await built;
-        if (!software && glow !== null) drawnOnce(scene, glow.unseen);
+        if (!software && glow !== null)
+          drawnOnce(drawn.scene, () => {
+            glow.unseen(drawn);
+          });
       } catch {
         // Whatever could not be built ahead is built when it is first drawn.
         renderer.setRenderTarget(null);
@@ -245,11 +254,16 @@ export function createStage(
         close ? 200 : software ? 360 : 900,
         close,
       ),
-    render() {
-      if (glow === null) renderer.render(scene, camera);
-      else glow.render();
+    render(other) {
+      const drawn = other ?? { camera, scene };
+      const usual = renderer.toneMappingExposure;
+      if (other !== undefined) renderer.toneMappingExposure = other.exposure;
+      if (glow === null) renderer.render(drawn.scene, drawn.camera);
+      else glow.render(drawn);
+      renderer.toneMappingExposure = usual;
     },
     scene,
+    still: (other, size) => pictured(renderer, other, size),
     warm(amount) {
       const t = Math.min(1, Math.max(0, amount));
       key.color.copy(moon).lerp(gold, t);

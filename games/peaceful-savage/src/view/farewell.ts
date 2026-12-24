@@ -69,7 +69,7 @@ export interface Place {
 const across = (line: number): number => 1.5 - line;
 // Where each stands at the tree, and in the hug: close, the children a little in front and the grown-ups behind them, so the arms
 // that hold them go behind them.
-const atTree = (line: number): Vector3 =>
+export const atTree = (line: number): Vector3 =>
   new Vector3(across(line) * 0.95, 0, 4.4);
 const hugged = [
   new Vector3(0.72, 0, 4.22),
@@ -77,7 +77,8 @@ const hugged = [
   new Vector3(-0.06, 0, 3.84),
   new Vector3(-0.46, 0, 4.2),
 ];
-const hugAt = (line: number): Vector3 => (hugged[line] ?? atTree(line)).clone();
+export const hugAt = (line: number): Vector3 =>
+  (hugged[line] ?? atTree(line)).clone();
 // Who dances out first: Zora, then Kai, then Mama, then Daddy.
 const outOrder = [3, 1, 0, 2];
 // Where each stands in the line on the lawn: as far apart as their hands reach, so the hands they hold meet.

@@ -175,7 +175,7 @@ export function buildWorld(
       if (!finale && state.cause !== "lit") risen = null;
       else
         risen =
-          frame.rising ??
+          frame.told?.rising ??
           (risen === null ? (finale ? 0 : risingLasts) : risen + dt);
       gold +=
         ((state.cause === "lit" ? 1 : steps) - gold) *
@@ -188,7 +188,8 @@ export function buildWorld(
             ? null
             : frame.lead.at.clone().setY(frame.lead.at.y + frame.lead.height),
         gold,
-        release: ending.kind === "lit" ? ending.since : 0,
+        release:
+          frame.told?.letting ?? (ending.kind === "lit" ? ending.since : 0),
         risen,
         time,
         vision,
@@ -205,7 +206,7 @@ export function buildWorld(
       );
       // The ones it let go come home to the tree, and greet the family; and then the show, with them all round the stage.
       const lit = ending.kind === "lit" ? ending.since : null;
-      ancestors.update(lit, time);
+      ancestors.update(frame.told?.home ?? lit, time);
       stage.update(lit, time, frame.marked ?? null);
       house.update(state.x / 1000, state.z / 1000, dt);
       const ride = frame.car ?? null;
@@ -233,7 +234,7 @@ export function buildWorld(
       });
       // Held in the hug, his light is turned down, so it lights the hands that hold him and not the faces above.
       sparky.update(
-        state.sparky ? 3 : forging,
+        frame.told?.rings ?? (state.sparky ? 3 : forging),
         state.sparky ? (frame.sparkyAt ?? spot ?? lamp) : lamp,
         frame.sparkyAt === null ? state.spark / 100 : 0,
         time,
