@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { creations } from "../src/rules/create.ts";
 import type { Box } from "../src/rules/geometry.ts";
 import { shell } from "../src/rules/layout.ts";
+import { stepOf } from "../src/rules/moment.ts";
 import type { MomentKind } from "../src/rules/moments.ts";
 import { facesOf, focusOf, intentOf } from "../src/view/attention.ts";
 import { createCameraRig, type Intent } from "../src/view/camera.ts";
@@ -118,7 +119,16 @@ describe("two held in one picture", () => {
         target: -1,
       };
       const state = led({ moment, x: at.x, z: at.z + 700 });
-      expect(intentOf(state)).toBe("making");
+      // The hands for each key, the thing itself for the rest.
+      const seen = [0, 1, 2, 3, 4, 5].map((step) => {
+        const now = { ...state, moment: { ...moment, step } };
+        return [stepOf(now)?.kind, intentOf(now)];
+      });
+      for (const [kind, intent] of seen)
+        if (kind !== undefined)
+          expect(intent).toBe(kind === "beat" ? "hands" : "making");
+      expect(seen.map(([, intent]) => intent)).toContain("hands");
+      expect(seen.map(([, intent]) => intent)).toContain("making");
       const focus = focusOf(state);
       if (focus === null) throw new Error(`nothing to see of ${id}`);
       const stand = twoShot({

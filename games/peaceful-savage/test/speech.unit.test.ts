@@ -245,7 +245,7 @@ describe("the lines over the screen while something is looked at", () => {
     const overlay = createOverlay(() => "E");
     const state = led({ x: 9_100, z: 5_950 });
     const look = (book: number, opening: number): Look => ({
-      at: { book, kind: "book", opening, turned: 1 },
+      at: { book, opening, turned: 1 },
       near: 1,
       since: 1,
     });
@@ -260,13 +260,8 @@ describe("the lines over the screen while something is looked at", () => {
     // A book that is not there reads as nothing, and breaks nothing.
     overlay.show(state, 0, look(99, 0));
     expect(byId("reading").textContent).toBe(". ");
-    // A clue is on its scroll, so its line over the screen is for the ear.
-    const clue: Look = { at: { index: 0, kind: "clue" }, near: 1, since: 1 };
-    overlay.show(state, 0, clue);
-    expect(byId("reading").textContent).toBe("");
-    expect(byId("toast").dataset.read).toBe("true");
     overlay.show(state, 0);
-    expect(byId("toast").dataset.read).toBe("false");
+    expect(byId("reading").textContent).toBe("");
     // Sat on a chair of the porch, it keeps to its own place.
     const chair = things.findIndex(({ id }) => id === "porchchair");
     const { x = 0, z = 0 } = things[chair] ?? {};

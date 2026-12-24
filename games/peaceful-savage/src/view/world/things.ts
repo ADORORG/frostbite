@@ -34,7 +34,8 @@ interface Spec extends Stood {
 
 // How a thing stands where the rules have it: turned (its front is +z unturned), moved a little (to sit on the box the rules block
 // for it), and on a small stand of its own where it is lifted with nothing under it. A seat the furniture already draws is not drawn
-// again (`drawn` false): the couch, the beds, the armchair, the bench, the porch's chairs, the swing (and the books, which have their shelves, and the fire bowls, `fire.ts`).
+// again (`drawn` false): the couch, the beds, the armchair, the bench, the porch's chairs, the swing (and the books, which have
+// their shelves, the fire bowls, `fire.ts`, and the curtains, `curtain.ts`).
 interface Stood {
   readonly drawn?: boolean;
   readonly shift?: readonly [number, number];
@@ -77,7 +78,7 @@ const specs: Readonly<Record<string, Spec>> = {
     turn: quarter,
   }),
   couch: furnished,
-  curtain: spec("sway", [1.6, 2.4, 0.06], "#c0577a", "#ffd27a"),
+  curtain: furnished,
   drum: spec("bounce", [0.45, 0.35, 0.45], "#d94f2f", "#ffe4b0"),
   fridge: spec("cabinet", [0.9, 2.0, 0.7], "#e9e6df", "#bfe9ff", 0, {
     shift: [-0.1, 0],

@@ -11,7 +11,7 @@ import {
 } from "./grains.ts";
 
 // The sounds of the place answering: fire catching and burning, wooden blocks knocked together, a ball bounced, earth kicked apart, dry
-// leaves round the feet.
+// leaves round the feet, toys leaping from their chest.
 const roar = (
   roll: Dice,
   long: number,
@@ -74,6 +74,21 @@ const rustle = (seed: number): Effect => {
   ];
 };
 
+// A toy springs up: a coil let go, its note bending as it shivers, and a little bell with it.
+const leap = (note: number): Effect => [
+  ...Array.from({ length: 7 }, (_, k) =>
+    tone(
+      "triangle",
+      note * (1 + k * 0.16) * (k % 2 === 0 ? 1.12 : 0.94),
+      note * (1.1 + k * 0.17) * (k % 2 === 0 ? 0.94 : 1.12),
+      0.05,
+      0.13 * 0.8 ** k,
+      k * 0.045,
+    ),
+  ),
+  tone("sine", note * 6, note * 6, 0.22, 0.035, 0.05),
+];
+
 const catching = dice(70);
 export const living = {
   bounceA: bounce(118),
@@ -93,6 +108,9 @@ export const living = {
       tone("triangle", note, note, 0.3 + k * 0.1, 0.12, 0.35 + k * 0.1),
     ),
   ],
+  leapA: leap(196),
+  leapB: leap(233),
+  leapC: leap(262),
   rustleA: rustle(77),
   rustleB: rustle(78),
 } as const satisfies Record<string, Effect>;

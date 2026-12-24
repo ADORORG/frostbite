@@ -10,6 +10,7 @@ import bpy  # noqa: F401  (bmesh and mathutils come with it)
 from living import LIVING
 from relics import RELICS, stand
 from solids import Thing, lathe, put, slab, wire
+from toys import TOYS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "../../src/view/world/data/things.json")
@@ -127,7 +128,7 @@ def main():
         made[f"tier{k}"] = tier(k)
     for name, build in RELICS.items():
         made[f"relic-{name}"] = build()
-    for name, build in LIVING.items():
+    for name, build in {**LIVING, **TOYS}.items():
         made[name] = build()
     made["stand"] = Thing()
     stand(made["stand"])

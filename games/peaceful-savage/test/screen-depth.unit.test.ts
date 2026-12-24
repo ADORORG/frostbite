@@ -27,6 +27,7 @@ vi.mock("../src/view/view.ts", () => ({
       (close === true ? view.faces : view.filmed).push(hero);
       return document.createElement("canvas");
     },
+    picture: () => document.createElement("canvas"),
     ready: Promise.resolve(),
     show: (frame: { jumped?: number | null }) => view.shown.push(frame),
     sounds: () => view.sounds.splice(0),

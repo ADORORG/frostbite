@@ -21,6 +21,7 @@ const hands = (): Hands => ({
   end: vi.fn(),
   inMoment: () => inMoment,
   jump: vi.fn(),
+  pack: vi.fn(),
   pause: vi.fn(),
   practise: vi.fn(),
   running: () => running,
@@ -224,7 +225,7 @@ describe("a finger on the screen", () => {
     expect(held.act).toHaveBeenCalledTimes(2);
   });
 
-  it("has four buttons in the corner: jump (in a moment, act, held), vision, practise and the share cards", () => {
+  it("has four buttons in the corner: jump (in a moment, act, held), vision, practise and the backpack", () => {
     running = true;
     const { held } = attach();
     const buttons = [...byId("main").querySelectorAll(".touch-buttons button")];
@@ -232,19 +233,19 @@ describe("a finger on the screen", () => {
       "Jump",
       "Vision",
       "Practise",
-      "Cards",
+      "Backpack",
     ]);
-    const [act, vision, practise, shared] = buttons;
+    const [act, vision, practise, pack] = buttons;
     if (
       act === undefined ||
       vision === undefined ||
       practise === undefined ||
-      shared === undefined
+      pack === undefined
     )
       throw new Error("no buttons");
-    pointer(shared, "pointerdown");
-    pointer(shared, "pointerup");
-    expect(held.cards).toHaveBeenCalledOnce();
+    pointer(pack, "pointerdown");
+    pointer(pack, "pointerup");
+    expect(held.pack).toHaveBeenCalledOnce();
     pointer(act, "pointerdown");
     pointer(act, "pointerup");
     expect(held.jump).toHaveBeenCalledOnce();

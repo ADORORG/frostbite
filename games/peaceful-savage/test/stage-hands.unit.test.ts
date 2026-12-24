@@ -13,6 +13,7 @@ const handsOf = (): Hands => ({
   end: vi.fn(),
   inMoment: () => false,
   jump: vi.fn(),
+  pack: vi.fn(),
   pause: vi.fn(),
   practise: vi.fn(),
   running: () => false,

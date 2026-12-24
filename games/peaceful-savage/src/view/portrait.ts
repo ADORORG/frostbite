@@ -110,6 +110,7 @@ export function filmAlone(
   size: number,
   close = false,
 ): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;

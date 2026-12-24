@@ -133,9 +133,10 @@ export const voices = {
     ...rattle(dice(45), { at: 0.1, gain: 0.03, long: 0.2 }, 1_800, 3_000, 5),
   ],
   "thing-couch": seat,
+  // The rings run along the pole, and the cloth after them.
   "thing-curtain": [
-    ...rattle(dice(46), { at: 0, gain: 0.05, long: 0.45 }, 1_700, 3_200, 13),
-    ...cloth(48, 0.5),
+    ...rattle(dice(46), { at: 0, gain: 0.05, long: 1.15 }, 1_700, 3_200, 30),
+    ...cloth(48, 1.3),
   ],
   "thing-drum": [
     tone("sine", 168, 74, 0.34, 0.5),

@@ -5,7 +5,7 @@ import { painted } from "../palette.ts";
 import { type Builder, gathered, stuffOf } from "./props-make.ts";
 import { ball, block, cushion, drum, ring, turned } from "./shapes.ts";
 
-// The quiet things of the house: a chair, the clock, the coats, the curtain, the drum and the globe.
+// The quiet things of the house: a chair, the clock, the coats, the drum and the globe.
 export const restful: Readonly<Record<string, Builder>> = {
   chair: ({ tone }) => {
     const made = stuffOf(tone);
@@ -121,28 +121,6 @@ export const restful: Readonly<Record<string, Builder>> = {
       ],
     };
   },
-  curtain: ({ size: [w, h], tone }) => ({
-    parts: [
-      ...Array.from({ length: 9 }, (_, k) =>
-        drum(
-          stuffOf(tone)("#a8486a", "linen"),
-          0.07,
-          h - 0.06,
-          [
-            -w / 2 + 0.09 + (k * (w - 0.18)) / 8,
-            h / 2,
-            k % 2 === 0 ? 0.02 : -0.03,
-          ],
-          10,
-        ),
-      ),
-      block(
-        stuffOf(tone)("#d9973f", "brass"),
-        [w + 0.2, 0.03, 0.03],
-        [0, h, 0],
-      ),
-    ],
-  }),
   drum: ({ accent, tone }) => {
     const made = stuffOf(tone);
     const skin = drum(accent, 0.2, 0.02, [0, 0.5, 0], 32);

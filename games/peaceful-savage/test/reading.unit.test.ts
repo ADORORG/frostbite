@@ -1,7 +1,6 @@
 import { Box3, Group, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { relics } from "../src/rules/collect.ts";
 import { things } from "../src/rules/things.ts";
 import type { News, PlayState } from "../src/rules/types.ts";
 import { library } from "../src/script/books.ts";
@@ -9,7 +8,6 @@ import { createHeld } from "../src/view/book/held.ts";
 import { layOut } from "../src/view/book/lettering.ts";
 import { createOpenBook, leafAt, page } from "../src/view/book/open-book.ts";
 import { outOfTheWay } from "../src/view/guiding.ts";
-import { roomToRead } from "../src/view/holding.ts";
 import { createReading, type Look } from "../src/view/reading.ts";
 import { led } from "./support/states.ts";
 
@@ -34,7 +32,7 @@ describe("looking at something closely", () => {
     expect(step(at(1), 0.2)).toBeNull();
     const open = step(at(2, { news: news("thing", shelf, 2) }), 2);
     expect(open).toMatchObject({
-      at: { book: 0, kind: "book", opening: 0, turned: 1 },
+      at: { book: 0, opening: 0, turned: 1 },
       near: 1,
     });
     const pages = library[0]?.pages.length ?? 0;
@@ -44,8 +42,8 @@ describe("looking at something closely", () => {
         news: news("thing", shelf, 2 + k * 40),
       });
       const turning = step(touched, 0.3);
-      expect(turning?.at).toMatchObject({ kind: "book", opening: k });
-      expect(turning?.at.kind === "book" && turning.at.turned).toBeLessThan(1);
+      expect(turning?.at).toMatchObject({ opening: k });
+      expect(turning?.at.turned).toBeLessThan(1);
       expect(step(touched, 1.5)?.at).toMatchObject({ opening: k, turned: 1 });
     }
     // After the last page it goes back.
@@ -64,43 +62,7 @@ describe("looking at something closely", () => {
     );
   });
 
-  it("holds a clue and a relic up for a while each, and nothing while a moment is under way", () => {
-    for (const [kind, seconds] of [
-      ["clue", 7],
-      ["relic", 6],
-    ] as const) {
-      const reading = createReading();
-      const state = at(10, { news: news(kind, "2", 10) });
-      let shown = 0;
-      for (let t = 0; t < 12; t += 0.05) {
-        const look = reading.update(state, 0.05);
-        if (look !== null) {
-          expect(look.at).toEqual({ index: 2, kind });
-          shown += 0.05;
-        }
-      }
-      expect(shown).toBeGreaterThan(seconds);
-      expect(shown).toBeLessThan(seconds + 1.5);
-      const busy = createReading();
-      expect(busy.update({ ...state, moving: 2 }, 0.05)).toBeNull();
-    }
-  });
-
-  it("turns whoever reads to where there is room before them", () => {
-    const facing = (yaw: number): Vector3 =>
-      new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    // From the shelves, into the room.
-    expect(facing(roomToRead(new Vector3(9, 0, 6), "book", 0)).z).toBeCloseTo(
-      -1,
-    );
-    // In the open, the way they face already.
-    expect(roomToRead(new Vector3(0, 0, -9), "clue", 0.7)).toBe(0.7);
-    // Nose to a wall, away from it.
-    const turned = roomToRead(new Vector3(-2.6, 0, 7.5), "relic", -Math.PI / 2);
-    expect(facing(turned).x).toBeGreaterThan(-0.5);
-  });
-
-  it("puts the camera at the reader's eyes, and before them the book, the scroll or the relic", () => {
+  it("puts the camera at the reader's eyes, and before them the book", () => {
     const held = createHeld();
     const lead = {
       at: new Vector3(9.1, 0, 5.95),
@@ -112,14 +74,11 @@ describe("looking at something closely", () => {
     expect(held.group.visible).toBe(false);
     const looks: readonly Look[] = [
       {
-        at: { book: 0, kind: "book", opening: 1, turned: 0.4 },
+        at: { book: 0, opening: 1, turned: 0.4 },
         near: 1,
         since: 2,
       },
-      { at: { index: 0, kind: "clue" }, near: 1, since: 3 },
-      { at: { index: 1, kind: "relic" }, near: 1, since: 1 },
-      { at: { index: 1, kind: "relic" }, near: 0.4, since: 0.2 },
-      { at: { index: 4, kind: "clue" }, near: 0.3, since: 0.2 },
+      { at: { book: 1, opening: 0, turned: 1 }, near: 0.4, since: 0.2 },
     ];
     for (const look of looks)
       for (const wide of [1.78, 0.5]) {
@@ -134,7 +93,6 @@ describe("looking at something closely", () => {
         // (A tall screen sees as much across, so more up and down.)
         expect(framed.fov).toBeLessThan(wide > 1 ? 70 : 110);
       }
-    expect(relics.length).toBeGreaterThan(1);
     expect(held.update(looks[0] ?? null, null, 2, 1.6)).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { Group, Vector3 } from "three";
 
 import type { EffectName } from "../audio.ts";
 import { zoneAt } from "../rules/geometry.ts";
+import { things } from "../rules/things.ts";
 import type { PlayState } from "../rules/types.ts";
 import { type Air, createAir } from "./fx/air.ts";
 import { createPrints } from "./fx/prints.ts";
@@ -9,15 +10,17 @@ import { createRipples } from "./fx/ripples.ts";
 import type { Walker } from "./fx/rubble.ts";
 import { createTreading, wetFor } from "./treading.ts";
 import { breachAt, burrowAt, pace } from "./world/burrow.ts";
+import { buildCurtain } from "./world/curtain.ts";
 import { bowls, buildFires } from "./world/fire.ts";
 import { buildFlutter } from "./world/flutter.ts";
 import { groundAt, pond } from "./world/ground.ts";
 import { buildLitter } from "./world/litter.ts";
 import { buildLoose, type Kind } from "./world/loose.ts";
 import type { Rooms } from "./world/rooms.ts";
+import { buildToys, chest } from "./world/toys.ts";
 
 // The place answers whoever walks in it: their feet raise dust, splash, and leave prints of light; leaves go up round them; blocks, balls and
-// clods are shouldered aside and stay where they are left; the fire bowls burn once lit; and as the land's colour comes back, so do
+// clods are shouldered aside and stay where they are left; the toys leap out of their chest and the curtains slide; the fire bowls burn once lit; and as the land's colour comes back, so do
 // its butterflies. All of it is only seen and heard. The rules never read it, so a run scores the same with it or without.
 export interface Living {
   readonly group: Group;
@@ -45,6 +48,10 @@ const knocks: Readonly<Record<Kind, readonly EffectName[]>> = {
 // The least time between two knocks, and between two rustles (seconds).
 const apart = { knock: 0.13, rustle: 0.3 } as const;
 
+const [chestAt, curtainAt] = ["toychest", "curtain"].map((id) =>
+  things.findIndex((thing) => thing.id === id),
+);
+
 const standsAt = (at: Vector3): number =>
   zoneAt({ x: at.x * 1000, z: at.z * 1000 }) === "meadow"
     ? groundAt(at.x, at.z)
@@ -65,6 +72,8 @@ export function buildLiving(
   const loose = buildLoose(rooms, fine);
   const litter = buildLitter(rooms, amount);
   const flutter = buildFlutter();
+  const toys = buildToys(rooms.tones.kids);
+  const curtain = buildCurtain(rooms.tones.parents);
   const treading = createTreading();
   group.add(
     air.points,
@@ -74,6 +83,8 @@ export function buildLiving(
     loose.group,
     litter.group,
     flutter.mesh,
+    toys.group,
+    curtain.group,
   );
   const last: Vector3[] = [];
   let heard: EffectName[] = [];
@@ -163,6 +174,20 @@ export function buildLiving(
             spread: 0.5,
           });
       }
+      const isOn = (at = -1): boolean => state.thingsOn[at] === true;
+      const played = toys.update(isOn(chestAt), walkers, time, dt);
+      if (played.leapt) {
+        say(one(["leapA", "leapB", "leapC"] as const));
+        air.puff("spark", [chest.x, 0.6, chest.z], [0, 2, 0.6], {
+          count: 9,
+          spread: 0.9,
+        });
+      }
+      if (played.hard > 0.2 && time - knocked > apart.knock) {
+        knocked = time;
+        say(one(knocks.block));
+      }
+      curtain.update(isOn(curtainAt), walkers, time, dt);
       const sent = litter.update(walkers, time, dt);
       if (sent > 0 && time - rustled > apart.rustle) {
         rustled = time;

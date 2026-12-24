@@ -35,9 +35,9 @@
   gap: 0.5rem;
   box-sizing: border-box;
   inline-size: min(24rem, 38cqi);
-  max-block-size: 92cqb;
+  max-block-size: 94cqb;
   padding: 1.25rem 1.4rem;
-  overflow-y: auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   border: 0.0625rem solid rgb(255 199 74 / 0.45);
   border-radius: 1.25rem;
   background: linear-gradient(
@@ -53,6 +53,13 @@
   backdrop-filter: blur(0.6rem);
   cursor: default;
   transform: translateY(-50%);
+}
+/* Its words scroll where there is little room; what can be done with it is always in sight. */
+.examine-told {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  overflow-y: auto;
 }
 .examine-kind {
   color: var(--teal);
@@ -126,6 +133,34 @@
     inset-block-start: 26%;
   }
 }
+/* Little room up and down: everything a size smaller, and the hint goes. */
+@container (max-height: 21rem) {
+  .examine-words {
+    gap: 0.35rem;
+    padding: 0.75rem 1rem;
+  }
+  .examine-told {
+    gap: 0.25rem;
+  }
+  .examine h2 {
+    font-size: 1.15rem;
+  }
+  #examine-does {
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+  .examine-look {
+    font-size: 0.85rem;
+  }
+  .examine-row {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-block-start: 0;
+  }
+  .examine-hint {
+    display: none;
+  }
+}
 /* A film. */
 .film {
   cursor: pointer;
@@ -176,7 +211,13 @@
   font-size: 0.85rem;
   transform: translateY(-50%);
 }
-/* Nothing else is on the screen meanwhile. */
+/* Nothing else is on the screen meanwhile (a coin caught spinning as it begins fades out of the way). */
+.badge-reveal {
+  transition: opacity 0.2s;
+}
+body:has(:is(.examine, .film, .pack-panel):not([hidden])) .badge-reveal {
+  opacity: 0;
+}
 .stage:has(:is(.examine, .film, .pack-panel):not([hidden])) .overlay {
   visibility: hidden;
 }

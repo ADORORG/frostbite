@@ -1,4 +1,4 @@
-import type { PerspectiveCamera } from "three";
+import type { PerspectiveCamera, Vector3 } from "three";
 
 import { type HeroId, heroIds } from "../rules/constants.ts";
 import { creationOf } from "../rules/create.ts";
@@ -94,15 +94,17 @@ export function createFilming({ family, world }: Parts): Filming {
   };
 }
 
+// Answers where the camera looks.
 export function shootFilm(
   { direction, scene }: Shooting,
   camera: PerspectiveCamera,
-): void {
+): Vector3 {
   const { eye, fov, look } = direction.shoot(scene);
   camera.position.copy(eye);
   camera.fov = fov;
   camera.updateProjectionMatrix();
   camera.lookAt(look);
+  return look;
 }
 
 // Nobody stands thinned out in a film, whatever the last picture of the run did.

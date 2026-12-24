@@ -29,7 +29,8 @@ import { attachKeyboard, attachTouch } from "./page/controls.ts";
 import { handsOn, tapping } from "./page/hands.ts";
 import { element } from "./page/elements.ts";
 import { attachBadges } from "./page/badges.ts";
-import { createHud, showEarned } from "./page/hud.ts";
+import { createEarning } from "./page/earning.ts";
+import { createHud } from "./page/hud.ts";
 import { createMomentPanel } from "./page/moment.ts";
 import { createOverlay } from "./page/overlay.ts";
 import { type Play, startPlay } from "./page/run.ts";
@@ -46,7 +47,6 @@ const client = createGameClient();
 const main = element("main", "main");
 const status = element("status", "p");
 const note = element("note", "p");
-const earnedList = element("earned", "ul");
 const badges = attachBadges(client);
 const now = (): number => performance.now();
 
@@ -105,6 +105,7 @@ const aside = createAside({
   sfx,
 });
 
+const earning = createEarning({ aside, badges, sfx, titles: () => titles });
 function hear(news: News): void {
   const state = shownState();
   const effect = soundOf(news);
@@ -137,6 +138,7 @@ const animate = (): void => {
     state,
     time,
   });
+  earning.frame(time);
   screen.draw({
     apart,
     still: aside.still(),
@@ -215,28 +217,21 @@ const begin = (): Promise<void> =>
     const started = await play?.runs.start().catch(() => null);
     const ready = started?.status === "started" ? started : null;
     runId = ready?.runId ?? null;
-    const earned: string[] = [];
     cards.clear();
     aside.clear();
     buttons.offerCards(false);
     current = startPlay({
       hero: select.chosen(),
       onEarned: (id) => {
-        sound.sfx("milestone");
         play?.report(id);
-        earned.push(id);
-        showEarned(earnedList, titles, earned);
-        // Not over a film, or over what is being looked at.
-        void aside.settled().then(() => {
-          badges.earn(id, titles.get(id) ?? id);
-        });
+        earning.earn(id);
       },
       onNews: hear,
       seed: ready?.seed ?? Math.floor(Math.random() * 0x1_0000_0000),
     });
     newBest = false;
     tickedAt = now();
-    showEarned(earnedList, titles, []);
+    earning.clear();
     setPhase("running");
     sound.sfx("start");
     sound.music(true);

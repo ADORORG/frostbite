@@ -92,9 +92,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.toast[data-read="true"] {
-  opacity: 0;
-}
 main:not([data-phase="running"]) .speech {
   display: none;
 }

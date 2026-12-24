@@ -16,10 +16,10 @@ const spans: Readonly<
   kai: { foot: 0.9, tall: 2.05 },
   zora: { foot: 1.05, tall: 0.9 },
 };
-// From where each is seen with nothing in the way: Kai's from the open porch, Zora's from the meadow, Mama's and Daddy's down the room.
+// From where each is seen with nothing in the way, and whoever makes it beside it, looking.
 const fronts: Readonly<Record<HeroId, number>> = {
-  ali: 0.35,
-  heerah: 0.2,
+  ali: -0.5,
+  heerah: 0.8,
   kai: Math.PI - 0.5,
   zora: -Math.PI / 2,
 };
@@ -35,6 +35,7 @@ const placeOf = (by: HeroId): Vector3 => {
 const maker = ({ film }: Scene): HeroId => film.by ?? "kai";
 
 export const grow: Direction = {
+  clears: true,
   lasts: 1.9,
   shoot(scene) {
     const by = maker(scene);
@@ -63,6 +64,7 @@ export const grow: Direction = {
 };
 
 export const kept: Direction = {
+  clears: true,
   lasts: 5.4,
   shoot(scene) {
     const by = maker(scene);

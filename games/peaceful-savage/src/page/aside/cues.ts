@@ -52,6 +52,9 @@ export function cuesOf(
           ? film({ by: "kai", id: "hologram" })
           : film({ by: creationOwner(news.detail), id: "kept" }),
       ];
+    // The hill breaks open, and what sleeps under it comes up.
+    case "rise":
+      return [film({ id: "snake" })];
     case "lit":
       return [film({ id: "ancestors" })];
     case "relic":
@@ -66,8 +69,6 @@ export function cuesOf(
       return things[index]?.id === "photos" ? up("photo0", false) : [];
     default: {
       const moment = state.moment;
-      if (moment?.kind === "finale" && moment.step === 0)
-        return news.kind === "moment" ? [film({ id: "snake" })] : [];
       const creation = moment === null ? undefined : creationOf(moment.kind);
       return creation !== undefined && landed.has(news.kind)
         ? [film({ by: creation.hero, id: "grow" })]

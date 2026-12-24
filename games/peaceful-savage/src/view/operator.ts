@@ -139,12 +139,14 @@ export function createOperator(stage: Stage): Operator {
         walls: making ? [...bounds, ...trunks] : bounds,
       });
       if (shooting !== null) {
-        shootFilm(shooting, stage.camera);
+        const look = shootFilm(shooting, stage.camera);
         rig.cut();
+        whole(tones);
+        if (shooting.direction.clears === true)
+          partWays(family, tones, stage.camera.position, look, [], 1);
       }
       stage.lens(stage.camera.fov);
-      if (shooting !== null) whole(tones);
-      else
+      if (shooting === null)
         partWays(
           family,
           tones,

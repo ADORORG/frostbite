@@ -65,6 +65,8 @@ export interface Direction {
   readonly cast?: (hero: HeroId, scene: Scene) => Cast | null;
   // After the family is posed: hands brought exactly where they belong.
   readonly after?: (scene: Scene) => void;
+  // Whether whoever stands between the camera and what it looks at thins out (where everyone is where the run has them).
+  readonly clears?: boolean;
   readonly lasts: number;
   readonly shoot: (scene: Scene) => Seen;
   // What the world itself is to show for it.

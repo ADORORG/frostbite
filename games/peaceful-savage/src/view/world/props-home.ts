@@ -37,7 +37,7 @@ export const homely: Readonly<Record<string, Builder>> = {
       lid,
       parts: [
         block(wood, [w, h - 0.1, d], [0, (h - 0.1) / 2, 0]),
-        block(accent, [w * 0.9, 0.02, d * 0.85], [0, h - 0.11, 0]),
+        block(accent, [w * 0.86, 0.02, d * 0.78], [0, h - 0.094, 0]),
         block(brass, [0.04, h - 0.12, d + 0.02], [-w * 0.32, (h - 0.1) / 2, 0]),
         block(brass, [0.04, h - 0.12, d + 0.02], [w * 0.32, (h - 0.1) / 2, 0]),
         lid,
