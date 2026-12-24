@@ -287,15 +287,22 @@ def neckpiece(sewing, tree, faces, weights, body, H):
         sewing.put("metal" if colour == GOLD else "shine", sweep(points, out, up, shape, own, True), colour)
 
 
-def girdle(sewing, gown, H):
-    """The gold band her skirt hangs from."""
+def girdle(sewing, gown, H, tree):
+    """The gold band her skirt hangs from, leaning in with her hips as they narrow above it."""
     top = gown.sewn[:, 1].max()
     for line in loops(gown.quads):
         line = np.array(line)
         if gown.sewn[line, 1].min() < top - 0.02 * H:
             continue
         out, up = level(gown.at[line])
-        made = band(gown.at[line] + out * 0.0045, gown.weights[line], out, up, 0.009, 0.013, -0.013, 72, True)
+        rise = 0.012
+        skin = [[laid_on(tree, at + way * 0.12 + [0, y, 0], -way, 0.0)[0] for at, way in zip(gown.at[line], out)] for y in (0, rise)]
+        lean = np.array(skin[1]) - np.array(skin[0])
+        up = up * rise + out * np.clip((lean * out).sum(1), -0.012, 0)[:, None]
+        up /= np.linalg.norm(up, axis=1)[:, None]
+        out = out - up * (out * up).sum(1)[:, None]
+        out /= np.linalg.norm(out, axis=1)[:, None]
+        made = band(gown.at[line] + out * 0.001, gown.weights[line], out, up, 0.0065, 0.009, -0.011, 72, True)
         sewing.put("metal", made, GOLD, np.repeat(evened(gown.at[line], out, 72, True)[1], 6, 0))
 
 

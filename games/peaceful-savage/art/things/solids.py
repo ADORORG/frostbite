@@ -27,9 +27,10 @@ class Thing:
         self.parts = {}
 
     def add(self, stuff, bm, colour="#ffffff", place=None, uv=None):
-        """`uv` says where on its picture each corner is, from its place before it was put where it belongs."""
+        """`uv` says where on its picture each corner is, from its place before it was put where it belongs. A colour can be worked out for
+        each face."""
         bm.normal_update()
-        rows = []
+        rows, tones = [], []
         for face in bm.faces:
             corners = []
             for loop in face.loops:
@@ -40,12 +41,14 @@ class Thing:
                 n = n.normalized() if n.length > 1e-12 else face.normal
                 at = loop.vert.co
                 corners.append((at.copy(), n.copy(), uv(at, face.normal) if uv else (0, 0)))
+            tone = linear(colour(face) if callable(colour) else colour)
             for k in range(1, len(corners) - 1):
                 rows.append((corners[0], corners[k], corners[k + 1]))
+                tones.append(tone)
         if place is not None:
             turn = place.to_3x3().inverted().transposed()
             rows = [[(place @ a, (turn @ n).normalized(), t) for a, n, t in row] for row in rows]
-        self.parts.setdefault(stuff, []).extend((row, linear(colour)) for row in rows)
+        self.parts.setdefault(stuff, []).extend(zip(rows, tones))
         bm.free()
         return self
 
@@ -69,7 +72,8 @@ class Thing:
                 "span": round(span, 6),
                 "to": text(np.round(np.clip(v[:, 3:6], -1, 1) * 127).astype(np.int8)),
                 "tone": text(np.round(np.clip(v[:, 8:11], 0, 1) * 255).astype(np.uint8)),
-                "uv": text(np.round((v[:, 6:8] - uv_low) / uv_span * 65535).astype("<u2")),
+                # Where nothing is laid on it there is nothing to say.
+                "uv": "" if np.ptp(v[:, 6:8]) < 1e-9 else text(np.round((v[:, 6:8] - uv_low) / uv_span * 65535).astype("<u2")),
                 "uvLow": [round(float(x), 5) for x in uv_low],
                 "uvSpan": round(uv_span, 6),
             })

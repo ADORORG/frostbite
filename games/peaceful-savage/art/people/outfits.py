@@ -128,8 +128,8 @@ def wardrobe(who, body, H):
     if who == "heerah":
         neck = body.j("neck")[1]
         bust = neck - 0.088 * H
-        # The skirt sits at her waist, well up her back.
-        waist = hip + 0.069 * H
+        # The skirt sits low on her hips, its band level all round.
+        waist = hip + 0.038 * H
         out["bottom"] = skirt(body, H, waist)
         # Cropped: from there to just under the ribs' widest, her waist bare between it and the skirt.
         out["top"] = top(body, H, room=flat(0.005), hem=neck - 0.176 * H, sleeve=0, loose=0.0, bust=bust, steps=2, frames=0)

@@ -77,11 +77,15 @@ def skirt(body, H, waist):
     bent = ROUND - np.interp(t, t[line][down], turn[line][down])
     turn = turn + bent * np.clip(1 - np.abs(turn + bent - ROUND) / 0.9, 0, 1)
     legs = body.at[(body.part != 1) & (body.part != 2)] - middle
+    # The lines of her body between the places it is made of, so it can be cut across at any height.
+    bare = (body.part != 1) & (body.part != 2)
+    sides = np.concatenate([body.quads[:, [k, (k + 1) % 4]] for k in range(4)])
+    sides = body.at[sides[bare[sides].all(1)]]
     radius = np.zeros(len(t))
     for level in np.unique(np.round(t, 4)):
         on = np.abs(t - level) < 1e-4
         y = height[on][0]
-        # At the band it lies on her waist as it is there, but over her belly in front; below, over the widest near it.
+        # At the band it lies on her hips just as they are there; below, over the widest near it.
         def lying(below, above):
             near = legs[(legs[:, 1] > y - below) & (legs[:, 1] < y + above)]
             return outline(near[:, [0, 2]], turn[on])
@@ -89,14 +93,21 @@ def skirt(body, H, waist):
         wide = (0.009 + 0.013 * min(1, level / 0.08)) * H
         radius[on] = lying(wide, wide)
         if level < 0.05:
-            ahead = np.clip((np.cos(turn[on]) - 0.3) / 0.45, 0, 1)
-            close = lying((0.002 + 0.007 * level / 0.05) * H, 0.011 * H)
-            radius[on] = close + (radius[on] - close) * ahead
+            low, high = sides[:, 0, 1], sides[:, 1, 1]
+            over = (low < y) & (high >= y)
+            part = ((y - low[over]) / (high - low)[over])[:, None]
+            cut_ = sides[over, 0] * (1 - part) + sides[over, 1] * part - middle
+            round_ = np.arctan2(cut_[:, 0], cut_[:, 2])
+            by = np.argsort(round_)
+            close = np.interp(turn[on], round_[by], np.hypot(cut_[:, 0], cut_[:, 2])[by], period=2 * np.pi)
+            # Cloth spans the hollow of a back, though not all of it.
+            close += 0.3 * np.maximum(0, outline(cut_[:, [0, 2]], turn[on]) - close)
+            radius[on] = close + (radius[on] - close) * level / 0.05
     hips = radius[t < 0.35].max()
     flow = hips * (0.94 + 0.16 * t) + 0.012 * np.sin(turn * 9) * t
     ease = np.clip((t - 0.24) / 0.4, 0, 1)
     ease = ease * ease * (3 - 2 * ease)
-    room = 0.005 + 0.007 * np.clip(t / 0.05, 0, 1) + 0.012 * np.clip((t - 0.3) / 0.2, 0, 1)
+    room = 0.003 + 0.009 * np.clip(t / 0.05, 0, 1) + 0.012 * np.clip((t - 0.3) / 0.2, 0, 1)
     radius = np.maximum(radius + room, (radius + room) * (1 - ease) + flow * ease)
     piece.at = np.stack([np.sin(turn) * radius, height, middle[2] + np.cos(turn) * radius], -1)
     # Each place on it goes with the leg it lies nearest, more the lower and the nearer the slit, so a stride opens it.
@@ -136,7 +147,7 @@ def skirt(body, H, waist):
         on = np.abs(t - level) < 1e-4
         slab = legs[np.abs(legs[:, 1] - max(0.11 * H, np.median(piece.at[on, 1]))) < 0.03 * H]
         clear[on] = outline(slab[:, [0, 2]], turn[on]) + 0.014
-    out = np.where(t > 0.3, np.maximum(radius, clear), radius) / np.maximum(radius, 1e-6)
+    out = np.where(t > 0.18, np.maximum(radius, clear), radius) / np.maximum(radius, 1e-6)
     piece.at[:, 0] *= out
     piece.at[:, 2] = middle[2] + (piece.at[:, 2] - middle[2]) * out
     # The band she wears it by stays level and close, as it was sewn; the cloth just under it comes from there.

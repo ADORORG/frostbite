@@ -7,6 +7,8 @@ import os
 
 import bpy  # noqa: F401  (bmesh and mathutils come with it)
 
+from closet import CLOSET
+from larder import LARDER
 from living import LIVING
 from relics import RELICS, stand
 from solids import Thing, lathe, put, slab, wire
@@ -128,7 +130,7 @@ def main():
         made[f"tier{k}"] = tier(k)
     for name, build in RELICS.items():
         made[f"relic-{name}"] = build()
-    for name, build in {**LIVING, **TOYS}.items():
+    for name, build in {**LIVING, **TOYS, **LARDER, **CLOSET}.items():
         made[name] = build()
     made["stand"] = Thing()
     stand(made["stand"])
