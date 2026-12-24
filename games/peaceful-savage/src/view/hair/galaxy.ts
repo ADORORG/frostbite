@@ -113,6 +113,7 @@ export function hangingStars(
   size: number,
   keep: (at: Vector3) => boolean,
   seed: number,
+  tone: Tone,
 ): Points {
   const random = noise(seed);
   const at: number[] = [];
@@ -143,17 +144,22 @@ export function hangingStars(
     new ShaderMaterial({
       blending: AdditiveBlending,
       depthWrite: false,
-      fragmentShader: `varying vec3 vTint; varying float vBright;
+      fragmentShader: `varying vec3 vTint; varying float vBright; uniform float savageFade;
 void main() {
   vec2 q = gl_PointCoord * 2.0 - 1.0; float d = length(q);
   float heart = exp(-d * d * 26.0) * 1.6 + exp(-d * 5.0) * 0.28;
   float rays = exp(-abs(q.x) * 26.0) * max(0.0, 1.0 - abs(q.y)) + exp(-abs(q.y) * 26.0) * max(0.0, 1.0 - abs(q.x));
-  float light = (heart + rays * 0.55 * vBright) * vBright * smoothstep(1.0, 0.7, d);
+  float light = (heart + rays * 0.55 * vBright) * vBright * smoothstep(1.0, 0.7, d) * savageFade;
   gl_FragColor = vec4(mix(vTint, vec3(1.0), clamp(heart - 0.4, 0.0, 1.0)) * max(light, 1.0), min(light, 1.0));
   #include <colorspace_fragment>
 }`,
       transparent: true,
-      uniforms: { savageClock: clock, size: { value: size }, tall },
+      uniforms: {
+        savageClock: clock,
+        savageFade: tone.fade ?? { value: 1 },
+        size: { value: size },
+        tall,
+      },
       vertexShader: `attribute vec2 own; attribute vec3 tint; uniform float savageClock; uniform float size; uniform float tall; varying vec3 vTint; varying float vBright;
 void main() {
   vTint = tint; vBright = 0.3 + 0.45 * pow(0.5 + 0.5 * sin(savageClock * (0.7 + own.x * 2.2) + own.x * 60.0), 2.0);

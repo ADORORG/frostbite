@@ -35,7 +35,7 @@ import { archway, prism, roundPlan } from "./shapes.ts";
 export const wallHeight = 3.5;
 
 // How far a room's corner is swept round, and how high its vault rises in the middle.
-const sweep = 0.75;
+export const sweep = 0.75;
 const rise = 0.8;
 
 export interface House {

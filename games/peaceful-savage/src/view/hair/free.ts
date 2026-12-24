@@ -6,6 +6,7 @@ import {
   Vector3,
 } from "three";
 
+import { matter } from "../matter.ts";
 import type { Tone } from "../palette.ts";
 import {
   coils,
@@ -124,7 +125,9 @@ export function freeAfro(
   );
   const heart = new Mesh(
     heartOf(radii.clone().multiplyScalar(0.86), keep),
-    new MeshStandardMaterial({ color: "#060303", roughness: 1 }),
+    matter(new MeshStandardMaterial({ color: "#060303", roughness: 1 }), tone, {
+      key: "heart-of-hair",
+    }),
   );
   heart.name = "heart of the hair";
   joint.add(heart, ...drawn);

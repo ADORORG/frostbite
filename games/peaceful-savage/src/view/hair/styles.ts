@@ -6,6 +6,7 @@ import {
   Vector3,
 } from "three";
 
+import { matter } from "../matter.ts";
 import type { Tone } from "../palette.ts";
 import { coils, fineness, laid, type Plenty, shapes } from "./clouds.ts";
 import { growing, type Scalp } from "./roots.ts";
@@ -78,15 +79,24 @@ export function closeHair(
 }
 
 // A worlds' handful of planets, for Mama's hair.
-export function planet(size: number, colour: string, band: string): Mesh {
+export function planet(
+  size: number,
+  colour: string,
+  band: string,
+  tone: Tone,
+): Mesh {
   const made = new Mesh(
     new SphereGeometry(size, 20, 14),
-    new MeshStandardMaterial({
-      color: colour,
-      emissive: band,
-      emissiveIntensity: 0.35,
-      roughness: 0.6,
-    }),
+    matter(
+      new MeshStandardMaterial({
+        color: colour,
+        emissive: band,
+        emissiveIntensity: 0.35,
+        roughness: 0.6,
+      }),
+      tone,
+      { key: "planet" },
+    ),
   );
   made.name = "planet";
   return made;

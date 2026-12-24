@@ -2,8 +2,10 @@ import { Mesh, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { blocked } from "../src/rules/geometry.ts";
-import { walls } from "../src/rules/layout.ts";
-import { buildHouse } from "../src/view/world/house.ts";
+import { walls, ways } from "../src/rules/layout.ts";
+import { buildHouse, sweep } from "../src/view/world/house.ts";
+import { windows } from "../src/view/world/house-glass.ts";
+import { floors } from "../src/view/world/house-plan.ts";
 import { createRooms } from "../src/view/world/rooms.ts";
 
 // From anywhere in the house, looking up, there is a ceiling: nobody sees the roof's tiles from under them (nor the sky, over a door's own arch), save in the office, which is open to it.
@@ -73,4 +75,34 @@ describe("every room", () => {
       expect(first?.point.z, String(x)).toBeGreaterThan(-0.2);
     }
   }, 60_000);
+
+  it("shows its windows whole: none runs in behind a rounded corner, or into a sliding pane", () => {
+    const cut: string[] = [];
+    for (const [side, at, , half] of windows) {
+      const back = side === "south";
+      const edge = half + 0.08;
+      const end = back ? 14 : side === "west" ? -12 : 12;
+      const room = floors.find((floor) => {
+        const along = back ? [floor.x0, floor.x1] : [floor.z0, floor.z1];
+        const across = back ? [floor.z0, floor.z1] : [floor.x0, floor.x1];
+        return (
+          across.includes(end) && at > (along[0] ?? 0) && at < (along[1] ?? 0)
+        );
+      });
+      if (room === undefined) throw new Error("a window in no room");
+      const [from, to] = back ? [room.x0, room.x1] : [room.z0, room.z1];
+      const corner = 0.09 + sweep;
+      if (at - edge < from + corner || at + edge > to - corner)
+        cut.push(`${side} ${at}: behind a corner`);
+      for (const way of ways) {
+        const middle = back ? way.z0 + way.z1 : way.x0 + way.x1;
+        if (Math.abs(middle / 2_000 - end) > 0.2) continue;
+        const [near, far] = back ? [way.x0, way.x1] : [way.z0, way.z1];
+        if (at + edge > near / 1_000 && at - edge < far / 1_000)
+          cut.push(`${side} ${at}: in a doorway`);
+      }
+    }
+    expect(windows.length).toBeGreaterThan(4);
+    expect(cut).toEqual([]);
+  });
 });

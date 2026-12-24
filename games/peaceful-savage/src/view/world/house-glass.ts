@@ -37,10 +37,10 @@ export const windows: readonly (readonly [
   // Behind the house: the children's room, the round window at the end of the hall, the parents' room.
   ["south", -7.5, 2, 2.6, 1.15],
   ["south", 0, 2.1, 1.9, 1.2],
-  ["south", 10, 2.1, 1.5, 1.1],
+  ["south", 9.72, 2.1, 1.34, 1.1],
   // The children's room, either side of its sliding window; the parents' room, over the bed.
-  ["west", 8.1, 2.1, 0.55, 0.95],
-  ["west", 12.7, 2.1, 0.55, 0.95],
+  ["west", 8.46, 2.1, 0.5, 0.92],
+  ["west", 12.54, 2.1, 0.5, 0.92],
   ["east", 11.4, 2.1, 1.6, 1.1],
 ];
 

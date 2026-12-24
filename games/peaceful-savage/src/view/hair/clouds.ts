@@ -135,6 +135,7 @@ export function cloudOfCoils(
       size * 0.02,
       keep,
       seed,
+      tone,
     ),
   );
   return drawn;

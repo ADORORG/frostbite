@@ -61,9 +61,9 @@ const afro = (
   // Curls from the hairline itself, framing her face.
   frame(head, scalp, tone, galaxy, radii, plenty);
   const worlds = [
-    planet(e * 0.42, "#d98a4a", "#7a2f12"),
-    planet(e * 0.3, "#4aa6d9", "#123f7a"),
-    planet(e * 0.23, "#d85fa8", "#5a1248"),
+    planet(e * 0.42, "#d98a4a", "#7a2f12", tone),
+    planet(e * 0.3, "#4aa6d9", "#123f7a", tone),
+    planet(e * 0.23, "#d85fa8", "#5a1248", tone),
   ];
   const spots = [
     new Vector3(-0.62, 0.46, 0.66),
