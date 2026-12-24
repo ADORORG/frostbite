@@ -16,18 +16,20 @@ import { plainOf, writeWithCaps } from "./keycaps.ts";
 // The box the family talks in, low on the screen: who it is, their face, their name, and their words coming out a letter at a time in their
 // own voice, while their lips move in the world. They help you play: what to press, what to do next, where to go (`coach/`). One voice at a
 // time: what has happened breaks in on anything, help breaks in on small talk and on a line that has been read, and a line about a thing
-// goes away as soon as the thing is done or left behind.
+// goes away as soon as the thing is done or left behind. A badge just earned, with what earned it written under it, is read first: whoever
+// would talk waits until it has gone, and then says what they had to.
 export interface Speech {
   // Whether the box is up, somebody's words in it.
   readonly up: () => boolean;
   // Who is talking this moment (their words still coming out), if anyone.
   readonly talking: () => Speaker | null;
-  // `quiet` while they had better not (a moment under way, a book open).
+  // `quiet` while they had better not (a moment under way, a book open); `waits` while a badge and its line are read.
   show(
     state: PlayState | null,
     time: number,
     tugging: boolean,
     quiet: boolean,
+    waits?: boolean,
   ): void;
 }
 
@@ -55,6 +57,7 @@ interface Said {
   readonly light: boolean;
   readonly mood: Mood;
   readonly plain: string;
+  readonly saying: Saying;
   readonly text: string;
   readonly who: Speaker;
 }
@@ -71,6 +74,8 @@ export function createSpeech(
   const coach = createCoach();
   const seating = createSeating();
   let now: Said | null = null;
+  // What is to be said once a badge has gone.
+  let kept: Saying | null = null;
   let since = 0;
   let letters = -1;
   let syllable = 0;
@@ -79,11 +84,12 @@ export function createSpeech(
     box.hidden = true;
   };
   const say = (
-    { key, light = false, line }: Saying,
+    saying: Saying,
     lead: HeroId,
     sparky: boolean,
     time: number,
   ): void => {
+    const { key, light = false, line } = saying;
     const who = speakerOf(line.who, lead, sparky);
     const text =
       line.own?.who === lead
@@ -91,7 +97,7 @@ export function createSpeech(
         : byInput(line.words, line.touch ?? line.words);
     const plain = plainOf(text);
     const { length } = plain;
-    now = { key, length, light, mood: line.mood, plain, text, who };
+    now = { key, length, light, mood: line.mood, plain, saying, text, who };
     since = time;
     letters = -1;
     syllable = 0;
@@ -130,18 +136,31 @@ export function createSpeech(
     now.light ||
     time - since > (now.length * 1_000) / pace[now.mood] + heardMs;
   return {
-    show(state, time, tugging, quiet) {
+    show(state, time, tugging, quiet, waits = false) {
       if (state === null || state.lead === null || state.ended || quiet) {
+        kept = null;
         if (now !== null) hush();
         return;
       }
       if (now !== null && time - since > leastMs && isOver(state, now.key))
         hush();
       const sat = seating.update(state, 0)?.seat.kind ?? null;
-      const next = coach.next(state, tugging, sat, {
-        idle: idle(time),
-        quiet: now === null,
-      });
+      if (waits) {
+        // Whoever was in the middle of a line begins it again, unless what has happened gives them something else to say.
+        if (now !== null && letters < now.length) kept = now.saying;
+        kept =
+          coach.next(state, tugging, sat, { idle: false, quiet: false }) ??
+          kept;
+        hush();
+        return;
+      }
+      const had = kept !== null && !isOver(state, kept.key) ? kept : null;
+      kept = null;
+      const next =
+        coach.next(state, tugging, sat, {
+          idle: had === null && idle(time),
+          quiet: now === null,
+        }) ?? had;
       if (next !== null) say(next, state.lead, state.sparky, time);
       utter(time);
     },

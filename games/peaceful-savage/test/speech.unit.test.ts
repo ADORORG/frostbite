@@ -3,21 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFaces } from "../src/page/faces.ts";
 import { piecesOf, plainOf, writeWithCaps } from "../src/page/keycaps.ts";
-import { createOverlay } from "../src/page/overlay.ts";
 import { createQuest, questOf } from "../src/page/quest.ts";
 import { createSpeech, speechMs } from "../src/page/speech.ts";
 import { createStepVoice } from "../src/page/step-voice.ts";
 import { places } from "../src/rules/layout.ts";
 import { beginMoment } from "../src/rules/moment.ts";
-import { things } from "../src/rules/things.ts";
 import type { News, PlayState } from "../src/rules/types.ts";
-import { library } from "../src/script/books.ts";
 import { questPresses } from "../src/script/press.ts";
-import { readingWords, seatedWords } from "../src/script/prompts.ts";
 import { firstLines } from "../src/script/speech.ts";
 import { beatSteps } from "../src/script/steps.ts";
 import { sideTips } from "../src/script/tips.ts";
-import type { Look } from "../src/view/reading.ts";
 import { byId, loadPage } from "./support/dom.ts";
 import { drawing, noDrawing } from "./support/pen.ts";
 import { at, led } from "./support/states.ts";
@@ -121,6 +116,41 @@ describe("the box the family talks in", () => {
     expect(box.hidden).toBe(true);
     expect(speech.talking()).toBeNull();
     speech.show({ ...joined, ended: true }, 20_300, false, false);
+    expect(box.hidden).toBe(true);
+  });
+
+  it("waits while a badge and its line are read, and then says what it had to", () => {
+    noDrawing();
+    const speech = createSpeech(
+      () => undefined,
+      createFaces(() => null),
+    );
+    const box = byId("speech");
+    const heard = (): string => byId("speech-heard").textContent;
+    const state = led({ tick: 1, ...nowhere });
+    speech.show(state, 0, false, false);
+    const started = heard();
+    expect(started).toContain(plainOf(firstLines.start.words));
+    // A badge comes in the middle of a line: the line is put away, and begun again when the badge has gone.
+    speech.show({ ...state, tick: 2 }, 100, false, false, true);
+    expect(box.hidden).toBe(true);
+    expect(speech.up()).toBe(false);
+    speech.show({ ...state, tick: 3 }, 200, false, false);
+    expect(box.hidden).toBe(false);
+    expect(heard()).toBe(started);
+    // One that says what has happened: whoever would have spoken of it does so after, however much else has happened meanwhile.
+    const found = { ...state, news: news("sparky", "", 4), sparky: true };
+    speech.show({ ...found, tick: 4 }, 300, false, false, true);
+    const mote = { ...found, news: news("plasma", "", 5) };
+    speech.show({ ...mote, tick: 5 }, 400, false, false, true);
+    expect(box.hidden).toBe(true);
+    speech.show({ ...mote, tick: 6 }, 3_700, false, false);
+    expect(box.dataset.who).toBe("sparky");
+    expect(heard()).not.toBe(started);
+    // Nothing is kept for after a challenge.
+    speech.show({ ...mote, tick: 7 }, 3_800, false, false, true);
+    speech.show({ ...mote, tick: 8 }, 3_900, false, true);
+    speech.show({ ...mote, tick: 9 }, 4_000, false, false);
     expect(box.hidden).toBe(true);
   });
 
@@ -237,39 +267,5 @@ describe("the quest in the corner", () => {
     expect(box.dataset.on).toBe("false");
     show(null);
     expect(box.dataset.on).toBe("false");
-  });
-});
-
-describe("the lines over the screen while something is looked at", () => {
-  it("say what turns the page and what puts the book back, and give its words to be read out", () => {
-    const overlay = createOverlay(() => "E");
-    const state = led({ x: 9_100, z: 5_950 });
-    const look = (book: number, opening: number): Look => ({
-      at: { book, opening, turned: 1 },
-      near: 1,
-      since: 1,
-    });
-    const last = (library[0]?.pages.length ?? 1) - 1;
-    overlay.show(state, 0, look(0, 0));
-    expect(byId("prompt").textContent).toBe(`E ${readingWords.more}`);
-    const page = byId("reading").textContent;
-    expect(page).toContain(library[0]?.title);
-    expect(page).toContain(library[0]?.pages[0]?.words);
-    overlay.show(state, 0, look(0, last));
-    expect(byId("prompt").textContent).toBe(`E ${readingWords.last}`);
-    // A book that is not there reads as nothing, and breaks nothing.
-    overlay.show(state, 0, look(99, 0));
-    expect(byId("reading").textContent).toBe(". ");
-    overlay.show(state, 0);
-    expect(byId("reading").textContent).toBe("");
-    // Sat on a chair of the porch, it keeps to its own place.
-    const chair = things.findIndex(({ id }) => id === "porchchair");
-    const { x = 0, z = 0 } = things[chair] ?? {};
-    const near = led({ tick: 9, x, z: z - 700 });
-    overlay.show(near, 0);
-    const sat = { ...near, news: news("thing", String(chair), 10), tick: 10 };
-    overlay.show(sat, 0, null, { x: 0.5, y: 0.4 });
-    expect(byId("prompt").textContent).toBe(`E ${seatedWords.seat}`);
-    expect(byId("prompt").dataset.over).toBe("false");
   });
 });

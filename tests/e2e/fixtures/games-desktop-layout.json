@@ -5407,18 +5407,18 @@
       "y": 0
     },
     {
-      "h": 0,
+      "h": 52,
       "name": "button#pack-toggle.pack-toggle",
-      "w": 0,
-      "x": 0,
-      "y": 0
+      "w": 52,
+      "x": 1201,
+      "y": 72
     },
     {
-      "h": 0,
+      "h": 18,
       "name": "strong#pack-count",
-      "w": 0,
-      "x": 0,
-      "y": 0
+      "w": 26,
+      "x": 1231,
+      "y": 110
     },
     {
       "h": 0,
@@ -5563,6 +5563,13 @@
     {
       "h": 0,
       "name": "button#pack-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#pack-left.pack-left",
       "w": 0,
       "x": 0,
       "y": 0
@@ -6333,18 +6340,18 @@
       "y": 0
     },
     {
-      "h": 0,
+      "h": 52,
       "name": "button#pack-toggle.pack-toggle",
-      "w": 0,
-      "x": 0,
-      "y": 0
+      "w": 52,
+      "x": 1361,
+      "y": 72
     },
     {
-      "h": 0,
+      "h": 18,
       "name": "strong#pack-count",
-      "w": 0,
-      "x": 0,
-      "y": 0
+      "w": 26,
+      "x": 1391,
+      "y": 110
     },
     {
       "h": 0,
@@ -6489,6 +6496,13 @@
     {
       "h": 0,
       "name": "button#pack-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#pack-left.pack-left",
       "w": 0,
       "x": 0,
       "y": 0

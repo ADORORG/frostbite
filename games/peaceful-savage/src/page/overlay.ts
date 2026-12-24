@@ -35,18 +35,25 @@ export interface Overlay {
     talking?: boolean,
   ) => void;
   readonly hear: (news: News, now: number) => void;
+  // Whether a badge just earned is up, with what has just happened written under it: nobody talks over the two of them.
+  readonly captions: () => boolean;
 }
 
 // How high and how low the prompt may hang, in shares of the picture: under the readouts, and clear of the box the family talks in, wherever
-// that is just now (at the foot, or on a phone held upright at the top).
+// that is just now (at the foot, or on a phone held upright at the top), and of a badge and the toast, which end so far down (`under`).
 export function roomFor(
   box: { readonly high: number; readonly top: number } | null,
   own: number,
   picture: number,
+  under = 0,
 ): readonly [number, number] {
-  const [least, most] = [0.24, 0.6];
-  if (box === null || box.high === 0 || picture === 0) return [least, most];
   const gap = 8;
+  const most = 0.6;
+  const least =
+    under === 0 || picture === 0
+      ? 0.24
+      : Math.max(0.24, (under + own + gap) / picture);
+  if (box === null || box.high === 0 || picture === 0) return [least, most];
   if (box.top + box.high / 2 < picture / 2)
     return [
       Math.max(
@@ -57,6 +64,15 @@ export function roomFor(
     ];
   return [least, Math.max(least, Math.min(most, (box.top - gap) / picture))];
 }
+
+// How far down the picture a badge just earned comes, words and all; 0 while none is up.
+const badgeEnds = (picture: HTMLElement): number => {
+  const words = document.querySelector(".badge-reveal .badge-words");
+  return words === null
+    ? 0
+    : words.getBoundingClientRect().bottom -
+        picture.getBoundingClientRect().top;
+};
 
 const within = (value: number, least: number, most: number): string =>
   `${String(Math.round(Math.max(least, Math.min(most, value)) * 1_000) / 10)}%`;
@@ -75,6 +91,7 @@ export function createOverlay(actWord: () => string): Overlay {
   const seating = createSeating();
   const page = element("reading", "p");
   return {
+    captions: () => document.querySelector(".badge-reveal") !== null,
     hear(news, now) {
       const line = toastOf(news);
       if (line === null) return;
@@ -120,6 +137,10 @@ export function createOverlay(actWord: () => string): Overlay {
           : { high: speech.offsetHeight, top: speech.offsetTop },
         prompt.offsetHeight,
         picture.offsetHeight,
+        Math.max(
+          badgeEnds(picture),
+          toast.textContent === "" ? 0 : toast.offsetTop + toast.offsetHeight,
+        ),
       );
       prompt.style.top = over === null ? "" : within(over.y, least, most);
       // The words of an open page, for a screen reader.

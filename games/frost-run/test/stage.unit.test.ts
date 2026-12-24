@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Mesh, MeshStandardMaterial, Vector3, type Material } from "three";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ArenaView } from "../src/screen/arena.ts";
 import type { Models } from "../src/screen/models/load.ts";
@@ -9,6 +9,7 @@ import {
   createStage,
   drawsInSoftware,
   rendererName,
+  softwarePixels,
 } from "../src/screen/stage.ts";
 import { fakeRenderer, fakeStage, models } from "./support/view.ts";
 
@@ -115,6 +116,29 @@ describe("a screen drawn without a graphics chip", () => {
     expect(
       buildStage(fakeRenderer().stand, false, "", false).quality().level,
     ).toBe(3);
+  });
+});
+
+describe("the size of the picture", () => {
+  const ratioAt = (ask: string, software: boolean): number => {
+    const { stand } = fakeRenderer();
+    const box = document.createElement("div");
+    Object.defineProperties(box, {
+      clientHeight: { value: 713 },
+      clientWidth: { value: 1_574 },
+    });
+    box.append(stand.domElement);
+    const ratio = vi.mocked(stand.setPixelRatio);
+    buildStage(stand, false, ask, software);
+    return ratio.mock.lastCall?.[0] ?? Number.NaN;
+  };
+
+  it("is capped where it is drawn in software, and only there", () => {
+    const pixels = 1_574 * 713 * ratioAt("", true) ** 2;
+    expect(pixels).toBeLessThanOrEqual(softwarePixels + 1);
+    expect(ratioAt("", false)).toBe(1);
+    // A page that asks for a quality gets all of it.
+    expect(ratioAt("?quality=0", true)).toBe(0.85);
   });
 });
 

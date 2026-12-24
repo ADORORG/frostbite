@@ -74,16 +74,20 @@ export function attachButtons(hands: Hands): Buttons {
   };
 }
 
+// Said before a run where the game is played on the map.
+export const flatNote =
+  " No graphics card here, so you play on a map. For 3D, turn on hardware acceleration.";
+
 // The line under the screen for each phase: how to choose and begin, and, in a run, how to play.
-export function noteFor(phase: Phase): string {
+export function noteFor(phase: Phase, flat = false): string {
   if (phase === "over" || phase === "ending") return "";
   if (phase === "running")
     return byInput(
       "Arrows walk, Shift runs, Space jumps, H hugs. E acts, and held, breathes in. Q opens vision.",
       "Drag to walk and further to run. Tap to act or sit, and hold to breathe in.",
     );
-  return byInput(
+  return `${byInput(
     "Left and right choose who leads, and Enter starts.",
     "Swipe to choose who leads, and tap to start.",
-  );
+  )}${flat ? flatNote : ""}`;
 }

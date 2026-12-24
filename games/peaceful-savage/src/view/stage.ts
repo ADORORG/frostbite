@@ -26,7 +26,8 @@ import { surroundOf } from "./surround.ts";
 // The stage the world is drawn on: a WebGL renderer on the page's world canvas (behind the game screen, whose words are drawn over it),
 // filmic tone mapping, soft shadows from one key light that follows the lead, a sky light (cool above, purple from below, the book's
 // shadows), fog, and a soft bloom so every line of gold, every lit window and every firefly glows. Its light warms from cold moonlight
-// to the book's gold as colour comes back. Where the browser has no WebGL 2 there is no stage, and the screen draws a flat map instead.
+// to the book's gold as colour comes back. Where the browser has no WebGL 2, or would take a second over every picture, there is no stage,
+// and the screen draws a flat map instead.
 export interface Quality {
   // How sharp the picture is (device pixels per CSS pixel, at most).
   readonly pixels: number;
@@ -72,6 +73,11 @@ export const softwareQuality: Quality = {
   pixels: 0.3,
   shadows: 0,
 };
+
+// With few cores as well, even that is a picture or two a second, and a key pressed waits seconds for its answer, which nobody can play: there
+// it is the flat map instead.
+export const tooSlow = (software: boolean, cores: number): boolean =>
+  software && cores <= 4;
 
 // Whether the picture is drawn in software (SwiftShader, llvmpipe, the basic render driver), by what the graphics context says it runs on.
 interface Describes {
@@ -142,6 +148,7 @@ export function createStage(
   });
   if (!(context instanceof WebGL2RenderingContext)) return null;
   const software = isSoftware(context);
+  if (tooSlow(software, navigator.hardwareConcurrency || 4)) return null;
   const quality = software ? softwareQuality : asked;
   let renderer: WebGLRenderer;
   try {

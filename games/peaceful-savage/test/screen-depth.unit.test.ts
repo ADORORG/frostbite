@@ -18,6 +18,8 @@ const view = vi.hoisted(() => ({
   // Whose face alone was filmed, for the box they talk in.
   faces: [] as string[],
   filmed: [] as string[],
+  // How the making of it goes: over at once, unless a test holds it back or stops it.
+  ready: Promise.resolve(),
   shown: [] as { hugged?: number | null; jumped?: number | null }[],
   sounds: [] as string[],
 }));
@@ -29,7 +31,7 @@ vi.mock("../src/view/view.ts", () => ({
       return document.createElement("canvas");
     },
     picture: () => document.createElement("canvas"),
-    ready: Promise.resolve(),
+    ready: view.ready,
     show: (frame: { jumped?: number | null }) => view.shown.push(frame),
     sounds: () => view.sounds.splice(0),
     spot: () => ({ x: 0.5, y: 0.4 }),
@@ -46,8 +48,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const made = (): ReturnType<typeof createScreen> =>
+  createScreen({
+    cards: createCardMaker(),
+    hud: createHud(() => undefined),
+    moment: createMomentPanel(() => undefined),
+    onCard: () => undefined,
+    overlay: createOverlay(() => "E"),
+    select: createSelect(),
+    sfx: () => undefined,
+  });
+
+describe("the making of the world", () => {
+  afterEach(() => {
+    view.ready = Promise.resolve();
+  });
+
+  it("answers only once all of it is there, and is neither deep nor flat until then", async () => {
+    drawing();
+    let over = (): void => undefined;
+    view.ready = new Promise((settle) => {
+      over = settle;
+    });
+    const screen = made();
+    let answered: boolean | null = null;
+    const building = screen.build().then((deep) => (answered = deep));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(answered).toBeNull();
+    expect([screen.deep(), screen.flat()]).toEqual([false, false]);
+    over();
+    await building;
+    expect(answered).toBe(true);
+    expect([screen.deep(), screen.flat()]).toEqual([true, false]);
+  });
+
+  it("leaves the map to play on when something stops it", async () => {
+    drawing();
+    view.ready = Promise.reject(new Error("the graphics card gave up"));
+    const screen = made();
+    expect(await screen.build()).toBe(false);
+    expect([screen.deep(), screen.flat()]).toEqual([false, true]);
+    expect(byId("world").hidden).toBe(true);
+  });
+});
+
 describe("the screen, where the world can be drawn", () => {
-  it("shows the world, films whoever a card is of, deals the card, and jumps once at a time", () => {
+  it("shows the world, films whoever a card is of, deals the card, and jumps once at a time", async () => {
     drawing();
     const cards = createCardMaker();
     const heard: string[] = [];
@@ -61,7 +107,7 @@ describe("the screen, where the world can be drawn", () => {
       select: createSelect(),
       sfx: (effect) => heard.push(effect),
     });
-    expect(screen.build()).toBe(true);
+    expect(await screen.build()).toBe(true);
     expect(byId("world").hidden).toBe(false);
     expect(screen.forward()).toEqual({ x: 1, z: 0 });
     let tick = 10;

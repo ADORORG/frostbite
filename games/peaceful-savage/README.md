@@ -251,11 +251,13 @@ and pulls back a little for each of them, so nobody stands between it and the le
   answers is `living.ts` (`world/fire.ts`, `loose.ts`, `toys.ts`, `curtain.ts`, `larder.ts`, `swinging.ts`, `litter.ts`, `flutter.ts`, and `fx/rubble.ts`, `air.ts`, `flame.ts`, `prints.ts`).
   Where a machine cannot keep up, `pace.ts` asks less of it a step at a time: fewer pixels, shadows drawn less often. Still parts of one stuff are joined into one
   (`world/fuse.ts`), so there is less to draw. The world and the family are made a part at a time
-  (`assemble.ts`), after the page has answered the platform, so it can be started at once. With no graphics card (the picture drawn in
+  (`assemble.ts`), all of it before the page joins the platform, so that once it says it is connected it answers every key. With no graphics card (the picture drawn in
   software) it is made lighter (`software.ts`): fewer pixels, fewer curls and coarser bodies, the small instanced things thinned to a
   budget of triangles, small things far off left undrawn, parts brought in a few at a time, shaders built ahead off the
-  page's thread, and the picture drawn at most a quarter of the time.
-- `src/screen/`: the flat map for a device with no WebGL 2, and the card after a run. `src/guide.ts` is the first-screen card.
+  page's thread, and the picture drawn at most a quarter of the time. With four cores or fewer as well, where even that is a picture or two
+  a second, the game is played on the flat map, and the line under the picture says so. GitHub's runners are such machines, so the
+  platform's browser tests play this game on its map.
+- `src/screen/`: the flat map for a device that cannot draw it in 3D, and the card after a run. `src/guide.ts` is the first-screen card.
 - `src/audio.ts`, `src/concert.ts`, `src/feedback.ts`: a lullaby, the show's groove and the effects, as data, and which effect each kind
   of news plays.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest pins its digest.

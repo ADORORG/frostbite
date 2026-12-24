@@ -104,9 +104,10 @@ describe("the page's keys, choosing, pause and sound", () => {
     key("keydown", "KeyE");
     key("keyup", "KeyE");
     await settle(100);
-    // The lead says so: theirs are the only words, so nothing else is written.
-    expect(text("speech-heard")).toContain("It knows my name!");
-    expect(text("toast")).toBe("");
+    // The badge it earns is read first, with what earned it written under it; nobody talks over the two.
+    expect(window.document.querySelector(".badge-small")).not.toBeNull();
+    expect(text("toast")).toContain("The tree wakes.");
+    expect(byId(window, "speech")?.hidden).toBe(true);
     press("KeyQ");
     await settle(150);
     const earned = [

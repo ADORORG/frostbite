@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe("the screen and what is over it", () => {
-  it("falls back to the flat map without WebGL 2, draws it with everything over it, and takes a share card's picture when one is due", () => {
+  it("falls back to the flat map without WebGL 2, draws it with everything over it, and takes a share card's picture when one is due", async () => {
     const { calls } = drawing();
     const cards = createCardMaker();
     const made: string[] = [];
@@ -33,7 +33,7 @@ describe("the screen and what is over it", () => {
       select: createSelect(),
       sfx: (effect) => heard.push(effect),
     });
-    expect(screen.build()).toBe(false);
+    expect(await screen.build()).toBe(false);
     expect(byId("world").hidden).toBe(true);
     expect(screen.forward()).toEqual(north);
     const state = startRun(4);
@@ -56,7 +56,7 @@ describe("the screen and what is over it", () => {
     expect(byId("best").textContent).toBe("12");
   });
 
-  it("has nothing to draw on where even a 2D canvas cannot be had", () => {
+  it("has nothing to draw on where even a 2D canvas cannot be had", async () => {
     noDrawing();
     const screen = createScreen({
       cards: createCardMaker(),
@@ -67,7 +67,7 @@ describe("the screen and what is over it", () => {
       select: createSelect(),
       sfx: () => undefined,
     });
-    expect(screen.build()).toBe(false);
+    expect(await screen.build()).toBe(false);
     const state = startRun(4);
     screen.draw({
       alpha: 1,

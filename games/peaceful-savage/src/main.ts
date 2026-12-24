@@ -41,7 +41,7 @@ import { startRun } from "./rules/state.ts";
 import type { News, PlayState } from "./rules/types.ts";
 import { resultOf } from "./screen/result.ts";
 
-// The page of the game: the family's home in three dimensions (or, with no WebGL 2, a flat map), who leads, the run, the share cards, and
+// The page of the game: the family's home in three dimensions (or, with no graphics card, a flat map), who leads, the run, the share cards, and
 // what the platform is asked to remember. It saves nothing itself and asks nothing of the network. This only joins the modules.
 const client = createGameClient();
 const main = element("main", "main");
@@ -121,7 +121,7 @@ function setPhase(next: Phase): void {
   badges.show(next);
   select.show(next === "choosing");
   if (next !== "running") offeredSince = now();
-  note.textContent = noteFor(next);
+  note.textContent = noteFor(next, screen.flat());
 }
 
 const animate = (): void => {
@@ -280,6 +280,9 @@ attachTouch(
 );
 
 async function connect(): Promise<void> {
+  // The house and the family first: the page is not to say it is connected and then answer no key while it makes them.
+  await new Promise((settle) => setTimeout(settle, 0));
+  await screen.build();
   const joined = await joinPlatform(client, (loaded) => {
     progress = restore(loaded);
     sound.apply(progress.sound);
@@ -289,9 +292,6 @@ async function connect(): Promise<void> {
   status.textContent = joined.line;
   buttons.start.disabled = false;
   setPhase(phase);
-  await new Promise((settle) => setTimeout(settle, 0));
-  if (!screen.build())
-    status.textContent = `${joined.line} This device has no WebGL 2, so you play on a map.`;
 }
 
 setPhase("ready");

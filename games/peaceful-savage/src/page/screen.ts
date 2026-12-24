@@ -32,8 +32,8 @@ import { createSpeech } from "./speech.ts";
 import { type Ground, north } from "./steer.ts";
 import { createStepVoice } from "./step-voice.ts";
 
-// The screen and everything over it: the three-dimensional view (made once the platform has answered, since making it takes a moment
-// and the first-screen card covers the screen meanwhile) or, where WebGL 2 cannot be had, the flat map on the screen's own canvas; then
+// The screen and everything over it: the three-dimensional view (made before the platform is joined, since the page answers nobody while
+// a part of it is being made) or, where it cannot be drawn or not fast enough to play, the flat map on the screen's own canvas; then
 // the prompt and toasts, the moment, the readouts, the card over the screen, and a share card's picture when one is due.
 export interface ScreenFrame {
   // What is seen in place of the run while it stands still for it (`aside/`), and whether it does.
@@ -54,11 +54,12 @@ export interface ScreenFrame {
 }
 
 export interface Screen {
-  // Makes the three-dimensional view; false where it cannot be made.
-  readonly build: () => boolean;
+  // Makes the three-dimensional view, and answers once all of it is there to be drawn; false where it cannot be made.
+  readonly build: () => Promise<boolean>;
   readonly draw: (frame: ScreenFrame) => void;
-  // Whether there is a three-dimensional picture.
+  // Whether there is a three-dimensional picture; and whether, it having been tried, there is only the map.
   readonly deep: () => boolean;
+  readonly flat: () => boolean;
   // The way the camera looks, for steering by the screen.
   readonly forward: () => Ground;
   // A small picture of something found.
@@ -90,6 +91,7 @@ export function createScreen(parts: ScreenParts): Screen {
   screen.height = mapHeight;
   let depth: DepthView | null = null;
   let flat: CanvasRenderingContext2D | null = null;
+  let tried = false;
   let jumpedAt: number | null = null;
   let huggedAt: number | null = null;
   // Whether the way on is shown, the lead having stood still: worked out once a frame for the picture and for the words over it.
@@ -107,16 +109,25 @@ export function createScreen(parts: ScreenParts): Screen {
   let closely = false;
   const seating = createSeating();
   return {
-    build() {
-      depth = createDepthView(
+    async build() {
+      const made = createDepthView(
         world,
         startingQuality(isTouchScreen(), navigator.hardwareConcurrency || 4),
       );
+      try {
+        await made?.ready;
+        depth = made;
+      } catch {
+        // Whatever stopped it being made, there is still the map to play on.
+        depth = null;
+      }
+      tried = true;
       world.hidden = depth === null;
       flat = depth === null ? screen.getContext("2d") : null;
       return depth !== null;
     },
     deep: () => depth !== null,
+    flat: () => tried && depth === null,
     picture: (find) => depth?.picture(find, 264) ?? null,
     draw(frame) {
       const { state } = frame;
@@ -138,6 +149,7 @@ export function createScreen(parts: ScreenParts): Screen {
           frame.time,
           tugging,
           state.moment !== null || look !== null,
+          parts.overlay.captions(),
         );
       if (depth !== null)
         depth.show({

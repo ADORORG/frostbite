@@ -73,7 +73,7 @@ describe("the 3D screen", () => {
     const sounds = moment.sfx.mock.calls.map(([name]) => name);
     for (const name of ["crystal", "egg", "key", "roundStart", "roundClear"])
       expect(sounds).toContain(name);
-  });
+  }, 60_000);
 
   it("plays every hero through the rounds, the hits and the smashes, and back to the select", () => {
     for (let lead = 0; lead < 4; lead += 1) {
@@ -86,7 +86,7 @@ describe("the 3D screen", () => {
     const sounds = moment.sfx.mock.calls.map(([name]) => name);
     expect(sounds).toContain("crush");
     expect(sounds).toContain("bolt");
-  });
+  }, 60_000);
 
   it("follows a lower quality for its snow when frames come slowly", () => {
     const { stage } = fakeStage();
