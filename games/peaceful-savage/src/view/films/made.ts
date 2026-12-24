@@ -42,9 +42,10 @@ export const grow: Direction = {
     const { since } = scene.film;
     const at = placeOf(by);
     // Up with the level being built, close enough to be inside its light.
-    const level = foot + tall * Math.min(1, scene.level);
+    const level = foot + tall * Math.min(1, scene.level) - 0.14;
     const round = fronts[by] + 0.5 - since * 0.42;
-    const far = by === "kai" ? 0.95 : 1.15;
+    // (Light is faint too near the eye.)
+    const far = by === "zora" ? 1.15 : 1.6;
     return {
       eye: at
         .clone()
@@ -55,7 +56,7 @@ export const grow: Direction = {
             Math.cos(round) * far,
           ),
         ),
-      fov: 58 - since * 3,
+      fov: 52 - since * 5,
       look: at.clone().setY(at.y + level - 0.02),
     };
   },

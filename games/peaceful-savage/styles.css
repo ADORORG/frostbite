@@ -6,6 +6,8 @@
 @import "./speech.css";
 @import "./coach.css";
 @import "./coach-small.css";
+@import "./aside.css";
+@import "./pack.css";
 
 /* The book's colours: a deep night purple, gold line-work, warm cream for words, and teal for what grows. */
 :root {

@@ -7,6 +7,8 @@ import { aimOf } from "../rules/act.ts";
 import type { PlayState } from "../rules/types.ts";
 import { drawMap, mapHeight, mapWidth } from "../screen/map.ts";
 import { startingQuality } from "../view/stage.ts";
+import type { Find } from "../script/finds.ts";
+import type { Apart } from "../view/apart.ts";
 import type { StageControl } from "../view/show.ts";
 import type { Turned } from "../view/camera.ts";
 import { leapSeconds } from "../view/body/leap.ts";
@@ -33,6 +35,9 @@ import { createStepVoice } from "./step-voice.ts";
 // and the first-screen card covers the screen meanwhile) or, where WebGL 2 cannot be had, the flat map on the screen's own canvas; then
 // the prompt and toasts, the moment, the readouts, the card over the screen, and a share card's picture when one is due.
 export interface ScreenFrame {
+  // What is seen in place of the run while it stands still for it (`aside/`), and whether it does.
+  readonly apart?: Apart | null;
+  readonly still?: boolean;
   readonly alpha: number;
   readonly best: number;
   // The first-screen card, the card after a run, or nothing.
@@ -51,8 +56,12 @@ export interface Screen {
   // Makes the three-dimensional view; false where it cannot be made.
   readonly build: () => boolean;
   readonly draw: (frame: ScreenFrame) => void;
+  // Whether there is a three-dimensional picture.
+  readonly deep: () => boolean;
   // The way the camera looks, for steering by the screen.
   readonly forward: () => Ground;
+  // A small picture of something found.
+  readonly picture: (find: Find) => HTMLCanvasElement | null;
   // The lead jumps (a thing only seen), unless they are still in the air from the last one; whether they did.
   readonly jump: (time: number) => boolean;
 }
@@ -82,6 +91,7 @@ export function createScreen(parts: ScreenParts): Screen {
   // Whether the way on is shown, the lead having stood still: worked out once a frame for the picture and for the words over it.
   const nudge = createNudge();
   const deal = createDealer();
+  const dealing: Card[] = [];
   const sounding = createSounding(parts.sfx);
   // What the lead looks at closely, worked out as the view works it out, for the words over the screen.
   const reading = createReading();
@@ -102,27 +112,33 @@ export function createScreen(parts: ScreenParts): Screen {
       flat = depth === null ? screen.getContext("2d") : null;
       return depth !== null;
     },
+    deep: () => depth !== null,
+    picture: (find) => depth?.picture(find, 264) ?? null,
     draw(frame) {
       const { state } = frame;
+      const still = frame.still === true;
       const chosen = parts.select.chosen();
       const sat = seating.update(state, 0) !== null;
       const tugging = nudge.update(state, sat || closely);
-      sounding.update(frame.running ? state : null, frame.time);
+      if (!still) sounding.update(frame.running ? state : null, frame.time);
       const look = reading.update(
         state,
         Math.max(0, Math.min(0.1, (frame.time - drawnAt) / 1_000)),
       );
       closely = look !== null;
       drawnAt = frame.time;
-      speech.show(
-        frame.running ? state : null,
-        frame.time,
-        tugging,
-        state.moment !== null || look !== null,
-      );
+      // Nobody talks over a film, or over what is being looked at.
+      if (!still)
+        speech.show(
+          frame.running ? state : null,
+          frame.time,
+          tugging,
+          state.moment !== null || look !== null,
+        );
       if (depth !== null)
         depth.show({
           alpha: frame.alpha,
+          apart: frame.apart ?? null,
           previous: frame.previous,
           jumped: jumpedAt === null ? null : (frame.time - jumpedAt) / 1000,
           select: chosen,
@@ -135,15 +151,24 @@ export function createScreen(parts: ScreenParts): Screen {
       else if (flat !== null) drawMap(flat, state, chosen, frame.time / 1000);
       if (depth !== null) for (const heard of depth.sounds()) parts.sfx(heard);
       // The picture for a share card is taken straight after the screen is drawn, while the frame is still there to copy.
-      const card = parts.cards.snap(
-        depth !== null ? world : flat === null ? null : screen,
-        frame.time,
-        (hero) => depth?.portrait(hero) ?? null,
-      );
+      // A film is as good a place for one as any; a thing held up close is not.
+      const card =
+        still && frame.apart?.kind !== "film"
+          ? null
+          : parts.cards.snap(
+              depth !== null ? world : flat === null ? null : screen,
+              frame.time,
+              (hero) => depth?.portrait(hero) ?? null,
+            );
       if (card !== null) {
-        deal(card.faces);
-        parts.sfx("card");
+        dealing.push(card);
         parts.onCard(card);
+      }
+      // Dealt where it can be seen.
+      const next = still ? undefined : dealing.shift();
+      if (next !== undefined) {
+        deal(next.faces);
+        parts.sfx("card");
       }
       const aim = aimOf(state);
       parts.overlay.show(
@@ -155,7 +180,7 @@ export function createScreen(parts: ScreenParts): Screen {
       );
       quest(frame.running ? state : null);
       parts.moment.show(state);
-      stepVoice.show(state);
+      if (!still) stepVoice.show(state);
       parts.hud.show(state, frame.best, frame.running);
       layer.show(frame.card);
     },

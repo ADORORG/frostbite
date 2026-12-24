@@ -1,0 +1,195 @@
+/* What is looked at while the run stands still. A thing held up close: the picture is drawn by the view, and beside it is a pane of dark
+   glass with its name, what it is and what can be done with it. And a film: two bars of dark, and one line of words. */
+.examine,
+.film,
+.pack-panel {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 4;
+  overflow: hidden;
+  container-type: size;
+}
+.examine[hidden],
+.film[hidden],
+.pack-panel[hidden] {
+  display: none;
+}
+.examine {
+  touch-action: none;
+  cursor: grab;
+  animation: aside-in 0.3s ease-out both;
+}
+.examine:active {
+  cursor: grabbing;
+}
+@keyframes aside-in {
+  from {
+    opacity: 0;
+  }
+}
+.examine-words {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4.5rem;
+  display: grid;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  inline-size: min(24rem, 38cqi);
+  max-block-size: 92cqb;
+  padding: 1.25rem 1.4rem;
+  overflow-y: auto;
+  border: 0.0625rem solid rgb(255 199 74 / 0.45);
+  border-radius: 1.25rem;
+  background: linear-gradient(
+    165deg,
+    rgb(96 62 190 / 0.34),
+    rgb(18 11 46 / 0.62) 45%,
+    rgb(18 11 46 / 0.74)
+  );
+  box-shadow:
+    inset 0 0.0625rem 0 rgb(255 255 255 / 0.3),
+    0 1rem 2.5rem rgb(0 0 0 / 0.4);
+  -webkit-backdrop-filter: blur(0.6rem);
+  backdrop-filter: blur(0.6rem);
+  cursor: default;
+  transform: translateY(-50%);
+}
+.examine-kind {
+  color: var(--teal);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+.examine h2 {
+  color: var(--gold);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.25rem, 3cqi, 1.75rem);
+  line-height: 1.15;
+}
+#examine-does {
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+.examine-look {
+  color: var(--lavender);
+  font-size: 0.95rem;
+  font-style: italic;
+}
+.examine-row {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.375rem;
+}
+.examine-row button {
+  inline-size: 100%;
+}
+.examine button[hidden] {
+  display: none;
+}
+#examine-more {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #ffd36a, #e79a2c);
+  color: #2a1406;
+  font-weight: 700;
+}
+.examine-hint {
+  color: var(--lavender);
+  font-size: 0.8rem;
+}
+.examine-turn {
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: 3rem;
+  min-inline-size: 0;
+  block-size: 3rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+#examine-previous {
+  inset-inline-start: 0.75rem;
+}
+#examine-next {
+  inset-inline-end: 0.75rem;
+}
+/* Taller than it is wide: the words under the thing. */
+@container (max-aspect-ratio: 21 / 20) {
+  .examine-words {
+    inset-block: auto 0.75rem;
+    inset-inline: 0.75rem;
+    inline-size: auto;
+    max-block-size: 48cqb;
+    transform: none;
+  }
+  .examine-turn {
+    inset-block-start: 26%;
+  }
+}
+/* A film. */
+.film {
+  cursor: pointer;
+}
+.film::before,
+.film::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: max(11cqb, 2.75rem);
+  background: #05020f;
+  animation: film-bar 0.5s ease-out both;
+}
+.film::before {
+  inset-block-start: 0;
+}
+.film::after {
+  inset-block-end: 0;
+  --from: 100%;
+}
+@keyframes film-bar {
+  from {
+    transform: translateY(var(--from, -100%));
+  }
+}
+.film[data-brief="true"]::before,
+.film[data-brief="true"]::after {
+  display: none;
+}
+.film-line {
+  position: absolute;
+  inset-block-end: calc(max(11cqb, 2.75rem) / 2);
+  inset-inline: 5%;
+  z-index: 1;
+  color: var(--cream);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1rem, 2.4cqi, 1.4rem);
+  text-align: center;
+  text-shadow: 0 0 0.75rem rgb(255 199 74 / 0.5);
+  transform: translateY(50%);
+}
+.film-skip {
+  position: absolute;
+  inset-block-start: calc(max(11cqb, 2.75rem) / 2);
+  inset-inline-end: 1rem;
+  z-index: 1;
+  color: var(--lavender);
+  font-size: 0.85rem;
+  transform: translateY(-50%);
+}
+/* Nothing else is on the screen meanwhile. */
+.stage:has(:is(.examine, .film, .pack-panel):not([hidden])) .overlay {
+  visibility: hidden;
+}
+:root
+  body
+  main:has(:is(.examine, .film, .pack-panel):not([hidden]))
+  > .touch-buttons {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .examine,
+  .film::before,
+  .film::after {
+    animation: none;
+  }
+}

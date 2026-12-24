@@ -21,9 +21,12 @@ import { createCardPanel } from "./page/card-panel.ts";
 import { createCardMaker } from "./page/cards.ts";
 import { joinPlatform } from "./page/connect.ts";
 import { createEnding } from "./page/ending.ts";
+import { playOut } from "./page/finishing.ts";
 import { attachLooking } from "./page/looking.ts";
 import { createStageHands } from "./page/stage-hands.ts";
-import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
+import { createAside } from "./page/aside/aside.ts";
+import { attachKeyboard, attachTouch } from "./page/controls.ts";
+import { handsOn, tapping } from "./page/hands.ts";
 import { element } from "./page/elements.ts";
 import { attachBadges } from "./page/badges.ts";
 import { createHud, showEarned } from "./page/hud.ts";
@@ -33,14 +36,12 @@ import { type Play, startPlay } from "./page/run.ts";
 import { createScreen } from "./page/screen.ts";
 import { createSelect } from "./page/select.ts";
 import { ticksPerSecond } from "./rules/constants.ts";
-import { stepOf } from "./rules/moment.ts";
 import { startRun } from "./rules/state.ts";
 import type { News, PlayState } from "./rules/types.ts";
 import { resultOf } from "./screen/result.ts";
 
-// The page of the game: it shows the family's home in three dimensions (or, where there is no WebGL 2, a flat map), lets the player choose
-// who leads and play, makes share cards at the story's turning points, and asks the platform to remember. It saves nothing itself and
-// asks nothing of the network. The rules, the session, the view and the page's parts are in their own modules; this only joins them.
+// The page of the game: the family's home in three dimensions (or, with no WebGL 2, a flat map), who leads, the run, the share cards, and
+// what the platform is asked to remember. It saves nothing itself and asks nothing of the network. This only joins the modules.
 const client = createGameClient();
 const main = element("main", "main");
 const status = element("status", "p");
@@ -58,7 +59,7 @@ let runId: string | null = null;
 let titles = new Map<string, string>();
 let offeredSince = Number.POSITIVE_INFINITY;
 let tickedAt = now();
-// What is shown before a first run: the family on the lawn, waiting to be chosen. It is never played and never recorded.
+// Shown before a first run: the family on the lawn, waiting to be chosen. It is never played.
 const waiting = startRun(1);
 
 const pause = createPause();
@@ -97,11 +98,20 @@ const screen = createScreen({
 
 const looking = attachLooking(element("screen", "canvas"), running);
 
+// What is looked at while the run stands still: films, things held up close, the backpack.
+const aside = createAside({
+  card: (index) => void cardPanel.open(cards.cards(), index),
+  deep: screen.deep,
+  sfx,
+});
+
 function hear(news: News): void {
+  const state = shownState();
   const effect = soundOf(news);
   if (effect !== null) sound.sfx(effect);
-  overlay.hear(news, now());
-  cards.hear(news, shownState(), now());
+  const best = aside.hear(news, state);
+  if (best === null) overlay.hear(news, now());
+  if (news.kind !== "lit") cards.hear(news, state, now() + (best ?? 0));
 }
 
 function setPhase(next: Phase): void {
@@ -118,7 +128,18 @@ const animate = (): void => {
   if ("requestAnimationFrame" in globalThis) requestAnimationFrame(animate);
   const time = now();
   const state = shownState();
+  const apart = aside.frame({
+    cards: cards.cards(),
+    free:
+      (running() ? !pause.paused() : phase === "ending") && !cardPanel.isOpen(),
+    picture: screen.picture,
+    running: running(),
+    state,
+    time,
+  });
   screen.draw({
+    apart,
+    still: aside.still(),
     alpha: running()
       ? Math.min(1, ((time - tickedAt) * ticksPerSecond) / 1000)
       : 1,
@@ -150,6 +171,7 @@ const loop = createRunLoop({
   frame(ticks) {
     const run = current;
     if (run === null) return false;
+    if (aside.still()) return true;
     run.tick(ticks);
     if (ticks > 0) tickedAt = now();
     if (!run.state().ended) return true;
@@ -172,11 +194,20 @@ async function finish(run: Play): Promise<void> {
   const done = finishRun(progress, state.score);
   progress = done.progress;
   newBest = done.newBest;
-  setPhase(ending.begin(state.cause) ? "ending" : "over");
-  show.begin(state.lead ?? select.chosen());
   saveProgress();
   element("start", "button").textContent = "Go again";
-  await sendRun(play, runId, run.record());
+  const sent = sendRun(play, runId, run.record());
+  await playOut(state, {
+    aside,
+    cards,
+    deep: screen.deep,
+    ending,
+    lead: select.chosen,
+    now,
+    phase: setPhase,
+    show,
+  });
+  await sent;
 }
 
 const begin = (): Promise<void> =>
@@ -186,6 +217,7 @@ const begin = (): Promise<void> =>
     runId = ready?.runId ?? null;
     const earned: string[] = [];
     cards.clear();
+    aside.clear();
     buttons.offerCards(false);
     current = startPlay({
       hero: select.chosen(),
@@ -194,7 +226,10 @@ const begin = (): Promise<void> =>
         play?.report(id);
         earned.push(id);
         showEarned(earnedList, titles, earned);
-        badges.earn(id, titles.get(id) ?? id);
+        // Not over a film, or over what is being looked at.
+        void aside.settled().then(() => {
+          badges.earn(id, titles.get(id) ?? id);
+        });
       },
       onNews: hear,
       seed: ready?.seed ?? Math.floor(Math.random() * 0x1_0000_0000),
@@ -220,61 +255,31 @@ function turn(by: number): void {
   else setPhase("choosing");
 }
 
-// While the share cards are open, the keys and the screen leave the game alone.
-const playing = (): boolean =>
-  running() && loop.active() && !cardPanel.isOpen();
-const hands: Hands = {
-  act: (down) => {
-    if (playing()) current?.act(down);
-  },
-  cards: () => {
-    if (cards.cards().length === 0) return;
-    if (running() && !pause.paused()) pause.set(true);
-    cardPanel.open(cards.cards());
-  },
-  choose: (option) => {
-    if (playing()) current?.choose(option);
-  },
-  choosing: () => stepOf(shownState())?.kind === "choose",
-  end: () => {
-    const run = current;
-    if (!running() || run === null) return;
-    run.end();
-    loop.stop();
-    void finish(run);
-  },
-  inMoment: () => shownState().moment !== null,
-  jump: () => {
-    if (playing() && !pause.paused() && screen.jump(now())) sound.sfx("jump");
-  },
-  pause: () => void (loop.running() && pause.toggle()),
-  practise: (skill) => {
-    if (playing()) current?.practise(skill);
-  },
+const hands = handsOn({
+  aside,
+  cardPanel,
+  cards,
+  current: () => current,
+  finish: (run) => void finish(run),
+  loop,
+  pause,
   running,
+  screen,
+  sfx,
   start,
-  steer: (push, fast) => {
-    if (running()) current?.steer(push, screen.forward(), fast);
-  },
+  state: shownState,
   turn,
-  vision: () => {
-    if (playing()) current?.vision();
-  },
-};
+});
 
 attachKeyboard(show.wrap(hands, false));
 const buttons = attachButtons(hands);
-// A tap starts a run only once Start has been on offer for a moment, so the tap that ends a run does not begin the next.
-const touched: Hands = {
-  ...hands,
-  start: () => {
-    if (now() - offeredSince >= restartDelayMs) start();
-  },
-};
 attachTouch(
   element("screen", "canvas"),
   main,
-  show.wrap(touched, true),
+  show.wrap(
+    tapping(hands, () => now() - offeredSince >= restartDelayMs),
+    true,
+  ),
   now,
   looking.grabs,
 );

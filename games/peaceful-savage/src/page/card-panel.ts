@@ -17,8 +17,8 @@ const noShare =
 export interface CardPanel {
   close(): void;
   isOpen(): boolean;
-  // Opens on a run's cards, at the newest.
-  open(cards: readonly Card[]): void;
+  // Opens on a run's cards, at one of them (or the newest).
+  open(cards: readonly Card[], at?: number): void;
 }
 
 const shapeOf = (name: string | undefined): Shape =>
@@ -147,11 +147,11 @@ export function createCardPanel(): CardPanel {
   return {
     close,
     isOpen: () => !root.hidden,
-    open(list) {
+    open(list, first = list.length - 1) {
       if (list.length === 0) return;
       cards = list;
       root.hidden = false;
-      turnTo(list.length - 1);
+      turnTo(first);
     },
   };
 }

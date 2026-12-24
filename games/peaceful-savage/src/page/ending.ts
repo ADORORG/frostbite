@@ -22,8 +22,9 @@ export const rideMs = [0, 12].map((after) =>
 export type Cue = "concert" | "drums";
 
 export interface Ending {
-  // Plays out the end of a run that ended this way; false (and nothing to wait for) for any other end.
-  readonly begin: (cause: string | null) => boolean;
+  // Plays out the end of a run that ended this way; false (and nothing to wait for) for any other end. `already` is how much of it has
+  // been seen before it begins, in milliseconds.
+  readonly begin: (cause: string | null, already?: number) => boolean;
   // Goes straight to the card.
   readonly skip: () => void;
 }
@@ -38,19 +39,19 @@ export function createEnding(
     timers = [];
   };
   return {
-    begin(cause) {
+    begin(cause, already = 0) {
       clear();
       if (cause !== "lit" && cause !== "grey") return false;
       timers.push(
         setTimeout(() => {
           clear();
           over();
-        }, endingMs[cause]),
+        }, endingMs[cause] - already),
       );
       if (cause === "lit") {
-        timers.push(setTimeout(() => cue("drums"), drumsMs));
+        timers.push(setTimeout(() => cue("drums"), drumsMs - already));
         for (const at of [...concertMs, ...rideMs])
-          timers.push(setTimeout(() => cue("concert"), at));
+          timers.push(setTimeout(() => cue("concert"), at - already));
       }
       return true;
     },

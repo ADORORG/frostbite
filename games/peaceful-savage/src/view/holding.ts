@@ -1,11 +1,9 @@
 import { Vector3 } from "three";
 
-import { walls } from "../rules/layout.ts";
 import type { Character } from "./body/character.ts";
 import { both, hand } from "./body/keys.ts";
-import { clearance } from "./clearance.ts";
 import type { Shown } from "./family-seat.ts";
-import type { Closely, Look } from "./reading.ts";
+import type { Look } from "./reading.ts";
 import { groundAt } from "./world/ground.ts";
 import { page } from "./book/open-book.ts";
 
@@ -16,28 +14,6 @@ export const heldAhead = 0.7;
 export const heldUnder = 0.2;
 export const eyesAhead = 0.2;
 
-// The way to turn: from the shelves, out into the room; with anything else, the way they face, or the nearest way with room before them.
-export function roomToRead(
-  here: Vector3,
-  kind: Closely["kind"],
-  facing: number,
-): number {
-  if (kind === "book") return Math.PI;
-  const eye = here.clone().setY(1.4);
-  const roomAt = (yaw: number): number =>
-    clearance(
-      eye,
-      eye
-        .clone()
-        .add(new Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(1.4)),
-      walls,
-      0.12,
-    );
-  return [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]
-    .map((off) => facing + off)
-    .reduce((best, yaw) => (roomAt(yaw) > roomAt(best) + 0.05 ? yaw : best));
-}
-
 const arms = both({
   ...hand(0.35, 0.3),
   "arm.front": 0.85,
@@ -46,7 +22,7 @@ const arms = both({
 });
 
 export function holding(standing: Shown, look: Look, yaw: number): Shown {
-  const half = look.at.kind === "relic" ? 0.12 : page.wide + 0.01;
+  const half = page.wide + 0.01;
   return {
     ...standing,
     acting: { arms: true, expression: "calm", pose: arms },

@@ -12,8 +12,8 @@ import type { Hands } from "./controls.ts";
 // arrows or a drag fly it about the meadow, and E, Space or a tap lifts it higher for a while. Until the player takes it, it cruises
 // by itself.
 export interface StageHands {
-  // The show begins, with the run's lead to move first.
-  readonly begin: (lead: HeroId) => void;
+  // The ending begins (`already` milliseconds into it), with the run's lead to move first in the show.
+  readonly begin: (lead: HeroId, already?: number) => void;
   // What the view needs this frame, while the show plays (null when it does not).
   readonly frame: (now: number) => StageControl | null;
   // The player's hands with the show's moves in them while it plays: for the keyboard, or for a touch screen.
@@ -90,13 +90,13 @@ export function createStageHands(
     who = order[(at + by + order.length) % order.length] ?? who;
   };
   return {
-    begin(lead) {
+    begin(lead, already = 0) {
       who = lead;
       push = null;
       moveAt = Number.NEGATIVE_INFINITY;
       last = null;
       moved = {};
-      began = now();
+      began = now() - already;
       ride = null;
       going = { x: 0, z: 0 };
     },

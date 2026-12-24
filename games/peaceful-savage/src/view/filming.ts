@@ -14,7 +14,7 @@ import {
   films,
   type Scene,
 } from "./films/films.ts";
-import { farewell } from "./farewell.ts";
+import { farewell, homeAlready } from "./farewell.ts";
 import type { Told } from "./world-frame.ts";
 import { risingLasts } from "./world/snake/rising.ts";
 
@@ -37,9 +37,6 @@ export interface Filming {
   // What the world goes on being told when no film plays.
   kept(state: PlayState, since: number | null): Told | null;
 }
-
-// How far into the farewell the film leaves them: turned to the tree, about to turn round to the screen.
-export const homeAlready = farewell.turn[0];
 
 export function createFilming({ family, world }: Parts): Filming {
   const extras = createExtras((hero: HeroId) =>

@@ -79,8 +79,10 @@ export function intentOf(state: PlayState): Intent {
       return step.six === true && moment.step % 2 === 0 ? "finale" : "hands";
     return "finale";
   }
-  // Where something is being made, the thing itself is what to see.
-  if (moment !== null && creationOf(moment.kind) !== undefined) return "making";
+  // Where something is being made, the hands that make it, close, for each key; the thing itself has a look of its own after every step (the
+  // film `grow`), and is what to see for the rest.
+  if (moment !== null && creationOf(moment.kind) !== undefined)
+    return step?.kind === "beat" ? "hands" : "making";
   if (step?.kind === "beat") return "hands";
   if (step?.kind === "breath" || step?.kind === "centre") return "breath";
   if (step?.kind === "lean") return "lean";

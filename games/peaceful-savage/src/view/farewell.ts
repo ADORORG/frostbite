@@ -35,6 +35,9 @@ export const farewell = {
   walk: [9.6, 16.4],
 } as const;
 
+// How far into it the film of the ancestors coming home leaves the family: facing the tree, about to turn round to the screen.
+export const homeAlready = farewell.turn[0];
+
 // How much of the stage there is (0 to 1): it fades in as the family dances to it, and out once the show is over.
 export const stageShown = (since: number): number =>
   ease(farewell.walk[1] - 3, farewell.walk[1], since) *

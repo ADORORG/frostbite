@@ -3,19 +3,15 @@ import { things } from "../rules/things.ts";
 import type { PlayState } from "../rules/types.ts";
 
 // Looking at something closely, seen only: it changes nothing in the run. The act key at the shelves is, to the rules, a thing touched; here
-// the lead takes a book down, opens it, turns a page at each act, and puts it back after the last (or on walking away). A clue taken is
-// unrolled and read, and a relic taken is held up and turned in the light, each for a few seconds, or until the lead moves on.
-export type Closely =
-  | {
-      readonly kind: "book";
-      readonly book: number;
-      // The opening it is open at, and the one before (they differ while the leaf is turning).
-      readonly opening: number;
-      // How far the leaf has turned (0 to 1).
-      readonly turned: number;
-    }
-  | { readonly kind: "clue"; readonly index: number }
-  | { readonly kind: "relic"; readonly index: number };
+// the lead takes a book down, opens it, turns a page at each act, and puts it back after the last (or on walking away). What is picked up is
+// held close another way (`close-up/`).
+export interface Closely {
+  readonly book: number;
+  // The opening it is open at, and the one before (they differ while the leaf is turning).
+  readonly opening: number;
+  // How far the leaf has turned (0 to 1).
+  readonly turned: number;
+}
 
 export interface Look {
   readonly at: Closely;
@@ -30,8 +26,7 @@ export interface Reading {
 }
 
 const booksAt = things.findIndex((thing) => thing.id === "books");
-// How long a clue and a relic are held up, how long a leaf takes to turn, and how quickly a thing comes up and goes back (seconds).
-const held = { clue: 7, relic: 6 } as const;
+// How long a leaf takes to turn, and how quickly a book comes up and goes back (seconds).
 const turning = 0.95;
 const rising = 1.1;
 
@@ -62,34 +57,21 @@ export function createReading(): Reading {
         state.moving < 0;
       if (at !== null) {
         since += dt;
-        if (at.kind === "book" && at.turned < 1)
+        if (at.turned < 1)
           at = { ...at, turned: Math.min(1, at.turned + dt / turning) };
-        if (
-          !still ||
-          state.x !== from.x ||
-          state.z !== from.z ||
-          (at.kind !== "book" && since > held[at.kind])
-        )
-          leaving = true;
+        if (!still || state.x !== from.x || state.z !== from.z) leaving = true;
       }
       if (fresh !== null && still) {
-        const index = Number(fresh.detail);
-        const shelf = fresh.kind === "thing" && index === booksAt;
-        if (shelf && at?.kind === "book" && !leaving) {
+        const shelf =
+          fresh.kind === "thing" && Number(fresh.detail) === booksAt;
+        if (shelf && at !== null && !leaving) {
           const last = (library[at.book]?.pages.length ?? 1) - 1;
           if (at.opening >= last) leaving = true;
           else at = { ...at, opening: at.opening + 1, turned: 0 };
           since = 0;
-        } else if (shelf || fresh.kind === "clue" || fresh.kind === "relic") {
-          at = shelf
-            ? {
-                book: taken % library.length,
-                kind: "book",
-                opening: 0,
-                turned: 1,
-              }
-            : { index, kind: fresh.kind === "clue" ? "clue" : "relic" };
-          if (shelf) taken += 1;
+        } else if (shelf) {
+          at = { book: taken % library.length, opening: 0, turned: 1 };
+          taken += 1;
           near = 0;
           since = 0;
           leaving = false;

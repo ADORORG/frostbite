@@ -4,6 +4,7 @@ import type { Box } from "../rules/geometry.ts";
 import type { Framed } from "./book/held.ts";
 import type { Placed } from "./family.ts";
 import type { Framing } from "./farewell.ts";
+import { handsShot } from "./hands-shot.ts";
 import type { Seat } from "./seats.ts";
 import { intoGlass, pairOf, twoShot } from "./two-shot.ts";
 
@@ -204,19 +205,8 @@ export function shotFor(frame: CameraFrame): Shot {
         look: head.clone().add(forward(lead.yaw).multiplyScalar(3.2)),
         swing: 0,
       };
-    case "hands": {
-      const hands =
-        frame.hands ?? lead.at.clone().add(new Vector3(0, h * 0.6, 0));
-      return {
-        // With someone before the lead, from beside the two of them.
-        distance: 0.45 + h * 0.38 + (frame.focus === null ? 0 : 0.4),
-        flex: true,
-        fov: 40,
-        height: h * 0.68,
-        look: hands.clone().lerp(head, 0.2),
-        swing: frame.focus === null ? 2.35 : 1.6,
-      };
-    }
+    case "hands":
+      return handsShot(frame);
     case "breath":
       if (frame.other != null) return pairOf(frame, frame.other, 1.9);
       return {

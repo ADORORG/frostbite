@@ -84,7 +84,7 @@ export function createOverlay(actWord: () => string): Overlay {
     show(state, now, look = null, spot = null, talking = false) {
       const aim = aimOf(state);
       const sat = seating.update(state, 0);
-      const open = look?.at.kind === "book" ? look.at : null;
+      const open = look?.at ?? null;
       const leaves = open === null ? [] : (library[open.book]?.pages ?? []);
       const does =
         open !== null
@@ -128,8 +128,6 @@ export function createOverlay(actWord: () => string): Overlay {
           ? ""
           : `${library[open.book]?.title ?? ""}. ${leaves[open.opening]?.words ?? ""}`;
       if (page.textContent !== words) page.textContent = words;
-      // A clue is read from its scroll, so its line over the screen is kept for the ear.
-      toast.dataset.read = String(look?.at.kind === "clue");
       if (now >= until || talking || state.moment !== null)
         toast.textContent = "";
     },

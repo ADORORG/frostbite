@@ -68,7 +68,7 @@ export function createDepthView(
   // The world and the family are made a part at a time, and nothing is drawn until they are (`assemble.ts`).
   let parts: Parts | null = null;
   const operator = createOperator(stage);
-  // What the lead looks at closely: a book from the shelves, a clue, a relic.
+  // A book from the shelves, being read.
   const reading = createReading();
   const held = createHeld();
   stage.scene.add(held.group);
@@ -199,7 +199,7 @@ export function createDepthView(
         sparkyAt: told?.sparkyAt ?? family.played()?.sparky ?? null,
         state,
         swing: sitting?.angle ?? 0,
-        taken: look?.at.kind === "book" ? look.at.book : null,
+        taken: look?.at.book ?? null,
         time,
         tugging: frame.tugging === true && shooting === null,
       });

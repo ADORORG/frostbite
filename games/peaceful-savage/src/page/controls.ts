@@ -7,11 +7,13 @@ import { type Held, pushOf } from "./steer.ts";
 // breathes in), Space jumps (in a moment it acts, as E does: a beat lands easier under the big key), Q opens Savage Vision, 1 to 8
 // practise a skill (1 and 2 answer, when there is a choice), Enter starts and P pauses. On a touch screen: a swipe turns to who leads and
 // a tap starts; in a run a finger dragged on the screen walks (dragged further, it runs), a tap acts (held, it breathes in), and four
-// buttons in the corner jump, open vision, practise and open the share cards.
+// buttons in the corner jump, open vision, practise and open the backpack.
 export interface Hands {
   readonly act: (down: boolean) => void;
   // Opens the run's share cards.
   readonly cards: () => void;
+  // Opens the backpack, or shuts it.
+  readonly pack: () => void;
   readonly choose: (option: number) => void;
   readonly choosing: () => boolean;
   // Ends the run where it stands.
@@ -271,9 +273,9 @@ export function attachTouch(
       release: () => undefined,
     },
     {
-      label: "Cards",
+      label: "Backpack",
       press: () => {
-        hands.cards();
+        hands.pack();
       },
       release: () => undefined,
     },
