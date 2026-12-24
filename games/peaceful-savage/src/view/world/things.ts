@@ -3,6 +3,7 @@ import { Group, Object3D, PointLight } from "three";
 import type { ZoneId } from "../../rules/constants.ts";
 import { zoneAt } from "../../rules/geometry.ts";
 import { lamps, things } from "../../rules/things.ts";
+import { turnedGrain } from "../mahogany.ts";
 import { glowing, painted } from "../palette.ts";
 import { metres, type Rooms } from "./rooms.ts";
 import { propFor } from "./props.ts";
@@ -169,7 +170,11 @@ function build(id: string, zone: ZoneId, rooms: Rooms): Thing {
     const lift = look.lift - 0.01;
     group.add(
       turned(
-        painted(rooms.tones[zone], { color: "#6b4326", stuff: "wood" }),
+        painted(
+          rooms.tones[zone],
+          { color: "#ffffff", stuff: "mahogany" },
+          turnedGrain,
+        ),
         [
           [0.13, 0],
           [0.13, 0.02],

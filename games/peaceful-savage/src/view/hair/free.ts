@@ -19,7 +19,7 @@ import { heartOf } from "./galaxy.ts";
 import { growing, type Scalp } from "./roots.ts";
 import { chance, drawLocks, type Lock, strandLook } from "./strands.ts";
 
-// Kai's hair: an afro nobody has combed into a ball. It grows out in tufts, each a handful of coils that gather toward its tip, some long
+// Kai's hair: a short afro nobody has combed into a ball. It grows out in tufts, each a handful of coils that gather toward its tip, some long
 // and some short, so its edge is a crown of curls against the light.
 export function freeAfro(
   head: Object3D,
@@ -29,10 +29,10 @@ export function freeAfro(
 ): { drawn: readonly InstancedMesh[]; springs: readonly Spring[] } {
   const e = scalp.unit;
   const joint = new Object3D();
-  const rest = scalp.centre.clone().add(new Vector3(0, e * 1.75, -e * 1.05));
+  const rest = scalp.centre.clone().add(new Vector3(0, e * 1.12, -e * 0.72));
   joint.position.copy(rest);
   head.add(joint);
-  const radii = new Vector3(e * 5.5, e * 5, e * 4.9);
+  const radii = new Vector3(e * 4.05, e * 3.72, e * 4);
   // Off the face: over the brow in front, and beside the face only behind the temples; the ears look out from under it.
   const keep = (at: Vector3): boolean => {
     const x = Math.abs(at.x);
@@ -55,7 +55,7 @@ export function freeAfro(
   const locks: Lock[] = [];
   const way = new Vector3();
   const at = new Vector3();
-  const tufts = 330;
+  const tufts = 250;
   const each = 8;
   for (let k = 0; k < tufts; k += 1) {
     const high = 1 - (2 * (k + 0.5)) / tufts;
@@ -72,13 +72,13 @@ export function freeAfro(
       )
       .normalize();
     // How far this tuft stands out: most fill the round of it, a few stand well clear.
-    const reach = 0.84 + 0.12 * chance(k + 0.4) + 0.2 * chance(k + 0.6) ** 4;
+    const reach = 0.87 + 0.09 * chance(k + 0.4) + 0.14 * chance(k + 0.6) ** 4;
     for (let n = 0; n < each; n += 1) {
       const id = k * 17 + n;
       if (chance(id + 0.9) > plenty.amount) continue;
       const deep = n / (each - 1);
       // The tuft narrows toward its tip.
-      const wide = e * (0.95 - 0.6 * deep);
+      const wide = e * (0.8 - 0.5 * deep);
       at.copy(way)
         .multiply(radii)
         .multiplyScalar(reach * (0.6 + 0.4 * deep))
@@ -106,7 +106,7 @@ export function freeAfro(
           grow,
           new Vector3(0, -1, 0),
           (chance(id + 7) - 0.5) * 3,
-          0.78 + 0.5 * chance(id + 8),
+          0.62 + 0.36 * chance(id + 8),
         ),
         own: [
           0.12 + 0.75 * deep * chance(id + 9),

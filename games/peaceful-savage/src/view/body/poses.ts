@@ -49,20 +49,29 @@ export const lean: Pose = {
   "hips.roll": 0.06,
 };
 
-// Sitting on something `seat` metres high (a chair, a bed's edge, the couch, a stool): the hips rest on it, the thighs lie level, the
-// shins hang (a child's feet dangle), the hands rest on the knees.
-export const sit = (legLength: number, seat: number): Pose => ({
-  ...both({
-    "leg.front": 1.48,
-    knee: 1.5,
-    ankle: 0.08,
-    "arm.front": 0.5,
-    elbow: 0.85,
-    ...hand(0.4),
-  }),
-  "hips.drop": seat + 0.07 - legLength,
-  "spine.bend": 0.1,
-});
+// How long a thigh is, a shin, and how high the ankle is over the sole, for legs a metre long.
+export const legParts = { shin: 0.475, sole: 0.076, thigh: 0.436 } as const;
+
+// Sitting on something `seat` metres high (a chair, a bed's edge, the couch, a stool): the hips rest on it, the thighs lie level, a child's
+// shins hang and their feet dangle, a grown-up's reach out until their soles are flat on the floor, and the hands rest on the knees.
+export function sit(legLength: number, seat: number): Pose {
+  const under = seat + 0.05 - (0.04 + legParts.sole) * legLength;
+  const out = Math.acos(
+    Math.max(0.5, Math.min(1, under / (legParts.shin * legLength))),
+  );
+  return {
+    ...both({
+      "leg.front": 1.48,
+      knee: 1.5 - out,
+      ankle: out === 0 ? 0.08 : -out,
+      "arm.front": 0.5,
+      elbow: 0.85,
+      ...hand(0.4),
+    }),
+    "hips.drop": seat + 0.07 - legLength,
+    "spine.bend": 0.1,
+  };
+}
 
 // Riding the swing: the hands up on the ropes, and the legs pumping: stretched out and the body laid back as it swings forward (`swung`
 // 1), tucked under and the body leant in as it swings back (-1).

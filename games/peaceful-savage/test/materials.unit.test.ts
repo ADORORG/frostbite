@@ -28,7 +28,7 @@ const shaderOf = (): WebGLProgramParametersWithUniforms => {
 const renderer = {} as WebGLRenderer;
 
 const stuffs: readonly Stuff[] = [
-  "bark",
+  "mahogany",
   "boards",
   "brass",
   "bronze",

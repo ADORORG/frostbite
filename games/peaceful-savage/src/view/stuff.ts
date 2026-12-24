@@ -7,13 +7,13 @@ import {
   type Texture,
 } from "three";
 
+import { mahogany } from "./mahogany.ts";
 import { type Extra, matter } from "./matter.ts";
 import type { Tone } from "./palette.ts";
 
 // The world's materials by name: what a thing is made of, not how it is coloured. Each is worked out in space, so a wall and the ceiling it
 // runs into are one skin of plaster, and boards run on from room to room.
 export type Stuff =
-  | "bark"
   | "boards"
   | "brass"
   | "bronze"
@@ -24,6 +24,7 @@ export type Stuff =
   | "leaf"
   | "leather"
   | "linen"
+  | "mahogany"
   | "metal"
   | "petal"
   | "plain"
@@ -56,15 +57,7 @@ vec3 cells_(vec2 p) {
 }`;
 
 const makings: Readonly<Record<Stuff, Making>> = {
-  // The bark of a very old tree: long ridges that split and join, dark between.
-  bark: {
-    colour: `
-  vec3 b_ = vec3(vWhere_.x * 7.0, vWhere_.y * 1.5, vWhere_.z * 7.0) + 0.9 * cloud_(vWhere_ * 1.6);
-  float high_ = smoothstep(0.12, 0.62, abs(soft_(b_) - 0.5) * 2.0) * 0.7 + 0.3 * cloud_(vWhere_ * vec3(34.0, 9.0, 34.0));
-  diffuseColor.rgb *= (0.34 + 0.95 * high_) * (0.85 + 0.3 * cloud_(vWhere_ * 0.9));`,
-    physical: { roughness: 0.92 },
-    surface: bump(0.03),
-  },
+  mahogany,
   // Oiled boards a hand and a half wide, each cut from its own part of the tree.
   boards: {
     colour: `

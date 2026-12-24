@@ -81,8 +81,8 @@ export function buildSwing(tone: Tone, amount = 1): Swing {
   const { x, z } = swingSeat;
   const floor = groundAt(x, z);
   const bark = painted(tone, {
-    color: "#7a5a4a",
-    stuff: "bark",
+    color: "#ffffff",
+    stuff: "mahogany",
   });
   const trunk = new Mesh(
     taperedTube(
@@ -94,7 +94,7 @@ export function buildSwing(tone: Tone, amount = 1): Swing {
             z + Math.cos(index * 1.7) * 0.05,
           ),
       ),
-      { radius: (t) => 0.3 - t * 0.12, sides: 10 },
+      { radius: (t) => 0.3 - t * 0.12, sides: 16 },
     ),
     bark,
   );
@@ -110,7 +110,7 @@ export function buildSwing(tone: Tone, amount = 1): Swing {
           [-1.5, 3.2],
         ] as const
       ).map(([out, y]) => new Vector3(x + out, floor + y, z)),
-      { radius: (t) => 0.17 - t * 0.1, sides: 8 },
+      { radius: (t) => 0.17 - t * 0.1, sides: 12 },
     ),
     bark,
   );

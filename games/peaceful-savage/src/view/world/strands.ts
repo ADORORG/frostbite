@@ -1,10 +1,4 @@
-import {
-  type BufferGeometry,
-  Color,
-  Mesh,
-  type MeshStandardMaterial,
-  Vector3,
-} from "three";
+import { Color, Mesh, type MeshStandardMaterial, Vector3 } from "three";
 
 import { painted, sigils } from "../palette.ts";
 import { taperedTube } from "../body/tube.ts";
@@ -38,10 +32,8 @@ function path(strand: number, loose: number): Vector3[] {
   });
 }
 
-// The two steady strands, as bark for the trunk.
-export function steadyStrands(): BufferGeometry[] {
-  return [0, third].map((strand) => taperedTube(path(strand, 0), thickness));
-}
+// The line of one of the two steady strands (0 or 1), which the tree's own wood was modelled over (limbs.ts).
+export const braid = (strand: number): Vector3[] => path(strand * third, 0);
 
 const smooth = (from: number, to: number, value: number): number => {
   const t = Math.max(0, Math.min(1, (value - from) / (to - from)));

@@ -56,7 +56,7 @@ export function forest(tone: Tone, amount: number): Group {
         tints,
       });
   }
-  const bark = painted(tone, { color: "#5a4a52", stuff: "bark" });
+  const bark = painted(tone, { color: "#ffffff", stuff: "mahogany" });
   makes.forEach((make, k) => {
     const own = stands[k] ?? [];
     const trunks = new InstancedMesh(make.shape, bark, Math.max(1, own.length));
