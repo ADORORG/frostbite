@@ -93,8 +93,14 @@ export function createMotion(
     own.armL = ease(own.armL, arms("L"), 10, dt);
     own.armR = ease(own.armR, arms("R"), 10, dt);
     own.legs = ease(own.legs, has("leg.frontL", "leg.frontR", "kneeL"), 12, dt);
+    // Whoever waves at somebody looks at them.
+    const doing = mover.doing();
     const looking =
-      input.lookAt === null ? 0 : mover.doing() === null ? 0.7 : 0.35;
+      input.lookAt === null
+        ? 0
+        : doing === null || doing.startsWith("wave")
+          ? 0.7
+          : 0.35;
     own.look = ease(own.look, looking, 5, dt);
   }
 

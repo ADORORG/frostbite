@@ -292,7 +292,8 @@ CMU=cmu-mocap/data python3 art/motion/build.py && npx prettier --write src/view/
 ```
 
 In the game, `src/view/body/moves.ts` unpacks and blends them; `mover.ts` goes from one to the next; `wear.ts` puts them on a body under whatever pose it
-is asked to hold (a hand-key keeps its arms, a seat its legs); `feet.ts` keeps the feet on the ground; `quiet.ts` and `hug.ts` have the few things nobody
+is asked to hold (a hand-key keeps its arms, a seat its legs); `carriage.ts` holds everybody's back, neck
+and head the way necks go, whatever the person who was recorded did with theirs, and `test/necks.unit.test.ts` measures it in every movement; `feet.ts` keeps the feet on the ground; `quiet.ts` and `hug.ts` have the few things nobody
 recorded; `grasp.ts` brings what a hand holds the right way up to where it goes. Who does what, and when, is `acting.ts`, `antics.ts`, `hugs.ts`, `dressing.ts` and `table/`.
 
 The ancestors are drawn a whole company at once, so none has a skeleton of its own. `world/spirit-steps.ts` works out every step of every dance ahead, on the body it

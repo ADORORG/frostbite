@@ -1,45 +1,19 @@
-import { Quaternion, Vector3 } from "three";
-import { describe, expect, it, vi } from "vitest";
+import { Vector3 } from "three";
+import { describe, expect, it } from "vitest";
 
 import { type HeroId, heroIds } from "../src/rules/constants.ts";
-import type { Face } from "../src/view/body/face.ts";
 import { createMotion } from "../src/view/body/motion.ts";
 import { gaits, moveOf } from "../src/view/body/moves.ts";
-import { bindingsOf, people } from "../src/view/body/people.ts";
-import { applyPose, buildRig, type Rig } from "../src/view/body/rig.ts";
+import { applyPose, type Rig } from "../src/view/body/rig.ts";
 import { eyesOf, gazeOf } from "../src/view/gaze.ts";
+import { ahead, at, bodyOf, degrees, stillFace } from "./support/bodies.ts";
 
 // How each of the family carries themselves: upright, the neck held up, looking where they go, the arms swinging evenly. Measured on their own
 // bones, in degrees and metres.
-const degrees = (radians: number): number => (radians * 180) / Math.PI;
-const bodyOf = (hero: HeroId): Rig => {
-  const person = people[hero];
-  return buildRig(person.build, {
-    bindings: bindingsOf(person),
-    legs: person.legs,
-    offsets: person.offsets,
-  });
-};
-const at = (rig: Rig, joint: string): Vector3 =>
-  rig.joint(joint).getWorldPosition(new Vector3());
-const ahead = (rig: Rig, joint: string): Vector3 =>
-  new Vector3(0, 0, 1).applyQuaternion(
-    rig.joint(joint).getWorldQuaternion(new Quaternion()),
-  );
 const neckOf = (rig: Rig): number => {
   const up = at(rig, "head").sub(at(rig, "neck"));
   return degrees(Math.atan2(Math.hypot(up.x, up.z), up.y));
 };
-const still = (): Face => ({
-  blink: vi.fn(),
-  brows: vi.fn(),
-  eat: vi.fn(),
-  look: vi.fn(),
-  settle: vi.fn(),
-  show: vi.fn(),
-  talk: vi.fn(),
-});
-
 interface Carried {
   readonly back: number;
   readonly hands: readonly [number, number];
@@ -53,7 +27,13 @@ function carried(
   look: ((rig: Rig) => Vector3) | null = null,
 ): readonly Carried[] {
   const rig = bodyOf(hero);
-  const motion = createMotion(rig, still(), { springs: [] }, 7, gaits[hero]);
+  const motion = createMotion(
+    rig,
+    stillFace(),
+    { springs: [] },
+    7,
+    gaits[hero],
+  );
   const leg =
     rig.joint("kneeL").position.length() +
     rig.joint("ankleL").position.length();
