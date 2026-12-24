@@ -35,7 +35,7 @@ const shared = {
   "head.nod": [-0.6, 0.6],
   "head.tilt": [-0.5, 0.5],
   "head.turn": [-1.2, 1.2],
-  "hips.drop": [-0.6, 0.15],
+  "hips.drop": [-0.98, 0.15],
   "hips.roll": [-0.3, 0.3],
   "hips.sway": [-0.2, 0.2],
   "hips.turn": [-0.8, 0.8],
@@ -57,11 +57,15 @@ const perSide = {
   knee: [0, 2.5],
   "leg.front": [-0.6, 2.3],
   "leg.side": [-0.4, 1.0],
+  // A thigh turned out about its own length, as in sitting cross-legged.
+  "leg.twist": [-0.5, 1.6],
   middle: [-0.2, 1.6],
   pinky: [-0.2, 1.6],
   ring: [-0.2, 1.6],
   spread: [-0.2, 0.5],
   thumb: [-0.3, 1.3],
+  // The thumb laid along the hand, beside the first finger, as it is when a hand is at rest.
+  "thumb.in": [0, 1.2],
   toes: [-0.6, 0.6],
   "wrist.bend": [-1.2, 1.2],
   "wrist.side": [-0.5, 0.5],
@@ -280,15 +284,21 @@ export function applyPose(rig: Rig, pose: Pose): void {
       const curl = v(finger);
       const fan = (index - 2) * v("spread") * 0.3 * s;
       const thumb = finger === "thumb";
+      const laid = v("thumb.in");
       j(`${finger}${side}1`).rotation.set(
-        thumb ? -curl * 0.5 : -curl * 0.8,
+        thumb ? laid * 0.45 - curl * 0.5 : -curl * 0.8,
         0,
-        thumb ? s * (0.5 - curl * 0.9) : fan,
+        thumb ? s * (0.5 - curl * 0.9 - laid * 0.6) : fan,
       );
       j(`${finger}${side}2`).rotation.set(-curl, 0, 0);
       j(`${finger}${side}3`).rotation.set(-curl * 0.8, 0, 0);
     });
-    j(`hip${side}`).rotation.set(-v("leg.front"), 0, s * v("leg.side"));
+    j(`hip${side}`).rotation.set(
+      -v("leg.front"),
+      s * v("leg.twist"),
+      s * v("leg.side"),
+      "XZY",
+    );
     j(`knee${side}`).rotation.set(v("knee"), 0, 0);
     j(`ankle${side}`).rotation.set(-v("ankle"), 0, 0);
     j(`toes${side}`).rotation.set(v("toes"), 0, 0);

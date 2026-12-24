@@ -5,7 +5,6 @@ import { type HeroId, heroIds } from "../src/rules/constants.ts";
 import { buildCharacter, type Character } from "../src/view/body/character.ts";
 import { expressions } from "../src/view/body/face.ts";
 import { people } from "../src/view/body/people.ts";
-import { idle } from "../src/view/body/poses.ts";
 
 const characters = new Map<HeroId, Character>();
 const personOf = (hero: HeroId): Character => {
@@ -83,17 +82,17 @@ describe("the family as they were modelled", () => {
       one.update(still);
       const skin = partOf(one, "bare");
       const at = skin.geometry.getAttribute("position");
-      const head = one.joint("head").y;
-      const neck = one.joint("neck").y;
+      // Rings about the line from the foot of the neck to the head, whichever way it leans.
       const middle = one.joint("neck");
+      const line = one.joint("head").sub(middle);
       const rings = Array.from({ length: 6 }, () => ({ count: 0, sum: 0 }));
       for (let k = 0; k < at.count; k += 1) {
-        const p = seen(skin, k);
-        const up = (p.y - neck) / (head - neck);
+        const p = seen(skin, k).sub(middle);
+        const up = p.dot(line) / line.lengthSq();
         const ring = rings[Math.floor(up * 6)];
         if (up < 0 || ring === undefined) continue;
         ring.count += 1;
-        ring.sum += Math.hypot(p.x - middle.x, p.z - middle.z);
+        ring.sum += p.addScaledVector(line, -up).length();
       }
       const wide = rings
         .filter(({ count }) => count > 8)
@@ -145,7 +144,7 @@ describe("the family as they were modelled", () => {
   it("poses one of them for a picture at the middle of nothing, and puts them back where they stood", () => {
     const one = personOf("kai");
     one.place(3, 4, 1);
-    one.update({ ...still, pose: idle("kai", 1, true) });
+    one.update(still);
     const was = one.joint("pelvis");
     let sat = new Vector3();
     one.pose({ expression: "smirk", lookAt: null, pose: {} }, () => {

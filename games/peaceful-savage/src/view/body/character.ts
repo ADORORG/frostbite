@@ -16,6 +16,7 @@ import { clothsOf, sewn } from "./cloths.ts";
 import { faceOf, lookNames } from "./face.ts";
 import { adorn } from "./jewels.ts";
 import { createMotion, type MotionInput } from "./motion.ts";
+import { gaits, type MoveName } from "./moves.ts";
 import {
   bindingsOf,
   coarser,
@@ -56,6 +57,8 @@ export interface Character {
     paint: () => void,
   ): void;
   readonly root: Object3D;
+  // Which movement is on them, if any (a wave, a dance: see moves.ts).
+  doing(): MoveName | null;
   // How much they are talking (0 to 1); their lips shape words while they do.
   talk(much: number): void;
   update(input: MotionInput): void;
@@ -151,8 +154,8 @@ export function buildCharacter(
     rig,
     face,
     hair,
-    hero.length * 977,
-    hero === "heerah" ? 0.7 : 1,
+    hero.length * 977 + hero.charCodeAt(0),
+    gaits[hero],
   );
   // The spark's light: a soft glow at the heart, brighter as the spark is.
   const aura = new Sprite(
@@ -190,6 +193,7 @@ export function buildCharacter(
       gold.value = 0.15 + much * 0.85;
       galaxy.value = 0.55 + much * 0.6;
     },
+    doing: () => motion.doing(),
     hand(side) {
       return rig.joint(`wrist${side}`).getWorldPosition(new Vector3());
     },
@@ -242,6 +246,7 @@ export function buildCharacter(
       rig.root.rotation.set(0, 0, 0);
       const lit = aura.visible;
       aura.visible = false;
+      const again = motion.still();
       settle({
         ...input,
         dt: 0,
@@ -259,7 +264,11 @@ export function buildCharacter(
       root.position.copy(was.lift);
       rig.root.position.copy(was.at);
       rig.root.rotation.copy(was.heading);
-      if (back !== null) settle(back);
+      if (back === null) return;
+      settle(back);
+      again();
+      motion.update({ ...back, dt: 0 });
+      root.updateMatrixWorld(true);
     },
     root,
     talk(much) {

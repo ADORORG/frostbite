@@ -2,8 +2,9 @@ import { Vector3 } from "three";
 
 import type { HeroId } from "../../rules/constants.ts";
 import { smooth } from "../body/profile.ts";
-import { both, hand } from "../body/keys.ts";
-import { dance } from "../body/poses.ts";
+import { being, moving } from "../acting.ts";
+import { danceOf } from "../body/moves.ts";
+import { feeling } from "../body/quiet.ts";
 import { lineOf } from "../family-farewell.ts";
 import type { Direction, Scene } from "./films.ts";
 import { shoot, type Shot } from "./shots.ts";
@@ -46,19 +47,6 @@ const place = (hero: HeroId, { lead, party }: Scene): Vector3 | null => {
   return new Vector3(((here.length - 1) / 2 - at) * 1.02, 0, -7.6);
 };
 
-const laid = (breath: number) => ({
-  ...both(hand(0.3)),
-  "arm.frontL": 0.15,
-  "arm.frontR": 0.62,
-  "arm.sideL": 0.12,
-  "arm.sideR": 0.12,
-  "arm.twistR": -0.95,
-  elbowL: 0.25,
-  elbowR: 1.95,
-  "chest.bend": -0.1 * breath,
-  "head.nod": 0.2 - 0.18 * breath,
-});
-
 export const together: Direction = {
   cast(hero, scene) {
     const at = place(hero, scene);
@@ -67,34 +55,27 @@ export const together: Direction = {
     const line = lineOf[hero];
     if (suit === "light")
       return {
-        acting: {
-          arms: true,
-          expression: "smile",
-          pose: dance(since * 1.05 + line * 0.18, hero === "zora"),
-        },
+        acting: moving(danceOf[hero]),
         at,
-        yaw: Math.PI + Math.sin(since * 1.4 + line) * 0.35,
+        yaw: Math.PI,
       };
     if (suit === "see") {
       // Two and two, they turn to each other.
       const toward = line % 2 === 0 ? 1 : -1;
       const turned = smooth(0.6, 1.8, since);
       return {
-        acting: {
-          arms: true,
-          expression: since > 2 ? "smile" : "calm",
-          pose: {
-            ...both({ ...hand(0.25), "arm.front": 0.3, elbow: 0.55 }),
-            "head.nod": 0.04,
-          },
-        },
+        acting: being(since > 2 ? "smile" : "calm"),
         at,
         yaw: Math.PI + toward * turned * 1.15,
       };
     }
-    const breath = 0.5 - 0.5 * Math.cos((since * Math.PI * 2) / 3.9);
     return {
-      acting: { arms: true, expression: "calm", pose: laid(breath) },
+      acting: {
+        arms: true,
+        expression: "calm",
+        shut: since > 1.4,
+        ...feeling(since),
+      },
       at,
       yaw: Math.PI,
     };

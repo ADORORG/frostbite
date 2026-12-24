@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 
 import { smooth } from "../body/profile.ts";
 import { both, hand } from "../body/keys.ts";
-import { idle } from "../body/poses.ts";
+import { being } from "../acting.ts";
 import { lineOf } from "../family-farewell.ts";
 import { atTree } from "../farewell.ts";
 import { risingLasts } from "../world/snake/rising.ts";
@@ -92,7 +92,7 @@ const wonder = both({
 });
 
 export const ancestors: Direction = {
-  cast(hero, { film, time }) {
+  cast(hero, { film }) {
     const line = lineOf[hero];
     const { since } = film;
     if (since < lettingUntil)
@@ -111,14 +111,14 @@ export const ancestors: Direction = {
         yaw: Math.PI,
       };
     return {
-      acting: {
-        arms: since > lettingUntil + 4.6,
-        expression: "smile",
-        pose:
-          since > lettingUntil + 4.6
-            ? { ...wonder, "head.nod": -0.2 }
-            : idle(hero, time, true),
-      },
+      acting:
+        since > lettingUntil + 4.6
+          ? {
+              arms: true,
+              expression: "smile",
+              pose: { ...wonder, "head.nod": -0.2 },
+            }
+          : being("smile"),
       at: atTree(line),
       jacket: true,
       shine: 0.35,

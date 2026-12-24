@@ -3,7 +3,6 @@ import { Vector3 } from "three";
 import type { HeroId } from "../../rules/constants.ts";
 import { smooth } from "../body/profile.ts";
 import { both, hand } from "../body/keys.ts";
-import { idle } from "../body/poses.ts";
 import { lineOf } from "../family-farewell.ts";
 import type { Direction } from "./films.ts";
 import { shoot, type Shot } from "./shots.ts";
@@ -139,15 +138,13 @@ export const jackets: Direction = {
         expression: since > on ? "smile" : "open",
         pose:
           out > 0.02 || stood < 0.02
-            ? {
-                ...(out > 0.02
-                  ? both({
-                      ...hand(0.15),
-                      "arm.side": 0.25 + out * 0.5,
-                      elbow: 0.15,
-                    })
-                  : idle(hero, time, true)),
-              }
+            ? out > 0.02
+              ? both({
+                  ...hand(0.15),
+                  "arm.side": 0.25 + out * 0.5,
+                  elbow: 0.15,
+                })
+              : null
             : {
                 ...both({
                   ...hand(0.3 + stood * 0.9),

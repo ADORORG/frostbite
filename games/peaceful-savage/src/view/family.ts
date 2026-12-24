@@ -4,7 +4,6 @@ import { type HeroId, heroIds } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { Acting } from "./acting.ts";
 import { buildCharacter, type Character } from "./body/character.ts";
-import { idle } from "./body/poses.ts";
 import type { Tone } from "./palette.ts";
 import { playFarewell, type Played } from "./family-farewell.ts";
 import { createLed } from "./family-led.ts";
@@ -12,6 +11,7 @@ import type { Cast } from "./films/films.ts";
 export { yawOf } from "./family-led.ts";
 import type { Shown } from "./family-seat.ts";
 import { farewell } from "./farewell.ts";
+import { createLineUp, placeInLine, standAt } from "./line-up.ts";
 import type { Look } from "./reading.ts";
 import type { Sitting } from "./seats.ts";
 import type { StageControl } from "./show.ts";
@@ -104,8 +104,6 @@ const turnToward = (
   const gap = Math.atan2(Math.sin(to - from), Math.cos(to - from));
   return from + gap * (1 - Math.exp(-rate * dt));
 };
-// The line-up stands in the meadow before the front door, the house behind it.
-const standAt = new Vector3(0, 0, -7);
 
 // Each of the family has a colour of their own, so a lead greyed by poor choices greys alone.
 export type Tones = Record<HeroId, Tone>;
@@ -160,19 +158,23 @@ export function buildFamily(
       known && !jump ? was.distanceTo(spot.at) / Math.max(1e-3, frame.dt) : 0;
     const character = characters[hero];
     character.place(spot.at.x, spot.at.z, spot.yaw);
+    if (acting.singing === true) character.talk(0.9);
     character.update({
       dt: frame.dt,
       expression: acting.expression,
       ground: more?.ground ?? groundAt,
       lookAt: frame.lookAt ?? frame.camera,
+      moving: acting.moving,
       pose: acting.pose,
       poseArms: acting.arms,
+      shut: acting.shut,
       speed: more?.still === true ? 0 : Math.min(4, speed),
       time: frame.time,
       turn: (spot.yaw - before) / Math.max(1e-3, frame.dt),
     });
     // On the ground and upright, unless a seat, the swing or a jump says otherwise (the farewell lifts them itself, after this).
     character.fly(more?.lift ?? origin, null, more?.lean ?? 0);
+    acting.after?.(character);
     more?.after?.(character);
     // The ancestors pour into the family's jackets once the tree is lit, and light them up.
     const lit = frame.ending.kind === "lit";
@@ -189,6 +191,7 @@ export function buildFamily(
     };
   };
   const led = createLed(characters, spots, move);
+  const lineUp = createLineUp(characters, move);
   return {
     characters,
     companions: () => walking,
@@ -210,9 +213,8 @@ export function buildFamily(
     },
     // Where the chosen one stands in the line-up.
     chosen(hero) {
-      const at = heroIds.indexOf(hero);
       return {
-        at: new Vector3((at - 1.5) * 1.3, 0, -1.3).add(standAt),
+        at: placeInLine(hero, true),
         height: characters[hero].height,
         hero,
         yaw: Math.PI,
@@ -251,19 +253,7 @@ export function buildFamily(
       }
       for (const hero of heroIds) characters[hero].root.visible = true;
       if (lead === null) {
-        // The line-up: the four side by side before the house, the chosen one stepping forward, smiling.
-        heroIds.forEach((hero, at) => {
-          const chosen = hero === frame.select;
-          const to = new Vector3((at - 1.5) * 1.3, 0, chosen ? -1.3 : 0).add(
-            standAt,
-          );
-          const acting: Acting = {
-            arms: false,
-            expression: chosen ? (hero === "kai" ? "smirk" : "smile") : "calm",
-            pose: idle(hero, frame.time, true),
-          };
-          move(hero, to, Math.PI, acting, frame, "ease");
-        });
+        lineUp(frame);
         leadPlaced = null;
         walking = [];
         sat = null;

@@ -3,6 +3,9 @@ import { Vector3 } from "three";
 import { noise } from "../palette.ts";
 import type { Expression, Face } from "./face.ts";
 import type { Hair } from "../hair/hair.ts";
+import { createFeet } from "./feet.ts";
+import { createMover, type Moving } from "./mover.ts";
+import { type Gait, gripOf, type MoveName } from "./moves.ts";
 import {
   applyPose,
   type Channel,
@@ -11,21 +14,26 @@ import {
   type Rig,
   sides,
 } from "./rig.ts";
+import { wear } from "./wear.ts";
 
-// How a body moves, frame by frame, in layers: what it is doing (a pose, given by whoever drives it), the walk (stride from speed, hips
-// that bob and sway, shoulders turning against the hips, arms that swing, a lean into the walk and into turns), and life (breathing,
-// blinks, eyes then head turning to what matters, curls that bounce). Every change of pose is eased, never snapped. On uneven ground each
-// foot is set on the ground by bending its own leg (two-bone IK).
+// How a body moves, frame by frame, in layers: how real people move (standing, walking, running, a wave, a dance: see moves.ts), what it is
+// asked to do (a pose, given by whoever drives it, which takes the arms or the legs for its own where it names them), and life (breathing,
+// blinks, eyes then head turning to what matters, fingers never quite still, curls that bounce). Every change is eased, never snapped, and
+// the feet stand on the ground, on stairs and slopes too (feet.ts).
 export interface MotionInput {
   readonly dt: number;
   readonly expression: Expression;
   // The ground's height under a point of the world.
   readonly ground: (x: number, z: number) => number;
   readonly lookAt: Vector3 | null;
-  // The pose of what the body is doing; null to let the walk and life do it all.
+  // What it is doing of the movements people do (none: standing, or getting about as fast as it goes).
+  readonly moving?: Moving | null | undefined;
+  // The pose of what the body is doing; null to let movement and life do it all.
   readonly pose: Pose | null;
-  // True when the pose wants the arms (a hand-key, a hug): the walk then leaves them alone.
+  // True when the pose wants the arms (a hand-key, a hug).
   readonly poseArms: boolean;
+  // Eyes shut, as in listening to one's own breath.
+  readonly shut?: boolean | undefined;
   readonly speed: number;
   readonly time: number;
   readonly turn: number;
@@ -34,25 +42,30 @@ export interface MotionInput {
 export interface Motion {
   // The pose being shown now, eased toward what was asked.
   readonly current: Readonly<Record<string, number>>;
+  // Which movement is on it, if any.
+  doing(): MoveName | null;
+  // Lets go of every movement at once, for a picture; what comes back takes them up again where they were.
+  still(): () => void;
   update(input: MotionInput): void;
 }
 
 const ease = (current: number, target: number, rate: number, dt: number) =>
   current + (target - current) * (1 - Math.exp(-rate * dt));
 
-// `free` is how freely the legs swing (1, or less in a long skirt, which shortens the stride).
+const fingers = ["index", "middle", "ring", "pinky"] as const;
+
 export function createMotion(
   rig: Rig,
   face: Face,
   hair: Pick<Hair, "springs">,
   seed: number,
-  free = 1,
+  gait: Gait,
 ): Motion {
   const random = noise(seed);
   const current: Record<string, number> = {};
-  let stride = random();
   let nextBlink = 1 + random() * 3;
   let blinking = -1;
+  let shut = 0;
   const headWas = new Vector3();
   const headNow = new Vector3();
   const velocityWas = new Vector3();
@@ -61,96 +74,65 @@ export function createMotion(
     velocity: new Vector3(),
   }));
   const b = rig.build;
-  const legLength = b.thigh + b.shin;
+  const legLength =
+    rig.joint("kneeL").position.length() +
+    rig.joint("ankleL").position.length();
+  const mover = createMover(gait, legLength, seed);
+  const feet = createFeet(rig);
+  const own = { armL: 0, armR: 0, legs: 0, look: 0 };
 
-  // How much of a run there is in the stride: none at a walk, all of it from a little past a fast walk.
-  const runOf = (speed: number): number =>
-    Math.max(0, Math.min(1, (speed - 2.3) / 0.8));
-
-  function walk(speed: number, turn: number, arms: boolean): Pose {
-    const amount = Math.min(1.25, speed / 1.5);
-    if (amount < 0.02) return {};
-    const run = runOf(speed);
-    const t = stride * Math.PI * 2;
-    const swing = Math.sin(t);
-    // Running: a lean into it, a bounce, knees lifted high, arms bent and pumping.
-    const pose: Record<string, number> = {
-      "hips.drop": -Math.abs(Math.cos(t)) * (0.028 + run * 0.03) * amount,
-      "hips.sway": swing * 0.02 * amount,
-      "hips.turn": swing * (0.13 + run * 0.05) * amount,
-      "spine.bend": (0.05 + run * 0.14) * amount,
-      "spine.side": -turn * 0.05,
-      "spine.twist": -swing * (0.17 + run * 0.08) * amount,
-      "head.nod": -(0.03 + run * 0.08) * amount,
-    };
-    for (const side of sides) {
-      const s = side === "L" ? 1 : -1;
-      pose[`leg.front${side}`] = s * swing * (0.5 + run * 0.22) * amount * free;
-      pose[`knee${side}`] =
-        0.1 +
-        Math.max(0, s * Math.cos(t)) * (1.05 + run * 0.55) * amount * free;
-      pose[`ankle${side}`] = -s * swing * 0.18 * amount;
-      if (!arms) {
-        pose[`arm.front${side}`] = -s * swing * (0.42 + run * 0.3) * amount;
-        pose[`elbow${side}`] = 0.25 + 0.3 * amount + run * 0.95;
-      }
-    }
-    return pose;
+  // Which parts of the body the pose has for its own: the arms it names, if it wants them, and the legs.
+  function owning(input: MotionInput, dt: number): void {
+    const names = Object.keys(input.pose ?? {});
+    const has = (...starts: string[]) =>
+      names.some((name) => starts.includes(name)) ? 1 : 0;
+    const arms = (side: string) =>
+      input.poseArms
+        ? has(`arm.front${side}`, `arm.side${side}`, `elbow${side}`)
+        : 0;
+    own.armL = ease(own.armL, arms("L"), 10, dt);
+    own.armR = ease(own.armR, arms("R"), 10, dt);
+    own.legs = ease(own.legs, has("leg.frontL", "leg.frontR", "kneeL"), 12, dt);
+    const looking =
+      input.lookAt === null ? 0 : mover.doing() === null ? 0.7 : 0.35;
+    own.look = ease(own.look, looking, 5, dt);
   }
 
-  // Bends each leg so its foot stands on the ground under it: the body sits on the lower foot, the higher one folds.
-  function plant(
-    target: Record<string, number>,
-    ground: (x: number, z: number) => number,
-  ): void {
-    rig.root.updateMatrixWorld(true);
-    const heights = sides.map((side) => {
-      const ankle = rig.joint(`ankle${side}`).getWorldPosition(new Vector3());
-      return ground(ankle.x, ankle.z);
-    });
-    const low = Math.min(...heights);
-    rig.root.position.y = low;
-    sides.forEach((side, index) => {
-      const lift = Math.min(legLength * 0.45, (heights[index] ?? low) - low);
-      if (lift <= 0.002) return;
-      const d = legLength - lift;
-      const knee =
-        Math.PI -
-        Math.acos(
-          Math.min(
-            1,
-            (b.thigh ** 2 + b.shin ** 2 - d ** 2) / (2 * b.thigh * b.shin),
-          ),
-        );
-      const hip = Math.acos(
-        Math.min(1, (b.thigh ** 2 + d ** 2 - b.shin ** 2) / (2 * b.thigh * d)),
-      );
-      target[`knee${side}`] = (target[`knee${side}`] ?? 0) + knee;
-      target[`leg.front${side}`] = (target[`leg.front${side}`] ?? 0) + hip;
-      target[`ankle${side}`] = (target[`ankle${side}`] ?? 0) - (knee - hip);
-    });
+  // Fingers held as the movement has them, each a little different and never quite still, where the pose does not say.
+  function handle(target: Record<string, number>, time: number): void {
+    const doing = mover.doing();
+    const grip = gripOf(doing ?? (mover.pace.run > 0.5 ? gait.run : null));
+    for (const side of sides) {
+      const off = side === "L" ? 0 : 2.1;
+      if (target[`index${side}`] === undefined) {
+        target[`thumb.in${side}`] = 1 - grip.spread * 2;
+        fingers.forEach((finger, k) => {
+          target[`${finger}${side}`] =
+            grip.curl * (0.82 + k * 0.14) +
+            Math.sin(time * (0.5 + k * 0.13) + seed + off + k) * 0.045;
+        });
+      }
+      target[`thumb${side}`] ??= 0.1 + grip.curl * 0.6;
+      target[`spread${side}`] ??= grip.spread;
+    }
   }
 
   return {
     current,
+    doing: () => mover.doing(),
+    still: () => mover.hold(),
     update(input) {
       const dt = Math.min(0.1, Math.max(0, input.dt));
-      // A run's stride is longer, so the feet do not blur.
-      stride +=
-        (input.speed * dt) /
-        Math.max(0.4, legLength * (1.35 + runOf(input.speed) * 0.55));
       const target: Record<string, number> = { ...(input.pose ?? {}) };
-      for (const [name, value] of Object.entries(
-        walk(input.speed, input.turn, input.poseArms),
-      ))
-        target[name] = (target[name] ?? 0) + value;
-      // Breathing, all the time; a slow shift of weight when still.
+      owning(input, dt);
+      const posture = mover.update(dt, input.speed, input.moving ?? null);
+      handle(target, input.time);
+      // Breathing, all the time; a lean into a turn taken at speed.
       target["chest.bend"] =
         (target["chest.bend"] ?? 0) + Math.sin(input.time * 1.6 + seed) * 0.025;
-      if (input.speed < 0.05)
-        target["hips.roll"] =
-          (target["hips.roll"] ?? 0) +
-          Math.sin(input.time * 0.35 + seed) * 0.025;
+      target["spine.side"] =
+        (target["spine.side"] ?? 0) -
+        Math.max(-3, Math.min(3, input.turn)) * 0.045 * mover.pace.going;
       // Eyes first, then the head, turn to what matters.
       if (input.lookAt !== null) {
         const local = rig.root.worldToLocal(input.lookAt.clone());
@@ -169,7 +151,6 @@ export function createMotion(
           Math.max(-0.35, Math.min(0.35, pitch * 0.5)),
         );
       } else face.look(0, 0);
-      plant(target, input.ground);
       const channels = new Set([
         ...Object.keys(target),
         ...Object.keys(current),
@@ -184,6 +165,11 @@ export function createMotion(
       const pose: Partial<Record<Channel, number>> = {};
       Object.assign(pose, current);
       applyPose(rig, pose);
+      wear(rig, posture, own, legLength, gait.wide);
+      const drop = current["hips.drop"] ?? 0;
+      // The hips' own drop is a bend of the knees, unless the legs are the pose's.
+      rig.joint("pelvis").position.y -= drop * (1 - own.legs);
+      feet({ drop, dt, ground: input.ground, own: own.legs, posture });
       // A blink every two to six seconds.
       nextBlink -= dt;
       if (nextBlink <= 0 && blinking < 0) {
@@ -192,8 +178,12 @@ export function createMotion(
       }
       if (blinking >= 0) blinking += dt;
       if (blinking > 0.16) blinking = -1;
+      shut = ease(shut, input.shut === true ? 1 : 0, 4, dt);
       face.blink(
-        blinking < 0 ? 0 : Math.sin((blinking / 0.16) * Math.PI) ** 0.7,
+        Math.max(
+          shut,
+          blinking < 0 ? 0 : Math.sin((blinking / 0.16) * Math.PI) ** 0.7,
+        ),
       );
       face.brows(
         input.expression === "worry"

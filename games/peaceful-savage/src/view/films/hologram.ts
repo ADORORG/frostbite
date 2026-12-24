@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 import { smooth } from "../body/profile.ts";
 import { handKey } from "../body/keys.ts";
 import { both, hand } from "../body/keys.ts";
-import { idle } from "../body/poses.ts";
+import { being } from "../acting.ts";
 import type { Direction } from "./films.ts";
 import { shoot, type Shot } from "./shots.ts";
 
@@ -73,7 +73,7 @@ const throwing = both({
 });
 
 export const hologram: Direction = {
-  cast(hero, { film, lead, party, time }) {
+  cast(hero, { film, lead, party }) {
     const { since } = film;
     const watching = hero !== "kai";
     if (watching && hero !== lead?.hero && !party.includes(hero)) return null;
@@ -85,18 +85,18 @@ export const hologram: Direction = {
         ? {
             arms: false,
             expression: since > thrownAt ? "open" : "smile",
-            pose: { ...idle(hero, time, true), "head.nod": looks },
+            pose: { "head.nod": looks },
           }
-        : {
-            arms: since < 8.2,
-            expression: since > 8.2 ? "smile" : "smirk",
-            pose:
-              since > 8.2
-                ? idle(hero, time, true)
-                : thrown > 0.5
+        : since > 8.2
+          ? being("smile")
+          : {
+              arms: true,
+              expression: "smirk",
+              pose:
+                thrown > 0.5
                   ? { ...throwing, "head.nod": looks }
                   : handKey("cup", 1),
-          },
+            },
       at: watching
         ? new Vector3([-1.05, 1.15, 2.05][order] ?? 1.5, 0, -4.85)
         : stands.clone(),

@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 
 import { smooth } from "../body/profile.ts";
 import { handKey } from "../body/keys.ts";
-import { idle } from "../body/poses.ts";
+import { being } from "../acting.ts";
 import type { Direction } from "./films.ts";
 import { shoot, type Shot } from "./shots.ts";
 
@@ -54,7 +54,7 @@ const shots: readonly Shot[] = [
 ];
 
 export const sparky: Direction = {
-  cast(hero, { characters, film, lead, time }) {
+  cast(hero, { characters, film, lead }) {
     if (hero !== lead?.hero) return null;
     const { since } = film;
     const cupped = smooth(4.7, 5.5, since);
@@ -66,11 +66,7 @@ export const sparky: Direction = {
               expression: since > heldAt - 0.2 ? "smile" : "open",
               pose: handKey("cup", cupped),
             }
-          : {
-              arms: false,
-              expression: since > bornAt ? "smile" : "open",
-              pose: idle(hero, time, true),
-            },
+          : being(since > bornAt ? "smile" : "open"),
       at: stand.clone().setY(characters[hero].height * 0),
       yaw: since < 3.9 ? toLamp : toUs,
     };
