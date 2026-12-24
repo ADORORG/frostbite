@@ -2,6 +2,7 @@ import { Mesh, SphereGeometry, Vector3 } from "three";
 
 import { taperedTube } from "../body/tube.ts";
 import { painted } from "../palette.ts";
+import { coats } from "./coats.ts";
 import { type Builder, gathered, stuffOf } from "./props-make.ts";
 import { ball, block, cushion, drum, ring, turned } from "./shapes.ts";
 
@@ -85,42 +86,7 @@ export const restful: Readonly<Record<string, Builder>> = {
       ],
     };
   },
-  coats: ({ tone }) => {
-    const made = stuffOf(tone);
-    const wood = made("#6b4326", "wood");
-    return {
-      parts: [
-        block(wood, [0.9, 0.09, 0.05], [0, 1.62, 0]),
-        ...(
-          [
-            [-0.28, "#5a2f6e"],
-            [0.02, "#1f5f66"],
-            [0.3, "#a8562a"],
-          ] as const
-        ).flatMap(([x, colour], k) => [
-          drum(made("#d9973f", "brass"), 0.012, 0.09, [x, 1.6, 0.05], 8),
-          cushion(
-            made(colour, "linen"),
-            [0.3, 0.92 - k * 0.16, 0.17],
-            [x, 1.14 + k * 0.08, 0.08],
-            0.62,
-          ),
-          cushion(
-            made(colour, "linen"),
-            [0.1, 0.62, 0.1],
-            [x - 0.15, 1.2 + k * 0.05, 0.08],
-            0.6,
-          ),
-          cushion(
-            made(colour, "linen"),
-            [0.1, 0.62, 0.1],
-            [x + 0.15, 1.2 + k * 0.05, 0.08],
-            0.6,
-          ),
-        ]),
-      ],
-    };
-  },
+  coats,
   drum: ({ accent, tone }) => {
     const made = stuffOf(tone);
     const skin = drum(accent, 0.2, 0.02, [0, 0.5, 0], 32);

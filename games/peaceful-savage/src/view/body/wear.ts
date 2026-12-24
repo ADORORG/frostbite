@@ -30,32 +30,29 @@ export function wear(
         ? own.armL
         : own.armR;
   balls.forEach((name, ball) => {
+    if (name === "neck" || name === "head") return;
     const { quaternion } = rig.joint(name);
     turn.fromArray(posture, ball * 4);
     if (/[LR]$/.test(name))
       quaternion.copy(turn.slerp(quaternion, ownOf(name)));
-    else {
-      const much =
-        name === "pelvis"
-          ? calm
-          : name === "neck" || name === "head"
-            ? Math.max(calm * 0.5, own.look)
-            : calm * 0.5;
-      quaternion.premultiply(turn.slerp(level, much));
-    }
+    else
+      quaternion.premultiply(
+        turn.slerp(level, name === "pelvis" ? calm : calm * 0.5),
+      );
   });
-  // Whatever the back is doing, a head that is looking at something is held up to look.
-  turn.copy(rig.joint("pelvis").quaternion);
+  // Whatever the back is doing, a head that is looking at something is held up, level and to the front, before it turns to look; and the neck
+  // under it comes up too.
+  under.copy(rig.joint("pelvis").quaternion);
   for (const name of ["spine", "spine2", "chest"])
-    turn.multiply(rig.joint(name).quaternion);
-  const lean = Math.asin(
-    -Math.max(-1, Math.min(1, way.set(0, 0, 1).applyQuaternion(turn).y)),
-  );
-  rig
-    .joint("head")
-    .quaternion.premultiply(
-      turn.setFromAxisAngle(way.set(1, 0, 0), -lean * own.look),
-    );
+    under.multiply(rig.joint(name).quaternion);
+  turn
+    .fromArray(posture, balls.indexOf("neck") * 4)
+    .slerp(level, Math.max(calm * 0.5, own.look * 0.7));
+  under.multiply(turn);
+  rig.joint("neck").quaternion.premultiply(turn);
+  turn.fromArray(posture, balls.indexOf("head") * 4);
+  held.copy(under).multiply(turn).slerp(level, own.look);
+  rig.joint("head").quaternion.premultiply(under.invert().multiply(held));
   // An arm that hangs is held out a little from the side.
   for (const side of sides) {
     const { quaternion } = rig.joint(`shoulder${side}`);
@@ -82,4 +79,6 @@ export function wear(
   position.z += (posture[placeAt + 1] ?? 0) * legLength * (1 - calm);
 }
 const level = new Quaternion();
+const under = new Quaternion();
+const held = new Quaternion();
 const way = new Vector3();

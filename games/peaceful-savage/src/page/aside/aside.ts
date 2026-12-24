@@ -114,7 +114,7 @@ export function createAside(parts: AsideParts): Aside {
       now = time;
       alone = state.party.length === 0;
       dealt = cards;
-      pack.show(state, cards, running && parts.deep(), picture);
+      pack.show(state, cards, running && parts.deep(), picture, time);
       const next =
         !busy() && free && !pack.opened() ? queue.shift() : undefined;
       if (next?.kind === "film")

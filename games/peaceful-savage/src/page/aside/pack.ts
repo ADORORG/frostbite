@@ -7,7 +7,7 @@ import { cluesIn, packed, relicsIn, treasures, treasuresIn } from "./finds.ts";
 
 // The backpack: a button in the corner of the screen (or the I key), and, opened, everything the lead has found, each with its own small
 // picture, and the cards won. Picking one up holds it close (`examine.ts`), or opens the card to save and share. What is not found yet is
-// a dark place where it will go. The run stands still while it is open.
+// a dark place where it will go. The run stands still while it is open; left alone, it shuts itself and the run goes on.
 export interface Pack {
   // Something has just gone into it.
   bump(): void;
@@ -20,10 +20,13 @@ export interface Pack {
     cards: readonly Card[],
     running: boolean,
     picture: (find: Find) => HTMLCanvasElement | null,
+    time: number,
   ): void;
   toggle(): void;
 }
 
+// How long it stays open with nobody touching it, in milliseconds.
+export const packStays = 9_000;
 const small = 132;
 
 export function createPack(doing: {
@@ -36,6 +39,7 @@ export function createPack(doing: {
   const count = element("pack-count", "strong");
   const panel = element("pack-panel", "div");
   const shut = element("pack-close", "button");
+  const left = element("pack-left", "span");
   const shelves = {
     cards: element("pack-cards", "ul"),
     clues: element("pack-clues", "ul"),
@@ -57,6 +61,19 @@ export function createPack(doing: {
   const wanting = new Map<Find, HTMLElement>();
   let written = "";
   let available = false;
+  // When it was last touched: null for only just now.
+  let touched: number | null = null;
+  const touch = (): void => {
+    touched = null;
+  };
+  for (const kind of [
+    "focusin",
+    "pointerdown",
+    "pointermove",
+    "touchmove",
+    "wheel",
+  ])
+    panel.addEventListener(kind, touch, { passive: true });
 
   const place = (
     name: string,
@@ -123,6 +140,7 @@ export function createPack(doing: {
   };
   const open = (now: boolean): void => {
     panel.hidden = !now;
+    touch();
     button.setAttribute("aria-expanded", String(now));
     if (now) shut.focus({ preventScroll: true });
   };
@@ -150,6 +168,7 @@ export function createPack(doing: {
         return;
       }
       if (panel.hidden) return;
+      touch();
       event.stopImmediatePropagation();
       if (event.code === "Escape") open(false);
       else if (event.code === "ArrowRight" || event.code === "ArrowDown")
@@ -173,7 +192,7 @@ export function createPack(doing: {
       open(true);
     },
     opened: () => !panel.hidden,
-    show(state, cards, running, picture) {
+    show(state, cards, running, picture, time) {
       available = running || cards.length > 0;
       button.hidden = !available;
       const all = packed(state);
@@ -181,6 +200,14 @@ export function createPack(doing: {
       if (count.textContent !== String(total))
         count.textContent = String(total);
       if (panel.hidden) return;
+      // (A card opened over it is being looked at: its time has not begun.)
+      if (touched === null || doing.covered()) touched = time;
+      const stays = 1 - (time - touched) / packStays;
+      if (stays <= 0) {
+        open(false);
+        return;
+      }
+      left.style.transform = `scaleX(${stays.toFixed(3)})`;
       const now = `${all.join()}|${String(cards.length)}`;
       if (now !== written) {
         written = now;

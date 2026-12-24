@@ -108,12 +108,60 @@ def carry(legs, top, much=1.0):
     return legs
 
 
-def upright(c, degrees):
-    """Stands a walk up a little straighter: the back carried less far forward."""
-    a = np.radians(-degrees) / 2; lift = np.array([np.sin(a / 2), 0, 0, np.cos(a / 2)])
-    for j in ("spine", "spine2"):
-        q = c["turns"][j]; x, y, z, w = q.T; X, _, _, W = lift
-        c["turns"][j] = np.stack([W * x + X * w, W * y - X * z, W * z + X * y, W * w - X * x], 1)
+def times(p, q):
+    """One turn after another (x, y, z, w): `q` first, inside `p`."""
+    a, b, c, d = np.moveaxis(p, -1, 0); x, y, z, w = np.moveaxis(q, -1, 0)
+    return np.stack([d * x + a * w + b * z - c * y, d * y - a * z + b * w + c * x, d * z + a * y - b * x + c * w, d * w - a * x - b * y - c * z], -1)
+
+
+def about_x(degrees):
+    """A nod: forward and down is more than nothing."""
+    a = np.radians(np.asarray(degrees, float)) / 2
+    return np.stack([np.sin(a), a * 0, a * 0, np.cos(a)], -1)
+
+
+back = lambda q: q * [-1, -1, -1, 1]
+none = np.array([0, 0, 0, 1.0])
+other = lambda j: j[:-1] + {"L": "R", "R": "L"}[j[-1]] if j[-1] in "LR" else j
+
+
+def even(c):
+    """A stride made regular: half its own, half its own in the looking glass a step on, so the left arm swings as the right one does."""
+    n = len(c["lift"]); k = (np.arange(n) + n / 2) % n
+    round_ = lambda x: np.concatenate([x, x[:1]])
+    glass = lambda j, x: x * [1, -1, -1, 1]
+    turns = {j: slerp(q, at(round_(glass(j, c["turns"][other(j)])), k, True), 0.5) for j, q in c["turns"].items()}
+    # In the glass a forearm twists the other way; what bends, bends the same.
+    bends = {j: (x + at(round_(c["bends"][other(j)] * (-1 if j.startswith("fore") else 1)), k)) / 2 for j, x in c["bends"].items()}
+    c.update(turns=turns, bends=bends, place=(c["place"] + at(round_(c["place"] * [-1, 1]), k)) / 2, lift=(c["lift"] + at(round_(c["lift"]), k)) / 2)
+    left, right = c["down"]["L"], c["down"]["R"]; h = np.round(k).astype(int) % n
+    c["down"] = {"L": left, "R": left[h]}
+    return c
+
+
+def poised(c, lean=1.0, sway=0.6, look=0.25):
+    """Carries them well: the back `lean` degrees forward and no more, the neck held up over it, and the head level, looking where they go.
+    `sway` and `look` are how much of the back's and the head's own movement is kept: a recorded actor watches the floor for the markers."""
+    t = c["turns"]; tall = ("spine", "spine2", "chest")
+    trunk = lambda: times(times(times(t["pelvis"], t["spine"]), t["spine2"]), t["chest"])
+    ahead = lambda q: np.stack([2 * (q[:, 0] * q[:, 2] + q[:, 1] * q[:, 3]), 2 * (q[:, 1] * q[:, 2] - q[:, 0] * q[:, 3]), 1 - 2 * (q[:, 0] ** 2 + q[:, 1] ** 2)], -1)
+    # (Bent evenly over the three joints of the back; once round again for what the first time leaves.)
+    for _ in range(2):
+        now = -np.degrees(np.arcsin(np.clip(ahead(trunk())[:, 1], -1, 1))); want = lean + (now - now.mean()) * sway
+        for j in tall: t[j] = times(t[j], about_x((want - now) / 3))
+    chest = trunk(); n = len(chest)
+    t["neck"] = times(np.tile(about_x(-0.6 * lean), (n, 1)), slerp(np.tile(none, (n, 1)), t["neck"], 0.2))
+    neck = times(chest, t["neck"]); seen = times(neck, t["head"])
+    mean = seen.mean(0) / np.linalg.norm(seen.mean(0))
+    level = slerp(np.tile(none, (n, 1)), times(np.tile(back(mean), (n, 1)), seen), look)
+    t["head"] = times(back(neck), level); t["head"] /= np.linalg.norm(t["head"], axis=1, keepdims=True)
+    return c
+
+
+def eased(c, much=0.6):
+    """Lets the arms hang longer as they swing: an elbow bends that much of what it did, over how straight it gets."""
+    for j in ("elbowL", "elbowR"):
+        low = c["bends"][j].min(); c["bends"][j] = low + (c["bends"][j] - low) * much
     return c
 
 

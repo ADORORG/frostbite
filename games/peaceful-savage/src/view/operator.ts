@@ -6,8 +6,10 @@ import type { PlayState } from "../rules/types.ts";
 import type { Parts } from "./assemble.ts";
 import { facesOf, intentOf } from "./attention.ts";
 import type { Framed } from "./book/held.ts";
+import { shell } from "../rules/layout.ts";
 import { bounds, trunks } from "./bounds.ts";
 import { createCameraRig, type Intent, type Turned } from "./camera.ts";
+import { ceilingAt, indoors } from "./ceiling.ts";
 import { chosenRing } from "./chosen-ring.ts";
 import type { Placed } from "./family.ts";
 import { farewellShot } from "./farewell.ts";
@@ -120,6 +122,7 @@ export function createOperator(stage: Stage): Operator {
       const glass = kindOf === "mirror" && focus !== null && focus.z > 0;
       rig.update({
         camera: stage.camera,
+        ceiling: ceilingAt,
         dt,
         focus:
           intent === "finale"
@@ -137,6 +140,7 @@ export function createOperator(stage: Stage): Operator {
           left === undefined || right === undefined
             ? null
             : left.clone().lerp(right, 0.5),
+        inside: indoors(framed.at.x, framed.at.z),
         intent,
         lead: framed,
         other:
@@ -149,6 +153,7 @@ export function createOperator(stage: Stage): Operator {
         seat: sitting?.seat ?? null,
         turned: input.turned,
         walking: state.moving >= 0,
+        solid: shell,
         walls: making ? [...bounds, ...trunks] : bounds,
       });
       if (shooting !== null) {

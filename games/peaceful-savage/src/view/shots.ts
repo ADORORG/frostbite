@@ -4,6 +4,7 @@ import type { Box } from "../rules/geometry.ts";
 import type { Framed } from "./book/held.ts";
 import type { Placed } from "./family.ts";
 import type { Framing } from "./farewell.ts";
+import { followShot, visionShot } from "./follow-shot.ts";
 import { handsShot } from "./hands-shot.ts";
 import type { Seat } from "./seats.ts";
 import { intoGlass, pairOf, twoShot } from "./two-shot.ts";
@@ -53,6 +54,9 @@ export interface CameraFrame {
   // The farewell's shot, while it plays.
   readonly framing: Framing | null;
   readonly group: readonly Placed[];
+  // How high the ceiling is over a point (nothing over it, out of doors), and whether the lead is in a room: there the camera comes closer.
+  readonly ceiling?: (x: number, z: number) => number;
+  readonly inside?: boolean;
   // Between the lead's hands.
   readonly hands: Vector3 | null;
   // The height of the ground at a point (it rises on the hill), so the camera never goes under it.
@@ -67,6 +71,8 @@ export interface CameraFrame {
   readonly turned?: Turned | null;
   readonly walking?: boolean;
   readonly walls: readonly Box[];
+  // The walls themselves, without the arches over the doorways: what the camera is never on the far side of, even on its way somewhere.
+  readonly solid?: readonly Box[];
 }
 
 export interface Shot {
@@ -214,13 +220,7 @@ export function shotFor(frame: CameraFrame): Shot {
       };
     }
     case "vision":
-      return {
-        distance: h * 2.5,
-        fov: 54,
-        height: h * 1.7,
-        look: head.clone().add(forward(lead.yaw).multiplyScalar(3.2)),
-        swing: 0,
-      };
+      return visionShot(frame, head);
     case "hands":
       return handsShot(frame);
     case "breath":
@@ -273,19 +273,7 @@ export function shotFor(frame: CameraFrame): Shot {
           .add(new Vector3(0, h * 0.82, 0)),
         swing: Math.PI,
       };
-    case "follow": {
-      // Back and up a little more for each of the family walking with the lead, so none of them stands between the camera and the lead.
-      const near = frame.group.filter(
-        (one) => one.at.distanceTo(lead.at) < 4,
-      ).length;
-      return {
-        distance: Math.max(2.4, h * 1.85) + near * 0.55,
-        flex: true,
-        fov: 50 + near * 1.5,
-        height: h * 1.1 + 0.18 + near * 0.35,
-        look: head.add(forward(lead.yaw).multiplyScalar(1.6 + near * 0.35)),
-        swing: 0,
-      };
-    }
+    case "follow":
+      return followShot(frame, head);
   }
 }

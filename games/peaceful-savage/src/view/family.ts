@@ -12,6 +12,7 @@ import type { Cast } from "./films/films.ts";
 export { yawOf } from "./family-led.ts";
 import type { Shown } from "./family-seat.ts";
 import { farewell } from "./farewell.ts";
+import { gazeOf } from "./gaze.ts";
 import { createLineUp, placeInLine, standAt } from "./line-up.ts";
 import type { Look } from "./reading.ts";
 import type { Sitting } from "./seats.ts";
@@ -171,7 +172,7 @@ export function buildFamily(
       dt: frame.dt,
       expression: acting.expression,
       ground: more?.ground ?? groundAt,
-      lookAt: frame.lookAt ?? frame.camera,
+      lookAt: gazeOf(hero, frame, frame.state.lead, characters, speed),
       moving: acting.moving,
       pose: acting.pose,
       poseArms: acting.arms,

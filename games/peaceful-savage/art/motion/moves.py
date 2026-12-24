@@ -1,5 +1,5 @@
 """Every movement of the family, and the recording it is cut from. A walk or a run starts as the left foot comes down and is one stride."""
-from cut import carry, closer, cut, upright
+from cut import carry, closer, cut, eased, even, poised
 
 WALK, SLOW = 30, 15
 
@@ -17,20 +17,21 @@ def once(name, a, b, fps=SLOW):
 
 
 MOVES = {
-    # How each of them walks: Daddy brisk and even, Mama gracefully, Kai with a cool swing of the shoulders, Zora with her arms all glad.
-    "walkAli": lambda: upright(stride("132_20", 1.0, 1.92), 4),
-    "walkHeerah": lambda: stride("137_24", 5.342, 6.183),
-    "walkKai": lambda: upright(carry(stride("07_12", 0.275, 1.167), stride("104_44", 4.0, 5.35), 0.6), 10),
-    "walkZora": lambda: carry(stride("132_18", 2.475, 3.35), stride("142_08", 8.633, 9.767)),
-    "runAli": lambda: stride("16_35", 0.05, 0.867),
-    "runHeerah": lambda: stride("35_17", 0.3, 1.058),
-    "runKai": lambda: stride("09_01", 0.02, 0.742, 0.02),
-    "runZora": lambda: carry(stride("09_01", 0.02, 0.742, 0.02), stride("142_08", 8.633, 9.767), 0.45),
+    # How each of them walks: as people do, upright and looking ahead, the arms swinging evenly against the legs. Daddy strides, Mama is unhurried, Kai
+    # swings his arms, Zora most of all.
+    "walkAli": lambda: poised(eased(even(stride("39_02", 1.4, 2.43))), 1.5),
+    "walkHeerah": lambda: poised(eased(even(stride("39_12", 1.5, 2.55))), 0.5, 0.8),
+    "walkKai": lambda: poised(eased(even(stride("08_03", 0.3, 1.33))), 1.5),
+    "walkZora": lambda: poised(eased(even(stride("08_01", 0.7, 1.71))), 1),
+    "runAli": lambda: poised(even(stride("16_35", 0.05, 0.867)), 8),
+    "runHeerah": lambda: poised(even(stride("35_17", 0.3, 1.058)), 6),
+    "runKai": lambda: poised(even(stride("09_01", 0.02, 0.742, 0.02)), 8),
+    "runZora": lambda: poised(even(carry(stride("09_01", 0.02, 0.742, 0.02), stride("142_08", 8.633, 9.767), 0.45)), 7),
     # How they stand about.
-    "standAli": lambda: loop("111_28", 6.4, 12.8, 0.8),
-    "standHeerah": lambda: loop("113_21", 0.8, 10.6, 0.8),
-    "standKai": lambda: loop("137_19", 0.6, 5.0, 0.5),
-    "standZora": lambda: loop("139_02", 0.6, 7.6, 0.8),
+    "standAli": lambda: poised(loop("111_28", 6.4, 12.8, 0.8), 0),
+    "standHeerah": lambda: poised(loop("113_21", 0.8, 10.6, 0.8), 0),
+    "standKai": lambda: poised(loop("77_02", 0.4, 6.4, 0.7), 0),
+    "standZora": lambda: poised(loop("139_02", 0.6, 7.6, 0.8), 0),
     "waveAli": lambda: once("143_25", 0.35, 3.1),
     "waveHeerah": lambda: once("113_27", 0.3, 2.1),
     "waveKai": lambda: once("141_16", 0.0, 2.0),

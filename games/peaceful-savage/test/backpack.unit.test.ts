@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { packed } from "../src/page/aside/finds.ts";
+import { packStays } from "../src/page/aside/pack.ts";
 import type { Card } from "../src/page/cards.ts";
 import type { PlayState } from "../src/rules/types.ts";
 import { promptCards } from "../src/script/deck.ts";
@@ -113,6 +114,41 @@ describe("the backpack", () => {
     byId("pack-close").click();
     expect(hidden("pack-panel")).toBe(true);
     expect(page.on()).toBeNull();
+  });
+
+  it("shuts itself when nobody has touched it for nine seconds, and not a moment before", () => {
+    const page = standing();
+    const wait = (ms: number): boolean => {
+      page.on(ms);
+      return !hidden("pack-panel");
+    };
+    page.run(full());
+    page.on();
+    press("KeyI");
+    page.on();
+    expect(packStays).toBe(9_000);
+    expect(wait(8_900)).toBe(true);
+    expect(byId("pack-left").style.transform).toBe("scaleX(0.011)");
+    // A hand moving over it, a scroll or a key is somebody there: it begins again.
+    for (const kind of ["pointermove", "wheel"]) {
+      byId("pack-relics").dispatchEvent(new Event(kind, { bubbles: true }));
+      page.on();
+      expect(wait(8_900)).toBe(true);
+    }
+    press("ArrowRight");
+    page.on();
+    expect(wait(8_900)).toBe(true);
+    // So is a card opened over it, for as long as it is looked at.
+    page.cover(true);
+    expect(wait(60_000)).toBe(true);
+    page.cover(false);
+    expect(wait(8_900)).toBe(true);
+    expect(wait(200)).toBe(false);
+    expect(page.aside.still()).toBe(false);
+    // Opened again, it has its nine seconds again.
+    press("KeyI");
+    page.on();
+    expect(wait(8_900)).toBe(true);
   });
 
   it("keeps the cards won, and opens one to save and share", () => {

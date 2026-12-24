@@ -89,7 +89,8 @@ the whole crossing. The **family's photographs** on the wall of the hall are of 
 one by one, and have something written on the back.
 
 **The backpack** (I, the button in the corner, or Pack among the thumbs) keeps all of it, each with a picture of its own, and the share cards
-too, to save and share. Anything in it can be taken out and held up again.
+too, to save and share. Anything in it can be taken out and held up again. Left alone for nine seconds it shuts itself and the run goes on; any touch keeps
+it open, and a thin line of gold shows how long is left.
 
 **The family's deck** is a card game for feelings, for playing together: draw a card (light, seeing each other, or deep), hear one of the
 family answer it first, and answer it or pass. Done together, the whole family does it, in a way that suits the card. Nothing is typed, kept
@@ -101,7 +102,8 @@ the lid is shut and they leap back in. The curtains of the parents' room are clo
 on rings, their folds deepen as they are drawn back, the hem swings after them, and whoever walks through brushes them apart.
 
 **People, not puppets.** The family moves as real people were recorded moving: each of them has a walk, a run, a way of standing, a wave and a dance of
-their own (see "How they move"). They step exactly as far as they are carried, so no foot slides; a foot that is down stays down; on the stairs each
+their own (see "How they move"). They walk as people do, upright, looking where they go, their arms swinging evenly against their legs; and two who are
+together look each other in the eye. They step exactly as far as they are carried, so no foot slides; a foot that is down stays down; on the stairs each
 foot finds its own step; they break into a run at the speed people their size do. They cheer when someone is found, the one found waves, they dance at
 a level, and shrug off a trick. Leave them alone for four seconds and they turn round to whoever is watching and get up to something: a wave, a
 song with a hand on the heart, a clap, air drums, slow martial-art steps, squats and star jumps, a stretch and a yawn, a laughing fit, peekaboo,
@@ -147,7 +149,8 @@ a cake with a slice gone, eggs, jars and pitchers. Open it and the camera goes i
 it and brings it to their lips, a bite or a sip at a time, with a chew between, until it is gone; the apple shows the bites and the glass goes down. The
 juice, the tap, the ice, the toaster and the pancakes do the same. They can walk about with it. The wardrobe folds open on a rail of clothes, with hats, shoes and
 folded cloth; whoever opened it goes along the rail with a hand, and in a shimmer of gold everyone there is in other colours. The third time they are in their own
-again. A door stops at whoever stands in its way.
+again. A door stops at whoever stands in its way. The coats in the hall are real ones, on hangers: Daddy's long one, Mama's with a woven border, and a small one with
+toggles that hangs crooked until somebody hangs it up. Each swings as somebody brushes by.
 
 **Hugs.** Whoever has just been found is held, and so is whoever has just made something with the lead; and H, or the act key with nothing to act on, asks for a hug
 from each of the found in turn. They open their arms, step in and fold them round each other: two of a height one arm over and one under, a grown-up bent
@@ -187,7 +190,8 @@ wide for the family; in close on the hands as each hand-key rises and lands; on 
 see a whole dance; and on the hill it cuts, on the beat, between the hands and the snake. The farewell has shots of its own: the tree, a
 family portrait for the hug, the dance out of the door, the whole stage from the hillside for the show, a close pass along the joined
 hands as the jackets light, and the lift-off. It never goes under the hill or through a wall: it keeps over the ground beneath it, and
-its line to the lead clear of the ground and of the walls.
+its line to the lead clear of the ground and of the walls. In the house it comes closer, over the lead's shoulder, and it is held under the ceiling and on
+this side of every wall on each frame of its way, however far the player tips it (`ceiling.ts`).
 
 ## Controls
 
@@ -276,7 +280,8 @@ It needs `bpy`, `numpy`, OpenCV and `gcc`, and none of that is needed to build, 
 `art/motion/` is where their movement comes from: recordings of real people from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu),
 which are free for any use, commercial too (the database was created with funding from NSF EIA-0196217). `retarget.py` reads each joint's turn in the world,
 away from the arms-out pose every recording starts in, and puts it on the family's own joints: elbows and knees as true hinges, forearms as a twist, and
-when each foot is on the ground. `cut.py` cuts a piece out, faces it to the front and leads its end into its start where it goes round; `moves.py` lists
+when each foot is on the ground. `cut.py` cuts a piece out, faces it to the front and leads its end into its start where it goes round; it makes a stride regular (half its own, half its own in the looking
+glass a step on, so both arms swing alike) and carries the back upright and the head level, since the people recorded watched the floor; `moves.py` lists
 every one and where it is from; `look.py` draws them to look at. To build them again:
 
 ```
@@ -293,7 +298,7 @@ belongs to, and lays them in a picture, a row for each thirtieth of a second; ea
 rest (`world/gathering.ts`). Who dances what, and who comes in behind whom, is `world/choreography.ts`.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
-five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
+five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), and the coats in the hall (`coats.py`: cut from a pattern, put on a hanger and left to fall in Blender's cloth simulation, then lined, collared and buttoned), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
 
 `art/serpent/` models the great snake: a coil laid over its own hill, skinned in overlapping scales, and made, if you look closely, of people
 asleep in one another's arms, heads bowed, laid along its whole length; its head, with heavy eyes that are sad and not cruel. `MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/serpent/build.py` packs

@@ -73,8 +73,8 @@ const specs: Readonly<Record<string, Spec>> = {
     shift: [0.15, 0],
     turn: -quarter,
   }),
-  coats: spec("sway", [0.8, 1.6, 0.3], "#7d5a8c", "#e0b45a", 0, {
-    shift: [0.02, 0.12],
+  coats: spec("cabinet", [1.16, 1.75, 0.3], "#7d5a8c", "#e0b45a", 0, {
+    shift: [-0.1, 0.36],
     turn: quarter,
   }),
   couch: furnished,

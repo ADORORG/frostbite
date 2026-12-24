@@ -107,6 +107,7 @@ export function buildShell(rooms: Rooms): Group {
     ),
     painted(tone, { color: "#ffffff", side: 2, stuff: "scales" }),
   );
+  roof.name = "roof";
   // The roof lets the moon in: it casts no shadow on the rooms under it.
   roof.castShadow = false;
   roof.receiveShadow = true;

@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
 
+import { underCeiling } from "./ceiling.ts";
 import { clearance, overGround } from "./clearance.ts";
 import { type CameraFrame, forward, shotFor } from "./shots.ts";
 export type { CameraFrame, Intent, Turned } from "./shots.ts";
@@ -26,7 +27,9 @@ export type { CameraFrame, Intent, Turned } from "./shots.ts";
 // - select: in front of the one on the turntable.
 //
 // The boom never passes through a wall: where one stands between the lead's head and the camera, the camera comes in to this side of it
-// (keeping its height); for a close shot, and for following, it looks round the lead for an angle with nothing in the way first.
+// (keeping its height); for a close shot, and for following, it looks round the lead for an angle with nothing in the way first. Nor does
+// it go through a ceiling, however far it is tipped (see ceiling.ts); and on its way from one place to another it is held to both, so no
+// frame is taken from inside a roof.
 export interface CameraRig {
   // Jumps straight to the shot (on the first frame, or after a cut).
   cut(): void;
@@ -120,17 +123,31 @@ export function createCameraRig(): CameraRig {
         wanted = head
           .clone()
           .lerp(wanted, Math.max(0.15, clear - 0.08))
-          .setY(wanted.y + (1 - clear) * 1.1);
+          .setY(wanted.y + (1 - clear) * (frame.inside === true ? 0.45 : 1.1));
+      const ceiling = frame.ceiling ?? (() => Number.POSITIVE_INFINITY);
+      underCeiling(wanted, head, ceiling);
       // Never under the hill, nor looking through it: lifted over the ground, where it stands and as it eases there.
       const ground = frame.ground ?? (() => 0);
       wanted.y += overGround(wanted, head, ground);
       position.lerp(wanted, ease(turned?.held === true ? 16 : 4.5));
       position.y += overGround(position, head, ground);
+      if (shot.stand === undefined && frame.solid !== undefined) {
+        const way = clearance(head, position, frame.solid, 0.12);
+        if (way < 1) {
+          const high = position.y;
+          position.lerpVectors(head, position, Math.max(0.15, way - 0.03));
+          position.y = high;
+        }
+      }
+      underCeiling(position, head, ceiling);
       // Swung round, it looks at the lead rather than past them.
       const by = Math.min(1, Math.abs(round) * 1.4 + Math.abs(over));
       // While they stand still it stays where it is, whichever way they have turned, and looks on past them its own way.
       const past = stays
-        ? head.clone().addScaledVector(forward(yaw), shot.look.distanceTo(head))
+        ? head
+            .clone()
+            .addScaledVector(forward(yaw), shot.look.distanceTo(head))
+            .setY(shot.look.y)
         : shot.look.clone();
       look.lerp(past.lerp(head, by), ease(by > 0.05 ? 14 : 6));
       fov += (shot.fov - fov) * ease(3);

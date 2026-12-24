@@ -84,6 +84,15 @@ main:not([data-phase="running"], [data-phase="over"]) .pack-toggle {
   color: var(--lavender);
   font-size: 0.9rem;
 }
+/* How long it will stay open if nobody touches it: a line of gold that runs out. */
+.pack-left {
+  flex: 1 0 100%;
+  order: 2;
+  block-size: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  transform-origin: left;
+}
 /* On a narrow screen the way out stays in the corner, and the hint goes under the name. */
 @container (max-width: 30rem) {
   .pack-panel header {

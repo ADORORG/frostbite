@@ -136,19 +136,24 @@ export function createMotion(
       // Eyes first, then the head, turn to what matters.
       if (input.lookAt !== null) {
         const local = rig.root.worldToLocal(input.lookAt.clone());
-        const height = rig.legLength + b.torso + b.neck;
+        rig.joint("head").getWorldPosition(headNow);
+        const height = rig.root.worldToLocal(headNow).y + b.head * 0.8;
         const yaw = Math.atan2(local.x, local.z);
+        // (Something at their own feet is no nearer than a step away: nobody folds in half to see it.)
         const pitch = Math.atan2(
           local.y - height,
-          Math.hypot(local.x, local.z),
+          Math.max(0.5, Math.hypot(local.x, local.z)),
         );
         const yawHead = Math.max(-1.0, Math.min(1.0, yaw * 0.7));
         target["head.turn"] =
           (target["head.turn"] ?? 0) + (Math.abs(yaw) < 2.2 ? yawHead : 0);
-        target["head.nod"] = (target["head.nod"] ?? 0) - pitch * 0.5;
+        // The eyes go down before the head does, and a head goes only a little way, so nobody's neck hangs.
+        target["head.nod"] =
+          (target["head.nod"] ?? 0) -
+          Math.max(-0.2, Math.min(0.32, pitch * 0.45));
         face.look(
           Math.max(-0.5, Math.min(0.5, yaw - yawHead)),
-          Math.max(-0.35, Math.min(0.35, pitch * 0.5)),
+          Math.max(-0.38, Math.min(0.35, pitch * 0.55)),
         );
       } else face.look(0, 0);
       const channels = new Set([

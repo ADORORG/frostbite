@@ -17,7 +17,7 @@ import { taperedTube } from "../body/tube.ts";
 import { glowing, painted, starMap } from "../palette.ts";
 import { buildGreatWindow } from "./house-end.ts";
 import { fuse } from "./fuse.ts";
-import { buildFront } from "./house-front.ts";
+import { buildFront, oval } from "./house-front.ts";
 import { buildSliders, glazedWall } from "./house-glass.ts";
 import { buildOutside } from "./house-outside.ts";
 import { doorways, floors } from "./house-plan.ts";
@@ -110,7 +110,7 @@ export function buildHouse(rooms: Rooms, amount = 1): House {
       const toWindow =
         floor.zone === "kitchen"
           ? 1.15 *
-            Math.max(0, (position.getY(at) + deep / 2) / deep - 0.45) ** 1.4
+            Math.max(0, (deep / 2 - position.getY(at)) / deep - 0.45) ** 1.4
           : 0;
       position.setZ(
         at,
@@ -222,6 +222,16 @@ export function buildHouse(rooms: Rooms, amount = 1): House {
     ring.position.set(0, wallHeight - 0.3, z);
     group.add(ring);
   }
+  // The vault is closed at both ends, over the front door and over the window at the back, so nobody in the hall sees up under the roof.
+  for (const z of [0.06, 13.94]) {
+    const end = new Shape();
+    end.moveTo(-3, wallHeight - 0.4);
+    end.absellipse(0, wallHeight - 0.3, 3, 1.5, Math.PI, 0, true, 0);
+    end.lineTo(3, wallHeight - 0.4);
+    const wall = new Mesh(new ShapeGeometry(end, 32), plaster.hall);
+    wall.position.z = z;
+    group.add(wall);
+  }
   // Between the kitchen's rising vault and the walls at its ends.
   for (const x of [-3.02, -11.98]) {
     const fin = new Shape();
@@ -236,7 +246,24 @@ export function buildHouse(rooms: Rooms, amount = 1): House {
       ),
     );
   }
+  // And over the front wall, up to the ceiling, either side of the great window's top.
+  const over = new Shape();
+  const low = Math.asin((wallHeight - 0.15 - oval.up) / oval.high);
+  over.moveTo(-12, wallHeight - 0.15);
+  for (let step = 0; step <= 24; step += 1) {
+    const angle = Math.PI - low - (step / 24) * (Math.PI - low * 2);
+    over.lineTo(
+      oval.at + Math.cos(angle) * oval.wide,
+      oval.up + Math.sin(angle) * oval.high,
+    );
+  }
+  over.lineTo(-3, wallHeight - 0.15);
+  over.lineTo(-3, wallHeight + 1.15);
+  over.lineTo(-12, wallHeight + 1.15);
+  const brow = new Mesh(new ShapeGeometry(over), plaster.kitchen);
+  brow.position.z = 0.09;
   group.add(
+    brow,
     buildShell(rooms),
     buildSkin(rooms),
     buildFront(rooms),
