@@ -5134,25 +5134,25 @@
       "y": 76
     },
     {
-      "h": 33,
+      "h": 9,
       "name": "div#quest.quest",
-      "w": 248,
+      "w": 25,
       "x": 27,
       "y": 90
     },
     {
-      "h": 19,
+      "h": 0,
       "name": "strong#quest-title",
-      "w": 223,
-      "x": 41,
-      "y": 96
+      "w": 0,
+      "x": 0,
+      "y": 0
     },
     {
       "h": 0,
       "name": "ul#quest-steps",
-      "w": 223,
+      "w": 0,
       "x": 41,
-      "y": 115
+      "y": 94
     },
     {
       "h": 0,
@@ -5408,6 +5408,20 @@
     },
     {
       "h": 0,
+      "name": "button#pack-toggle.pack-toggle",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#pack-count",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div#moment.moment",
       "w": 0,
       "x": 0,
@@ -5521,6 +5535,216 @@
     {
       "h": 0,
       "name": "button#choice-1",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#pack-panel.pack-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#pack-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pack-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#pack-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pack-shelves",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-treasures-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-treasures",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-relics-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-relics",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-clues-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-clues",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-cards-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-cards",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#examine.examine",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-previous.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-told",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-kind.examine-kind",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#examine-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-does",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-look.examine-look",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-more",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-also",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-stash",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-hint.examine-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-next.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#film.film",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-line.film-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-skip.film-skip",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5836,25 +6060,25 @@
       "y": 76
     },
     {
-      "h": 33,
+      "h": 9,
       "name": "div#quest.quest",
-      "w": 248,
+      "w": 25,
       "x": 27,
       "y": 90
     },
     {
-      "h": 19,
+      "h": 0,
       "name": "strong#quest-title",
-      "w": 223,
-      "x": 41,
-      "y": 96
+      "w": 0,
+      "x": 0,
+      "y": 0
     },
     {
       "h": 0,
       "name": "ul#quest-steps",
-      "w": 223,
+      "w": 0,
       "x": 41,
-      "y": 115
+      "y": 94
     },
     {
       "h": 0,
@@ -6110,6 +6334,20 @@
     },
     {
       "h": 0,
+      "name": "button#pack-toggle.pack-toggle",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#pack-count",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div#moment.moment",
       "w": 0,
       "x": 0,
@@ -6223,6 +6461,216 @@
     {
       "h": 0,
       "name": "button#choice-1",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#pack-panel.pack-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#pack-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pack-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#pack-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pack-shelves",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-treasures-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-treasures",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-relics-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-relics",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-clues-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-clues",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-cards-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-cards",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#examine.examine",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-previous.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-told",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-kind.examine-kind",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#examine-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-does",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-look.examine-look",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-more",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-also",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-stash",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-hint.examine-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-next.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#film.film",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-line.film-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-skip.film-skip",
       "w": 0,
       "x": 0,
       "y": 0

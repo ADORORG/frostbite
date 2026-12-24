@@ -71,10 +71,36 @@ the Split two circles parting, the Let-Go a spiral unwinding), a held breath a s
 of loops through it, the centring at a mirror a flower of circles on the floor, and a dance a turning star. Each is drawn line by line
 with a bright pen at its end, and fades when the move is done.
 
-**The way on.** When the story stalls (nine seconds with nothing found, healed, woven, learned or lit, and no moment under way), arrows
-of light are laid along the ground from the lead's feet to where the story goes next: out by the doorways, round the tree, up and down
-the porch's steps, never through a wall; a great arrow turns over the place itself, Sparky (once he is found) flies on ahead and tugs, and
-while the lead stands still the camera comes round to look along the way. It reads the state only and changes nothing in the run.
+**Films.** At its turning points the story stops and shows a film, a few seconds long, with the family themselves in it, in their own house:
+Sparky coming out of a storm of light in the last lit lamp; the four of them together for the first time; Mama weaving the jackets out of
+six threads of light, and each of the four putting theirs on as it powers up; the hill breaking open and the great snake coming out of the
+ground; the ancestors waking, letting go and coming home round the tree; and Kai throwing his hologram out over the meadow, where it opens
+as tall as the trees with a whale of light swimming round it. While something is being made, the hands that make it are seen close, and after
+every step the camera goes up to look at the level that has just been built. Two bars of dark, a line of words at a time, sounds of its own;
+any key or a tap ends it. The run stands still behind a film, so it scores the same with it or without.
+
+**Held up close.** Whatever is picked up is held before the player on a small stage of its own, to turn (a drag, the arrows) and look at nearer
+(the wheel, a pinch, + and -): the first thread, the clues, the relics, what the family makes, their jackets. A relic then shows what it did, in a
+small moving scene of toys: Banneker's wheels strike the hour over a town, McCoy's cup feeds a running engine, Jones's truck keeps its
+oranges cold through a desert, Woods's train talks to its station, Walker's tins go out to women with work of their own, Morgan's arms stop
+the whole crossing. The **family's photographs** on the wall of the hall are of the family themselves, filmed as they are; they are gone through
+one by one, and have something written on the back.
+
+**The backpack** (I, the button in the corner, or Pack among the thumbs) keeps all of it, each with a picture of its own, and the share cards
+too, to save and share. Anything in it can be taken out and held up again.
+
+**The family's deck** is a card game for feelings, for playing together: draw a card (light, seeing each other, or deep), hear one of the
+family answer it first, and answer it or pass. Done together, the whole family does it, in a way that suits the card. Nothing is typed, kept
+or scored, and passing is always there.
+
+**Toys and curtains.** Open the children's chest and its toys leap out, a bear, a robot, a top, a duck, an engine and a long-necked beast of
+felt: they bounce, right themselves and each does what it does (the robot marches, the top spins till it falls over), and can be kicked about until
+the lid is shut and they leap back in. The curtains of the parents' room are cloth, right across the sliding window: they run along their pole
+on rings, their folds deepen as they are drawn back, the hem swings after them, and whoever walks through brushes them apart.
+
+**The way on.** The camera is the player's own: it looks where they turn it. Only when the lead has stood idle for nine seconds do two small
+arrows of light show at their feet, the way the story goes next (by the doorways, round the tree, never through a wall), and they go as soon as
+the lead walks that way; Sparky (once he is found) flies on ahead and tugs. It reads the state only and changes nothing in the run.
 
 **The family helps you play.** Whoever leads tells a new player what to do, in a box low on the screen (clear of the thumbs on a phone): their
 face, filmed for it, their name, and their words coming out a letter at a time in a small voice of their own, the keys they name drawn as
@@ -96,10 +122,9 @@ tree has woken, every step leaves a print of gold that fades; the pond answers w
 Butterflies come back with the meadow's colour and lift out of the way. The ground shakes as the hill breaks open. All of it is only seen
 and heard: the rules never read it, so a run scores the same with it or without.
 
-**Books, scrolls and relics, close to.** Daddy's shelves hold some two hundred real books in tooled leather, and eight of them can be
+**Books.** Daddy's shelves hold some two hundred real books in tooled leather, and eight of them can be
 taken down: E takes one from its place, the camera becomes the lead's eyes, and it opens in their hands on an engraving and a page of
-words that catch gold as the eye comes to them. E turns the page and, after the last, puts the book back; walking off does too. A clue is
-unrolled and read the same way, and a relic is held up and turned in the light.
+words that catch gold as the eye comes to them. E turns the page and, after the last, puts the book back; walking off does too.
 
 **Sitting, swinging, jumping, running.** E sits on what can be sat on (the couch, the beds, the chairs, the bench and the two
 sculpted chairs of the porch) and acting again
@@ -119,7 +144,7 @@ five by seven: a frame of silver, gold, ice or iris round a band of maridium wea
 that moment, standing out of a ring of gold boughs with the place it happened thrown soft behind them (or, for the whole family, the
 photograph itself); their name, what happened in big letters and in a line, its medal, how the run stood, its number in the set, and where
 to come and play. On the back of every one is the roof of the house and a gold medallion of the ancestor tree growing out of a keyhole.
-A card is dealt at the side of the screen as it is won, turning over as it lands, and stops nothing. The Cards button holds them up one at
+A card is dealt at the side of the screen as it is won, turning over as it lands, and stops nothing. The Cards button, or the backpack, holds them up one at
 a time: each tips toward the pointer with foil running over it, turns over at a tap, and can be kept as the card, a square post or a tall
 story. The platform's frame blocks downloads and the share sheet, so the panel says how to save a card by hand; letting a game download
 or share is a decision for the platform's owners.
@@ -148,12 +173,13 @@ its line to the lead clear of the ground and of the walls.
 - **Keyboard.** Left and right choose who leads; Enter starts. Arrows or WASD walk (seen from the camera), and with Shift held, run;
   E acts on what the prompt names (or sits, or stands up), and held, it breathes in (let go after four counts, then six out); Space
   jumps, and in a moment it is the act key too; Q opens Savage Vision;
-  1 to 8 practise (1 and 2 answer, when there is a choice); P pauses. The buttons under the screen do the same, and End run sends the
+  1 to 8 practise (1 and 2 answer, when there is a choice); I opens the backpack; P pauses. What is held up close turns with the arrows and
+  comes nearer with + and -, and E puts it away. The buttons under the screen do the same, and End run sends the
   run as it stands.
 - **Touch.** A swipe chooses who leads and a tap starts. In a run, a finger dragged on the screen walks (dragged further, it runs), a
   tap acts, and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat. Four buttons in the
-  corner jump (in a moment, act), open vision, practise the skill most worth practising, and show the share cards. They are out of
-  sight (keeping their places) until a run starts, except Cards while there are share cards; before a run only the two sound switches
+  corner jump (in a moment, act), open vision, practise the skill most worth practising, and open the backpack (Pack). They are out of
+  sight (keeping their places) until a run starts, except Pack while there are share cards in it; before a run only the two sound switches
   show, and pause comes with the run.
 
 The family found walks close at the lead's sides, not in single file (on the lead's own path through a doorway), and the camera rises
@@ -168,6 +194,8 @@ and pulls back a little for each of them, so nobody stands between it and the le
 - `src/page/`: the parts of the page (the badges: each milestone earned pops up over the picture as a shining medallion, struck with
   its own emblem and metal, with confetti, then flies into the gold counter among the readouts (`badges.ts`, the SDK's reveal; small and high during a run and while its end plays out, and counted afresh when the platform says the player changed (while a small one is up, the story's words move just under it)); who leads, the readouts and spark bar, the moment panel, the prompt and toasts, the buttons, the
   keys and the touch screen, the share cards and their panel, and the end of a run played out before the result; and the sounds that go on by themselves, `sounding.ts`).
+- `src/page/aside/`: everything looked at while the run stands still, one at a time: what the news of a run brings (`cues.ts`), a film on
+  the screen with its words and sounds (`screening.ts`), a thing held up and turned (`examine.ts`, `turner.ts`), and the backpack (`pack.ts`).
 - `src/card/`: the share cards as they are painted: the metals and the weave, the scene behind the one a card is of, the front, the back,
   and the three shapes it can be sent as. `src/view/portrait.ts` films one of the family alone for it.
 - `src/sound/`: footsteps for every floor, the sounds of the place and the voices of the things, built from grains of tone and hiss.
@@ -178,7 +206,7 @@ and pulls back a little for each of them, so nobody stands between it and the le
   `src/page/keycaps.ts` draws the keys, `src/page/quest.ts` keeps the quest, and `src/sound/speaking.ts` is each one's voice.
 - `src/view/`: the 3D view (three.js on WebGL 2), which reads the rules' state and changes nothing: the stage, its light and what shines
   on everything from all round (`surround.ts`); what things are made of (`stuff.ts`, `matter.ts`: twenty-two stuffs worked out in the
-  shader, from bark and flagstones to linen and terrazzo, every one of which greys and warms with its room); the sky; the camera that
+  shader, from mahogany and flagstones to linen and terrazzo, every one of which greys and warms with its room); the sky; the camera that
   knows the characters (`camera.ts`, kept out of walls and the hill by `clearance.ts`) and thins out whoever stands in its way
   (`part-ways.ts`); where the found walk beside the lead (`beside.ts`); the family (`body/`: modelled people, below, on a skeleton of
   about sixty joints, with faces that feel, eyes that look, and a two-bone reach for a hand laid exactly, as on a shoulder in the hug);
@@ -189,10 +217,13 @@ and pulls back a little for each of them, so nobody stands between it and the le
   stage, the band's instruments and the dancing crowd, Sparky, the looking glasses and the pond, the swing, what the family makes) and
   the gold line-work of the magic, with its holographic shapes (`world/holograms.ts`, `world/sigils.ts`). What is made of light is made
   from one kit (`fx/`: lines a current runs along, lightning, motes, dials, the skin of a hologram, plasma, trails, shock waves, arrows,
-  fireflies). Looking closely is `reading.ts` (what is held up, and for how long), `holding.ts` (the hands under it) and `book/` (the
-  leather, the paper, the lettering, the engravings cut in line, the leaf that turns). Where the camera stands is `shots.ts` and
+  fireflies). Reading is `reading.ts` (which book, and how far through it), `holding.ts` (the hands under it) and `book/` (the
+  leather, the paper, the lettering, the engravings cut in line, the leaf that turns). What stands in for the run while it is still is
+  `apart.ts`: things held up on their own small stage (`close-up/`), what each relic did (`dioramas/`), the family's photographs
+  (`photographs.ts`, `photo-scenes.ts`), and the films (`films/`, one file each: who is in it, what they do, and its shots), shot by `filming.ts` and
+  `operator.ts`. Where the camera stands is `shots.ts` and
   `two-shot.ts`; what shows the way, `nudge.ts`, `compass.ts` and `guiding.ts`; what glows as the lead comes near, `beacons.ts`. The place that
-  answers is `living.ts` (`world/fire.ts`, `loose.ts`, `litter.ts`, `flutter.ts`, and `fx/rubble.ts`, `air.ts`, `flame.ts`, `prints.ts`).
+  answers is `living.ts` (`world/fire.ts`, `loose.ts`, `toys.ts`, `curtain.ts`, `litter.ts`, `flutter.ts`, and `fx/rubble.ts`, `air.ts`, `flame.ts`, `prints.ts`).
   Where a machine cannot keep up, `pace.ts` asks less of it a step at a time: fewer pixels, shadows drawn less often. Still parts of one stuff are joined into one
   (`world/fuse.ts`), so there is less to draw. The world and the family are made a part at a time
   (`assemble.ts`), after the page has answered the platform, so it can be started at once. With no graphics card (the picture drawn in
@@ -220,7 +251,22 @@ MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/people/build.py ali heerah kai zora 
 It needs `bpy`, `numpy`, OpenCV and `gcc`, and none of that is needed to build, test or play the game.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
-five stones of Kai's tower, the fire bowl, the children's blocks and ball, and a lump of split earth, modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
+five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, and a lump of split earth, modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
+
+`art/serpent/` models the great snake: a coil laid over its own hill, skinned in overlapping scales, and made, if you look closely, of people
+asleep in one another's arms, heads bowed, laid along its whole length; its head, with heavy eyes that are sad and not cruel. `MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/serpent/build.py` packs
+it into `src/view/world/data/serpent.json`, and `src/view/world/snake/` moves it: every length of it slides along its own spine, breathing, its scales
+riding over one another; when it is healed the gold runs up it and the people in it wake and let go.
+
+`art/tree/` models the ancestor tree's three trunks, its roots and its limbs, each a braided twist of wood. `limbs.mts` writes down where the game's limbs run,
+and `build.py` skins them:
+
+```
+node --experimental-strip-types art/tree/limbs.mts > /tmp/limbs.json && python3 art/tree/build.py /tmp/limbs.json
+```
+
+Its wood, the woods' and the swing's is mahogany worked out in the shader (`mahogany.ts`): interlocked grain that follows the limb, ribbon stripe, pores, and
+the deep red that shows where the bark has worn. The toys are packed with the rest of the small things; run prettier over whatever a script writes.
 
 ## How runs are checked
 
@@ -254,8 +300,9 @@ whole breath between brings a step of colour back. Beats and breaths have window
 `pnpm --filter @game/peaceful-savage test:unit`, `test:integration`, `test:coverage`. Bots play whole runs with each lead and prove
 every milestone can be earned; weak play still finishes. The 3D view is tested without WebGL (a stand-in renderer) by showing it a whole
 run, every kind of moment and every shot, the finale, the farewell and the grey ending; the farewell's choreography is tested too (the
-children in front in the hug, the arms behind them, no hand before a face, Sparky below every face, the held hands meeting). How it looks
-was checked in a browser. The people are tested as they were packed: every corner held by bones, every neck one smooth line, no curl before
+children in front in the hug, the arms behind them, no hand before a face, Sparky below every face, the held hands meeting). The films are tested as they are shot: no camera in a wall or
+under the ground, nobody standing in anybody else, words and sounds that fit; so are the close-ups, the backpack, the deck, the toys and the curtains. How it looks
+was checked in a browser, by playing whole planned runs on the real page. The people are tested as they were packed: every corner held by bones, every neck one smooth line, no curl before
 an eye; and a test keeps anyone from standing inside a lamp or a relic's stand. Everything indoors is measured against the walls of its own room, so
 nothing goes through one. The page is played through the bundled game against a simulated platform.
 
@@ -266,7 +313,7 @@ the verifier has none of it. Its MIT licence is shipped as `assets/third-party-n
 
 ## Drafts for the owner
 
-The title, the summary, the hero cards, every line in `src/script/` (what the family says and the eight books too), the stats, the milestone list and the cover are drafts. Canon is
+The title, the summary, the hero cards, every line in `src/script/` (what the family says, the eight books, the words under the films, the cards of the family's deck and the photographs' notes too), the stats, the milestone list and the cover are drafts. Canon is
 the author's: nothing here names the Serpent or prints the tongue's decoder, and the seventh hand-key is never playable.
 
 ## Ownership
