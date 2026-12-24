@@ -25,7 +25,7 @@ const places = [
 ];
 
 // Where none of those has room, anywhere round the lead that has: behind first, then at the sides, and in front of them last.
-const round = [0.75, 1.1].flatMap((far) =>
+const round = [0.75, 1.1, 1.5].flatMap((far) =>
   [160, 135, 110, 90, 60, 35].flatMap((turn) => {
     const angle = (turn / 180) * Math.PI;
     const [across, back] = [Math.sin(angle) * far, -Math.cos(angle) * far];

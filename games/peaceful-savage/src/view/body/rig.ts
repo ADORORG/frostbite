@@ -28,7 +28,6 @@ export const fingerNames = [
   "ring",
   "pinky",
 ] as const;
-export type Finger = (typeof fingerNames)[number];
 
 // Every value a pose can set, with the range it is held to (radians, or metres for the hips' drop and sway).
 const shared = {

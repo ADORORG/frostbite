@@ -12,7 +12,7 @@ const spans: Readonly<
   Record<HeroId, { readonly foot: number; readonly tall: number }>
 > = {
   ali: { foot: 1.7, tall: 0.6 },
-  heerah: { foot: 0.7, tall: 1.6 },
+  heerah: { foot: 1.25, tall: 1.05 },
   kai: { foot: 0.9, tall: 2.05 },
   zora: { foot: 1.05, tall: 0.9 },
 };

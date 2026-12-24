@@ -153,7 +153,6 @@ export const madeBy: Readonly<Record<MadeFind, (typeof heroIds)[number]>> = {
 };
 
 export const examineWords = {
-  auto: "Hold up what I pick up",
   back: "Put it back",
   hint: [
     "Drag or use the arrows to turn it. Scroll to look closer.",
