@@ -82,6 +82,9 @@ describe("the backpack", () => {
     expect(title()).toBe(findWords("banneker").name);
     press("Enter");
     page.through();
+    // Taken out of the backpack, it goes back into it, and the backpack is still open.
+    expect(hidden("pack-panel")).toBe(false);
+    press("Escape");
     expect(page.aside.still()).toBe(false);
   });
 
@@ -133,6 +136,13 @@ describe("the backpack", () => {
     ]);
     cards[1]?.click();
     expect(page.opened).toEqual([1]);
+    // It lies over the backpack, and has the keys while it does.
+    page.cover(true);
+    press("KeyI");
+    press("Escape");
+    expect(hidden("pack-panel")).toBe(false);
+    page.cover(false);
+    press("Escape");
     expect(hidden("pack-panel")).toBe(true);
   });
 

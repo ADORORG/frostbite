@@ -4,6 +4,7 @@ import { promptCards } from "../../script/deck.ts";
 import { type Find, isRelic } from "../../script/finds.ts";
 import type { Apart } from "../../view/apart.ts";
 import type { FilmId } from "../../view/films/films.ts";
+import type { CardPanel } from "../card-panel.ts";
 import type { Card } from "../cards.ts";
 import { bestAt, type Cue, cuesOf } from "./cues.ts";
 import { createExaminer } from "./examine.ts";
@@ -35,8 +36,8 @@ export interface Aside {
 }
 
 export interface AsideParts {
-  // Opens a card, to turn over, save and share.
-  readonly card: (index: number) => void;
+  // Where a card is turned over, saved and shared: it lies over the backpack, which is there again after it.
+  readonly cardPanel: Pick<CardPanel, "isOpen" | "open">;
   // Whether there is a picture to show any of it in.
   readonly deep: () => boolean;
   readonly sfx: (effect: EffectName) => void;
@@ -48,6 +49,11 @@ const gives: ReadonlySet<FilmId> = new Set(["hologram", "jackets", "kept"]);
 export function createAside(parts: AsideParts): Aside {
   let queue: Cue[] = [];
   let threads = 0;
+  let dealt: readonly Card[] = [];
+  // Whether nobody of the family has been found yet.
+  let alone = true;
+  // Whether what is held up was taken out of the backpack.
+  let fromPack = false;
   let now = 0;
   let waiting: (() => void)[] = [];
   const screening = createScreening(parts.sfx);
@@ -55,18 +61,23 @@ export function createAside(parts: AsideParts): Aside {
     screening.start(showing, now, after);
   };
   const pack = createPack({
-    card(index) {
-      pack.close();
-      parts.card(index);
+    card: (index) => {
+      parts.cardPanel.open(dealt, index);
     },
+    covered: parts.cardPanel.isOpen,
     look(find, shelf) {
       pack.close();
+      fromPack = true;
       examiner.open(find, shelf, false, now);
     },
   });
   const examiner = createExaminer({
     away(find, fresh) {
-      if (!fresh) return;
+      if (!fresh) {
+        // Taken out of the backpack, it goes back, and the backpack is still open.
+        if (fromPack) pack.open();
+        return;
+      }
       const kept = (): void => {
         pack.bump();
       };
@@ -79,7 +90,11 @@ export function createAside(parts: AsideParts): Aside {
     sfx: parts.sfx,
     together(prompt) {
       run({
-        film: { id: "together", suit: promptCards[prompt]?.suit ?? "light" },
+        film: {
+          alone,
+          id: "together",
+          suit: promptCards[prompt]?.suit ?? "light",
+        },
         kind: "film",
       });
     },
@@ -97,6 +112,8 @@ export function createAside(parts: AsideParts): Aside {
     },
     frame({ cards, free, picture, running, state, time }) {
       now = time;
+      alone = state.party.length === 0;
+      dealt = cards;
       pack.show(state, cards, running && parts.deep(), picture);
       const next =
         !busy() && free && !pack.opened() ? queue.shift() : undefined;
@@ -104,8 +121,10 @@ export function createAside(parts: AsideParts): Aside {
         run(next, () => {
           if (gives.has(next.film.id)) pack.bump();
         });
-      else if (next !== undefined)
+      else if (next !== undefined) {
+        fromPack = false;
         examiner.open(next.find, [next.find], next.fresh, time);
+      }
       const seen = screening.frame(time);
       if (seen !== null) return seen;
       const close = examiner.frame(time);

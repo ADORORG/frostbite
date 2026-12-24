@@ -233,7 +233,7 @@ describe("a finger on the screen", () => {
       "Jump",
       "Vision",
       "Practise",
-      "Backpack",
+      "Pack",
     ]);
     const [act, vision, practise, pack] = buttons;
     if (

@@ -64,7 +64,7 @@
 .card-panel {
   position: absolute;
   inset: 0.5rem;
-  z-index: 2;
+  z-index: 5;
   display: grid;
   grid-template: auto minmax(0, 1fr) auto auto auto auto / minmax(0, 1fr);
   justify-items: center;
@@ -182,9 +182,6 @@
 }
 /* On a phone held upright the card is dealt smaller, above the thumbs. */
 @media (pointer: coarse) {
-  :root body:has(.card-panel:not([hidden])) main .score {
-    visibility: hidden;
-  }
   .card-deal {
     inset-block-end: 34%;
     block-size: min(34%, 16rem);

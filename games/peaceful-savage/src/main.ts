@@ -100,7 +100,7 @@ const looking = attachLooking(element("screen", "canvas"), running);
 
 // What is looked at while the run stands still: films, things held up close, the backpack.
 const aside = createAside({
-  card: (index) => void cardPanel.open(cards.cards(), index),
+  cardPanel,
   deep: screen.deep,
   sfx,
 });

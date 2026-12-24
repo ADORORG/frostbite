@@ -36,9 +36,13 @@ export function standing(deep = true) {
   let time = 1_000;
   const heard: EffectName[] = [];
   const opened: number[] = [];
+  let carded = false;
   const pictured: Find[] = [];
   const aside = createAside({
-    card: (index) => opened.push(index),
+    cardPanel: {
+      isOpen: () => carded,
+      open: (_, index = -1) => opened.push(index),
+    },
     deep: () => deep,
     sfx: (effect) => heard.push(effect),
   });
@@ -64,6 +68,9 @@ export function standing(deep = true) {
   };
   return {
     aside,
+    cover: (over: boolean) => {
+      carded = over;
+    },
     deal: (given: readonly Card[]) => {
       cards = given;
     },

@@ -270,8 +270,8 @@ button:focus-visible {
 }
 
 /* A touch screen keeps to a few icons until there is something to do with the rest: before a run only the sound switches show (pause has
-   no run to pause), and the thumb buttons in the corner (Jump, Vision, Practise and Cards, `src/page/controls.ts`) come with the run. Between
-   runs Cards stays while there are share cards to open. Each keeps its place while out of sight, so nothing moves when a run starts. */
+   no run to pause), and the thumb buttons in the corner (Jump, Vision, Practise and Pack, `src/page/controls.ts`) come with the run. Between
+   runs Pack stays while there are share cards in it to open. Each keeps its place while out of sight, so nothing moves when a run starts. */
 @media (pointer: coarse) {
   :root body main #pause:disabled {
     visibility: hidden;

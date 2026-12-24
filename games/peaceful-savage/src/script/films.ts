@@ -43,6 +43,11 @@ export const filmLines: Readonly<Record<FilmId, readonly Line[]>> = {
   together: [[0.3, "Everybody, all at once."]],
 };
 
+// The deck, played before any of the family has been found.
+export const aloneLines: readonly Line[] = [
+  [0.3, "Just you, for now. Save them the next one."],
+];
+
 // What a relic did, under its own small scene, and how long the scene is.
 export const relicSeconds = 8.4;
 export const playLines: Readonly<Record<RelicFind, readonly Line[]>> = {

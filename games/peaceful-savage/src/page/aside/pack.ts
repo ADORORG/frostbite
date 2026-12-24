@@ -12,6 +12,7 @@ export interface Pack {
   // Something has just gone into it.
   bump(): void;
   close(): void;
+  open(): void;
   readonly opened: () => boolean;
   // Shows what is in it now; `picture` draws something found, one of them a frame so the page keeps up.
   show(
@@ -27,6 +28,8 @@ const small = 132;
 
 export function createPack(doing: {
   readonly card: (index: number) => void;
+  // Whether something lies over it that has the keys (a card, opened).
+  readonly covered: () => boolean;
   readonly look: (find: Find, shelf: readonly Find[]) => void;
 }): Pack {
   const button = element("pack-toggle", "button");
@@ -141,6 +144,7 @@ export function createPack(doing: {
   window.addEventListener(
     "keydown",
     (event) => {
+      if (doing.covered()) return;
       if (event.code === "KeyI" && !event.repeat) {
         toggle();
         return;
@@ -164,6 +168,9 @@ export function createPack(doing: {
     },
     close() {
       open(false);
+    },
+    open() {
+      open(true);
     },
     opened: () => !panel.hidden,
     show(state, cards, running, picture) {

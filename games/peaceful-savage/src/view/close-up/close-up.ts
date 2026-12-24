@@ -43,7 +43,7 @@ export interface CloseStage {
   prepare(): Promise<void>;
   play(played: Played, time: number): void;
   show(close: CloseUp, time: number): void;
-  // A picture of something small, for its place in the backpack.
+  // A small picture of something, in its own light, for its place in the backpack.
   picture(find: Find, size: number): HTMLCanvasElement | null;
 }
 
@@ -79,9 +79,8 @@ export function createCloseStage(stage: Stage, dressed: Dressed): CloseStage {
   });
   dust.points.position.y = -1.6;
   dust.show(1);
-  const all = darkness();
   scene.add(
-    all,
+    darkness(),
     held,
     base,
     little,
@@ -218,12 +217,12 @@ export function createCloseStage(stage: Stage, dressed: Dressed): CloseStage {
       camera.updateProjectionMatrix();
       held.position.set(0, 0, 0);
       base.visible = false;
-      all.visible = false;
+      dust.points.visible = false;
       subjects.of(find).update?.(9, 0);
       try {
         return stage.still({ camera, scene }, size);
       } finally {
-        all.visible = true;
+        dust.points.visible = true;
       }
     },
   };

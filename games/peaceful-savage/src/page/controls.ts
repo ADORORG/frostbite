@@ -273,7 +273,7 @@ export function attachTouch(
       release: () => undefined,
     },
     {
-      label: "Backpack",
+      label: "Pack",
       press: () => {
         hands.pack();
       },

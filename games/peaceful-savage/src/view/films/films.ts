@@ -30,6 +30,8 @@ export type FilmId =
   | "together";
 
 export interface Filmed {
+  // Whether the lead has found none of the family yet.
+  readonly alone?: boolean;
   // Who made what is being shown, or whose turn it is.
   readonly by?: HeroId;
   readonly id: FilmId;

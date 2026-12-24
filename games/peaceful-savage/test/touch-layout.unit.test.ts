@@ -41,7 +41,7 @@ describe("a touch screen's thumb buttons", () => {
       (button) => button.textContent,
     );
     // The backpack is last, so it is the one that stays when the others go.
-    expect(thumbs).toEqual(["Jump", "Vision", "Practise", "Backpack"]);
+    expect(thumbs).toEqual(["Jump", "Vision", "Practise", "Pack"]);
     buttons.show("ready");
     buttons.offerCards(false);
     expect(main.classList.contains("running")).toBe(false);

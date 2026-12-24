@@ -2,6 +2,7 @@ import { byInput } from "@frostbite/game-sdk/touch";
 
 import type { EffectName } from "../../audio.ts";
 import {
+  aloneLines,
   filmLines,
   filmWords,
   playLines,
@@ -74,7 +75,12 @@ export function createScreening(sfx: (effect: EffectName) => void): Screening {
       const [lines, sounds] =
         showing.kind === "play"
           ? [playLines[showing.relic], playSounds[showing.relic]]
-          : [filmLines[showing.film.id], filmSounds[showing.film.id]];
+          : [
+              showing.film.alone === true
+                ? aloneLines
+                : filmLines[showing.film.id],
+              filmSounds[showing.film.id],
+            ];
       const words = lines.filter(([at]) => since >= at).at(-1)?.[1] ?? "";
       if (line.textContent !== words) line.textContent = words;
       for (; heard < sounds.length; heard += 1) {

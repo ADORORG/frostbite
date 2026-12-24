@@ -257,7 +257,14 @@ describe("a shot", () => {
     expect(at({ group: beside(0.6) })).toBe(-1);
     expect(at({ group: beside(-0.6) })).toBe(1);
     expect(at({ other: new Vector3(0.6, 1, 0.35) })).toBe(-1);
-    // With no hands to see yet, where they will be.
+    // Hanging at the lead's sides between two keys, they are looked for where they will be; and so with no hands to see yet.
+    const low = handsShot({
+      group: [],
+      hands: new Vector3(0, 0.55, 0),
+      lead,
+      walls: [],
+    });
+    expect(low.look.y).toBeGreaterThan(0.9);
     expect(
       handsShot({ group: [], hands: null, lead, walls: [] }).look.z,
     ).toBeGreaterThan(0);

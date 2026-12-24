@@ -223,9 +223,18 @@ body:has(:is(.examine, .film, .pack-panel):not([hidden])) .badge-reveal {
 }
 :root
   body
-  main:has(:is(.examine, .film, .pack-panel):not([hidden]))
+  main:has(:is(.examine, .film, .pack-panel, .card-panel):not([hidden]))
   > .touch-buttons {
   display: none;
+}
+/* On a touch screen the readouts, the sound switches and the hint lie over the picture, so they go too. */
+@media (pointer: coarse) {
+  :root
+    body
+    main:has(:is(.examine, .film, .pack-panel, .card-panel):not([hidden]))
+    :is(.score, .foot, .foot *) {
+    visibility: hidden;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .examine,

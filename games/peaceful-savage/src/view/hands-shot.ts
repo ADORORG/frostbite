@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
 
+import { smooth } from "./body/profile.ts";
 import { clearance } from "./clearance.ts";
 import type { CameraFrame, Shot } from "./shots.ts";
 
@@ -35,12 +36,16 @@ export function handsShot(
   const h = lead.height;
   const ahead = new Vector3(Math.sin(lead.yaw), 0, Math.cos(lead.yaw));
   const left = new Vector3(ahead.z, 0, -ahead.x);
-  const hands =
-    frame.hands ??
-    lead.at
-      .clone()
-      .addScaledVector(ahead, 0.3)
-      .setY(lead.at.y + h * 0.66);
+  // Where they will be when they draw the key, until they come up to it.
+  const ready = lead.at
+    .clone()
+    .addScaledVector(ahead, 0.3)
+    .setY(lead.at.y + h * 0.66);
+  const raised =
+    frame.hands === null
+      ? 0
+      : smooth(0.46, 0.6, (frame.hands.y - lead.at.y) / h);
+  const hands = ready.lerp(frame.hands ?? ready, raised);
   const from = (side: number, round: number): Vector3 =>
     hands
       .clone()

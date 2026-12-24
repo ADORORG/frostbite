@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { drawn, stashMs } from "../src/page/aside/examine.ts";
 import { things } from "../src/rules/things.ts";
 import { deckWords, promptCards } from "../src/script/deck.ts";
+import { aloneLines, filmLines } from "../src/script/films.ts";
 import { examineWords, findWords, photoFinds } from "../src/script/finds.ts";
 import {
   freshPages,
@@ -168,9 +169,21 @@ describe("the family's deck", () => {
     const second = promptCards.find((card) => card.title === title());
     byId("examine-more").click();
     expect(page.on()).toMatchObject({
-      film: { id: "together", suit: second?.suit },
+      film: { alone: true, id: "together", suit: second?.suit },
       kind: "film",
     });
+    // Nobody is found yet, and it says so.
+    page.on(500);
+    expect(byId("film-line").textContent).toBe(aloneLines[0]?.[1]);
+    page.through();
+    page.run(led({ deck: true, party: ["zora"] }));
+    page.aside.hear(news("deck"), led({ deck: true }));
+    page.on();
+    byId("examine-more").click();
+    byId("examine-more").click();
+    page.on();
+    page.on(500);
+    expect(byId("film-line").textContent).toBe(filmLines.together[0]?.[1]);
     page.through();
     expect(page.aside.still()).toBe(false);
     for (let last = 0; last < promptCards.length; last += 1)

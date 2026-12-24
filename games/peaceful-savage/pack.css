@@ -84,6 +84,16 @@ main:not([data-phase="running"], [data-phase="over"]) .pack-toggle {
   color: var(--lavender);
   font-size: 0.9rem;
 }
+/* On a narrow screen the way out stays in the corner, and the hint goes under the name. */
+@container (max-width: 30rem) {
+  .pack-panel header {
+    justify-content: space-between;
+  }
+  #pack-hint {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
 .pack-shelves {
   overflow-y: auto;
   padding-block-end: 1rem;
@@ -135,6 +145,7 @@ main:not([data-phase="running"], [data-phase="over"]) .pack-toggle {
 .pack-picture canvas {
   max-inline-size: 100%;
   max-block-size: 100%;
+  border-radius: 0.625rem;
 }
 .pack-card {
   inline-size: auto;
@@ -157,7 +168,7 @@ main:not([data-phase="running"], [data-phase="over"]) .pack-toggle {
 }
 @media (pointer: coarse) {
   .pack-toggle {
-    inset-block-start: 3.25rem;
+    inset-block-start: 5.25rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
