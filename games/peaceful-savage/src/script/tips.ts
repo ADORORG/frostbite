@@ -11,6 +11,11 @@ export const handTips = {
     "My spark's getting low. Press [7], then hold [E], and I'll take a slow breath.",
     "My spark's getting low. Tap [Practise], then hold, and I'll take a slow breath.",
   ),
+  hug: say(
+    "smile",
+    "I could use a hug. Press [H] and I'll get one from whoever's with me.",
+    "I could use a hug. Tap where there's nothing to touch and I'll get one.",
+  ),
   jump: say(
     "smirk",
     "Press [Space] and I'll jump. No reason. It just feels good.",

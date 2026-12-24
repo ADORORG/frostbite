@@ -119,6 +119,7 @@ describe("the three-dimensional view", () => {
         "hands",
         "lean",
         "making",
+        "peer",
         "select",
         "talk",
         "vision",

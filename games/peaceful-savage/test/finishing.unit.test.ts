@@ -146,7 +146,11 @@ describe("the player's hands, on the page", () => {
         toggle: vi.fn(),
       },
       running: () => state.running,
-      screen: { forward: () => ({ x: 0, z: 1 }), jump: vi.fn(() => true) },
+      screen: {
+        forward: () => ({ x: 0, z: 1 }),
+        hug: vi.fn(() => true),
+        jump: vi.fn(() => true),
+      },
       sfx: vi.fn(),
       start: vi.fn(),
       state: () => state.now,
@@ -191,6 +195,33 @@ describe("the player's hands, on the page", () => {
       { x: 0, z: 1 },
       true,
     );
+  });
+
+  it("ask for a hug: with its key, or acting with nothing in reach, and only of somebody", () => {
+    const { at, hands, page, run, state } = make();
+    // Out on the grass, with nothing to act on.
+    const out = { x: 2_000, z: -20_000 };
+    state.now = led({ ...out, party: [] });
+    hands.hug();
+    hands.act(true);
+    expect(page.screen.hug).not.toHaveBeenCalled();
+    state.now = led({ ...out, party: ["zora"] });
+    hands.hug();
+    expect(page.screen.hug).toHaveBeenCalledTimes(1);
+    hands.act(true);
+    hands.act(false);
+    expect(page.screen.hug).toHaveBeenCalledTimes(2);
+    // The run hears the act key all the same.
+    expect(run.act).toHaveBeenCalledWith(true);
+    // Not beside something to use, nor in a moment, nor while it is paused.
+    state.now = led({ party: ["zora"], x: -8_000, z: 1_400 });
+    hands.act(true);
+    state.now = beginMoment(led({ ...out, party: ["zora"] }), "forge");
+    hands.hug();
+    state.now = led({ ...out, party: ["zora"] });
+    at.paused = true;
+    hands.hug();
+    expect(page.screen.hug).toHaveBeenCalledTimes(2);
   });
 
   it("open the cards over a run stood still, the backpack, and end the run as it stands", () => {

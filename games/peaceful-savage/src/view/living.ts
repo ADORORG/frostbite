@@ -181,17 +181,17 @@ export function buildLiving(
         dressedAt = news.tick;
         opened = time;
       }
+      // Whoever walks away from it is not changed (dressing.ts).
+      if (state.moving >= 0) opened = -1;
       if (opened >= 0 && time - opened > changesAt) {
         opened = -1;
-        if (lead !== undefined && state.moving < 0) {
-          say("woven");
-          for (const { x, y, z } of walkers)
-            for (const high of [0.3, 0.8, 1.3])
-              air.puff("spark", [x, y + high, z], [0, 1.1, 0], {
-                count: 9,
-                spread: 1.1,
-              });
-        }
+        say("woven");
+        for (const { x, y, z } of walkers)
+          for (const high of [0.3, 0.8, 1.3])
+            air.puff("spark", [x, y + high, z], [0, 1.1, 0], {
+              count: 9,
+              spread: 1.1,
+            });
       }
       const { hard, on } = loose.update(walkers, dt);
       if (hard > 0.12 && time - knocked > apart.knock) {

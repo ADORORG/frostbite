@@ -106,20 +106,6 @@ export interface Rig {
   readonly skeleton: Skeleton;
 }
 
-function joint(
-  name: string,
-  parent: Object3D,
-  x: number,
-  y: number,
-  z: number,
-): Bone {
-  const made = new Bone();
-  made.name = name;
-  made.position.set(x, y, z);
-  parent.add(made);
-  return made;
-}
-
 // Measured on a person as they were modelled: where each joint is from the one it hangs on, how high their hips stand, and the way back
 // from the shape to each joint (for the skin).
 export interface Measured {
@@ -138,13 +124,10 @@ export function buildRig(build: Build, measured?: Measured): Rig {
     z: number,
   ) => {
     const own = measured?.offsets[name];
-    const made = joint(
-      name,
-      parent,
-      own?.[0] ?? x,
-      own?.[1] ?? y,
-      own?.[2] ?? z,
-    );
+    const made = new Bone();
+    made.name = name;
+    made.position.set(own?.[0] ?? x, own?.[1] ?? y, own?.[2] ?? z);
+    parent.add(made);
     joints.set(name, made);
     return made;
   };

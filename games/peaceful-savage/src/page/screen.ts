@@ -187,7 +187,8 @@ export function createScreen(parts: ScreenParts): Screen {
       parts.moment.show(state);
       if (!still) stepVoice.show(state);
       parts.hud.show(state, frame.best, frame.running);
-      layer.show(frame.card);
+      // With the backpack open over it, the card of the run waits behind.
+      layer.show(still ? null : frame.card);
     },
     forward: () => depth?.forward() ?? north,
     hug(time) {

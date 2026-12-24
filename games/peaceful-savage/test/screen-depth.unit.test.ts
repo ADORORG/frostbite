@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { guide } from "../src/guide.ts";
 import { createCardMaker } from "../src/page/cards.ts";
 import { dealtMs } from "../src/page/card-deal.ts";
 import { createHud } from "../src/page/hud.ts";
 import { createMomentPanel } from "../src/page/moment.ts";
 import { createOverlay } from "../src/page/overlay.ts";
-import { createScreen, jumpMs } from "../src/page/screen.ts";
+import { createScreen, jumpMs, type ScreenFrame } from "../src/page/screen.ts";
 import { createSelect } from "../src/page/select.ts";
 import { byId, loadPage } from "./support/dom.ts";
 import { drawing } from "./support/pen.ts";
@@ -17,7 +18,7 @@ const view = vi.hoisted(() => ({
   // Whose face alone was filmed, for the box they talk in.
   faces: [] as string[],
   filmed: [] as string[],
-  shown: [] as { jumped?: number | null }[],
+  shown: [] as { hugged?: number | null; jumped?: number | null }[],
   sounds: [] as string[],
 }));
 vi.mock("../src/view/view.ts", () => ({
@@ -64,13 +65,14 @@ describe("the screen, where the world can be drawn", () => {
     expect(byId("world").hidden).toBe(false);
     expect(screen.forward()).toEqual({ x: 1, z: 0 });
     let tick = 10;
-    const draw = (time: number): void => {
+    const draw = (time: number, more: Partial<ScreenFrame> = {}): void => {
       tick += 1;
       const state = led({ tick });
       screen.draw({
         alpha: 1,
         best: 0,
         card: null,
+        ...more,
         previous: state,
         running: true,
         state,
@@ -91,6 +93,11 @@ describe("the screen, where the world can be drawn", () => {
     draw(1_700);
     expect(heard.filter((one) => one === "land")).toHaveLength(1);
     expect(screen.jump(100 + jumpMs)).toBe(true);
+    // A hug is asked for the same way, one at a time.
+    expect(screen.hug(1_700)).toBe(true);
+    expect(screen.hug(1_900)).toBe(false);
+    draw(1_800);
+    expect(view.shown.at(-1)?.hugged).toBeCloseTo(0.1);
     // Two cards one after the other: the second takes the first one's place, and is put away in its turn.
     cards.hear({ detail: "zora", kind: "found", tick: 1 }, led(), 2_000);
     cards.hear({ detail: "ali", kind: "found", tick: 1 }, led(), 2_100);
@@ -104,5 +111,13 @@ describe("the screen, where the world can be drawn", () => {
     vi.advanceTimersByTime(dealtMs + 1);
     expect(byId("card-deal").hidden).toBe(true);
     expect(byId("card-dealt").children).toHaveLength(0);
+    // The card after a run waits behind the backpack while that is open, so no words lie over others.
+    const layer = document.querySelector<HTMLElement>(
+      "#screen + canvas[aria-hidden=true]",
+    );
+    draw(9_000, { card: guide });
+    expect(layer?.style.display).not.toBe("none");
+    draw(9_100, { card: guide, still: true });
+    expect(layer?.style.display).toBe("none");
   });
 });

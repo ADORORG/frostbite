@@ -26,11 +26,13 @@ One level (the house, the meadow, the hill), with three subplots that interleave
 **The farewell** always happens at home, at the tree, wherever the snake was healed. The family stands before the tree as its third
 strand lights fully; they turn, one after another, to face the screen as the ancestors fade in round the tree behind them, and hold
 the big hug: the children in front, Daddy's hand on Kai's shoulder from behind, Kai's arm behind his sister to her far shoulder with
-Mama's hand laid over his, and Zora holding Sparky in the middle; no arm crosses a face. The ancestors rise into the tree and fade; the
+Mama's hand laid over his, and Zora holding Sparky in the middle; no arm crosses a face. Behind them the ancestors dance: on the ground
+one side sweeps an arm up to the sky and the other answers, and rings of them whirl round the tree over their heads. They rise into the tree and fade; the
 family dances out of the front door to the drums and up onto a stage that fades in on the lawn, curved all over as the house is: a
 platform like a great pebble with light under its lip, an egg of a speaker either side, an arch of coloured lamps sweeping the stage, and
 a band of ancestors at the drums, the keys and the strings. For sixty seconds they sing and dance
-to the screen with the ancestors dancing all round; the player takes one of the family at a time (Q, or a tap on a touch screen, passes
+to the screen with the ancestors dancing all round (two companies on the lawn, in step, going from one number to the next, and a choir over the
+stage whose arms go up one after another along the row); the player takes one of the family at a time (Q, or a tap on a touch screen, passes
 to the next), walks them about the stage (the arrows or WASD, or a drag) and gives a big move, a spin and a jump (E or Space). Enter
 skips to the card. Then the stage fades and a hover car, a long open pod with not a straight line on it, glides onto the lawn on three
 rings of gold light. The family climbs in and rides it round the meadow for twenty-six seconds: the same hands drive it (the arrows or
@@ -137,8 +139,19 @@ words that catch gold as the eye comes to them. E turns the page and, after the 
 **Sitting, swinging, jumping, running.** E sits on what can be sat on (the couch, the beds, the chairs, the bench and the two
 sculpted chairs of the porch) and acting again
 stands up; the swing in the meadow is ridden, each act a push higher, with the family watching from beyond the tree. Space jumps (it is
-only seen); Shift, or a drag further, runs. The looking glasses and the pond show the world in them (only the one the lead is near,
+only seen, as everything under this and the next two headings is); Shift, or a drag further, runs. The looking glasses and the pond show the world in them (only the one the lead is near,
 so the house is drawn again for one glass, not five).
+
+**Eating, drinking, dressing up.** The fridge is full: greens, carrots and celery in its drawers, a bowl of fruit, half a melon, last night's dinner in boxes,
+a cake with a slice gone, eggs, jars and pitchers. Open it and the camera goes in for a look, and then everyone there has something: a hand goes out for
+it and brings it to their lips, a bite or a sip at a time, with a chew between, until it is gone; the apple shows the bites and the glass goes down. The
+juice, the tap, the ice, the toaster and the pancakes do the same. They can walk about with it. The wardrobe folds open on a rail of clothes, with hats, shoes and
+folded cloth; whoever opened it goes along the rail with a hand, and in a shimmer of gold everyone there is in other colours. The third time they are in their own
+again. A door stops at whoever stands in its way.
+
+**Hugs.** Whoever has just been found is held, and so is whoever has just made something with the lead; and H, or the act key with nothing to act on, asks for a hug
+from each of the found in turn. They open their arms, step in and fold them round each other: two of a height one arm over and one under, a grown-up bent
+down to a child. A hand pats, they rock a little, and they let go, or at once if the lead walks off.
 
 On the way: the family moments (sit with Kai at his cracked tower, split Zora's silly cube, breathe with Mama, sit with Daddy in the
 fog and knock), Daddy's locked drawer, pancakes, the card deck, the lamps, clues and inventors' relics in every room, tiny plasma to
@@ -180,12 +193,12 @@ its line to the lead clear of the ground and of the walls.
 
 - **Keyboard.** Left and right choose who leads; Enter starts. Arrows or WASD walk (seen from the camera), and with Shift held, run;
   E acts on what the prompt names (or sits, or stands up), and held, it breathes in (let go after four counts, then six out); Space
-  jumps, and in a moment it is the act key too; Q opens Savage Vision;
+  jumps, and in a moment it is the act key too; H hugs one of those with the lead (so does E, with nothing in reach); Q opens Savage Vision;
   1 to 8 practise (1 and 2 answer, when there is a choice); I opens the backpack; P pauses. What is held up close turns with the arrows and
   comes nearer with + and -, and E puts it away. The buttons under the screen do the same, and End run sends the
   run as it stands.
 - **Touch.** A swipe chooses who leads and a tap starts. In a run, a finger dragged on the screen walks (dragged further, it runs), a
-  tap acts, and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat. Four buttons in the
+  tap acts (or, with nothing in reach, asks for a hug), and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat. Four buttons in the
   corner jump (in a moment, act), open vision, practise the skill most worth practising, and open the backpack (Pack). They are out of
   sight (keeping their places) until a run starts, except Pack while there are share cards in it; before a run only the two sound switches
   show, and pause comes with the run.
@@ -231,7 +244,7 @@ and pulls back a little for each of them, so nobody stands between it and the le
   (`photographs.ts`, `photo-scenes.ts`), and the films (`films/`, one file each: who is in it, what they do, and its shots), shot by `filming.ts` and
   `operator.ts`. Where the camera stands is `shots.ts` and
   `two-shot.ts`; what shows the way, `nudge.ts`, `compass.ts` and `guiding.ts`; what glows as the lead comes near, `beacons.ts`. The place that
-  answers is `living.ts` (`world/fire.ts`, `loose.ts`, `toys.ts`, `curtain.ts`, `litter.ts`, `flutter.ts`, and `fx/rubble.ts`, `air.ts`, `flame.ts`, `prints.ts`).
+  answers is `living.ts` (`world/fire.ts`, `loose.ts`, `toys.ts`, `curtain.ts`, `larder.ts`, `swinging.ts`, `litter.ts`, `flutter.ts`, and `fx/rubble.ts`, `air.ts`, `flame.ts`, `prints.ts`).
   Where a machine cannot keep up, `pace.ts` asks less of it a step at a time: fewer pixels, shadows drawn less often. Still parts of one stuff are joined into one
   (`world/fuse.ts`), so there is less to draw. The world and the family are made a part at a time
   (`assemble.ts`), after the page has answered the platform, so it can be started at once. With no graphics card (the picture drawn in
@@ -272,11 +285,15 @@ CMU=cmu-mocap/data python3 art/motion/build.py && npx prettier --write src/view/
 ```
 
 In the game, `src/view/body/moves.ts` unpacks and blends them; `mover.ts` goes from one to the next; `wear.ts` puts them on a body under whatever pose it
-is asked to hold (a hand-key keeps its arms, a seat its legs); `feet.ts` keeps the feet on the ground; `quiet.ts` has the few things nobody
-recorded. Who does what, and when, is `acting.ts` and `antics.ts`.
+is asked to hold (a hand-key keeps its arms, a seat its legs); `feet.ts` keeps the feet on the ground; `quiet.ts` and `hug.ts` have the few things nobody
+recorded; `grasp.ts` brings what a hand holds the right way up to where it goes. Who does what, and when, is `acting.ts`, `antics.ts`, `hugs.ts`, `dressing.ts` and `table/`.
+
+The ancestors are drawn a whole company at once, so none has a skeleton of its own. `world/spirit-steps.ts` works out every step of every dance ahead, on the body it
+belongs to, and lays them in a picture, a row for each thirtieth of a second; each dancer only says which row they are in, and the graphics card does the
+rest (`world/gathering.ts`). Who dances what, and who comes in behind whom, is `world/choreography.ts`.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
-five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, and a lump of split earth, modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
+five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
 
 `art/serpent/` models the great snake: a coil laid over its own hill, skinned in overlapping scales, and made, if you look closely, of people
 asleep in one another's arms, heads bowed, laid along its whole length; its head, with heavy eyes that are sad and not cruel. `MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/serpent/build.py` packs

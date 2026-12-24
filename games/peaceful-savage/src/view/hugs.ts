@@ -2,7 +2,6 @@ import { Vector3 } from "three";
 
 import type { EffectName } from "../audio.ts";
 import { type HeroId, ticksPerSecond } from "../rules/constants.ts";
-import { creationOf } from "../rules/create.ts";
 import { blocked } from "../rules/geometry.ts";
 import { walls } from "../rules/layout.ts";
 import type { PlayState } from "../rules/types.ts";
@@ -78,7 +77,8 @@ export function createHugs(): Hugs {
         seen = news.tick;
         if (state.tick - news.tick < ticksPerSecond) {
           if (news.kind === "found") begin(party.at(-1));
-          else if (news.kind === "made") begin(creationOf(news.detail)?.hero);
+          else if (news.kind === "made")
+            begin(party.find((hero) => hero === news.detail));
         }
       }
       if (asked !== null && asked < last && may && now === null) {

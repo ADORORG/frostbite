@@ -60,7 +60,8 @@ export function createDressing(): Dressing {
       if (!on()) return false;
       const before = since;
       since = may ? since + dt : Number.POSITIVE_INFINITY;
-      if (before < changesAt && since >= changesAt) worn = (worn + 1) % outfits;
+      if (may && before < changesAt && since >= changesAt)
+        worn = (worn + 1) % outfits;
       return on();
     },
     get worn() {

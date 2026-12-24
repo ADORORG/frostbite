@@ -79,7 +79,7 @@ export function noteFor(phase: Phase): string {
   if (phase === "over" || phase === "ending") return "";
   if (phase === "running")
     return byInput(
-      "Arrows walk, Shift runs, Space jumps. E acts, and held, breathes in. Q opens vision.",
+      "Arrows walk, Shift runs, Space jumps, H hugs. E acts, and held, breathes in. Q opens vision.",
       "Drag to walk and further to run. Tap to act or sit, and hold to breathe in.",
     );
   return byInput(

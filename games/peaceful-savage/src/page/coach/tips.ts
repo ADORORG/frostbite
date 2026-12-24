@@ -115,6 +115,9 @@ export function createTips(): Tips {
     if (state.tick > second * 45) {
       const jump = once("jump", handTips.jump, true);
       if (jump !== null) return jump;
+      const hug =
+        state.party.length > 0 ? once("hug", handTips.hug, true) : null;
+      if (hug !== null) return hug;
     }
     for (const [kind, there] of sides) {
       if (!state.sparky || said.has(kind) || !there(state)) continue;
