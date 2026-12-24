@@ -171,15 +171,6 @@ export function actInMoment(state: PlayState): Stepped<PlayState> {
   );
 }
 
-// Nobody is held in a moment they do not want: the lead may walk away from any of them, and it waits as it was. Only on the hill, once the
-// giant snake is awake, does the family see it through.
-export function leave(state: PlayState): Stepped<PlayState> {
-  if (state.moment === null) return refuse("no moment is going");
-  if (state.moment.kind === "finale")
-    return refuse("the family sees this one through");
-  return ok({ ...state, moment: null });
-}
-
 // Letting go of the act key ends a breath in: four counts, near enough, and the breath out begins; too short or too long, and it is
 // begun again.
 export function release(state: PlayState): Stepped<PlayState> {
