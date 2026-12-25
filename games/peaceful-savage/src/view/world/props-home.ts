@@ -1,10 +1,11 @@
-import { CylinderGeometry, Mesh, SphereGeometry, TorusGeometry } from "three";
+import { CylinderGeometry, Mesh } from "three";
 
-import { glowing, painted } from "../palette.ts";
+import { glowing } from "../palette.ts";
 import { type Builder, gathered, stuffOf } from "./props-make.ts";
-import { ball, block, cushion, drum, turned } from "./shapes.ts";
+import { ball, block, cushion, turned } from "./shapes.ts";
+import { vanity } from "./vanity.ts";
 
-// The toaster, the toy chest, the traffic light in the meadow and the vanity.
+// The toaster, the toy chest, the traffic light in the meadow and the vanity (vanity.ts).
 export const homely: Readonly<Record<string, Builder>> = {
   toaster: ({ accent, tone }) => {
     const made = stuffOf(tone);
@@ -77,47 +78,5 @@ export const homely: Readonly<Record<string, Builder>> = {
       ],
     };
   },
-  vanity: ({ accent, size: [w, h, d], tone }) => {
-    const made = stuffOf(tone);
-    const wood = made("#b98a5e", "wood");
-    const glass = new Mesh(
-      new SphereGeometry(1, 32, 12),
-      painted(tone, { color: "#cfd6e6", roughness: 0.06, stuff: "metal" }),
-    );
-    glass.scale.set(0.27, 0.36, 0.012);
-    glass.position.set(0, h + 0.38, -d / 2 + 0.06);
-    const rim = new Mesh(
-      new TorusGeometry(1, 0.05, 8, 48),
-      made("#d9973f", "brass"),
-    );
-    rim.scale.set(0.28, 0.37, 0.3);
-    rim.position.copy(glass.position);
-    return {
-      parts: [
-        block(wood, [w, 0.05, d], [0, h - 0.03, 0]),
-        block(wood, [w * 0.92, 0.17, d * 0.9], [0, h - 0.14, 0]),
-        ...[-1, 1].flatMap((x) =>
-          [-1, 1].map((z) =>
-            drum(
-              made("#d9973f", "brass"),
-              0.014,
-              h - 0.2,
-              [x * w * 0.42, (h - 0.2) / 2, z * d * 0.38],
-              8,
-            ),
-          ),
-        ),
-        glass,
-        rim,
-        ...Array.from({ length: 9 }, (_, k) => {
-          const a = (k / 8) * Math.PI;
-          return ball(accent, 0.02, [
-            Math.cos(a) * 0.33,
-            h + 0.38 + Math.sin(a) * 0.42,
-            -d / 2 + 0.07,
-          ]);
-        }),
-      ],
-    };
-  },
+  vanity,
 };

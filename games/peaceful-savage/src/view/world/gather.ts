@@ -12,6 +12,7 @@ import { groundAt, pond } from "./meadow.ts";
 import { hung } from "./hung.ts";
 import { modelled } from "./modelled.ts";
 import { plainStuff, relicOnStand, relicStuffs } from "./relics.ts";
+import { moon } from "./vanity.ts";
 import { metres } from "./rooms.ts";
 
 // How near (millimetres, in the same room) the lead must be for a glass to show the world.
@@ -107,6 +108,11 @@ export function buildGathered(pixels: number): Gathered {
     group.add(made.group);
     return made;
   });
+  // And the round glass of the vanity, which only shows whoever stands before it.
+  const round = lookingGlass(moon.half, moon.half, pixels, false);
+  round.group.position.copy(moon.at);
+  round.group.rotation.y = moon.turn;
+  group.add(round.group);
   const threads = Array.from({ length: 6 }, () => {
     const coil = skein();
     group.add(coil);
@@ -160,16 +166,23 @@ export function buildGathered(pixels: number): Gathered {
         made.rotation.y = Math.sin(time * 0.6 + index) * 0.2;
       });
       // A glass is silver until it has shown someone themself; then it holds a warm gold.
+      const shows =
+        pixels > 0 && (state.moment === null || state.moment.kind === "mirror");
+      const off = (at: { readonly x: number; readonly z: number }): number =>
+        zoneAt(at) === zoneAt(state)
+          ? Math.hypot(at.x - state.x, at.z - state.z)
+          : Number.POSITIVE_INFINITY;
+      const before = shows && off(moon.stand) < moon.reach;
+      round.update(false, time, before);
       glasses.forEach((glass, index) => {
         const at = mirrors[index];
-        // The world is drawn again for a glass, so only for one that is being looked into, or could be: near by, with nothing being made.
+        // The world is drawn again for a glass, so only for one that is being looked into, or could be: near by, with nothing being made,
+        // and never for two at once.
         const near =
           at !== undefined &&
-          zoneAt(at) === zoneAt(state) &&
-          pixels > 0 &&
-          (state.moment === null || state.moment.kind === "mirror") &&
-          Math.hypot(at.x - state.x, at.z - state.z) <
-            (at.id === "pond" ? pondReach : glassReach);
+          shows &&
+          !before &&
+          off(at) < (at.id === "pond" ? pondReach : glassReach);
         glass.update(state.mirrorsUsed[index] === true, time, near);
       });
       threads.forEach((coil, index) => {

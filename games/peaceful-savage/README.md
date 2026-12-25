@@ -94,7 +94,8 @@ it open, and a thin line of gold shows how long is left.
 
 **The family's deck** is a card game for feelings, for playing together: draw a card (light, seeing each other, or deep), hear one of the
 family answer it first, and answer it or pass. Done together, the whole family does it, in a way that suits the card. Nothing is typed, kept
-or scored, and passing is always there. It stands on its own table in the hall: a printed box, shut until the tree is touched, which then opens
+or scored, and passing is always there. It is the owner's own game, ME.SAW.ME.: its name is stacked on the back of every card and on
+the box, with the ancestor tree faint under it. It stands on its own table in the hall: a printed box, shut until the tree is touched, which then opens
 and deals itself into a fan on a velvet runner, in its own colours while the hall is still grey. Picked up, it opens again in the hand; three
 cards, one of each kind, stay on the table (`src/view/deck/`).
 
@@ -102,6 +103,10 @@ cards, one of each kind, stay on the table (`src/view/deck/`).
 and twenty silver strings in six courses. Each thread that is brought home runs down one course as light and wakes the bead over it. It greets
 whoever comes up to it, plays under their hand as they walk along it, answers each movement of the weaving, and gives its threads up one after
 another in the film of the jackets (`src/view/world/harp.ts`, its notes in `src/sound/harp.ts`). The rules call it the loom.
+
+**The vanity** is of a piece with it: one ribbon of mother of pearl that lies along the floor, turns up and over into the top, and winds in round a
+drawer like a nautilus, with a round glass held in the crook of a second. The glass shows whoever stands before it, as the four on the walls do in
+their new frames; only one is ever drawn at a time. Tidying it stands the bottles in a row and brings up its lights (`src/view/world/vanity.ts`).
 
 **Toys and curtains.** Open the children's chest and its toys leap out, a bear, a robot, a top, a duck, an engine and a long-necked beast of
 felt: they bounce, right themselves and each does what it does (the robot marches, the top spins till it falls over), and can be kicked about until
@@ -309,7 +314,7 @@ rest (`world/gathering.ts`). Going from one dance to another, each turns round t
 on the way (`test/dance-changes.unit.test.ts`). Who dances what, and who comes in behind whom, is `world/choreography.ts`.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
-five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), and the coats in the hall (`coats.py`: cut from a pattern, put on a hanger and left to fall in Blender's cloth simulation, then lined, collared and buttoned), and the family's deck (`cards.py`: the box and its lid, the cards, the table on its four sweeping legs, and a runner laid over it by the same simulation), and Mama's harp (`harp.py`), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
+five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), and the coats in the hall (`coats.py`: cut from a pattern, put on a hanger and left to fall in Blender's cloth simulation, then lined, collared and buttoned), and the family's deck (`cards.py`: the box and its lid, the cards, the table on its four sweeping legs, and a runner laid over it by the same simulation), Mama's harp (`harp.py`), and her vanity and the frames of the looking glasses (`vanity.py`), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
 
 `art/serpent/` models the great snake: a coil laid over its own hill, skinned in overlapping scales, and made, if you look closely, of people
 asleep in one another's arms, heads bowed, laid along its whole length; its head, with heavy eyes that are sad and not cruel. `MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/serpent/build.py` packs

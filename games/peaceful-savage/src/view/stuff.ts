@@ -149,13 +149,13 @@ const makings: Readonly<Record<Stuff, Making>> = {
   nacre: {
     colour: "diffuseColor.rgb *= 0.93 + 0.12 * cloud_(vRest * 5.0);",
     physical: {
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.2,
       iridescence: 1,
       iridescenceIOR: 1.9,
       iridescenceThicknessMaximum: 460,
-      metalness: 0.45,
-      roughness: 0.28,
+      metalness: 0.35,
+      roughness: 0.34,
     },
   },
   petal: {

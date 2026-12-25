@@ -16,6 +16,7 @@ from living import LIVING
 from relics import RELICS, stand
 from solids import Thing, lathe, put, slab, wire
 from toys import TOYS
+from vanity import VANITY
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "../../src/view/world/data/things.json")
@@ -133,7 +134,7 @@ def main():
         made[f"tier{k}"] = tier(k)
     for name, build in RELICS.items():
         made[f"relic-{name}"] = build()
-    for name, build in {**LIVING, **TOYS, **LARDER, **CLOSET, **COATS, **CARDS, **HARP}.items():
+    for name, build in {**LIVING, **TOYS, **LARDER, **CLOSET, **COATS, **CARDS, **HARP, **VANITY}.items():
         made[name] = build()
     made["stand"] = Thing()
     stand(made["stand"])

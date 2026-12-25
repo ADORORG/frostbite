@@ -1,19 +1,20 @@
 import {
   CircleGeometry,
   Color,
+  type DataTexture,
   Group,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   ShaderMaterial,
-  TorusGeometry,
 } from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 
 import { clock } from "../matter.ts";
-import { glowing, texture } from "../palette.ts";
+import { glowing, painted, texture } from "../palette.ts";
+import { modelled } from "./modelled.ts";
 
-// Glass that shows what stands before it: the looking glasses on the walls of the house, each an oval in a gold frame, and the still
+// Glass that shows what stands before it: the looking glasses on the walls of the house and the one on the vanity, and the still
 // pond in the meadow, which shows the sky, the trees and whoever wades in it, with a slow ripple. Each is the world drawn once more, as
 // the glass sees it, onto a small picture of its own (only while the glass is on the screen). A glass is silver until it has shown
 // someone themself; then it holds a warm gold.
@@ -82,8 +83,22 @@ const rippling = {
 };
 
 // The sheen a glass shows while it is too far away to show the world.
-const sheen = (colour: string): Mesh =>
-  new Mesh(new CircleGeometry(1, 40), new MeshBasicMaterial({ color: colour }));
+// A dusk of two blues with the light lying across it aslant, as a glass has that nobody stands before.
+let dusk: DataTexture | null = null;
+const sheen = (): Mesh => {
+  dusk ??= texture(64, (x, y) => {
+    const [across, up] = [x / 63, y / 63];
+    const slant = (at: number, wide: number): number =>
+      Math.exp(-(((across + up * 0.55 - at) / wide) ** 2));
+    const light =
+      0.24 + 0.2 * up + 0.3 * slant(0.62, 0.1) + 0.14 * slant(0.9, 0.05);
+    return [light * 205, light * 214, light * 255, 255];
+  });
+  return new Mesh(
+    new CircleGeometry(1, 48),
+    new MeshBasicMaterial({ map: dusk }),
+  );
+};
 
 // The colour a glass lays over what it shows.
 const tintOf = (glass: Reflector): Color | null => {
@@ -96,14 +111,36 @@ const tintOf = (glass: Reflector): Color | null => {
   return held instanceof Color ? held : null;
 };
 
-// A looking glass, `wide` by `high` (metres, half of each), facing +z with its middle at the origin; `pixels` is how fine its picture.
+// What frames one: a ribbon of mother of pearl with a line of light in it, and a gold bow that curls over the top (art/things/vanity.py). Like the
+// line-work it never greys, so there is always a glass to be found.
+const always = { value: 1 };
+function frameOf(): Group {
+  const gold = painted(always, {
+    color: "#ffffff",
+    stuff: "brass",
+    vertexColors: true,
+  });
+  return modelled(
+    "mirrorframe",
+    {
+      light: glowing("#ffb53a", 1.1),
+      pearl: glowing("#ffe9c4", 1.4),
+      shell: painted(always, { color: "#efe6f7", stuff: "nacre" }),
+    },
+    gold,
+  );
+}
+
+// A looking glass, `wide` by `high` (metres, half of each), facing +z with its middle at the origin; `pixels` is how fine its picture. A tall
+// one, half a metre by 0.8, has its frame made for it; any other hangs in what was made to hold it.
 export function lookingGlass(
   wide: number,
   high: number,
   pixels: number,
+  framed = true,
 ): Glass {
   const group = new Group();
-  const glass = new Reflector(new CircleGeometry(1, 40), {
+  const glass = new Reflector(new CircleGeometry(1, 48), {
     clipBias: 0.003,
     color: silver,
     multisample: 0,
@@ -112,14 +149,10 @@ export function lookingGlass(
     textureWidth: Math.round(pixels * 1.3),
   });
   glass.scale.set(wide, high, 1);
-  const plain = sheen("#8f97b8");
+  const plain = sheen();
   plain.scale.set(wide, high, 1);
-  const frame = new Mesh(
-    new TorusGeometry(1, 0.045, 8, 48),
-    glowing("#e0b04a", 0.6),
-  );
-  frame.scale.set(wide * 1.03, high * 1.02, 0.6);
-  group.add(glass, plain, frame);
+  group.add(glass, plain);
+  if (framed) group.add(frameOf());
   const tint = tintOf(glass);
   return {
     group,
