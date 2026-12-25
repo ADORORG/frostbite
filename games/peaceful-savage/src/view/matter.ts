@@ -63,6 +63,8 @@ export interface Extra {
   readonly vertexHead?: string;
   readonly move?: string;
   readonly uniforms?: WebGLProgramParametersWithUniforms["uniforms"];
+  // How much of the light that beckons it takes on (all, unless this says less). Its key must then be its own.
+  readonly beckons?: number;
 }
 
 export function matter<M extends MeshStandardMaterial>(
@@ -113,7 +115,7 @@ ${extra.move ?? ""}
       )
       .replace(
         "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>\n${extra.glow ?? ""}${beckonGlow}`,
+        `#include <emissivemap_fragment>\n${extra.glow ?? ""}${beckonGlow(extra.beckons)}`,
       )
       .replace(
         "#include <dithering_fragment>",

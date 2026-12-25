@@ -2,6 +2,7 @@ import { Group, Mesh, PointLight, Vector3 } from "three";
 
 import { stool } from "../body/poses.ts";
 import { taperedTube } from "../body/tube.ts";
+import { buildDeckTable } from "../deck/table.ts";
 import { glowing, painted } from "../palette.ts";
 import { groundAt } from "./meadow.ts";
 import type { Rooms } from "./rooms.ts";
@@ -10,7 +11,7 @@ import { type Wing, woodFor } from "./west.ts";
 
 // The east wing's furniture and the hall's. The office: Daddy's desk and its locked drawer, the armchair (his books are in books.ts). The
 // parents' room: the round bed and Mama's loom (strung with each thread as it is gathered). The hall: the couch, the little table with the
-// Latimer lamp (the light that would not go out), the deck of a hundred cards by the tree. In the meadow, the bench.
+// Latimer lamp (the light that would not go out), the family's deck of cards by the tree (its table is in deck/table.ts). In the meadow, the bench.
 export function buildEast(rooms: Rooms, lights: boolean): Wing {
   const group = new Group();
   const t = rooms.tones;
@@ -166,29 +167,9 @@ export function buildEast(rooms: Rooms, lights: boolean): Wing {
     lamp.position.set(2.05, 1.1, 11.8);
     group.add(lamp);
   }
-  group.add(
-    turned(
-      wood("hall", "#6b4426"),
-      [
-        [0.24, 0],
-        [0.23, 0.04],
-        [0.09, 0.12],
-        [0.06, 0.5],
-        [0.1, 0.86],
-        [0.3, 0.965],
-        [0.31, 0.985],
-        [0.3, 1],
-        [0, 1],
-      ],
-      [2.55, 0, 6.0],
-    ),
-  );
-  const card = block(
-    glowing("#ffd27a", 0.8),
-    [0.02, 0.32, 0.22],
-    [2.3, 1.35, 6.0],
-  );
-  group.add(card);
+  // The family's deck, laid out on a table of its own by the tree.
+  const deck = buildDeckTable(t.hall);
+  group.add(deck.group);
   // The bench in the meadow, on the ground as it lies there, its back to the house.
   const lawn = groundAt(-3.2, -4.15);
   // Slats of wood bent over three hoops of bronze, seat and back in one curve.
@@ -243,10 +224,7 @@ export function buildEast(rooms: Rooms, lights: boolean): Wing {
       });
       filament.emissiveIntensity =
         (state.sparky ? 6 : 4) + Math.sin(time * 5) * 0.4;
-      card.visible = state.touchedTree;
-      card.position.y =
-        1.35 + (state.deck ? 0.25 + Math.sin(time * 2) * 0.05 : 0);
-      card.rotation.y = state.deck ? time : 0;
+      deck.update(state, time, dt);
     },
   };
 }

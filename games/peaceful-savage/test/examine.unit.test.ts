@@ -20,6 +20,29 @@ import { led } from "./support/states.ts";
 freshPages();
 
 describe("holding a thing up close", () => {
+  it("only sways what is there to be read, so the deck's cards always show their faces", () => {
+    const page = standing();
+    page.aside.hear(news("deck", ""), led({ deck: true }));
+    const seen: number[] = [];
+    for (let k = 0; k < 140; k += 1) {
+      const held = page.on(100);
+      if (held?.kind !== "close") throw new Error("nothing held up");
+      expect(held.close.find).toBe("deck");
+      seen.push(held.close.round);
+    }
+    expect(Math.min(...seen)).toBeGreaterThan(-0.55);
+    expect(Math.max(...seen)).toBeLessThan(0.4);
+    expect(Math.max(...seen) - Math.min(...seen)).toBeGreaterThan(0.6);
+    // Until it is taken in hand: then it stays as it is left.
+    press("ArrowRight");
+    const left = page.on();
+    page.on(2_000);
+    const later = page.on(2_000);
+    if (left?.kind !== "close" || later?.kind !== "close")
+      throw new Error("put away too soon");
+    expect(later.close.round).toBe(left.close.round);
+  });
+
   it("stands the run still, turns it, looks nearer, and puts a relic in the backpack by way of what it did", () => {
     const page = standing();
     expect(page.aside.still()).toBe(false);

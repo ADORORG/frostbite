@@ -84,7 +84,13 @@ export function createExaminer(
     stashedAt = null;
     const prompt = promptOf(thing);
     // A photograph or a card is for reading: it does not turn its back by itself.
-    turner.reset(!isPhoto(thing) && prompt === null);
+    turner.reset(
+      isPhoto(thing) || prompt !== null
+        ? "still"
+        : thing === "deck"
+          ? "sways"
+          : "turns",
+    );
     const said = findWords(thing);
     words.kind.textContent = said.kind;
     words.name.textContent = said.name;

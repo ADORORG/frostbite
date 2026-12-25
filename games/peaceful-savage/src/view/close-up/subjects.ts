@@ -11,7 +11,6 @@ import {
   Vector3,
 } from "three";
 
-import { promptCards } from "../../script/deck.ts";
 import {
   clueFinds,
   type Find,
@@ -27,6 +26,7 @@ import {
 } from "../../script/finds.ts";
 import { clueLines } from "../../script/lines.ts";
 import { clock } from "../matter.ts";
+import { buildHeldDeck } from "../deck/held.ts";
 import { noise } from "../palette.ts";
 import { makers } from "../world/creations.ts";
 import { relicAlone } from "../world/relics.ts";
@@ -120,36 +120,6 @@ void main() {
   return group;
 }
 
-// The deck: its cards squared up, the top one a little out of line, in a band of gold.
-function deck(): Group {
-  const group = new Group();
-  const back = deckBack();
-  const [first] = promptCards.keys();
-  const front = promptFront(first ?? 0);
-  for (let k = 0; k < 13; k += 1) {
-    const one = cardWith(k === 0 ? front : null, k === 12 ? back : null);
-    one.position.z = (6 - k) * 0.019;
-    const off = k === 12 ? 0.16 : (((k * 7) % 5) - 2) * 0.008;
-    one.rotation.z = off;
-    group.add(one);
-  }
-  const band = new Mesh(
-    new TorusGeometry(0.5, 0.012, 8, 60),
-    new MeshPhysicalMaterial({
-      color: "#ffc24a",
-      emissive: "#a3601a",
-      emissiveIntensity: 0.4,
-      metalness: 0.9,
-      roughness: 0.25,
-    }),
-  );
-  band.scale.set(0.78, 0.31, 1);
-  band.rotation.x = Math.PI / 2;
-  band.position.y = -0.3;
-  group.add(band);
-  return group;
-}
-
 // A jacket with nobody in it, hanging in the air as if somebody were.
 function hanging(dressed: Dressed): Group {
   const group = new Group();
@@ -236,7 +206,10 @@ export function createSubjects(dressed: Dressed): Subjects {
         },
       };
     }
-    if (find === "deck") return { glow: glows.deck, group: fitted(deck()) };
+    if (find === "deck") {
+      const { group, show } = buildHeldDeck();
+      return { glow: glows.deck, group: fitted(group, 1.45), update: show };
+    }
     if (find === "jacket")
       return { glow: glows.jacket, group: fitted(hanging(dressed), 1.75) };
     const thread = fitted(skein());

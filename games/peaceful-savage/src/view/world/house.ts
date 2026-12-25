@@ -164,9 +164,16 @@ export function buildHouse(rooms: Rooms, amount = 1): House {
       0.08,
     );
     for (const height of [wallHeight - 0.18, 1.0]) {
-      const strip = new Mesh(prism(band, 0.035), line);
-      strip.position.y = height;
+      // Under the ceiling it is a line of light; at the height of a hand, a rail of brass with only a thread of light let into it.
+      const rail = height < 2;
+      const strip = new Mesh(prism(band, rail ? 0.005 : 0.035), line);
+      strip.position.y = height + (rail ? 0.013 : 0);
       group.add(strip);
+      for (const up of rail ? [0, 0.018] : []) {
+        const brass = new Mesh(prism(band, 0.013), rib);
+        brass.position.y = height + up;
+        group.add(brass);
+      }
     }
   }
   // Over every doorway, the wall comes down in a tall oval arch, edged in gold on both faces.

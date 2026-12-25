@@ -35,6 +35,7 @@ const sizes: Readonly<Record<string, readonly [number, number, number]>> = {
   books: [1.6, 1.3, 0.4],
   clue: [0.4, 0.2, 0.4],
   couch: [2, 0.5, 0.6],
+  deck: [0.34, 0.5, 0.56],
   drawer: [0.8, 0.55, 0.5],
   fireeast: [0.6, 0.45, 0.6],
   firewest: [0.6, 0.45, 0.6],

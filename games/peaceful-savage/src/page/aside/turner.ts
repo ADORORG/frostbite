@@ -1,5 +1,7 @@
 // Turning a thing that is held up: a drag, or the arrows, turns it; a scroll, a pinch, or + and - bring it nearer. Left alone it turns slowly by
-// itself, until it is first touched.
+// itself, until it is first touched; what is there to be read only sways, so that its front is always seen.
+export type Idling = "still" | "sways" | "turns";
+
 export interface Turner {
   readonly near: number;
   readonly over: number;
@@ -7,7 +9,7 @@ export interface Turner {
   frame(dt: number): void;
   // A key heard: whether it was one of these.
   key(code: string, key: string): boolean;
-  reset(turning: boolean): void;
+  reset(idling: Idling): void;
 }
 
 const [farthest, nearest] = [0.75, 2.4];
@@ -31,6 +33,7 @@ export function createTurner(box: HTMLElement): Turner {
   let near = 1;
   let spin = 0;
   let touched = false;
+  let swayed: number | null = null;
   let pinched = 0;
   const held = new Set<string>();
   const pointers = new Map<number, { x: number; y: number }>();
@@ -39,6 +42,7 @@ export function createTurner(box: HTMLElement): Turner {
   };
   const touch = (): void => {
     touched = true;
+    swayed = null;
     spin = 0;
   };
   const tip = (by: number): void => {
@@ -99,6 +103,10 @@ export function createTurner(box: HTMLElement): Turner {
         tip(up * dt * 1.8);
       }
       if (pointers.size > 0) return;
+      if (swayed !== null) {
+        swayed += dt;
+        round = -0.08 - 0.42 * Math.cos(swayed * 0.6);
+      }
       round += spin * dt;
       if (touched) spin *= Math.exp(-dt * 2.2);
     },
@@ -117,11 +125,12 @@ export function createTurner(box: HTMLElement): Turner {
     get over() {
       return over;
     },
-    reset(slowly) {
+    reset(idling) {
       round = -0.5;
       over = 0.12;
       near = 1;
-      spin = slowly ? 0.45 : 0;
+      spin = idling === "turns" ? 0.45 : 0;
+      swayed = idling === "sways" ? 0 : null;
       touched = false;
       held.clear();
       pointers.clear();

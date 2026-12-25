@@ -20,7 +20,9 @@ export function hangingOver({ at, target }: Candidate): Vector3 {
           ? 1.8
           : "id" in target && target.id === "tree"
             ? 1.75
-            : 1.5;
+            : "id" in target && target.id === "deck"
+              ? 1.3
+              : 1.5;
   const [x, z] = [at.x / 1000, at.z / 1000];
   return new Vector3(x, groundAt(x, z) + high, z);
 }

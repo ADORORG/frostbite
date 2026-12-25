@@ -24,7 +24,8 @@ uniform vec3 beckonAt[${String(beckonMost)}];
 uniform vec3 beckonHalf[${String(beckonMost)}];
 uniform vec3 beckonTint[${String(beckonMost)}];`;
 
-export const beckonGlow = `
+// `much`: how much of it a stuff takes on (all of it, unless it is a picture to be read through the light).
+export const beckonGlow = (much = 1): string => `
 {
   float beckonRim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.4);
   for (int i = 0; i < ${String(beckonMost)}; i += 1) {
@@ -32,7 +33,7 @@ export const beckonGlow = `
     float beckonIn = 1.0 - smoothstep(0.35, 1.0, beckonOff.x + beckonOff.y + beckonOff.z);
     float beckonUp = (vWhere_.y - beckonAt[i].y) / (2.0 * beckonHalf[i].y) + 0.5;
     float beckonBand = (beckonUp - fract(savageClock * 0.4 + float(i) * 0.37) * 1.7 + 0.35) * 7.0;
-    totalEmissiveRadiance += beckonTint[i] * beckonIn * (0.02 + beckonRim * 0.75 + 0.34 * exp(-beckonBand * beckonBand));
+    totalEmissiveRadiance += beckonTint[i] * beckonIn * ${much.toFixed(2)} * (0.02 + beckonRim * 0.75 + 0.34 * exp(-beckonBand * beckonBand));
   }
 }`;
 
