@@ -1,4 +1,5 @@
 import { deckWords, promptCards, type Suit } from "../../script/deck.ts";
+import { ancestorTree, stackedName } from "./emblem.ts";
 
 // What is printed on the family's deck: its cards, its box and the runner it is laid out on. Whatever is gold is pressed in foil, so each is
 // painted twice: once in its colours, and once to say which of it shines (sheets.ts).
@@ -151,27 +152,9 @@ export function paintFront(
   });
 }
 
-// A tree of light whose roots mirror its boughs, about the middle of where the pen is.
-function treeOfLight(pen: CanvasRenderingContext2D, gold: string): void {
-  pen.strokeStyle = gold;
-  pen.lineWidth = 4;
-  for (const way of [1, -1])
-    for (let k = -3; k <= 3; k += 1) {
-      const [x, y] = [k * 62, -way * (300 - Math.abs(k) * 34)];
-      pen.beginPath();
-      pen.moveTo(0, 0);
-      pen.bezierCurveTo(0, -way * 150, k * 52, -way * 130, x, y);
-      pen.stroke();
-      pen.beginPath();
-      pen.arc(x, y, way > 0 ? 13 : 6, 0, Math.PI * 2);
-      pen.stroke();
-    }
-  pen.beginPath();
-  pen.arc(0, 0, 40, 0, Math.PI * 2);
-  pen.fillStyle = gold;
-  pen.fill();
-}
+const faint = "rgba(255, 207, 106, 0.3)";
 
+// The back of every card: the game's name, and the ancestor tree under it as faint as a watermark.
 export function paintBack(
   pen: CanvasRenderingContext2D,
   { gold, plain }: Inks = colours,
@@ -181,7 +164,8 @@ export function paintBack(
   border(pen, 720, 1020);
   pen.save();
   pen.translate(360, 510);
-  treeOfLight(pen, gold("#ffcf6a"));
+  ancestorTree(pen, plain(faint));
+  stackedName(pen, { edge: plain("#1f1050"), gold: gold("#ffcf6a") });
   pen.restore();
 }
 
@@ -230,13 +214,16 @@ export function paintBox(
   };
   panel(0, deep, wide, high, () => {
     pen.save();
-    pen.translate(wide / 2, 720);
-    pen.scale(1.42, 1.42);
-    treeOfLight(pen, foil);
+    pen.translate(wide / 2, 900);
+    pen.scale(1.95, 1.95);
+    ancestorTree(pen, plain(faint));
     pen.restore();
-    // Its name stands in a band of its own, clear of the tree.
-    name(wide / 2, 1_350, 138);
-    signs(wide / 2, 1_570, 78, 250);
+    // Its name stands below where the lid parts from the box, so it is there to be read with the lid up.
+    pen.save();
+    pen.translate(wide / 2, 1_236);
+    stackedName(pen, { edge: plain("#2a1466"), gold: foil }, 236);
+    pen.restore();
+    signs(wide / 2, 1_670, 62, 230);
   });
   for (const x of [wide, wide * 2 + deep])
     panel(x, deep, deep, high, () => {

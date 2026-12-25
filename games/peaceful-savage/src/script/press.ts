@@ -167,8 +167,8 @@ export const sidePresses = {
   },
   deck: {
     first: say(
-      "The family cards! Press [E] and I'll bring them along.",
-      "The family cards! Tap and I'll bring them along.",
+      "It's ME.SAW.ME.! Press [E] and I'll bring our cards along.",
+      "It's ME.SAW.ME.! Tap and I'll bring our cards along.",
       "smile",
     ),
   },

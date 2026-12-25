@@ -60,7 +60,7 @@ export const visionTips = {
 export const sideTips = {
   deck: say(
     "smile",
-    "Our family card deck's in the hall somewhere, right by the tree.",
+    "ME.SAW.ME., our family card game, is in the hall, right by the tree.",
   ),
   drawer: ownedBy(
     "ali",

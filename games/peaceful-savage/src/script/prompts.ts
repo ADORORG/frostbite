@@ -79,7 +79,7 @@ export function promptFor(
     case "story":
       return {
         bench: "Build the tower again with Kai",
-        deck: "Pick up the family card deck",
+        deck: "Pick up ME.SAW.ME.",
         drawer: "Knock on Daddy's drawer",
         hologram: creationWords.hologram.prompt,
         masterpiece: creationWords.masterpiece.prompt,

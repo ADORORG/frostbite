@@ -79,8 +79,13 @@ describe("what is printed on the family's deck", () => {
     paintFront(pen(), promptCards.length);
     expect(written).toEqual([]);
     paintBox(pen());
-    expect(written.filter((line) => line === deckWords.name)).toHaveLength(4);
+    expect(written.filter((line) => line === deckWords.name)).toHaveLength(3);
+    expect(written.join("")).toContain(deckWords.stacked.join(""));
+    expect(deckWords.stacked.join("")).toBe(deckWords.name);
     expect(written.join(" ")).toContain(deckWords.does);
+    written.length = 0;
+    paintBack(pen());
+    expect(written).toEqual([...deckWords.stacked]);
   });
 
   it("is painted again to say what is foil, with the same gold and never the card's own colours", () => {

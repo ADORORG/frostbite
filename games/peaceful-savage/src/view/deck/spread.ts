@@ -18,7 +18,8 @@ export const boxPlace: Place = {
 };
 export const pilePlace: Place = {
   at: new Vector3(0.3, cloth, -0.062),
-  turn: turned(0, -0.16),
+  // Its name to be read from the room.
+  turn: turned(0, Math.PI - 0.16),
 };
 export const standPlace: Place = {
   at: new Vector3(0.035, cloth, -0.125),

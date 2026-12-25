@@ -20,7 +20,8 @@ export const deckWords = {
   draw: "Draw a card",
   look: "Three kinds of card: light, seeing each other, and deep. You can always pass.",
   move: "Do it together",
-  name: "The family's deck",
+  name: "ME.SAW.ME.",
+  stacked: ["ME.", "SAW.", "ME."],
   pass: "[E] Pass, and put it back",
   suits: {
     deep: "A deep card",

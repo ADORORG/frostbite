@@ -107,7 +107,7 @@ export const newsLines: Readonly<Record<string, Line | undefined>> = {
   deck: line(
     "lead",
     "smile",
-    "The family cards! There's one in here for every feeling we've got.",
+    "ME.SAW.ME.! There's a card in here for every feeling we've got.",
   ),
   drawer: line(
     "ali",
