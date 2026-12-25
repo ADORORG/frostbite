@@ -30,18 +30,21 @@ const bottles = [
   { left: [0.045, -0.085, 1.6], tidy: [-0.018, -0.05, 0] },
 ] as const;
 
+// The light that beckons to it only brushes it, so velvet stays velvet and wood wood.
+const soft = { beckons: 0.22, key: "vanity" } as const;
+
 export const vanity: Builder = ({ tone }) => {
-  const gold = painted(tone, {
-    color: "#ffffff",
-    stuff: "brass",
-    vertexColors: true,
-  });
+  const gold = painted(
+    tone,
+    { color: "#ffffff", stuff: "brass", vertexColors: true },
+    soft,
+  );
   const wood = { color: "#7c2f1a", stuff: "wood" } as const;
-  const pearl = painted(tone, {
-    color: "#ffffff",
-    stuff: "nacre",
-    vertexColors: true,
-  });
+  const pearl = painted(
+    tone,
+    { color: "#ffffff", stuff: "nacre", vertexColors: true },
+    soft,
+  );
   const light = glowing("#ffbe63", 0);
   const lamps = glowing("#ffe6c0", 0);
   const glass = painted(tone, {
@@ -54,8 +57,8 @@ export const vanity: Builder = ({ tone }) => {
   glass.depthWrite = false;
   const stuffs: Readonly<Record<string, Material>> = {
     beads: pearl,
-    board: painted(tone, wood),
-    drawer: painted(tone, wood),
+    board: painted(tone, wood, soft),
+    drawer: painted(tone, wood, soft),
     drawerpearl: pearl,
     glass,
     light,
@@ -65,13 +68,13 @@ export const vanity: Builder = ({ tone }) => {
       stuff: "lacquer",
       vertexColors: true,
     }),
-    shell: painted(tone, { color: "#efe6f7", stuff: "nacre" }),
+    shell: painted(tone, { color: "#efe6f7", stuff: "nacre" }, soft),
     silver: painted(tone, {
       color: "#dfe6f4",
       roughness: 0.05,
       stuff: "metal",
     }),
-    velvet: painted(tone, { color: "#6d2148", stuff: "linen" }),
+    velvet: painted(tone, { color: "#6d2148", stuff: "linen" }, soft),
   };
   const whole = modelled("vanity", stuffs, gold);
   const drawer = whole.children.filter(
