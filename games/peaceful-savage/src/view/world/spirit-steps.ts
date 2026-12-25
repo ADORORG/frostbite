@@ -4,6 +4,7 @@ import {
   HalfFloatType,
   Matrix4,
   RGBAFormat,
+  Vector3,
 } from "three";
 
 import type { HeroId } from "../../rules/constants.ts";
@@ -46,9 +47,16 @@ interface Take {
 }
 export interface Steps {
   readonly picture: DataTexture;
+  // Where each joint is on the body as it was made, for it to turn about.
+  readonly pivots: readonly Vector3[];
   // The row for so many seconds into a dance, which goes round for ever.
   row(dance: Dance, seconds: number): number;
+  // Which way their hips face so many seconds into a dance, in radians, counted on past a whole turn, so it never jumps.
+  facing(dance: Dance, seconds: number): number;
 }
+// From one way of facing to another, the short way round.
+const shortWay = (from: number, to: number): number =>
+  Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 const open: Pose = both({ ...hand(0.05, 0.1), spread: 0.35 });
 const greeting: Pose = {
@@ -103,6 +111,7 @@ function worked(person: PackedPerson): Steps {
   }
   const across = joints.length * 3;
   const points = new Uint16Array(across * rows * 4);
+  const faces = new Float32Array(rows);
   const posture = newPosture();
   const matrix = new Matrix4();
   for (const name of names) {
@@ -126,6 +135,10 @@ function worked(person: PackedPerson): Steps {
       feet({ drop: 0, dt: 1 / rate, ground: () => 0, own: 0, posture });
       if (k < 0) continue;
       rig.root.updateMatrixWorld(true);
+      const hips = rig.joint("pelvis").matrixWorld.elements;
+      const faced = Math.atan2(hips[8] ?? 0, hips[10] ?? 1);
+      const before = k === 0 ? 0 : (faces[take.from + k - 1] ?? 0);
+      faces[take.from + k] = before + shortWay(before, faced);
       joints.forEach(({ joint, toJoint }, at) => {
         const { elements } = matrix.multiplyMatrices(
           joint.matrixWorld,
@@ -148,14 +161,28 @@ function worked(person: PackedPerson): Steps {
     HalfFloatType,
   );
   picture.needsUpdate = true;
+  const row = (dance: Dance, seconds: number): number => {
+    const take = known.get(dance);
+    if (take === undefined) return 0;
+    const at = Math.floor(seconds * rate) % take.rows;
+    return take.from + (at < 0 ? at + take.rows : at);
+  };
   return {
-    picture,
-    row(dance, seconds) {
+    facing(dance, seconds) {
       const take = known.get(dance);
       if (take === undefined) return 0;
-      const at = Math.floor(seconds * rate) % take.rows;
-      return take.from + (at < 0 ? at + take.rows : at);
+      const first = faces[take.from] ?? 0;
+      const last = faces[take.from + take.rows - 1] ?? 0;
+      // How far round they have come each time the dance begins again.
+      const round = last + shortWay(last, first) - first;
+      const times = Math.floor(Math.floor(seconds * rate) / take.rows);
+      return (faces[row(dance, seconds)] ?? 0) + times * round;
     },
+    picture,
+    pivots: joints.map(({ toJoint }) =>
+      new Vector3().setFromMatrixPosition(toJoint.clone().invert()),
+    ),
+    row,
   };
 }
 

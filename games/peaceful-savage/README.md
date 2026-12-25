@@ -298,7 +298,8 @@ recorded; `grasp.ts` brings what a hand holds the right way up to where it goes.
 
 The ancestors are drawn a whole company at once, so none has a skeleton of its own. `world/spirit-steps.ts` works out every step of every dance ahead, on the body it
 belongs to, and lays them in a picture, a row for each thirtieth of a second; each dancer only says which row they are in, and the graphics card does the
-rest (`world/gathering.ts`). Who dances what, and who comes in behind whom, is `world/choreography.ts`.
+rest (`world/gathering.ts`). Going from one dance to another, each turns round to face the way the next one does, and every joint turns with them, so nobody is squashed
+on the way (`test/dance-changes.unit.test.ts`). Who dances what, and who comes in behind whom, is `world/choreography.ts`.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
 five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), and the coats in the hall (`coats.py`: cut from a pattern, put on a hanger and left to fall in Blender's cloth simulation, then lined, collared and buttoned), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.

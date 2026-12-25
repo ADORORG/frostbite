@@ -107,6 +107,7 @@ export function buildSerpent(fine = true): Serpent {
             dance:
               (["praise", "whirl", "answer", "swing"] as const)[k % 4] ??
               "praise",
+            left: 0,
             much: smooth(start + 0.3, start + 0.9, release),
           },
         },

@@ -35,15 +35,17 @@ export function inNumber(
   const into = time - at * numberLasts;
   const much = smooth(numberLasts - change, numberLasts, into);
   const next = danced(at + 1);
+  // It had begun already, as the last one faded.
+  const before = at > 0 ? change : 0;
   return {
-    // It had begun already, as the last one faded.
-    at: (into + (at > 0 ? change : 0)) * onBeat(now),
+    at: (into + before) * onBeat(now),
     dance: now,
     ...(much > 0 && next !== now
       ? {
           next: {
             at: (into - numberLasts + change) * onBeat(next),
             dance: next,
+            left: (numberLasts - change + before) * onBeat(now),
             much,
           },
         }

@@ -40,7 +40,7 @@ function doing(level: number, x: number, time: number, dancing: number): Doing {
   const much = ease(0, into, dancing);
   return much >= 1
     ? { at, dance }
-    : { at: time, dance: "greet", next: { at, dance, much } };
+    : { at: time, dance: "greet", next: { at, dance, left: 0, much } };
 }
 
 export function buildAncestors(fine = true): Ancestors {
