@@ -91,13 +91,13 @@ export const questPresses = {
   },
   loom: {
     first: say(
-      "Here's the loom, and we've got all six threads. Press [E] to weave!",
-      "Here's the loom, and we've got all six threads. Tap to weave!",
+      "Here's Mama's harp, and we've got all six threads. Press [E] to weave!",
+      "Here's Mama's harp, and we've got all six threads. Tap to weave!",
       "smile",
     ),
     still: say(
-      "The loom's ready when we are. Press [E].",
-      "The loom's ready when we are. Tap it.",
+      "The harp's ready when we are. Press [E].",
+      "The harp's ready when we are. Tap it.",
     ),
   },
   rise: {

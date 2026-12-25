@@ -35,7 +35,7 @@ export const nextLines: Readonly<
     ),
     loom: mine(
       "smile",
-      "Six threads, all accounted for. Now let's get them to Mama's loom.",
+      "Six threads, all accounted for. Now let's get them to Mama's harp.",
     ),
     thread: mine(
       "calm",
@@ -73,7 +73,7 @@ export const nextLines: Readonly<
     ),
     loom: mine(
       "smile",
-      "That's all six threads. My loom is waiting for me in the bedroom.",
+      "That's all six threads. My harp is waiting for me in the bedroom.",
     ),
     thread: mine(
       "smile",
@@ -108,7 +108,7 @@ export const nextLines: Readonly<
     ),
     loom: mine(
       "smirk",
-      "Six threads. That's all of them. Let's take them to Mama's loom.",
+      "Six threads. That's all of them. Let's take them to Mama's harp.",
     ),
     thread: mine(
       "calm",
@@ -145,7 +145,7 @@ export const nextLines: Readonly<
       "open",
       "There's one teeny lamp still on, past the tree! Let's go and see!",
     ),
-    loom: mine("open", "We got all six threads! Let's run to Mama's loom!"),
+    loom: mine("open", "We got all six threads! Let's run to Mama's harp!"),
     thread: mine(
       "open",
       "The snake left a sparkly thread! Let's go and get it!",
@@ -170,7 +170,7 @@ export const arrowLines: Readonly<Record<Next, Line>> = {
   hill: way("This way, up the hill."),
   kai: way("This way, out to the porch."),
   lamp: way("This way, to the little light past the tree."),
-  loom: way("This way, to the loom."),
+  loom: way("This way, to the harp."),
   thread: way("This way. It's the thing that's glowing."),
   tree: way(
     "This way! Walk with the [arrow keys].",

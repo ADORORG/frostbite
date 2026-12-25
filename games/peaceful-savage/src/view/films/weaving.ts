@@ -6,11 +6,12 @@ import { createBolts } from "../fx/bolts.ts";
 import { createDial } from "../fx/dial.ts";
 import { createMotes } from "../fx/motes.ts";
 import { solidLight } from "../fx/solid-light.ts";
+import { courses, leaving } from "../world/harp.ts";
 import type { Scene } from "./films.ts";
 import { films } from "./films.ts";
 import { litAt, powered, putOn, worn, wovenAt } from "./jackets.ts";
 
-// The weaving of the jackets, in light: threads of maridium leap from Mama's hands to a jacket that is there a row at a time; it is copied
+// The weaving of the jackets, in light: the threads leave the harp one after another for Mama's hands, and leap from them to a jacket that is there a row at a time; it is copied
 // into four that turn in the air; one by one they are cloth and gold; and each comes down on the one it was made for, with a ring of
 // signs opening at their feet.
 const threads = 12;
@@ -50,6 +51,8 @@ export function createWeaving(jacket: (hero: HeroId) => Group | null): {
     return { box, burst, cloth, hero, holder, middle, ring, woven };
   });
   const lightning = createBolts(threads, { edge: "#ffc24a", wide: 0.006 });
+  const strings = courses();
+  const drawn = createBolts(strings.length, { edge: "#ff9ad0", wide: 0.007 });
   const dust = createMotes({
     colours: ["#ffe2a0", "#ffb52e", "#c9a0ff"],
     count: 120,
@@ -62,7 +65,7 @@ export function createWeaving(jacket: (hero: HeroId) => Group | null): {
   dust.points.position.copy(wovenAt).setY(0.35);
   const table = createDial(0.75, 4.4, ["#ffbf4a", "#a57cff"]);
   table.mesh.position.copy(wovenAt).setY(0.45);
-  group.add(lightning.mesh, dust.points, table.mesh);
+  group.add(lightning.mesh, drawn.mesh, dust.points, table.mesh);
   const to = new Vector3();
   const hang = new Vector3();
   return {
@@ -151,6 +154,18 @@ export function createWeaving(jacket: (hero: HeroId) => Group | null): {
           ? 1
           : 1 - smooth(litAt, litAt + 1.4, since)
         : 0;
+      strings.forEach((string, k) => {
+        const left = leaving.after + k * leaving.each;
+        drawn.set(
+          k,
+          string,
+          hands[k % 2 === 0 ? 0 : 1],
+          atLoom
+            ? smooth(left - 0.2, left + 0.25, since) *
+                (1 - smooth(left + 1, left + 1.7, since))
+            : 0,
+        );
+      });
       for (let k = 0; k < threads; k += 1) {
         const from = hands[k % 2 === 0 ? 0 : 1];
         const angle = time * 2.3 + k * 1.9;

@@ -128,7 +128,7 @@ export function buildWorld(
     group,
     snake,
     shaking: living.shaking,
-    sounds: living.sounds,
+    sounds: () => [...living.sounds(), ...furniture.sounds()],
     update(frame) {
       const { state, time, dt } = frame;
       rooms.ease(state.colour, dt);

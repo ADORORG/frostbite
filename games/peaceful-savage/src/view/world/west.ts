@@ -1,5 +1,6 @@
 import { Group, OctahedronGeometry } from "three";
 
+import type { EffectName } from "../../audio.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { lightMesh, solidLight } from "../fx/solid-light.ts";
 import { glowing, painted } from "../palette.ts";
@@ -12,6 +13,8 @@ import { block, cushion, drum, ring, table, turned } from "./shapes.ts";
 // Zora's galaxy bowl, the oval table. The children's room: two beds and Kai's desk. Out front on the porch, Kai's workbench with his crystal tower (in pieces until it is built again, a level a step).
 export interface Wing {
   readonly group: Group;
+  // What has just been heard in it, once.
+  sounds?(): readonly EffectName[];
   update(state: PlayState, time: number, dt: number): void;
 }
 

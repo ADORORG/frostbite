@@ -5,12 +5,13 @@ import { taperedTube } from "../body/tube.ts";
 import { buildDeckTable } from "../deck/table.ts";
 import { glowing, painted } from "../palette.ts";
 import { groundAt } from "./meadow.ts";
+import { buildHarp } from "./harp.ts";
 import type { Rooms } from "./rooms.ts";
 import { ball, block, cushion, drum, turned } from "./shapes.ts";
 import { type Wing, woodFor } from "./west.ts";
 
 // The east wing's furniture and the hall's. The office: Daddy's desk and its locked drawer, the armchair (his books are in books.ts). The
-// parents' room: the round bed and Mama's loom (strung with each thread as it is gathered). The hall: the couch, the little table with the
+// parents' room: the round bed and Mama's harp (harp.ts). The hall: the couch, the little table with the
 // Latimer lamp (the light that would not go out), the family's deck of cards by the tree (its table is in deck/table.ts). In the meadow, the bench.
 export function buildEast(rooms: Rooms, lights: boolean): Wing {
   const group = new Group();
@@ -99,27 +100,9 @@ export function buildEast(rooms: Rooms, lights: boolean): Wing {
     pillow.rotation.x = -0.45;
     group.add(pillow);
   }
-  const loom = new Group();
-  const frame = wood("parents", "#9a6a3c");
-  loom.add(
-    block(frame, [0.1, 1.8, 0.1], [-0.9, 0.9, 0]),
-    block(frame, [0.1, 1.8, 0.1], [0.9, 0.9, 0]),
-  );
-  loom.add(block(frame, [1.9, 0.1, 0.1], [0, 1.8, 0]));
-  const threads = Array.from({ length: 6 }, (_, index) => {
-    const thread = drum(
-      glowing("#ffcf5a", 2.2),
-      0.012,
-      1.6,
-      [-0.6 + index * 0.24, 0.95, 0],
-      6,
-    );
-    thread.visible = false;
-    loom.add(thread);
-    return thread;
-  });
-  loom.position.set(5.2, 0, 13.2);
-  group.add(loom);
+  // The harp the threads of maridium are strung on, its strings to the room.
+  const harp = buildHarp(t.parents);
+  group.add(harp.group);
   // The couch: three deep seats and a long back, soft enough to lose a book in, with cushions of every one's colour.
   const couch = painted(t.hall, { color: "#2c5872", stuff: "linen" });
   group.add(cushion(couch, [4.86, 0.36, 0.84], [0, 0.2, 13.3], 0.2));
@@ -211,6 +194,7 @@ export function buildEast(rooms: Rooms, lights: boolean): Wing {
   group.add(seat);
   return {
     group,
+    sounds: harp.sounds,
     update(state, time, dt) {
       const sat = state.lead !== "ali" && !state.party.includes("ali");
       seat.position.z +=
@@ -219,9 +203,7 @@ export function buildEast(rooms: Rooms, lights: boolean): Wing {
       lock.emissiveIntensity = state.drawer
         ? 3
         : 0.4 + Math.sin(time * 3) * 0.2;
-      threads.forEach((thread, index) => {
-        thread.visible = !state.jackets && index < state.threads;
-      });
+      harp.update(state, time, dt);
       filament.emissiveIntensity =
         (state.sparky ? 6 : 4) + Math.sin(time * 5) * 0.4;
       deck.update(state, time, dt);

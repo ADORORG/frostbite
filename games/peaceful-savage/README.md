@@ -19,7 +19,7 @@ One level (the house, the meadow, the hill), with three subplots that interleave
    beat, and Sparky (the ancestors' whisper made visible) grins out of the light and follows the lead.
 2. **The maridium threads.** Savage Vision shows the sly snakes, the clues and the threads. Each snake's whisper is answered truly (mirror
    force, from a breath and a look in a mirror, turns a believed trick back once), and it turns gold and drops its thread.
-3. **The jackets and the hill.** With the six threads and Mama, the jackets are woven at her loom; with the family together and the
+3. **The jackets and the hill.** With the six threads and Mama, the jackets are woven on her harp; with the family together and the
    huddle mastered, the hill calls. The giant sly snake rises; the family asks it in, huddles, breathes, plays the six hand-keys and names
    what it feels; it turns gold from the tail up and lets the ancestors in it go.
 
@@ -97,6 +97,11 @@ family answer it first, and answer it or pass. Done together, the whole family d
 or scored, and passing is always there. It stands on its own table in the hall: a printed box, shut until the tree is touched, which then opens
 and deals itself into a fan on a velvet runner, in its own colours while the hall is still grey. Picked up, it opens again in the hand; three
 cards, one of each kind, stay on the table (`src/view/deck/`).
+
+**Mama's harp** holds the maridium threads: a ribbon of mother of pearl with no end, a board of mahogany, a gold bow with a sail of film, and four
+and twenty silver strings in six courses. Each thread that is brought home runs down one course as light and wakes the bead over it. It greets
+whoever comes up to it, plays under their hand as they walk along it, answers each movement of the weaving, and gives its threads up one after
+another in the film of the jackets (`src/view/world/harp.ts`, its notes in `src/sound/harp.ts`). The rules call it the loom.
 
 **Toys and curtains.** Open the children's chest and its toys leap out, a bear, a robot, a top, a duck, an engine and a long-necked beast of
 felt: they bounce, right themselves and each does what it does (the robot marches, the top spins till it falls over), and can be kicked about until
@@ -304,7 +309,7 @@ rest (`world/gathering.ts`). Going from one dance to another, each turns round t
 on the way (`test/dance-changes.unit.test.ts`). Who dances what, and who comes in behind whom, is `world/choreography.ts`.
 
 `art/things/` does the same for what is held or stood on a shelf: the book, the scroll, the inventors' six relics and their stand, and the
-five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), and the coats in the hall (`coats.py`: cut from a pattern, put on a hanger and left to fall in Blender's cloth simulation, then lined, collared and buttoned), and the family's deck (`cards.py`: the box and its lid, the cards, the table on its four sweeping legs, and a runner laid over it by the same simulation), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
+five stones of Kai's tower, the fire bowl, the children's blocks, ball and toys, a lump of split earth, the fridge and its food (`larder.py`) and the wardrobe and its clothes (`closet.py`), and the coats in the hall (`coats.py`: cut from a pattern, put on a hanger and left to fall in Blender's cloth simulation, then lined, collared and buttoned), and the family's deck (`cards.py`: the box and its lid, the cards, the table on its four sweeping legs, and a runner laid over it by the same simulation), and Mama's harp (`harp.py`), modelled in Blender by `python3 art/things/build.py` and packed into `src/view/world/data/things.json`.
 
 `art/serpent/` models the great snake: a coil laid over its own hill, skinned in overlapping scales, and made, if you look closely, of people
 asleep in one another's arms, heads bowed, laid along its whole length; its head, with heavy eyes that are sad and not cruel. `MPFB_DATA=<mpfb2>/src/mpfb/data python3 art/serpent/build.py` packs

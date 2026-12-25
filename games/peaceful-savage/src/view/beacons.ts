@@ -44,7 +44,7 @@ const sizes: Readonly<Record<string, readonly [number, number, number]>> = {
   kai: [0.4, 0.75, 0.4],
   kaibed: [0.6, 0.45, 1.1],
   lamp: [0.32, 1.1, 0.32],
-  loom: [1, 1, 0.5],
+  loom: [1, 1.2, 0.45],
   mirror: [0.6, 1.15, 0.4],
   thread: [0.4, 0.25, 0.4],
   tree: [0.95, 1.5, 0.95],

@@ -115,7 +115,7 @@ export const clueLines: readonly string[] = [
   "A sly snake heals only when you answer it true.",
   "Hold the act key while you breathe in for four, then let go for six.",
   "Daddy keeps a drawer locked. Bring him home before you knock on it.",
-  "Six threads, one loom: Mama weaves the jackets.",
+  "Six threads, one harp: Mama weaves the jackets.",
   "Something sleeps on the hill. Go there in your jackets, all four of you together.",
 ];
 

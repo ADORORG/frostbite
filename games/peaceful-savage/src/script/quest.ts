@@ -4,7 +4,7 @@ export const questSteps = {
   family: "Find the family",
   hill: "Go up the hill, all together",
   lamp: "Help the last lit lamp",
-  loom: "Weave the jackets at the loom",
+  loom: "Weave the jackets on Mama's harp",
   threads: "Listen to the sly snakes",
   tree: "Touch the ancestor tree",
 } as const;

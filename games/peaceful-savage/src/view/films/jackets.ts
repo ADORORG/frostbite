@@ -7,7 +7,7 @@ import { lineOf } from "../family-farewell.ts";
 import type { Direction } from "./films.ts";
 import { shoot, type Shot } from "./shots.ts";
 
-// Mama makes the jackets. At the loom she draws the maridium out of the air between her hands, and a jacket is woven in light, thread by
+// Mama makes the jackets. Before the harp she draws the maridium out of the air between her hands, and a jacket is woven in light, thread by
 // thread and sign by sign; then there are four of them, turning; they wake, and each finds its own: over the shoulders, down the arms, a
 // ring of light at the feet; and the family stands up straight in them, with everyone they come from behind them.
 export const wovenAt = new Vector3(5.2, 0, 11.3);

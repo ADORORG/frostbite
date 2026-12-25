@@ -26,6 +26,7 @@ export type Stuff =
   | "linen"
   | "mahogany"
   | "metal"
+  | "nacre"
   | "petal"
   | "plain"
   | "plaster"
@@ -143,6 +144,19 @@ const makings: Readonly<Record<Stuff, Making>> = {
     colour: "float high_ = soft_(vRest * vec3(30.0, 600.0, 600.0));",
     physical: { envMapIntensity: 1.3, metalness: 0.95, roughness: 0.3 },
     surface: "roughnessFactor += (high_ - 0.5) * 0.16;",
+  },
+  // Mother of pearl under lacquer: rose and sea green by turns.
+  nacre: {
+    colour: "diffuseColor.rgb *= 0.93 + 0.12 * cloud_(vRest * 5.0);",
+    physical: {
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      iridescence: 1,
+      iridescenceIOR: 1.9,
+      iridescenceThicknessMaximum: 460,
+      metalness: 0.45,
+      roughness: 0.28,
+    },
   },
   petal: {
     glow: "totalEmissiveRadiance += diffuseColor.rgb * 0.16;",

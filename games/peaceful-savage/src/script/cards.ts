@@ -79,7 +79,7 @@ export function cardFor(news: News, state: PlayState): CardWords | null {
     case "jackets":
       return {
         id: "jackets",
-        line: "Six maridium threads, one loom, a whole family in light.",
+        line: "Six maridium threads, one harp, a whole family in light.",
         title: "The jackets are woven",
       };
     case "lit":

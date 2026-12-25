@@ -8,6 +8,7 @@ import type { Track } from "@frostbite/game-sdk/audio/tracks";
 import { concert } from "./concert.ts";
 import { around, voices } from "./sound/around.ts";
 import { forFilms } from "./sound/films.ts";
+import { harp } from "./sound/harp.ts";
 import { living } from "./sound/living.ts";
 import { speaking } from "./sound/speaking.ts";
 import { steps } from "./sound/steps.ts";
@@ -100,6 +101,7 @@ const drums: Effect = Array.from({ length: 14 }, (_, beat) => {
 export const effects = {
   ...around,
   ...forFilms,
+  ...harp,
   ...living,
   ...speaking,
   ...steps,

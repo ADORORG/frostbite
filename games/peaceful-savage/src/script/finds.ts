@@ -113,7 +113,7 @@ const kept: Readonly<Record<"deck" | "jacket" | "thread", FindWords>> = {
   },
   thread: {
     does: "Maridium: a thread of light, as long as a family and stronger than wire.",
-    kind: "For Mama's loom",
+    kind: "For Mama's harp",
     look: "Watch the light run along it. It is never quite still.",
     name: "Maridium thread",
   },
