@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { attachTouch, type Hands } from "../src/page/controls.ts";
+import type { Hands } from "../src/page/controls.ts";
 import { attachLooking, keepsMs } from "../src/page/looking.ts";
+import { attachTouch } from "../src/page/thumb.ts";
 import { byId, loadPage, pointer } from "./support/dom.ts";
 
 afterEach(() => {
@@ -89,7 +90,7 @@ describe("the camera in the player's hand", () => {
                   done.push(`${String(name)} ${JSON.stringify(args[0])}`),
       },
     ) as Hands;
-    attachTouch(screen, byId("main"), hands, () => clock, looking.grabs);
+    attachTouch(byId("main"), hands, () => clock, looking.grabs);
     pointer(screen, "pointerdown", { id: 1, x: 300, y: 300 });
     pointer(screen, "pointermove", { id: 1, x: 250, y: 300 });
     pointer(window, "pointermove", { id: 1, x: 250, y: 300 });

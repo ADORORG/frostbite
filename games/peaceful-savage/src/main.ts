@@ -19,7 +19,8 @@ import { createKeeping } from "./page/keeping.ts";
 import { attachLooking } from "./page/looking.ts";
 import { createStageHands } from "./page/stage-hands.ts";
 import { createAside } from "./page/aside/aside.ts";
-import { attachKeyboard, attachTouch } from "./page/controls.ts";
+import { attachKeyboard } from "./page/controls.ts";
+import { attachTouch } from "./page/thumb.ts";
 import { handsOn, tapping } from "./page/hands.ts";
 import { element } from "./page/elements.ts";
 import { attachBadges } from "./page/badges.ts";
@@ -268,7 +269,6 @@ const hands = handsOn({
 attachKeyboard(show.wrap(hands, false));
 const buttons = attachButtons(hands);
 attachTouch(
-  element("screen", "canvas"),
   main,
   show.wrap(
     tapping(hands, () => now() - offeredSince >= restartDelayMs),

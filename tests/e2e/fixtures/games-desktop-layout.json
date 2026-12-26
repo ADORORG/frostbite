@@ -5387,6 +5387,20 @@
     },
     {
       "h": 0,
+      "name": "div#thumb-pad.thumb-pad",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.thumb-knob",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div#hero.hero",
       "w": 0,
       "x": 0,
@@ -6352,6 +6366,20 @@
       "w": 1,
       "x": 15,
       "y": 62
+    },
+    {
+      "h": 0,
+      "name": "div#thumb-pad.thumb-pad",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.thumb-knob",
+      "w": 0,
+      "x": 0,
+      "y": 0
     },
     {
       "h": 0,

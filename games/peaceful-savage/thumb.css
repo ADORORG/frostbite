@@ -1,0 +1,69 @@
+/* The ring under a thumb that walks (`src/page/pad.ts`), its knob following the drag, warmer once the drag is far enough to run. */
+.thumb-pad {
+  position: absolute;
+  inline-size: 7.5rem;
+  block-size: 7.5rem;
+  margin: -3.75rem 0 0 -3.75rem;
+  border: 0.15rem solid rgb(255 243 220 / 0.45);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(199 184 242 / 0.1),
+    rgb(199 184 242 / 0.2) 70%,
+    transparent 71%
+  );
+}
+.thumb-pad[data-fast="true"] {
+  border-color: var(--gold);
+}
+.thumb-knob {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 3rem;
+  block-size: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    var(--cream),
+    #ffd98a 55%,
+    #a8692e
+  );
+  box-shadow: 0 0 0.8rem rgb(255 199 74 / 0.6);
+}
+/* Until the first drag on a touch screen a faint ring waits low on the left, its knob nudging up: here is where a thumb walks. */
+.thumb-pad[data-hint="true"] {
+  display: none;
+  inset-block-start: 68%;
+  inset-inline-start: 28%;
+  opacity: 0.6;
+}
+.thumb-pad[data-hint="true"] .thumb-knob {
+  animation: thumb-nudge 1.4s ease-in-out infinite alternate;
+}
+@media (pointer: coarse) {
+  main[data-phase="running"] .thumb-pad[data-hint="true"] {
+    display: block;
+  }
+  @media (orientation: landscape) {
+    main[data-phase="running"] .thumb-pad[data-hint="true"] {
+      inset-block-start: 60%;
+      inset-inline-start: 22%;
+    }
+  }
+  /* In a moment the lead stands still, and a finger is the act key. */
+  main .overlay:has(> .moment:not([hidden])) > .thumb-pad {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb-pad[data-hint="true"] .thumb-knob {
+    animation: none;
+  }
+}
+@keyframes thumb-nudge {
+  to {
+    transform: translateY(-1.6rem);
+  }
+}

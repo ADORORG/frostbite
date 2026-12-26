@@ -9,6 +9,7 @@
 @import "./coach-small.css";
 @import "./aside.css";
 @import "./pack.css";
+@import "./thumb.css";
 
 /* The book's colours: a deep night purple, gold line-work, warm cream for words, and teal for what grows. */
 :root {
@@ -113,6 +114,15 @@ h2 {
   object-fit: contain;
   background: none;
   touch-action: none;
+}
+/* The screen lies over the world in every browser. Left alone, Safari (every browser on an iPhone) puts a three-dimensional canvas above the
+   plain one that comes after it, and the world would take the fingers meant for the screen. */
+.stage > #world {
+  pointer-events: none;
+}
+.stage > #screen {
+  position: relative;
+  z-index: 0;
 }
 .stage canvas[hidden] {
   display: none;

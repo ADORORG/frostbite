@@ -229,7 +229,7 @@ this side of every wall on each frame of its way, however far the player tips it
   comes nearer with + and -, and E puts it away. The buttons under the screen do the same, and End run sends the
   run as it stands.
 - **Touch.** A swipe chooses who leads and a tap starts. In a run, a finger dragged on the screen walks (dragged further, it runs), a
-  tap acts (or, with nothing in reach, asks for a hug), and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat. Four buttons in the
+  tap acts (or, with nothing in reach, asks for a hug), and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat, and dragged clear away it walks out of it. A ring is drawn under the thumb that walks (a faint one waits low on the left until the first drag), and a thumb that rested before it was pushed walks all the same. It is heard on the whole stage (`src/page/thumb.ts`), and `styles.css` sets the screen above the world: Safari, and so every browser on an iPhone, lays a three-dimensional canvas over the plain one that follows it, and a screen that listened for itself was never touched there. Four buttons in the
   corner jump (in a moment, act), open vision, practise the skill most worth practising, and open the backpack (Pack). They are out of
   sight (keeping their places) until a run starts, except Pack while there are share cards in it; before a run only the two sound switches
   show, and pause comes with the run.
