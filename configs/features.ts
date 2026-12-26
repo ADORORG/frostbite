@@ -9,6 +9,7 @@ import { createGameAdminFeature } from "@frostbite/feature-game-admin";
 import { createGamesFeature } from "@frostbite/feature-games";
 import { createProfilesFeature } from "@frostbite/feature-profiles";
 import { createReferralsFeature } from "@frostbite/feature-referrals";
+import { createSupportFeature } from "@frostbite/feature-support";
 import {
   creatorsFeature,
   launchesFeature,
@@ -25,6 +26,7 @@ import { targetChains } from "./chains.ts";
 import { gameAdminConfig } from "./game-admin.ts";
 import { gameClaimsConfig } from "./game-claims.ts";
 import { shareConfig } from "./share.ts";
+import { supportAddress } from "./support.ts";
 import { gameRunsConfig } from "./game-runs.ts";
 import { games } from "./games.ts";
 import { profilePolicy } from "./profiles.ts";
@@ -66,6 +68,7 @@ export const featureRegistry = createFeatureRegistry([
   createProfilesFeature(games, targetChains, profilePolicy, shareConfig),
   createGameAdminFeature(games, gameAdminConfig),
   createReferralsFeature(referralsConfig),
+  ...(supportAddress === null ? [] : [createSupportFeature(supportAddress)]),
   createUploadsFeature(providerRegistry),
   createCollectionStudioFeature(providerRegistry, targetChains),
   createCollectionReviewFeature(authorizationPolicy, providerRegistry),

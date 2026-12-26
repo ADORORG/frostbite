@@ -30,6 +30,7 @@ export {
 export type { ShellNavigationItem } from "./patterns/app-shell.tsx";
 export { ArcadeButton } from "./primitives/arcade-button.tsx";
 export type { ArcadeTone } from "./primitives/arcade-button.tsx";
+export { CopyButton, type CopyButtonWords } from "./components/copy-button.tsx";
 export { ArcadeActionButton } from "./primitives/arcade-action-button.tsx";
 export { ArcadeBadge } from "./primitives/arcade-badge.tsx";
 export { ArcadeToggleTabs } from "./components/arcade-toggle-tabs.tsx";

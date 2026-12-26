@@ -1,0 +1,26 @@
+/* Text read out to assistive technology after a copy, not drawn. */
+.copy-button__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The donation address: whole on every screen, so it can be checked against the one a wallet shows. */
+.support-address {
+  display: grid;
+  justify-items: start;
+  gap: var(--arcade-space-3);
+}
+.support-address__value {
+  max-width: 100%;
+  padding: var(--arcade-space-3);
+  border: 0.125rem solid var(--arcade-border-strong);
+  border-radius: var(--arcade-radius-small);
+  color: var(--arcade-text);
+  background: var(--arcade-ink);
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
