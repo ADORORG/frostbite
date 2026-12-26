@@ -45,17 +45,30 @@ const creams = (draw: (context: CanvasRenderingContext2D) => void): number => {
 };
 
 describe("DeFu's egg rocket", () => {
-  it("fills with eggs as her countdown runs, stops filling once defused, and packs in the rest as it leaves", () => {
+  it("fills with eggs as her countdown runs, stops filling once defused and empties as the finale spills its eggs, and packs in the rest as it leaves", () => {
     expect(fillOf(outside())).toBe(0);
     expect(fillOf(inLair({ lairStart: 400 }, { tick: 100 }))).toBe(0);
     expect(fillOf(inLair({}, { tick: half }))).toBe(0.5);
     expect(fillOf(inLair({}, { tick: countdownTicks }))).toBe(1);
     const defused = inLair(
       {},
-      { finishTick: half / 2, outcome: "defused", tick: half },
+      {
+        finishTick: half / 2,
+        outcome: "defused",
+        scene: { id: "peace", start: half },
+        tick: half,
+      },
     );
     expect(fillOf(defused)).toBe(0.25);
     expect(fillOf({ ...defused, finishTick: null })).toBe(0.5);
+    const spilling = (share: number): WoodsState => ({
+      ...defused,
+      tick: half + Math.round(share * sceneTicks.peace),
+    });
+    expect(fillOf(spilling(0.1))).toBeGreaterThan(0);
+    expect(fillOf(spilling(0.1))).toBeLessThan(0.25);
+    expect(fillOf(spilling(0.3))).toBe(0);
+    expect(fillOf({ ...defused, scene: null })).toBe(0);
     expect(fillOf(leaving(0))).toBe(0.5);
     expect(fillOf(leaving(packedShare / 2))).toBeCloseTo(0.75);
     expect(fillOf(leaving(packedShare))).toBe(1);

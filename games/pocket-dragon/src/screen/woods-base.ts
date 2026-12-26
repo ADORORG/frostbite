@@ -14,6 +14,7 @@ import { baseStep } from "../rules/woods/constants.ts";
 import { laserPhase, waveAt } from "../rules/woods/lair.ts";
 import type { Base, WoodsState } from "../rules/woods/types.ts";
 import { defuKey, defuRows, guardKey, guardRows } from "./defu.ts";
+import { finaleShare, hopShare } from "./finale.ts";
 import { flatFutures } from "./frost-look.ts";
 import { egg } from "./hills-things.ts";
 import { flatSparky } from "./sparky-look.ts";
@@ -134,6 +135,7 @@ function actors(
   tick: number,
   camera: Spot,
   scale: number,
+  defuHere: boolean,
 ): void {
   const at = (spot: Spot, dx = 0, dy = 0) =>
     [
@@ -144,7 +146,7 @@ function actors(
     block(context, colour.cyan, ...at(bubbleSpot, 4, 4), 8, 8);
   if (!base.heartTaken)
     block(context, colour.berry, ...at(heartSpot, 4, 5), 8, 6);
-  if (base.lairStart >= 0 || base.y <= lairRow + 6)
+  if (defuHere && (base.lairStart >= 0 || base.y <= lairRow + 6))
     sprite(
       context,
       defuRows,
@@ -207,6 +209,14 @@ export function drawBase(
   rocketOnBase(context, state, base, camera);
   baseKitLook(context, base, state.tick, camera);
   flatFutures(context, state, camera);
-  actors(context, base, state.tick, camera, state.powers.big ? 2 : 1);
-  weapons(context, base, state.tick, camera);
+  const end = finaleShare(state);
+  actors(
+    context,
+    base,
+    state.tick,
+    camera,
+    state.powers.big ? 2 : 1,
+    end === null || end < hopShare,
+  );
+  if (state.outcome === null) weapons(context, base, state.tick, camera);
 }

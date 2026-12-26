@@ -2,12 +2,13 @@ import type { SceneId, WoodsState } from "./types.ts";
 
 // The scenes of the woods, played in the rules so that a run's clock counts them: nothing else moves while one plays, and the action
 // key skips it. Out of the maze the camera rises over the trees; at the lair's gate DeFu shows herself; and the end is the rocket
-// defused (peace) or launched (it packs in its last eggs, lifts off and flies into the sun). Their words and pictures are the
-// screen's (`screen/woods-scenes.ts`, `screen/rocket.ts`).
+// launched (it packs in its last eggs, lifts off and flies into the sun) or defused, the finale (`peace`): its eggs spill out over
+// the hall and hatch, the hatchlings merge into one giant dragon that burns the rocket, and DeFu flees on her tiger dragon. Their
+// words and pictures are the screen's (`screen/woods-scenes.ts`, `screen/rocket.ts`, `screen/finale.ts`).
 export const sceneTicks: Readonly<Record<SceneId, number>> = {
   launch: 480,
   lair: 360,
-  peace: 360,
+  peace: 1_440,
   rise: 400,
 };
 
