@@ -1,0 +1,283 @@
+/* The carousel's card, a pane of clear glass in the top right corner (low and wide along the foot of a phone held upright), so the dragon
+   chosen and the portal always stand clear of it; the arrows that turn the ring, either side of that dragon's feet; the flash of the
+   portal's light; and the backpack, honor and purse beside the dragon's face. */
+.lobby {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  padding: 0;
+  font-size: clamp(0.66rem, 1.6vw, 0.95rem);
+  pointer-events: none;
+}
+/* Put away, it keeps its place: no button on the page is ever anywhere else because a run has started. */
+.lobby[hidden] {
+  display: block;
+  visibility: hidden;
+}
+/* Nothing of a run is shown before there is one. */
+main[data-phase="ready"] .overlay {
+  visibility: hidden;
+}
+.lobby-arrow {
+  pointer-events: auto;
+  position: absolute;
+  inset-block-end: 5%;
+  /* The chosen dragon sits a third of the way across. */
+  inset-inline-start: calc(31% - 6.4rem);
+  inline-size: 3.1rem;
+  min-inline-size: 0;
+  block-size: 3.1rem;
+  padding: 0;
+  color: #fff;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.lobby-arrow:last-of-type {
+  inset-inline-start: calc(31% + 3.3rem);
+}
+.lobby-card {
+  pointer-events: auto;
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-end: 2%;
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.4em;
+  inline-size: min(20em, 36%);
+  max-block-size: 94%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0.95em 1.05em;
+  border: 0.0625rem solid rgb(255 255 255 / 0.26);
+  border-radius: 1.5em;
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.16),
+    rgb(10 16 20 / 0.3) 38%,
+    rgb(10 16 20 / 0.42)
+  );
+  box-shadow:
+    inset 0 0.08rem 0.02rem rgb(255 255 255 / 0.5),
+    inset 0 0 1.6rem rgb(255 255 255 / 0.05),
+    0 0.8rem 2.2rem rgb(0 0 0 / 0.42);
+  -webkit-backdrop-filter: blur(0.7rem) saturate(1.6);
+  backdrop-filter: blur(0.7rem) saturate(1.6);
+  color: var(--cream);
+  text-shadow: 0 0.0625rem 0.25rem rgb(0 0 0 / 0.85);
+}
+.lobby-count {
+  margin: 0;
+  color: var(--mist);
+  font-size: 0.85em;
+}
+.lobby-name {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.6em;
+  letter-spacing: 0.02em;
+}
+.lobby-blurb {
+  margin: 0;
+  color: var(--mist);
+}
+.lobby-stats {
+  display: grid;
+  grid-template-columns: 4.2em 1fr;
+  align-items: center;
+  gap: 0.3em 0.5em;
+  margin: 0.2em 0;
+}
+.lobby-stats dt {
+  text-transform: capitalize;
+  font-size: 0.85em;
+}
+.lobby-stats dd {
+  position: relative;
+  block-size: 0.5em;
+  margin: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+.lobby-stats dd::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  inline-size: var(--fill, 50%);
+  background: linear-gradient(90deg, var(--orange), var(--gold));
+}
+.lobby-outfits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25em;
+}
+.lobby-outfits button[hidden] {
+  display: none;
+}
+.lobby-outfits button {
+  min-height: 2.25rem;
+  min-inline-size: 0;
+  padding: 0.2em 0.3em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+  font-size: 0.8em;
+}
+@media (pointer: coarse) {
+  .lobby-outfits button {
+    min-height: 2.6rem;
+  }
+}
+.lobby-outfits button[aria-checked="true"] {
+  --glass: 255 207 106;
+  border-color: rgb(255 207 106 / 0.95);
+  color: #ffe7ad;
+  font-weight: 700;
+}
+.lobby-choose {
+  margin-block-start: 0.2em;
+  padding: 0.5em;
+  font-size: 1.05em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.lobby-hint {
+  margin: 0;
+  color: var(--mist);
+  font-size: 0.78em;
+}
+/* Held on its side, a phone's own icons have the corner: the card starts below them. */
+@media (pointer: coarse) {
+  @container stage (min-aspect-ratio: 4 / 5) {
+    .lobby-card {
+      inset-block-start: 3.5rem;
+      max-block-size: calc(100% - 4rem);
+    }
+  }
+}
+/* On a phone held upright the card is low and wide, so the chosen dragon stands clear above it, with the arrows either side of it. */
+@container stage (max-aspect-ratio: 4 / 5) {
+  .lobby-card {
+    inset-block: auto 1%;
+    inset-inline: 2%;
+    inline-size: auto;
+    max-block-size: 54%;
+    gap: 0.25em;
+    padding: 0.7em 0.9em;
+  }
+  .lobby-count {
+    position: absolute;
+    inset-block-start: 0.9em;
+    inset-inline-end: 1.2em;
+  }
+  .lobby-name {
+    font-size: 1.4em;
+  }
+  .lobby-stats {
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 0.3em 0.7em;
+  }
+  .lobby-outfits {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lobby-arrow {
+    inset-block: 27% auto;
+    inset-inline-start: 2%;
+  }
+  .lobby-arrow:last-of-type {
+    inset-inline: auto 2%;
+  }
+}
+/* The portal's light: it floods the screen with firelight as the chosen dragon goes through, and fades as the run begins. */
+.flash {
+  grid-area: 1 / 1;
+  z-index: 3;
+  margin: 0;
+  background: radial-gradient(
+    circle at 50% 45%,
+    #ffdca6 20%,
+    #e2853a 62%,
+    #6b230a
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 700ms ease-out;
+}
+.flash.on {
+  opacity: 1;
+  transition: opacity 380ms ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash,
+  .flash.on {
+    transition: none;
+  }
+}
+/* The backpack: what the dragon carries, its honor and its purse. */
+.pack {
+  display: grid;
+  gap: 0.2em;
+}
+.pack-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.6em;
+  margin: 0;
+}
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.slot::before {
+  content: "";
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  border-radius: 50%;
+}
+.egg::before {
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    #ffd6f2,
+    var(--neon) 60%,
+    #7a1050
+  );
+}
+.shard::before {
+  border-radius: 0.1em;
+  transform: rotate(45deg) scale(0.8);
+  background: linear-gradient(135deg, #c9fbff, #46c8ff);
+}
+.vial::before {
+  border-radius: 40% 40% 45% 45% / 30% 30% 60% 60%;
+  background: radial-gradient(circle at 40% 60%, #ff8a9a, #ff1030 60%, #7a0010);
+}
+.slot.card::before {
+  border-radius: 0.14em;
+  transform: rotate(-9deg) scale(0.8, 1.05);
+  background: linear-gradient(
+    135deg,
+    #fff3c4,
+    #ff8ad0 40%,
+    #5ae0ff 75%,
+    #ffcf5a
+  );
+}
+.glyph::before {
+  border-radius: 0.15em;
+  background: linear-gradient(#7ff4ff, #1a6a7a);
+}
+.torch::before {
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: radial-gradient(
+    circle at 50% 70%,
+    #fff3b0,
+    var(--orange) 55%,
+    #8a2a06
+  );
+}
+.honor strong,
+.purse strong {
+  color: var(--gold);
+}

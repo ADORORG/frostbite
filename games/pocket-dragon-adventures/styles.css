@@ -1,0 +1,210 @@
+@import "@frostbite/game-sdk/audio/panel.css";
+@import "@frostbite/game-sdk/badges.css";
+@import "@frostbite/game-sdk/phone.css";
+@import "./liquid.css";
+@import "./overlay.css";
+@import "./opening.css";
+@import "./opening-motion.css";
+@import "./lobby.css";
+@import "./hud-extra.css";
+@import "./grown.css";
+@import "./after.css";
+@import "./finale.css";
+@import "./guide.css";
+@import "./relics.css";
+@import "./speech.css";
+@import "./keycaps.css";
+@import "./second.css";
+@import "./quests.css";
+@import "./examine.css";
+@import "./album.css";
+@import "./board.css";
+@import "./check.css";
+@import "./layers.css";
+
+/* The Depths' colours: deep teal stone, torch gold, the dragon's orange, and the neon of the eggs. */
+:root {
+  color-scheme: dark;
+  --deep: #061214;
+  --stone: #12272a;
+  --edge: #2f5a5c;
+  --gold: #ffcf6a;
+  --orange: #ff8a2a;
+  --cream: #f6ecd8;
+  --mist: #a9c9c6;
+  --neon: #ff4fb8;
+}
+body {
+  margin: 0;
+  background: radial-gradient(120% 90% at 50% 0%, #163236, var(--deep));
+  color: var(--cream);
+  font-family: system-ui, sans-serif;
+}
+/* The page is the whole frame: a slim bar above, the screen filling what is left, the controls and the milestones below. */
+main {
+  display: grid;
+  /* One column that may be narrower than what is in it: a long row scrolls inside its box and never widens the page. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 0.5rem;
+  block-size: 100dvh;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+}
+.bar,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.foot #note {
+  flex: 1 1 14rem;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
+  background: linear-gradient(90deg, var(--gold), var(--orange));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+h2 {
+  font-size: 1rem;
+}
+#status {
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+.score {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+  overflow: hidden;
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+.score span {
+  padding: 0.125rem 0.625rem;
+  border: 0.125rem solid #1d3c3f;
+  border-radius: 999px;
+  background: #0b1c1e;
+  white-space: nowrap;
+}
+.score strong {
+  display: inline-block;
+  min-inline-size: 2.5em;
+  color: var(--gold);
+  text-align: end;
+}
+/* The screen: the three-dimensional view, and over it the screen's own canvas (the flat map where there is no WebGL), and over both the
+   page's words. All three fill the same box. */
+.stage {
+  display: grid;
+  position: relative;
+  min-block-size: 0;
+  overflow: hidden;
+  /* What lies over it is laid out by its own shape, not the window's. */
+  container: stage / size;
+  border: 0.1875rem solid var(--edge);
+  border-radius: 0.75rem;
+  background: linear-gradient(#071516, #10282a);
+  box-shadow:
+    0 0 2.5rem rgb(255 207 106 / 0.12),
+    inset 0 0 0 0.125rem var(--deep);
+}
+.stage > canvas {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+  background: none;
+  touch-action: none;
+}
+.stage > canvas[hidden] {
+  display: block;
+  visibility: hidden;
+}
+/* The SDK's card layer, measured by the window, stands in this box instead: older browsers place it by the box and not the window. */
+.stage > #screen + canvas {
+  inset: auto !important;
+}
+/* Everything that changes while a run is played has a place of its own that never grows, so nothing under the player's thumb moves. */
+#note {
+  block-size: 3rem;
+  overflow-y: auto;
+  color: var(--mist);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+button {
+  min-height: 2.75rem;
+  /* A label may change ("Start quest", "Go again"); the width does not, so the button beside it stays put. */
+  min-inline-size: 6.5rem;
+  padding: 0.5rem 1rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 0.1875rem solid var(--neon);
+  outline-offset: 0.125rem;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* A button that is not offered keeps its place, so the one beside it does not slide into it. */
+button[hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+.earned {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+.earned h2 {
+  flex: none;
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+#earned {
+  display: flex;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  block-size: 2rem;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+#earned li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: #2a2410;
+  color: var(--gold);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+/* The code-only quests are for automated players alone: kept off the screen, out of screen readers and off the Tab key. */
+.agent-quests {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,127 @@
+/* A find held up close: the picture behind is drawn by the view, and this is the pane of glass beside it with its name, what it does, what a
+   closer look shows, and the way to put it in the backpack; and the names in the backpack's list, which hold a find up again. */
+.examine {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 3;
+  overflow: hidden;
+  color: var(--cream);
+  font-size: clamp(0.72rem, 1.7vw, 1.05rem);
+  touch-action: none;
+  cursor: grab;
+  animation: examine-in 0.3s ease-out both;
+}
+.examine:active {
+  cursor: grabbing;
+}
+.examine[hidden] {
+  display: none;
+}
+@keyframes examine-in {
+  from {
+    opacity: 0;
+  }
+}
+.examine-card {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4%;
+  display: grid;
+  gap: 0.55em;
+  box-sizing: border-box;
+  inline-size: min(22em, 36%);
+  padding: 1.2em 1.3em;
+  border: 0.0625rem solid rgb(255 255 255 / 0.26);
+  border-radius: 1.5em;
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.14),
+    rgb(10 16 20 / 0.36) 38%,
+    rgb(10 16 20 / 0.5)
+  );
+  box-shadow:
+    inset 0 0.08rem 0.02rem rgb(255 255 255 / 0.45),
+    0 0.8rem 2.2rem rgb(0 0 0 / 0.42);
+  -webkit-backdrop-filter: blur(0.6rem);
+  backdrop-filter: blur(0.6rem);
+  cursor: default;
+  transform: translateY(-50%);
+}
+.examine-card p,
+.examine-name {
+  margin: 0;
+}
+.examine-kind {
+  color: var(--mist);
+  font-size: 0.8em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.examine-name {
+  color: var(--gold);
+  font-size: 1.75em;
+  line-height: 1.1;
+}
+.examine-does {
+  font-weight: 700;
+}
+.examine-look {
+  color: #d8ccb4;
+  font-style: italic;
+}
+.examine-buttons {
+  display: flex;
+  gap: 0.5em;
+  margin-block-start: 0.4em;
+}
+.examine-buttons button {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+#examine-stash {
+  flex: 1;
+}
+.examine-hint,
+.examine-auto {
+  color: var(--mist);
+  font-size: 0.8em;
+}
+.examine-auto {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+@container stage (max-aspect-ratio: 21 / 20) {
+  .examine-card {
+    inset-block: auto 3%;
+    inset-inline: 5%;
+    inline-size: auto;
+    transform: none;
+  }
+}
+.pack-look {
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline dotted rgb(255 227 160 / 0.6);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .examine {
+    animation: none;
+  }
+}
+/* Nothing else is on the screen while a find is held up. */
+.stage:has(.examine:not([hidden])) .overlay {
+  visibility: hidden;
+}
+:root body main:has(.examine:not([hidden])) > .touch-buttons {
+  display: none;
+}

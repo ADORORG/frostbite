@@ -15,15 +15,45 @@ test("a badge earned in a run is small, and the story's words stay clear of it",
   await expect(game.locator("#hero-name")).toContainText("Heerah");
   await page.keyboard.press("Enter");
   await expect(game.locator("#main")).toHaveAttribute("data-phase", "running");
+  // The badge is up for about three seconds, and on a busy machine each question put to the page can take one of them. So the page is set
+  // to watch before the press, and measures all three itself in the first picture that has them all, standing still.
+  const watch = await game.locator("#main").evaluateHandle((main) => ({
+    seen: new Promise<{
+      readonly prompt: { readonly top: number };
+      readonly small: boolean;
+      readonly toast: { readonly bottom: number; readonly top: number };
+      readonly words: { readonly bottom: number };
+    }>((resolve) => {
+      const page = main.ownerDocument;
+      let before = "";
+      const look = (): void => {
+        const words = page.querySelector(".badge-words");
+        const toast = page.querySelector("#toast");
+        const prompt = page.querySelector("#prompt");
+        if (words !== null && prompt !== null && toast?.textContent) {
+          const found = {
+            prompt: prompt.getBoundingClientRect().toJSON(),
+            small: words.closest(".badge-reveal.badge-small") !== null,
+            toast: toast.getBoundingClientRect().toJSON(),
+            words: words.getBoundingClientRect().toJSON(),
+          };
+          const now = JSON.stringify(found);
+          if (now === before) {
+            resolve(found);
+            return;
+          }
+          before = now;
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    }),
+  }));
   await page.keyboard.press("e");
-  const reveal = game.locator(".badge-reveal");
-  await expect(reveal).toHaveClass(/badge-small/);
-  await expect(game.locator("#toast")).not.toHaveText("");
-  const words = await game.locator(".badge-words").boundingBox();
-  const toast = await game.locator("#toast").boundingBox();
-  const prompt = await game.locator("#prompt").boundingBox();
-  if (words === null || toast === null || prompt === null)
-    throw new Error("The badge, the words or the prompt are not on the page.");
-  expect(toast.y).toBeGreaterThanOrEqual(words.y + words.height);
-  expect(toast.y + toast.height).toBeLessThanOrEqual(prompt.y);
+  const { prompt, small, toast, words } = await watch.evaluate(
+    ({ seen }) => seen,
+  );
+  expect(small).toBe(true);
+  expect(toast.top).toBeGreaterThanOrEqual(words.bottom);
+  expect(toast.bottom).toBeLessThanOrEqual(prompt.top);
 });
