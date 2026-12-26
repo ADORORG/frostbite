@@ -319,7 +319,9 @@ box turns it off. `src/page/examine.ts`, `turning.ts`, `finds.ts`; the little st
 
 The buttons under the screen do the same for a mouse or a keyboard's Tab. On a touch screen a thumb pad appears wherever the thumb lands
 (a faint one waits low on the left until the first drag), its knob following the drag and its ring trailing a long one, and a finger on
-the screen never scrolls or zooms the page. The line of readouts gives way there: the score sits with the honor and $DUN under the
+the screen never scrolls or zooms the page. The thumb is heard on the whole stage (`src/page/thumb.ts`) and the screen is set above the world
+in `styles.css`: Safari, and so every browser on an iPhone, lays a three-dimensional canvas over the plain one that follows it, and a screen
+that listened for itself was never touched there. The line of readouts gives way there: the score sits with the honor and $DUN under the
 backpack, which moves to the top right, and the action buttons show only while a run is played.
 
 ## Layout of the source

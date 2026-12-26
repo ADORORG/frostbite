@@ -7,7 +7,7 @@ import { heard } from "./heard.ts";
 import { createAfter } from "./page/after.ts";
 import { attachBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, type Phase, sayPaused } from "./page/buttons.ts";
-import { attachKeyboard, attachTouch, type Hands } from "./page/controls.ts";
+import { attachKeyboard, type Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
 import { attachChooser } from "./page/chooser.ts";
 import { flatNote, joinPlatform, makeView } from "./page/connect.ts";
@@ -24,6 +24,7 @@ import { createPack } from "./page/pack.ts";
 import { createScreen } from "./page/screen.ts";
 import { createSounding } from "./page/sounding.ts";
 import { createSpeech } from "./page/speech.ts";
+import { attachTouch } from "./page/thumb.ts";
 import { createWinnings } from "./page/winnings.ts";
 import { ticksPerSecond } from "./rules/constants.ts";
 import { scoreOf } from "./rules/score.ts";
@@ -274,7 +275,6 @@ attachKeyboard(hands);
 skipOnTouch(opening, now);
 const buttons = attachButtons(hands);
 attachTouch(
-  element("screen", "canvas"),
   main,
   tappedHands(hands, chooser, () => now() - offeredSince),
 );

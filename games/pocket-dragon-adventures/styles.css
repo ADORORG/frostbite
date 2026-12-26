@@ -129,6 +129,15 @@ h2 {
   background: none;
   touch-action: none;
 }
+/* The screen lies over the world in every browser. Left alone, Safari (every browser on an iPhone) puts a three-dimensional canvas above the
+   plain one that comes after it, and the world would take the fingers meant for the screen. */
+.stage > #world {
+  pointer-events: none;
+}
+.stage > #screen {
+  position: relative;
+  z-index: 0;
+}
 .stage > canvas[hidden] {
   display: block;
   visibility: hidden;
