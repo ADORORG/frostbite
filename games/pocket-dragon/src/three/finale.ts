@@ -153,9 +153,13 @@ export function makeFinale(rocket: Rocket): Finale {
   const tiger = striped();
   tiger.root.scale.setScalar(tigerSize);
   const soot = ownPaint("#1a1414", { opacity: 0 });
-  rocket.body.add(
-    part(shapes.cylinder, soot, { at: [0, 1.3, 0], size: [0.47, 2.6, 0.47] }),
-  );
+  const char = part(shapes.cylinder, soot, {
+    at: [0, 1.3, 0],
+    size: [0.47, 2.6, 0.47],
+  });
+  // Clear until the fire, and a clear mesh would still cast a solid shadow, filling in what shows through the rocket's glass.
+  char.castShadow = false;
+  rocket.body.add(char);
   const fire = blobs(shapes.rock, fireCount);
   const flames = blobs(shapes.cone, flameCount);
   return {

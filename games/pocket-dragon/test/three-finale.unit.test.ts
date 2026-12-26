@@ -64,6 +64,14 @@ describe("the finale in three dimensions", () => {
     ]);
   });
 
+  it("casts no shadow of its own from the soot over the rocket, which is clear until the fire", () => {
+    const { finale, things } = setUp();
+    const soot = things.rocket.body.children.find(
+      (child) => child instanceof Mesh && child.material === finale.soot,
+    );
+    expect(soot?.castShadow).toBe(false);
+  });
+
   it("pours out the eggs with the glass gone, then hatches them into hatchlings that run, merge and are gone", () => {
     const { finale, show } = setUp();
     show(0.24);
