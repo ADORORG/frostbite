@@ -138,11 +138,11 @@ export function paintFinal(
   }
   crest(pen, 262, 430, 186, rank);
   // Dark behind the words, so they are read.
-  const foot = pen.createLinearGradient(0, 720, 0, 900);
+  const foot = pen.createLinearGradient(0, 690, 0, 870);
   foot.addColorStop(0, "rgb(8 4 16 / 0)");
   foot.addColorStop(1, "rgb(8 4 16 / 0.94)");
   pen.fillStyle = foot;
-  pen.fillRect(0, 720, cardWide, cardHigh - 720);
+  pen.fillRect(0, 690, cardWide, cardHigh - 690);
   const head = pen.createLinearGradient(0, 40, 0, 230);
   head.addColorStop(0, "rgb(8 4 16 / 0.85)");
   head.addColorStop(1, "rgb(8 4 16 / 0)");
@@ -151,13 +151,14 @@ export function paintFinal(
   named(pen);
   pen.textAlign = "center";
   pen.textBaseline = "alphabetic";
-  ribbon(pen, rankWords[rank], 736, 360);
+  // (Its seal goes under the ribbon: `seal/plate.ts`.)
+  ribbon(pen, rankWords[rank], 694, 360);
   pen.fillStyle = "#ffe9c8";
   fitted(
     pen,
     `${dragonOf(card.dragon).name}: ${cardWords.final}`.toUpperCase(),
     middle,
-    858,
+    862,
     cardWide - 200,
     34,
     heavy,

@@ -62,6 +62,9 @@ describe("joining the platform", () => {
 describe("the player's hands", () => {
   it("reach the run only while it is played, each with its sound", () => {
     const play = startPlay({ onEarned: vi.fn(), onNews: vi.fn(), seed: 3 });
+    // (Its seed goes into the seals of the cards won in it, and is told without ending the run, as asking for the record would.)
+    expect(play.seed).toBe(3);
+    expect(play.state().ended).toBe(false);
     const sfx = vi.fn();
     let playing = false;
     const hands = joinHands({

@@ -68,6 +68,7 @@ const { cards, examiner, finished, medals } = createWinnings({
   keeping,
   pause,
   running: () => loop.running(),
+  seed: () => current?.seed ?? 0,
   sfx: (effect) => sound.sfx(effect),
   state: shownState,
   titles: () => titles,
@@ -286,7 +287,7 @@ async function connect(): Promise<void> {
   if (deep) await settled(screen.lobbyReady, 20_000);
   const joined = await joinPlatform(client, badges);
   ({ play, titles } = joined);
-  keeping.join(joined.progress, joined.lair, joined.cards, joined.runs);
+  keeping.join(joined);
   cards.join(joined.cards);
   status.textContent = deep ? joined.message : joined.message + flatNote;
   buttons.start.disabled = guard.locked();

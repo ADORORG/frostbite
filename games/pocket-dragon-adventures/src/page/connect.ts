@@ -10,6 +10,7 @@ import {
 import type { Badges } from "@frostbite/game-sdk/badges";
 import { connectToPlatform, type PlatformPlay } from "@frostbite/game-sdk/play";
 
+import { type Registered, registeredIn, unregistered } from "./register.ts";
 import { type Run, runsKept } from "./runs.ts";
 import { type CardFacts, cardsKept } from "../card/facts.ts";
 import { learnBadges } from "./badges.ts";
@@ -22,6 +23,8 @@ export interface Joined {
   readonly cards: readonly CardFacts[];
   // And the runs with a place on the leaderboard.
   readonly runs: readonly Run[];
+  // And the player's place in the cards' register.
+  readonly register: Registered;
   // Whether the first quest has been won, so the second may be chosen: it was kept, or the badge for it says so.
   readonly lair: boolean;
   readonly play: PlatformPlay | null;
@@ -58,6 +61,7 @@ export async function joinPlatform(
   let lair = false;
   let cards: readonly CardFacts[] = [];
   let runs: readonly Run[] = [];
+  let register = unregistered;
   let titles = new Map<string, string>();
   try {
     await client.ready();
@@ -65,12 +69,13 @@ export async function joinPlatform(
     progress = restore(saved);
     cards = cardsKept(saved);
     runs = runsKept(saved);
+    register = registeredIn(saved);
     play = await connectToPlatform(client);
     const learned = await learnBadges(badges, client);
     ({ titles } = learned);
     lair = lairKept(saved) || learned.earned.includes(firstQuestWon);
     const message = "Connected.";
-    return { cards, lair, message, play, progress, runs, titles };
+    return { cards, lair, message, play, progress, register, runs, titles };
   } catch (error) {
     return {
       cards,
@@ -81,6 +86,7 @@ export async function joinPlatform(
           : "Could not connect to the platform. You can still play.",
       play,
       progress,
+      register,
       runs,
       titles,
     };

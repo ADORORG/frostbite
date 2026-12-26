@@ -60,6 +60,7 @@ const setUp = (state: PlayState = start) => {
     keeping,
     pause,
     running: () => true,
+    seed: () => 3,
     sfx: vi.fn(),
     state: () => state,
     titles: () => new Map([["first-shard", "First shard"]]),
@@ -211,20 +212,34 @@ describe("what is kept", () => {
       expect.objectContaining({ best: scoreOf(end), lair: true }),
     );
     byId("sound").querySelector("button")?.click();
-    keeping.join(
-      { best: 5, sound: { effects: true, music: false, volume: 0.4 } } as never,
-      false,
-      winnings.cards.list(),
-      keeping.runs(),
-    );
+    const remembered = {
+      cards: winnings.cards.list(),
+      lair: false,
+      progress: {
+        best: 5,
+        sound: { effects: true, music: false, volume: 0.4 },
+      } as never,
+      register: { copies: 0, owner: 0 },
+      runs: keeping.runs(),
+    };
+    keeping.register({ copies: 2, owner: 71 });
+    keeping.join(remembered);
     expect(keeping.lair()).toBe(true);
     expect(keeping.best()).toBe(5);
+    // A number of the player's own is only given up for the one that was kept.
+    expect(keeping.registered()).toEqual({ copies: 2, owner: 71 });
+    keeping.join({ ...remembered, register: { copies: 9, owner: 8 } });
+    expect(keeping.registered()).toEqual({ copies: 9, owner: 8 });
     keeping.cards(winnings.cards.list());
     expect(save).toHaveBeenLastCalledWith(
       expect.objectContaining({
         cards: expect.arrayContaining([
-          expect.objectContaining({ id: "final-score" }),
+          expect.objectContaining({
+            id: "final-score",
+            won: expect.objectContaining({ device: "computer" }) as unknown,
+          }),
         ]) as unknown,
+        register: { copies: 9, owner: 8 },
       }),
     );
   });

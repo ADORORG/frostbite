@@ -133,7 +133,7 @@ function crown(pen: Pen, id: string): void {
   pen.restore();
 }
 
-export function ribbon(pen: Pen, words: string, y = 858, half = 372): void {
+export function ribbon(pen: Pen, words: string, y: number, half = 372): void {
   const h = 74;
   pen.save();
   pen.shadowBlur = 24;
@@ -198,7 +198,8 @@ export function paintUltimate(
   named(pen);
   pen.textAlign = "center";
   pen.textBaseline = "alphabetic";
-  ribbon(pen, cardWords.ultimate[id]);
+  // (Its seal goes between the ribbon and the title: `seal/plate.ts`.)
+  ribbon(pen, cardWords.ultimate[id], 824);
   // Its title, in every colour.
   const shine = pen.createLinearGradient(100, 0, cardWide - 100, 0);
   ["#ffe9a0", "#ff9ad0", "#9ae8ff", "#b8ffb0", "#ffe9a0"].forEach((colour, k) =>
@@ -208,14 +209,14 @@ export function paintUltimate(
   pen.shadowBlur = 30;
   pen.shadowColor = "#ff7ad8";
   pen.fillStyle = shine;
-  fitted(pen, title.toUpperCase(), cx, 1_006, cardWide - 130, 70, heavy);
+  fitted(pen, title.toUpperCase(), cx, 1_014, cardWide - 130, 68, heavy);
   pen.restore();
   pen.fillStyle = "#ffe9c8";
   pen.font = `italic 700 29px ${plain}`;
   const line = `${dragonOf(card.dragon).name}: “${lineOf(card.id)}”`;
   wrapped((text) => pen.measureText(text).width, line, cardWide - 150)
     .slice(0, 2)
-    .forEach((part, k) => pen.fillText(part, cx, 1_052 + k * 37));
+    .forEach((part, k) => pen.fillText(part, cx, 1_056 + k * 35));
   numbers(pen, card, "iris");
   playPill(pen);
   creditLines(pen, card.dragon, cx, 1_338, plain);

@@ -137,6 +137,7 @@ export function createBoards(
       if (box.hidden) return;
       event.stopImmediatePropagation();
       if (event.code === "Escape") close();
+      else if (event.target instanceof HTMLInputElement) return;
       else if (event.code === "ArrowLeft") show(shown - 1);
       else if (event.code === "ArrowRight") show(shown + 1);
     },

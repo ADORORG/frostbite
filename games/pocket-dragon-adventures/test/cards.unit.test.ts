@@ -174,6 +174,12 @@ const shelf = () => {
     hold: vi.fn(),
     keep: vi.fn(),
     open: vi.fn(),
+    register: {
+      copyOf: vi.fn((front: HTMLCanvasElement) => front),
+      seal: vi.fn(),
+      taken: vi.fn(),
+      won: () => ({ at: 9, device: "phone" as const, run: 7 }),
+    },
     titles: () => new Map([["swift", "Swift as light"]]),
   };
   return { cards: createCards(to), to };
@@ -235,6 +241,26 @@ describe("the cards a player has", () => {
     cards.win("quest-one", run);
     cards.win("quest-one", { ...run, eggs: 0b111 });
     expect(cards.list().find((card) => card.id === "quest-one")?.eggs).toBe(3);
+  });
+
+  it("are sealed as they are won and drawn, and every copy for itself", async () => {
+    const { cards, to } = shelf();
+    cards.win("swift", run);
+    await settle();
+    const [card] = cards.list();
+    if (card === undefined) throw new Error("no card was won");
+    expect(card.won).toEqual({ at: 9, device: "phone", run: 7 });
+    const front = await cards.picture(card);
+    expect(to.register.seal).toHaveBeenCalledWith(front, card);
+    expect(to.register.seal).toHaveBeenCalledOnce();
+    expect(await cards.copy(card)).toBe(front);
+    expect(to.register.copyOf).toHaveBeenCalledWith(front, card);
+    cards.taken();
+    expect(to.register.taken).toHaveBeenCalledOnce();
+    // A device that cannot draw one has none to give.
+    forgetCard(card.id);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    expect(await cards.copy(card)).toBeNull();
   });
 
   it("come back from other visits, and are called by the platform's names", () => {

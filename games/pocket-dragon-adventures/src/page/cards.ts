@@ -9,8 +9,9 @@ import {
   forgetCard,
 } from "../card/faces.ts";
 import { type Parts, pointsOf } from "./grade.ts";
-import { milestoneIds } from "../rules/milestones.ts";
 import type { PlayState } from "../rules/types.ts";
+import { everyCard } from "../card/seal/sealed.ts";
+import type { Register } from "./register.ts";
 import {
   type CardId,
   cardTitles,
@@ -35,6 +36,9 @@ export interface Cards {
   titleOf(id: string): string;
   // The picture of one, drawn if it has not been.
   picture(card: CardFacts): Promise<HTMLCanvasElement | null>;
+  // A copy of one to save or to send, with a seal of its own (`register.ts`); and that it has been.
+  copy(card: CardFacts): Promise<HTMLCanvasElement | null>;
+  taken(): void;
 }
 
 // The ones that are stopped for; the rest go quietly into the backpack.
@@ -60,8 +64,6 @@ const better = (now: CardFacts, had: CardFacts): boolean =>
     : now.parts !== undefined && had.parts !== undefined
       ? pointsOf(now.parts) > pointsOf(had.parts)
       : isUltimate(now.id) && now.score > had.score;
-// Every card there is, in the order they are numbered.
-const every: readonly string[] = [...milestoneIds, ...trophyIds];
 
 export function createCards(to: {
   readonly choice: () => Choice;
@@ -71,6 +73,7 @@ export function createCards(to: {
   readonly deal: (face: CardFace) => void;
   readonly keep: (cards: readonly CardFacts[]) => void;
   readonly open: (id: CardId) => void;
+  readonly register: Register;
   readonly titles: () => ReadonlyMap<string, string>;
 }): Cards {
   let cards: readonly CardFacts[] = [];
@@ -86,7 +89,7 @@ export function createCards(to: {
       : (cardTitles.get(id) ?? to.titles().get(id))) ??
     id.replaceAll("-", " ").replace(/^./u, (letter) => letter.toUpperCase());
   const show = (): void => {
-    const many = `${String(cards.length)}/${String(every.length)}`;
+    const many = `${String(cards.length)}/${String(everyCard.length)}`;
     count.textContent = many;
     head.textContent = `${cardWords.album} (${many})`;
     for (const button of album) {
@@ -121,10 +124,12 @@ export function createCards(to: {
       card.id === "kart-time"
         ? `${titleOf(card.id)} ${clock(card.seconds)}`
         : titleOf(card.id);
-    return drawCard(card, title, figure, [
-      every.indexOf(card.id) + 1,
-      every.length,
+    const drawn = drawCard(card, title, figure, [
+      everyCard.indexOf(card.id) + 1,
+      everyCard.length,
     ]);
+    if (drawn !== null) to.register.seal(drawn, card);
+    return drawn;
   };
   for (const button of album)
     button.addEventListener("click", () => {
@@ -135,6 +140,10 @@ export function createCards(to: {
   backArt();
   show();
   return {
+    async copy(card) {
+      const front = await picture(card);
+      return front === null ? null : to.register.copyOf(front, card);
+    },
     join(kept) {
       const here = new Set(cards.map((card) => card.id));
       cards = [...kept.filter((card) => !here.has(card.id)), ...cards];
@@ -143,11 +152,13 @@ export function createCards(to: {
     faces: () => cards.map((card) => faceOf(card.id)),
     list: () => cards,
     picture,
+    taken: () => to.register.taken(),
     titleOf,
     win(id, state, seconds, parts) {
       const had = cards.find((card) => card.id === id);
-      const card = cardFor(id, state, to.choice(), seconds, parts);
-      if (card === null) return;
+      const facts = cardFor(id, state, to.choice(), seconds, parts);
+      if (facts === null) return;
+      const card = { ...facts, won: to.register.won() };
       // One of each: but a better drive takes the place of the last, and so does a better finish.
       if (had !== undefined && !better(card, had)) return;
       if (had !== undefined) forgetCard(card.id);

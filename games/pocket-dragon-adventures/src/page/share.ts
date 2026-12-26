@@ -37,12 +37,12 @@ export function createAlbum(
   let asked = 0;
   const nameOf = (card: CardFacts): string =>
     `pocket-dragon-adventures-${card.id}.png`;
-  const show = async (card: CardFacts): Promise<void> => {
+  // Every time a card is shown, and again as soon as it has been taken, it is another copy, with a seal of its own.
+  const strike = async (card: CardFacts): Promise<void> => {
     shown = card;
     file = null;
     const ticket = (asked += 1);
-    hint.textContent = cardWords.hint;
-    const drawn = await cards().picture(card);
+    const drawn = await cards().copy(card);
     if (ticket !== asked) return;
     image.hidden = drawn === null;
     if (drawn === null) return;
@@ -53,11 +53,19 @@ export function createAlbum(
         file = new File([blob], nameOf(card), { type: "image/png" });
     }, "image/png");
   };
+  const show = (card: CardFacts): void => {
+    hint.textContent = cardWords.hint;
+    void strike(card);
+  };
+  const taken = (card: CardFacts): void => {
+    cards().taken();
+    if (shown === card) void strike(card);
+  };
   const turn = (by: number): void => {
     const all = cards().list();
     const at = all.findIndex((card) => card.id === shown?.id);
     const other = all[(at + by + all.length) % all.length];
-    if (other !== undefined) void show(other);
+    if (other !== undefined) show(other);
   };
   const close = (): void => {
     box.hidden = true;
@@ -78,16 +86,21 @@ export function createAlbum(
     anchor.click();
     anchor.remove();
     hint.textContent = cardWords.saved;
+    taken(shown);
   });
   send.addEventListener("click", () => {
-    if (shown === null) return;
+    const card = shown;
+    if (card === null) return;
     const data: ShareData = {
-      text: `${lineOf(shown.id)} ${cardWords.play} ${playAt}`,
+      text: `${lineOf(card.id)} ${cardWords.play} ${playAt}`,
       title: `${cardWords.game[0]} ${cardWords.game[1]}`,
       ...(file === null ? {} : { files: [file] }),
     };
     void navigator.share(data).then(
-      () => (hint.textContent = cardWords.shared),
+      () => {
+        hint.textContent = cardWords.shared;
+        taken(card);
+      },
       (error: unknown) => {
         const left =
           error instanceof DOMException && error.name === "AbortError";
@@ -137,7 +150,7 @@ export function createAlbum(
       next.hidden = !more;
       box.hidden = false;
       shut.focus({ preventScroll: true });
-      void show(card);
+      show(card);
     },
   };
 }

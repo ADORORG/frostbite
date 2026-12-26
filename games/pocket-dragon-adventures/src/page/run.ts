@@ -31,6 +31,8 @@ export interface Play {
   // The state before the last ticks, to ease between.
   readonly previous: () => PlayState;
   readonly record: () => RunRecord;
+  // What its chances were drawn from. (Asking for the record ends a run, so this is told by itself.)
+  readonly seed: number;
   // What the ancient dragon is about, after the end (null in a run).
   readonly scene: () => Scene | null;
   readonly state: () => PlayState;
@@ -66,6 +68,7 @@ export function startPlay(options: PlayOptions): Play {
     ...playOn(session, options.onNews),
     record: () => session.record(),
     scene: () => null,
+    seed: options.seed,
   };
 }
 
@@ -77,6 +80,7 @@ export function startEncore(won: Play, onNews?: (news: News) => void): Play {
     act: encore.act,
     record: won.record,
     scene: encore.scene,
+    seed: won.seed,
   };
 }
 
@@ -84,7 +88,7 @@ export function startEncore(won: Play, onNews?: (news: News) => void): Play {
 export function playOn(
   session: Steps,
   onNews?: (news: News) => void,
-): Omit<Play, "record" | "scene"> {
+): Omit<Play, "record" | "scene" | "seed"> {
   let wanted = -1;
   let fast = false;
   let turnedAt = -turnTicks;

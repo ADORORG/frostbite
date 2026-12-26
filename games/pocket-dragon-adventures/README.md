@@ -260,6 +260,15 @@ dragons hatch and follow; only then does the lift go up.
   and on the last title. A card shows the player's own dragon in its own outfit, how the run stood and where to play. The big ones are held
   up; all are kept in the backpack, can be turned over, and can be saved or shared (where the frame allows). On every back is Defu's own
   dragon heart medallion on dragon scales (`back.ts`), a picture taken of the very pendant she wears.
+- **Every card is registered** (`src/card/seal/`, `src/page/register.ts`): in fine print right under its picture stand when it was won, a number for
+  the player and one for the run, the kind of device, and which copy it is; then a code, and the same code as two rows of small bars. The code
+  holds all of that and how the run stood (score, honor, $DUN, eggs, shards, time, final score), scrambled and closed with a check. Every copy
+  saved or sent gets a new one, so no two pictures are the same. **Check a card**, on the leaderboard, reads the bars off a saved picture (it still
+  can after a messenger has squeezed it to half its size) or takes the code typed in, and says what was true: a card with its score painted over
+  gives the real one, and one wrong bit is refused. What it is not: a lock. The page draws the seal, so whoever reads the page's code can learn to
+  make one, and nothing of worth may hang on a card. The run's number comes from its seed, which is in the record the platform replays, so there a
+  card can be checked against the run itself. It is about nobody: the player's number is drawn at random on the first visit and kept with
+  their progress, and the device is only `computer`, `phone` or `tablet`.
 - **The final score** (`src/page/grade.ts`) is out of ten thousand: thirty parts in a hundred for how far through the two quests the dragon
   got, twenty for speed, twenty for what it found, fifteen for milestones and fifteen for the health it had left. It gives a rank (S, Ancient
   Legend, down to E, Little Spark) and has a card of its own, held up last, which only a better one replaces. It is the page's own sum: the

@@ -135,8 +135,11 @@
   justify-content: center;
   padding-inline: 0.9rem;
 }
-.board-close {
-  align-self: center;
+.board-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
 }
 .lobby-board,
 .after-board {

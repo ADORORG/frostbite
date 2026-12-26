@@ -241,14 +241,14 @@ export function paintFront(
   pen.shadowBlur = 22;
   pen.shadowColor = metals[metal].glow;
   pen.fillStyle = "#ffffff";
-  fitted(pen, title.toUpperCase(), middle, 948, cardWide - 150, 74, heavy);
+  fitted(pen, title.toUpperCase(), middle, 964, cardWide - 150, 72, heavy);
   pen.restore();
   pen.fillStyle = "#ffe9c8";
   pen.font = `italic 700 36px ${plain}`;
   const line = `“${lineOf(card.id)}”`;
   wrapped((text) => pen.measureText(text).width, line, cardWide - 190)
     .slice(0, 3)
-    .forEach((part, k) => pen.fillText(part, middle, 1_008 + k * 44));
+    .forEach((part, k) => pen.fillText(part, middle, 1_019 + k * 42));
   numbers(pen, card, metal);
   playPill(pen);
   creditLines(pen, card.dragon, middle, 1_336, plain);

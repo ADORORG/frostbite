@@ -31,14 +31,22 @@ describe("showing a card to a friend", () => {
       join: vi.fn(),
       list: () => list,
       // (One of them this device cannot draw.)
-      picture: (card: CardFacts) =>
+      copy: vi.fn((card: CardFacts) =>
         Promise.resolve(card.id === "blade-roll" ? null : drawn),
+      ),
+      picture: () => Promise.resolve(drawn),
+      taken: vi.fn(),
       titleOf: (id: string) => id,
       win: vi.fn(),
     };
     const opened = vi.fn();
     const closed = vi.fn();
-    return { album: createAlbum(() => cards, opened, closed), closed, opened };
+    return {
+      album: createAlbum(() => cards, opened, closed),
+      cards,
+      closed,
+      opened,
+    };
   };
   const press = (code: string): void =>
     void window.dispatchEvent(
@@ -134,5 +142,30 @@ describe("showing a card to a friend", () => {
     byId("album-copy").click();
     expect(hint.textContent).toBe(cardWords.select);
     Reflect.deleteProperty(navigator, "share");
+  });
+
+  it("gives another copy each time a card is shown, and again as soon as one is saved or sent", async () => {
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: vi.fn(() => Promise.resolve()),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      () => undefined,
+    );
+    const { album: open, cards } = album(["swift"]);
+    open.open("swift");
+    await settle();
+    expect(cards.copy).toHaveBeenCalledTimes(1);
+    expect(cards.taken).not.toHaveBeenCalled();
+    byId("album-save").click();
+    await settle();
+    expect(cards.taken).toHaveBeenCalledTimes(1);
+    expect(cards.copy).toHaveBeenCalledTimes(2);
+    // What was said about saving it stays.
+    expect(byId("album-hint").textContent).toBe(cardWords.saved);
+    byId("album-share").click();
+    await settle();
+    expect(cards.taken).toHaveBeenCalledTimes(2);
+    expect(cards.copy).toHaveBeenCalledTimes(3);
   });
 });

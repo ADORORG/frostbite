@@ -14,7 +14,9 @@ import { scoreOf, timeOf } from "../rules/score.ts";
 import { isTrophy } from "../script/cards.ts";
 import { watchTrophies } from "../card/trophies.ts";
 import { createBoards } from "./board.ts";
+import { attachCheck } from "./check.ts";
 import type { Keeping } from "./keeping.ts";
+import { createRegister } from "./register.ts";
 import { dayOf, type Run, runOf } from "./runs.ts";
 import { createAlbum } from "./share.ts";
 
@@ -54,10 +56,15 @@ export function createWinnings(to: {
   readonly badges: Pick<Badges, "earn">;
   readonly choice: () => Choice;
   readonly figure: (choice: Choice) => Promise<ImageData | null>;
-  readonly keeping: Pick<Keeping, "cards" | "finish" | "ran" | "runs">;
+  readonly keeping: Pick<
+    Keeping,
+    "cards" | "finish" | "ran" | "register" | "registered" | "runs"
+  >;
   readonly pause: Pick<Pause, "paused" | "set">;
   // Whether a run is on, which stops while the album is open.
   readonly running: () => boolean;
+  // The seed of the run that is on.
+  readonly seed: () => number;
   readonly sfx: (effect: EffectName) => void;
   readonly state: () => PlayState;
   readonly titles: () => ReadonlyMap<string, string>;
@@ -90,7 +97,13 @@ export function createWinnings(to: {
     deal: (face: CardFace) => examiner.deal(face),
     hold: (face: CardFace) => examiner.open(face),
     open: (id) => album.open(id),
+    register: createRegister(
+      () => to.keeping.registered(),
+      (now) => to.keeping.register(now),
+      to.seed,
+    ),
   });
+  attachCheck(cards.titleOf);
   // How the run stood as each was won (it may be a while before there is a quiet moment to give it), and the card's own time.
   const stood = new Map<string, { state: PlayState; seconds?: number }>();
   const held = holdBadges((id) => {

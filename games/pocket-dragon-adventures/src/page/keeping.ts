@@ -11,21 +11,24 @@ import type { Pause } from "@frostbite/game-sdk/pause";
 import { type EffectName, effects, track } from "../audio.ts";
 import type { CardFacts } from "../card/facts.ts";
 import { element } from "./elements.ts";
+import { type Registered, unregistered } from "./register.ts";
 import { dayOf, packed, type Run, worthKeeping } from "./runs.ts";
 
 // What the platform is asked to remember, and nothing else: the best score, how loud the player likes it, whether they have won the
-// first quest (which opens the second), the cards they have won, and the runs on the leaderboard.
+// first quest (which opens the second), the cards they have won, the runs on the leaderboard, and their place in the cards' register.
+interface Remembered {
+  readonly progress: Progress;
+  readonly lair: boolean;
+  readonly cards: readonly CardFacts[];
+  readonly runs: readonly Run[];
+  readonly register: Registered;
+}
 export interface Keeping {
   best(): number;
   // A run came to this score: whether it is the best yet.
   finish(score: number): boolean;
   // What was remembered, once the platform has said.
-  join(
-    progress: Progress,
-    lair: boolean,
-    cards?: readonly CardFacts[],
-    runs?: readonly Run[],
-  ): void;
+  join(remembered: Remembered): void;
   // Whether the second quest may be chosen; and the first has just been won, so it may.
   lair(): boolean;
   open(): void;
@@ -33,6 +36,9 @@ export interface Keeping {
   cards(cards: readonly CardFacts[]): void;
   ran(run: Run): void;
   runs(): readonly Run[];
+  // The player's number on the cards' seals, and how many copies they have saved.
+  registered(): Registered;
+  register(now: Registered): void;
   readonly sound: ReturnType<typeof setUpSound<EffectName>>;
 }
 
@@ -44,11 +50,16 @@ export function createKeeping(
   let lair = false;
   let cards: readonly CardFacts[] = [];
   let runs: readonly Run[] = [];
+  let register = unregistered;
   const save = (): void =>
     void client.progress.save({
       best: progress.best,
-      cards: cards.map((card) => ({ ...card })),
+      cards: cards.map(({ won, ...card }) => ({
+        ...card,
+        ...(won === undefined ? {} : { won: { ...won } }),
+      })),
       lair,
+      register: { ...register },
       runs: packed(runs),
       sound: progress.sound,
     });
@@ -79,11 +90,18 @@ export function createKeeping(
       save();
     },
     runs: () => runs,
-    join(remembered, opened, kept = [], raced = []) {
-      cards = [...kept, ...cards];
-      runs = worthKeeping([...raced, ...runs], dayOf(Date.now()));
-      progress = remembered;
-      lair = lair || opened;
+    registered: () => register,
+    register(now) {
+      register = now;
+      save();
+    },
+    join(remembered) {
+      cards = [...remembered.cards, ...cards];
+      runs = worthKeeping([...remembered.runs, ...runs], dayOf(Date.now()));
+      ({ progress } = remembered);
+      lair = lair || remembered.lair;
+      // (A card won before the platform answered was given a number for the while; the one that was kept is the player's.)
+      if (remembered.register.owner > 0) ({ register } = remembered);
       sound.apply(progress.sound);
     },
     lair: () => lair,

@@ -8,6 +8,7 @@ import { type CardId, isCard } from "../script/cards.ts";
 import { type OutfitId, outfitIds } from "../view/beast/wardrobe.ts";
 import { type DragonId, dragons } from "../view/dragons/catalog.ts";
 import type { Choice } from "../view/hero.ts";
+import { type Won, wonKept } from "./seal/won.ts";
 
 // A card the player has won: for what, which dragon did it and in what, and how the run stood just then. It is all the platform is asked to
 // remember of it: the picture is drawn again from this.
@@ -23,6 +24,8 @@ export interface CardFacts {
   readonly seconds: number;
   // The marks the final score is made of, on the card for it.
   readonly parts?: Parts;
+  // When it was won, on what, and in which run, for its seal (`seal/sealed.ts`).
+  readonly won?: Won;
 }
 
 export function cardFor(
@@ -74,6 +77,7 @@ export function cardsKept(saved: unknown): readonly CardFacts[] {
     });
     const [score, honor, dun, eggs, shards, seconds] = numbers;
     const parts = partsKept(fields.get("parts"));
+    const won = wonKept(fields.get("won"));
     // (There is no final score without its marks.)
     if (id === "final-score" && parts === null) continue;
     if (
@@ -100,6 +104,7 @@ export function cardsKept(saved: unknown): readonly CardFacts[] {
       score,
       seconds,
       shards,
+      ...(won === null ? {} : { won }),
     });
   }
   return [...cards.values()];
