@@ -1,113 +1,169 @@
-import { Color, Mesh, Object3D, Vector3 } from "three";
+import type { Object3D, SkinnedMesh } from "three";
 
+import type { HeroId } from "../../rules/constants.ts";
 import type { Tone } from "../palette.ts";
-import { inked, inkMaterial, toon } from "../toon.ts";
-import { buildEye, type Eye, irisTexture } from "./eyes.ts";
-import { earGeometry, type Expression, headGeometry } from "./head.ts";
-import { headOf } from "./head-shape.ts";
-import type { Look } from "./looks.ts";
-import { buildPortrait } from "./portrait.ts";
-import type { Rig } from "./rig.ts";
+import { eyesOf } from "./eyes.ts";
+import { darting, mouthing, restless } from "./mouthing.ts";
+import type { PackedPerson } from "./people.ts";
 
-// The face: a sculpted head (skull, cheeks, jaw and chin, brow, nose and lips) with its features painted on (brows, the lines of the nose,
-// the lips and the mouth of each feeling), real eyes set in its sockets that look at what the head turns to and blink, and ears. Inked
-// round like the body.
-export type { Expression } from "./head.ts";
+// A face that moves: the shape of each feeling (sculpted on the person, `art/people/family.py`) eased into, lips that breathe and talk, lids
+// that blink and follow the eyes down, brows that lift, and eyes that turn to what the head turns to and never quite rest.
+export type Expression = "calm" | "open" | "smile" | "smirk" | "worry";
+export const expressions: readonly Expression[] = [
+  "calm",
+  "open",
+  "smile",
+  "smirk",
+  "worry",
+];
+
+// A mouth at a meal: how far it is open for a bite, and how much it is chewing (0 to 1).
+export interface Eating {
+  readonly chews: number;
+  readonly opens: number;
+}
+const fasting: Eating = { chews: 0, opens: 0 };
 
 export interface Face {
   blink(closed: number): void;
   brows(lift: number): void;
+  eat(eating?: Eating): void;
   look(yaw: number, pitch: number): void;
+  // Eases into what has been asked.
+  settle(dt: number): void;
   show(expression: Expression): void;
+  // How much they are talking (0 to 1): the lips shape words while it is above nothing.
+  talk(much: number): void;
 }
 
-// How open the upper lid sits for each feeling, and where the lower lid rests (smiles lift it).
-const lidsFor: Readonly<Record<Expression, readonly [number, number]>> = {
-  calm: [-0.6, 0.8],
-  open: [-0.92, 0.84],
-  smile: [-0.62, 0.56],
-  smirk: [-0.58, 0.66],
-  worry: [-0.74, 0.76],
+export const lookNames = [
+  "ah",
+  "blink",
+  "brows",
+  "ee",
+  "frown",
+  "grin",
+  "oo",
+  "open",
+  "smile",
+  "smirk",
+  "wide",
+  "worry",
+] as const;
+type LookName = (typeof lookNames)[number];
+type Looks = Readonly<Partial<Record<LookName, number>>>;
+
+const feeling: Readonly<Record<Expression, Looks>> = {
+  calm: { smile: 0.22 },
+  open: { open: 0.6, smile: 0.3, wide: 0.7 },
+  smile: { grin: 0.72, smile: 0.35 },
+  smirk: { smile: 0.2, smirk: 0.8 },
+  worry: { worry: 1 },
 };
 
-export function buildFace(rig: Rig, look: Look, tone: Tone, fine = true): Face {
-  const r = rig.build.head;
-  const shape = headOf(look.face);
-  const portrait = buildPortrait(
-    look,
-    shape.layout,
-    look.face.young,
-    look.name.length * 131,
-  );
-  const skin = toon(tone, { color: look.skin, rim: 0.22, soft: true });
-  const head = new Mesh(
-    headGeometry(shape, false, fine),
-    toon(tone, {
-      color: "#ffffff",
-      map: portrait.texture,
-      rim: 0.22,
-      soft: true,
-    }),
-  );
-  head.castShadow = true;
-  head.add(new Mesh(headGeometry(shape, true, fine), inkMaterial(0.04)));
-  const frame = new Object3D();
-  frame.position.set(0, r * 0.88, 0.005);
-  frame.scale.setScalar(r);
-  rig.joint("head").add(frame);
-  frame.add(head);
-  const shell = earGeometry();
-  for (const s of [1, -1] as const) {
-    const { at, size } = shape.ear(s);
-    const ear = new Mesh(shell, skin);
-    ear.scale.set(s * size, size, size);
-    ear.position.copy(at).add(new Vector3(s * 0.03, 0, 0));
-    ear.rotation.y = s * -0.45;
-    inked(ear, 0.1);
-    frame.add(ear);
-  }
-  // The lids: the skin a shade deeper, as it is where it folds, and no gold rim (which would ring each eye).
-  const lid = toon(tone, {
-    color: new Color(look.skin).multiplyScalar(0.86),
-    rim: 0,
-    soft: true,
-  });
-  const iris = irisTexture(look.name.length * 7);
-  const feminine = look.skirt || look.hair === "puffs";
-  const eyes: Eye[] = ([1, -1] as const).map((side) => {
-    const socket = shape.eye(side);
-    const eye = buildEye({
-      flick: feminine,
-      iris,
-      lid,
-      side,
-      size: shape.layout.eye,
-    });
-    eye.root.position.copy(socket.centre);
-    eye.root.quaternion.setFromUnitVectors(
-      new Vector3(0, 0, 1),
-      socket.forward,
-    );
-    frame.add(eye.root);
-    return eye;
-  });
+// A feeling is quick to arrive in the brows and lids, slower in the lips; speech is quicker than either.
+const quick: Readonly<Partial<Record<LookName, number>>> = {
+  ah: 26,
+  brows: 11,
+  ee: 26,
+  frown: 11,
+  oo: 26,
+  wide: 13,
+};
+
+export function faceOf(
+  meshes: readonly SkinnedMesh[],
+  head: Object3D,
+  person: PackedPerson,
+  tone: Tone,
+  hero: HeroId,
+  fine: number,
+): Face {
+  const eyes = eyesOf(head, person.eyes, tone, hero, fine);
+  const now = new Map<LookName, number>(lookNames.map((name) => [name, 0]));
   let expression: Expression = "calm";
+  let shut = 0;
   let lift = 0;
+  let talking = 0;
+  let meal = fasting;
+  let begun = false;
+  // Its own time, set off differently for each of them so no two faces keep step.
+  let time = person.height * 97;
+  const gaze = { down: 0, yaw: 0 };
+  // What is asked of each part of the face this moment.
+  const asked = (): Looks => {
+    const felt = feeling[expression];
+    const said = mouthing(time);
+    const rest = restless(time);
+    const worried = expression === "worry";
+    // Words need the lips: a grin or an open mouth gives way to them.
+    const free = 1 - Math.max(talking, meal.opens, meal.chews * 0.6) * 0.65;
+    // Chewing: the jaw goes round, the lips shut.
+    const chew = meal.chews * (0.5 + 0.5 * Math.sin(time * 10.4));
+    return {
+      ...felt,
+      ah:
+        said.ah * talking +
+        meal.opens * 0.95 +
+        chew * 0.2 +
+        Math.max(0, rest.breath) * 0.05,
+      brows:
+        (felt.brows ?? 0) +
+        Math.max(0, lift) * 0.5 +
+        Math.max(0, rest.brow) * 0.16 +
+        (said.ah + said.ee) * talking * 0.12,
+      ee: said.ee * talking,
+      frown: worried
+        ? 0
+        : Math.max(0, -lift) * 0.4 + Math.max(0, -rest.brow) * 0.05,
+      grin: (felt.grin ?? 0) * free,
+      oo: said.oo * talking + meal.chews * 0.22 * (1 - chew * 0.6),
+      open: (felt.open ?? 0) * free,
+      smile: (felt.smile ?? 0) + rest.corner * (worried ? 0 : 0.07),
+      smirk: (felt.smirk ?? 0) + Math.max(0, rest.corner) * 0.06,
+    };
+  };
   return {
     blink(closed) {
-      const shut = Math.min(1, Math.max(0, closed));
-      const [upper, lower] = lidsFor[expression];
-      for (const eye of eyes) eye.lids(upper + (0.3 - upper) * shut, lower);
+      shut = Math.min(1, Math.max(0, closed));
     },
     brows(value) {
       lift = value;
     },
+    eat(eating = fasting) {
+      meal = eating;
+    },
     look(yaw, pitch) {
-      for (const eye of eyes) eye.look(yaw, pitch);
+      gaze.yaw = yaw;
+      gaze.down = -pitch;
+    },
+    settle(dt) {
+      time += dt;
+      const dart = darting(time);
+      eyes.look(gaze.yaw + dart.aside, gaze.down + dart.down);
+      const looks = asked();
+      for (const name of lookNames) {
+        const before = now.get(name) ?? 0;
+        const share = begun ? 1 - Math.exp(-dt * (quick[name] ?? 7)) : 1;
+        // The lids go down with the eyes.
+        const value =
+          name === "blink"
+            ? Math.max(shut, Math.min(0.4, Math.max(0, gaze.down) * 0.55))
+            : before + ((looks[name] ?? 0) - before) * share;
+        now.set(name, value);
+        for (const mesh of meshes) {
+          const at = mesh.morphTargetDictionary?.[name];
+          if (at !== undefined && mesh.morphTargetInfluences !== undefined)
+            mesh.morphTargetInfluences[at] = value;
+        }
+      }
+      begun = true;
     },
     show(next) {
       expression = next;
-      portrait.paint(next, lift);
+    },
+    talk(much) {
+      talking = Math.min(1, Math.max(0, much));
     },
   };
 }

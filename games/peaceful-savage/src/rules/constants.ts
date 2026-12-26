@@ -2,7 +2,7 @@
 // in ticks (thirty a second), and a heading is one of sixteen. Nothing here is a float, so every engine plays a run out the same way.
 export const gameId = "peaceful-savage";
 export const verifierId = "peaceful-savage";
-export const verifierVersion = 1;
+export const verifierVersion = 2;
 
 export const ticksPerSecond = 30;
 // The longest a run may last (forty minutes), and so a bound on the work one replay does.

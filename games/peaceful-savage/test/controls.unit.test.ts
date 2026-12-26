@@ -18,9 +18,11 @@ const hands = (): Hands => ({
   cards: vi.fn(),
   choose: vi.fn(),
   choosing: () => choosing,
+  hug: vi.fn(),
   end: vi.fn(),
   inMoment: () => inMoment,
   jump: vi.fn(),
+  pack: vi.fn(),
   pause: vi.fn(),
   practise: vi.fn(),
   running: () => running,
@@ -56,6 +58,27 @@ afterEach(() => {
 });
 
 describe("the keys", () => {
+  it("are all let go of when another window is looked at, so nobody walks on alone", () => {
+    const held = hands();
+    detach = attachKeyboard(held);
+    // Before a run there is nothing to let go of.
+    window.dispatchEvent(new Event("blur"));
+    expect(held.steer).not.toHaveBeenCalled();
+    running = true;
+    key("keydown", "ArrowUp");
+    key("keydown", "ShiftLeft");
+    key("keydown", "KeyE");
+    expect(held.steer).toHaveBeenLastCalledWith({ x: 0, y: 1 }, true);
+    window.dispatchEvent(new Event("blur"));
+    expect(held.steer).toHaveBeenLastCalledWith(null, false);
+    expect(held.act).toHaveBeenLastCalledWith(false);
+    detach();
+    detach = null;
+    const times = vi.mocked(held.steer).mock.calls.length;
+    window.dispatchEvent(new Event("blur"));
+    expect(held.steer).toHaveBeenCalledTimes(times);
+  });
+
   it("turn to who leads before a run, and start it on Enter", () => {
     const held = hands();
     detach = attachKeyboard(held);
@@ -203,7 +226,7 @@ describe("a finger on the screen", () => {
     expect(held.act).toHaveBeenCalledTimes(2);
   });
 
-  it("has four buttons in the corner: jump (in a moment, act, held), vision, practise and the share cards", () => {
+  it("has four buttons in the corner: jump (in a moment, act, held), vision, practise and the backpack", () => {
     running = true;
     const { held } = attach();
     const buttons = [...byId("main").querySelectorAll(".touch-buttons button")];
@@ -211,19 +234,19 @@ describe("a finger on the screen", () => {
       "Jump",
       "Vision",
       "Practise",
-      "Cards",
+      "Pack",
     ]);
-    const [act, vision, practise, shared] = buttons;
+    const [act, vision, practise, pack] = buttons;
     if (
       act === undefined ||
       vision === undefined ||
       practise === undefined ||
-      shared === undefined
+      pack === undefined
     )
       throw new Error("no buttons");
-    pointer(shared, "pointerdown");
-    pointer(shared, "pointerup");
-    expect(held.cards).toHaveBeenCalledOnce();
+    pointer(pack, "pointerdown");
+    pointer(pack, "pointerup");
+    expect(held.pack).toHaveBeenCalledOnce();
     pointer(act, "pointerdown");
     pointer(act, "pointerup");
     expect(held.jump).toHaveBeenCalledOnce();

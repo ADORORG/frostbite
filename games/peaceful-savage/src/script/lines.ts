@@ -1,7 +1,7 @@
 import type { ChoiceId, MomentKind } from "../rules/moments.ts";
 import { creationWords } from "./creations.ts";
 
-// Every word the story says, once: the moments' titles, what each step asks of the player, the two things on offer at each choice, and
+// Every word the story says, once: the moments' titles, the two things on offer at each choice (what each step asks for is in steps.ts), and
 // the clues and relics. The sly snakes are ancestors with feelings nobody listened to; what they whisper is a trick, and the true answer
 // heals them. The words are a draft for the owner.
 
@@ -109,25 +109,13 @@ export const choices: Readonly<Record<ChoiceId, Choice>> = {
   },
 };
 
-// What each step asks for. The act key is named by the page (a key on a keyboard, a tap on a touch screen).
-export const stepWords = {
-  beat: "on the beat: act as the ring closes",
-  breathHold: "In, two, three, four... now let go.",
-  breathIn: "Hold act and breathe in for four counts.",
-  breathOut: "And out, slowly, for six counts.",
-  centre: "Act to look into the mirror and come back to you.",
-  choose: "What do you say?",
-  huddle: "Act to gather close, arms round each other.",
-  lean: "Act to sit down beside them.",
-} as const;
-
 // A clue in each room (hall, kitchen, children's room, office, parents' room, meadow): something the house wants you to know.
 export const clueLines: readonly string[] = [
   "The tree remembers every name. Touch it when you need the way.",
   "A sly snake heals only when you answer it true.",
   "Hold the act key while you breathe in for four, then let go for six.",
   "Daddy keeps a drawer locked. Bring him home before you knock on it.",
-  "Six threads, one loom: Mama weaves the jackets.",
+  "Six threads, one harp: Mama weaves the jackets.",
   "Something sleeps on the hill. Go there in your jackets, all four of you together.",
 ];
 

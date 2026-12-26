@@ -109,8 +109,8 @@ describe("walking", () => {
       60,
     );
     expect(stopped.z).toBeGreaterThan(0);
-    const slid = stepToward({ x: -2_600, z: 2_000 }, 13, 60, walls);
-    expect(slid.z).toBeLessThan(2_000);
+    const slid = stepToward({ x: -2_600, z: 8_500 }, 13, 60, walls);
+    expect(slid.z).toBeLessThan(8_500);
     expect(blocked({ x: 0, z: 6_000 }, walls)).toBe(true);
     const corner = stepToward({ x: -6_290, z: 4_743 }, 4, 62, walls);
     expect(corner).not.toEqual({ x: -6_290, z: 4_743 });
@@ -154,9 +154,10 @@ describe("reaching for things", () => {
     expect(refusal(led({ x: 0, z: 1_800 }), "act")).toBe(
       "there is nothing in reach to act on",
     );
-    const coats = things.findIndex(({ id }) => id === "coats");
-    expect(targetOf(led({ x: -2_640, z: 1_600 }))).toEqual({
-      index: coats,
+    // By the hall's wall in the children's room: the photographs on its other side are nearer than the drum, but the drum is what is reached.
+    const drum = things.findIndex(({ id }) => id === "drum");
+    expect(targetOf(led({ x: -3_400, z: 8_200 }))).toEqual({
+      index: drum,
       kind: "thing",
     });
     expect(targetOf(startRun(1))).toBeNull();

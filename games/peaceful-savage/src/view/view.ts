@@ -1,31 +1,27 @@
-import {
-  AdditiveBlending,
-  Mesh,
-  MeshBasicMaterial,
-  TorusGeometry,
-  Vector3,
-} from "three";
+import { Vector3 } from "three";
 
-import type { HeroId } from "../rules/constants.ts";
-import { mirrors } from "../rules/collect.ts";
-import { greyAt, greyHomes } from "../rules/greys.ts";
-import { box } from "../rules/geometry.ts";
-import { familySpots, field, places, shell, ways } from "../rules/layout.ts";
-import { isHero, stepOf } from "../rules/moment.ts";
+import type { EffectName } from "../audio.ts";
+import { type HeroId, heroIds } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
-import { dancing } from "./acting.ts";
-import { createCameraRig, type Intent } from "./camera.ts";
+import type { Speaker } from "../script/speech.ts";
+import type { Find } from "../script/finds.ts";
+import { type Apart, type Aside, createAside } from "./apart.ts";
 import { assemble, type Parts } from "./assemble.ts";
-import type { Placed } from "./family.ts";
-import { createStage, qualities, type Stage } from "./stage.ts";
-import { farewellShot } from "./farewell.ts";
+import { focusOf } from "./attention.ts";
+import { createHeld } from "./book/held.ts";
+import type { Turned } from "./camera.ts";
+import { createFilming, type Filming } from "./filming.ts";
+import { createOperator, grounded } from "./operator.ts";
+import { createReading } from "./reading.ts";
 import type { StageControl } from "./show.ts";
-import { groundAt } from "./world/meadow.ts";
+import { createStage, qualities, type Stage } from "./stage.ts";
 
 // The three-dimensional view of a run: the stage, the world and the family on it, and the camera that knows them. It reads the state the
 // rules keep (and the one before it, to ease between ticks) and changes nothing. Where there is no WebGL 2 it is not made, and the
 // screen draws a flat map instead.
 export interface ViewFrame {
+  // What is seen in place of the run, while it stands still for it.
+  readonly apart?: Apart | null;
   // How far between the previous tick and this one the frame falls (0 to 1).
   readonly alpha: number;
   readonly previous: PlayState;
@@ -33,92 +29,33 @@ export interface ViewFrame {
   readonly select: HeroId;
   // The seconds since the player last jumped (null before any jump); a jump is only seen.
   readonly jumped?: number | null;
+  // The seconds since the player last asked for a hug (null before any); a hug is only seen.
+  readonly hugged?: number | null;
   // The show at the end: who the player moves on the stage, and where.
   readonly stage?: StageControl | null;
   readonly state: PlayState;
-  // Whether Sparky tugs the lead on, the story having stalled.
+  // Who is talking now, if any of the family is.
+  readonly talking?: Speaker | null;
+  // Whether the way on is shown, the lead having stood still.
   readonly tugging?: boolean;
+  // How the player has turned the camera.
+  readonly turned?: Turned | null;
 }
 
 export interface DepthView {
   // The way the camera looks across the ground (x and z, not of any length), for steering by the screen.
   forward(): { readonly x: number; readonly z: number };
+  // One of the family alone, on nothing, as they are dressed now, for a card (or only their face, `close`); null before they are made.
+  portrait(hero: HeroId, close?: boolean): HTMLCanvasElement | null;
+  // A small picture of something found, for its place in the backpack; null before it can be drawn.
+  picture(find: Find, size: number): HTMLCanvasElement | null;
   // Settles once the world and the family are made and the picture can be drawn.
   readonly ready: Promise<void>;
   show(frame: ViewFrame): void;
-}
-
-// What the camera stays inside: the house's walls, and the hedge round the meadow (beyond it are the trees).
-// What the camera may not look through: the walls, the field's edge, and the wall over each doorway (a body walks under an arch; the
-// camera stays on the body's side of it).
-const arches = [
-  box(-3_100, 2_400, -2_900, 3_800),
-  box(-3_100, 9_600, -2_900, 11_000),
-  box(2_900, 2_400, 3_100, 3_800),
-  box(2_900, 9_600, 3_100, 11_000),
-  ...ways,
-];
-const bounds = [...shell, ...field, ...arches];
-
-const grounded = (one: Placed): Placed => ({
-  ...one,
-  at: one.at.clone().setY(one.at.y + groundAt(one.at.x, one.at.z)),
-});
-
-const metresAt = (
-  point: { readonly x: number; readonly z: number },
-  lift: number,
-): Vector3 =>
-  new Vector3(
-    point.x / 1000,
-    groundAt(point.x / 1000, point.z / 1000) + lift,
-    point.z / 1000,
-  );
-
-// Who or what the lead is with in a moment, for the camera and for everyone's eyes.
-export function focusOf(state: PlayState): Vector3 | null {
-  const moment = state.moment;
-  if (moment === null) return null;
-  if (isHero(moment.kind)) return metresAt(familySpots[moment.kind], 1.1);
-  if (moment.kind === "grey") {
-    const grey = state.greys[moment.arg];
-    const home = greyHomes[moment.arg];
-    return grey === undefined || home === undefined
-      ? null
-      : metresAt(greyAt(home, grey.spot, grey.phase, state.tick), 0.3);
-  }
-  if (moment.kind === "mirror") {
-    const mirror = mirrors[moment.arg];
-    return mirror === undefined ? null : metresAt(mirror, 1.2);
-  }
-  if (moment.kind === "forge") return metresAt(places.lamp, 1.1);
-  if (moment.kind === "weave") return metresAt(places.loom, 1);
-  if (moment.kind === "drawer") return metresAt(places.drawer, 0.7);
-  return null;
-}
-
-// The shot a frame asks for. Hand-keys come in close on the hands; the breath on the chest and face; a celebration pulls back to see the
-// dance. On the hill the six keys go close and wide in turn, so the hands and the snake warming are both seen.
-export function intentOf(state: PlayState): Intent {
-  if (state.lead === null) return "select";
-  if (state.cause === "grey") return "lean";
-  const step = stepOf(state);
-  const moment = state.moment;
-  if (state.cause === "lit" || moment?.kind === "finale") {
-    if (step?.kind === "huddle") return "group";
-    if (step?.kind === "breath") return "breath";
-    if (step?.kind === "beat" && moment !== null)
-      return step.six === true && moment.step % 2 === 0 ? "finale" : "hands";
-    return "finale";
-  }
-  if (step?.kind === "beat") return "hands";
-  if (step?.kind === "breath" || step?.kind === "centre") return "breath";
-  if (step?.kind === "lean") return "lean";
-  if (step?.kind === "huddle") return "group";
-  if (moment !== null && moment.kind !== "practice") return "talk";
-  if (dancing(state)) return "dance";
-  if (state.tick < state.visionUntil) return "vision";
-  return "follow";
+  // What has just been heard in the world, once.
+  sounds(): readonly EffectName[];
+  // Where a place in the world is seen, across and down the picture in shares of it; null where it is not in the picture.
+  spot(at: Vector3): { readonly x: number; readonly y: number } | null;
 }
 
 export function createDepthView(
@@ -132,33 +69,53 @@ export function createDepthView(
   if (stage === null) return null;
   // The world and the family are made a part at a time, and nothing is drawn until they are (`assemble.ts`).
   let parts: Parts | null = null;
-  const ready = assemble(stage).then((made) => {
+  const operator = createOperator(stage);
+  // A book from the shelves, being read.
+  const reading = createReading();
+  const held = createHeld();
+  stage.scene.add(held.group);
+  // What is seen in place of the run while it stands still: things held up close, and films.
+  let aside: Aside | null = null;
+  let filming: Filming | null = null;
+  let leader: HeroId = "kai";
+  const ready = assemble(stage, async (made, rest) => {
+    filming = createFilming(made);
+    stage.scene.add(filming.extras.group);
+    aside = createAside(stage, made, () => leader);
+    await aside.prepare(rest);
+  }).then((made) => {
     parts = made;
   });
-  const rig = createCameraRig();
-  const chosenRing = new Mesh(
-    new TorusGeometry(1, 0.035, 8, 48),
-    new MeshBasicMaterial({
-      blending: AdditiveBlending,
-      color: "#ffc74a",
-      depthWrite: false,
-      transparent: true,
-    }),
-  );
-  chosenRing.rotation.x = Math.PI / 2;
-  stage.scene.add(chosenRing);
   let last: number | null = null;
   let restUntil = 0;
-  let leading = false;
-  let wasFarewell = false;
-  let wasIntent: Intent = "select";
   let endedAt: number | null = null;
   const looking = new Vector3();
+  const seen = new Vector3();
   return {
     ready,
+    picture: (find, size) =>
+      parts === null ? null : (aside?.picture(find, size) ?? null),
     forward() {
       stage.camera.getWorldDirection(looking);
       return { x: looking.x, z: looking.z };
+    },
+    portrait(hero, close = false) {
+      return parts === null
+        ? null
+        : stage.portrait(
+            parts.family.characters[hero],
+            parts.tones[hero],
+            close,
+          );
+    },
+    sounds: () =>
+      parts === null ? [] : [...parts.world.sounds(), ...parts.family.sounds()],
+    spot(at) {
+      if (parts === null) return null;
+      seen.copy(at).project(stage.camera);
+      return seen.z > 1 || Math.abs(seen.x) > 1 || Math.abs(seen.y) > 1
+        ? null
+        : { x: (seen.x + 1) / 2, y: (1 - seen.y) / 2 };
     },
     show(frame) {
       // A slow picture (one drawn in software, where a frame can take a second) is drawn at most a third of the time, resting twice as
@@ -166,20 +123,46 @@ export function createDepthView(
       const started = now();
       if (parts === null || started < restUntil) return;
       const { family, sight, world } = parts;
-      stage.fit();
       const time = now() / 1000;
+      stage.fit(last === null ? 0 : (time - last) * 1_000);
       const dt =
         last === null ? 1 / 60 : Math.min(0.1, Math.max(0, time - last));
       last = time;
       const { state } = frame;
+      leader = state.lead ?? frame.select;
+      const apart = frame.apart ?? null;
+      const done = (): void => {
+        const took = now() - started;
+        restUntil = took > 40 ? now() + took * (stage.software ? 3 : 2) : 0;
+      };
+      if (aside?.draw(apart, time) === true) {
+        done();
+        return;
+      }
+      const shooting =
+        filming?.frame(
+          apart?.kind === "film" ? apart.film : null,
+          state,
+          time,
+        ) ?? null;
       const focus = focusOf(state);
       // The end of a run plays out over some seconds: the lit tree's farewell (the family flies off), or a lead gone grey.
       const kind =
-        state.cause === "lit" || state.cause === "grey" ? state.cause : null;
-      endedAt = kind === null ? null : (endedAt ?? time);
+        shooting === null && (state.cause === "lit" || state.cause === "grey")
+          ? state.cause
+          : null;
+      endedAt =
+        kind === null
+          ? null
+          : (endedAt ?? time - (kind === "lit" ? (filming?.begun() ?? 0) : 0));
       const ending = { kind, since: endedAt === null ? 0 : time - endedAt };
+      const look = reading.update(state, dt);
+      for (const hero of heroIds)
+        family.characters[hero].talk(frame.talking === hero ? 1 : 0);
       family.update({
         ...frame,
+        ...shooting?.cast,
+        look,
         camera: stage.camera.position.clone(),
         dt,
         ending,
@@ -187,6 +170,12 @@ export function createDepthView(
         time,
       });
       const lead = family.lead();
+      const eyes = held.update(
+        look,
+        lead === null ? null : grounded(lead),
+        time,
+        stage.camera.aspect,
+      );
       const sitting = family.sitting();
       const hands =
         lead === null
@@ -195,86 +184,50 @@ export function createDepthView(
               family.characters[lead.hero].hand("L"),
               family.characters[lead.hero].hand("R"),
             ];
+      const told =
+        shooting?.told() ??
+        filming?.kept(state, ending.kind === "lit" ? ending.since : null) ??
+        null;
       world.update({
+        told,
         dt,
         ending,
         hands,
         lead,
+        camera: stage.camera.position,
+        looking: stage.camera.getWorldDirection(looking),
         car: family.played()?.car ?? null,
         marked: family.played()?.marked ?? null,
-        sparkyAt: family.played()?.sparky ?? null,
+        others: family.companions(),
+        sparkyAt: told?.sparkyAt ?? family.played()?.sparky ?? null,
         state,
         swing: sitting?.angle ?? 0,
+        taken: look?.at.book ?? null,
         time,
-        tugging: frame.tugging === true,
+        tugging: frame.tugging === true && shooting === null,
       });
-      // The farewell is filmed at home whatever happened on the hill: the camera cuts there as it begins.
-      const farewelling = ending.kind === "lit";
-      if (farewelling !== wasFarewell) rig.cut();
-      wasFarewell = farewelling;
-      // Sitting down, the camera comes round to the front; on the swing it stands off to the side to see the whole arc.
-      const intent = farewelling
-        ? "farewell"
-        : sitting === null
-          ? intentOf(state)
-          : sitting.seat.kind;
-      // On the hill the camera cuts, on the beat, between the hands and the snake.
-      const pair = [intent, wasIntent];
-      if (pair.includes("hands") && pair.includes("finale")) rig.cut();
-      wasIntent = intent;
-      // Where the family stands is on the ground, which rises on the hill: the camera's heights are measured from it.
-      const placed = grounded(lead ?? family.chosen(frame.select));
-      const shot = farewelling
-        ? farewellShot(
-            ending.since,
-            family.middle(),
-            family.played()?.car?.aboard === true
-              ? (family.played()?.car?.high ?? 0)
-              : 0,
-          )
-        : null;
-      const framed =
-        shot === null
-          ? placed
-          : { ...placed, at: shot.anchor, height: shot.height, yaw: 0 };
-      if ((lead !== null) !== leading) rig.cut();
-      leading = lead !== null;
-      const [left, right] = hands;
-      rig.update({
-        camera: stage.camera,
+      filming?.extras.update(shooting?.scene ?? null);
+      operator.frame({
         dt,
-        focus:
-          intent === "finale"
-            ? world.snake
-            : intent === "select"
-              ? family.stand().at
-              : focus,
-        framing: shot,
-        ground: groundAt,
-        group: family.companions().map(grounded),
-        hands:
-          left === undefined || right === undefined
-            ? null
-            : left.clone().lerp(right, 0.5),
-        intent,
-        lead: framed,
-        walls: bounds,
+        ending,
+        eyes,
+        focus,
+        hands,
+        lead,
+        near: look?.near ?? 0,
+        parts,
+        select: frame.select,
+        shooting,
+        state,
+        time,
+        turned: frame.turned ?? null,
       });
-      stage.lens(stage.camera.fov);
-      // The one who would lead stands in a ring of gold on the lawn.
-      chosenRing.visible = intent === "select";
-      if (chosenRing.visible) {
-        chosenRing.position.copy(family.chosen(frame.select).at).setY(0.04);
-        chosenRing.scale.setScalar(0.55 + Math.sin(time * 2.4) * 0.04);
-      }
-      stage.follow(framed.at);
       stage.warm(world.warmth);
       stage.camera.updateMatrixWorld();
       stage.scene.updateMatrixWorld();
       sight(stage.camera);
       stage.render();
-      const took = now() - started;
-      restUntil = took > 40 ? now() + took * (stage.software ? 3 : 2) : 0;
+      done();
     },
   };
 }

@@ -7,6 +7,7 @@ import { timelineOf } from "./support/timeline.ts";
 // A stand-in for three's WebGL renderer (the tests have no WebGL): it notes what it is asked to do, and can be told to fail.
 const made = vi.hoisted(() => ({
   fail: false,
+  lights: new Set<number>(),
   renders: 0,
   sizes: [] as (readonly [number, number])[],
 }));
@@ -21,9 +22,18 @@ vi.mock("three", async (importOriginal) => {
     constructor() {
       if (made.fail) throw new Error("no WebGL here");
     }
-    render(): void {
-      made.renders += 1;
+    compileAsync(): Promise<void> {
+      return Promise.resolve();
     }
+    render(scene: InstanceType<typeof three.Object3D>): void {
+      made.renders += 1;
+      let lights = 0;
+      scene.traverseVisible((one) => {
+        if (one instanceof three.Light) lights += 1;
+      });
+      made.lights.add(lights);
+    }
+    setRenderTarget(): void {}
     setPixelRatio(): void {}
     setSize(width: number, height: number): void {
       made.sizes.push([width, height]);
@@ -32,8 +42,8 @@ vi.mock("three", async (importOriginal) => {
   return { ...three, WebGLRenderer: FakeRenderer };
 });
 
-const { createDepthView, focusOf, intentOf } =
-  await import("../src/view/view.ts");
+const { createDepthView } = await import("../src/view/view.ts");
+const { focusOf, intentOf } = await import("../src/view/attention.ts");
 const { farewell, flight, flownFrom } = await import("../src/view/farewell.ts");
 
 class FakeContext {}
@@ -56,6 +66,7 @@ beforeAll(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   made.fail = false;
+  made.lights.clear();
   made.renders = 0;
   made.sizes = [];
 });
@@ -107,6 +118,8 @@ describe("the three-dimensional view", () => {
         "group",
         "hands",
         "lean",
+        "making",
+        "peer",
         "select",
         "talk",
         "vision",
@@ -116,8 +129,12 @@ describe("the three-dimensional view", () => {
       ["beat", "breath", "centre", "choose", "huddle", "lean", "none"].sort(),
     );
     expect(made.renders).toBe(timeline.length);
+    // As many lights from the first frame to the last: one that came or went would have every shader built again, and hold the page still.
+    expect(made.lights.size).toBe(1);
     // With no size of its own (a box not yet laid out) the picture is 640 by 360.
-    expect(made.sizes).toEqual([[640, 360]]);
+    // (Shown at a few frames a second, as here, it is fitted again a little less sharp, and never at another size.)
+    expect(made.sizes.length).toBeGreaterThan(1);
+    expect(made.sizes.every(([w, h]) => w === 640 && h === 360)).toBe(true);
     const ahead = view.forward();
     expect(Math.hypot(ahead.x, ahead.z)).toBeGreaterThan(0.2);
   }, 120_000);
@@ -214,6 +231,7 @@ describe("the three-dimensional view", () => {
           exhaleUntil: -1,
           holding: -1,
           kind: "grey",
+          misses: 0,
           since: 0,
           skill: -1,
           step: 0,

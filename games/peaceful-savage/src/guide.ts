@@ -6,7 +6,7 @@ export const guide: Guide = {
   lines: [
     "LEFT AND RIGHT: CHOOSE WHO LEADS",
     "ARROWS OR WASD: WALK. SHIFT: RUN",
-    "E: ACT OR SIT. SPACE: JUMP",
+    "E: ACT OR SIT. SPACE: JUMP. H: HUG",
     "Q: SAVAGE VISION. 1 TO 8: PRACTISE",
   ],
   start: "ENTER TO START",

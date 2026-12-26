@@ -1,21 +1,21 @@
 import {
-  type BufferGeometry,
+  BufferGeometry,
   Color,
+  Float32BufferAttribute,
   Group,
   Mesh,
   MeshBasicMaterial,
-  type MeshToonMaterial,
+  type MeshStandardMaterial,
   PointsMaterial,
-  SphereGeometry,
-  Vector3,
+  Uint16BufferAttribute,
 } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { noise, sigils } from "../palette.ts";
-import { toon } from "../toon.ts";
-import { taperedTube } from "../body/tube.ts";
-import { figures, galaxy, leaves, under } from "./canopy.ts";
-import { buildStrand, steadyStrands } from "./strands.ts";
+import { noise, painted } from "../palette.ts";
+import { bytesOf } from "../body/people.ts";
+import { figures, galaxy, leaves } from "./canopy.ts";
+import packed from "./data/tree.json" with { type: "json" };
+import { growTree, treeSeed } from "./limbs.ts";
+import { buildStrand } from "./strands.ts";
 
 // The ancestor tree in the hall: the book's tree of light. Three strands of trunk twist round each other (the third out of balance, see
 // strands.ts) and part into great branches that arch out under the hall's vault, fork, and end in clusters of leaves; roots spread over the floor; the figures of the grands and the
@@ -28,8 +28,9 @@ export interface Tree {
   update(lit: number, time: number, dt: number, flare?: number): void;
 }
 
-const silverBark = new Color("#8c8fb0");
-const goldBark = new Color("#d99a3a");
+// How the wood stands in the dim house, under the moon, and how it glows when the tree is lit.
+const dusk = new Color("#b9a9b4");
+const warm = new Color("#ffffff");
 const silverLeaf = [
   new Color("#9aa6d8"),
   new Color("#c3c8ea"),
@@ -41,116 +42,88 @@ const goldLeaf = [
   new Color("#42d4c4"),
 ];
 
-interface Grown {
-  readonly bark: BufferGeometry[];
-  readonly perches: Vector3[];
-  readonly tips: Vector3[];
-}
-
-function bough(
-  grown: Grown,
-  from: Vector3,
-  toward: Vector3,
-  length: number,
-  thick: number,
-  depth: number,
-  random: () => number,
-): void {
-  const points: Vector3[] = [from.clone()];
-  let at = from.clone();
-  let heading = toward.clone().normalize();
-  for (let step = 0; step < 6; step += 1) {
-    heading = heading
-      .add(
-        new Vector3(
-          (random() - 0.5) * 0.25,
-          0.06 - step * 0.035,
-          (random() - 0.5) * 0.25,
-        ),
-      )
-      .normalize();
-    at = under(at.clone().addScaledVector(heading, length / 6));
-    points.push(at);
-  }
-  grown.bark.push(
-    taperedTube(points, { radius: (t) => thick * (1 - t * 0.62), sides: 8 }),
+// The wood itself, carved in Blender along the lines the tree grows by (limbs.ts, `art/tree/build.py`). Each corner knows where it is in its
+// own limb as if that were straight, so the grain runs true; and how open to the light it is.
+function carved(): BufferGeometry {
+  const numbers = (from: ArrayLike<number>, size: number, one: number) =>
+    new Float32BufferAttribute(
+      Float32Array.from(from, (n) => n * one),
+      size,
+    );
+  const shape = new BufferGeometry();
+  shape.setAttribute(
+    "position",
+    new Float32BufferAttribute(
+      Float32Array.from(
+        new Uint16Array(bytesOf(packed.at)),
+        (n, k) => (packed.low[k % 3] ?? 0) + (n / 65_535) * packed.span,
+      ),
+      3,
+    ),
   );
-  const middle = points[3];
-  if (middle !== undefined) grown.perches.push(middle.clone());
-  if (depth === 0) {
-    grown.tips.push(at.clone());
-    return;
-  }
-  for (let fork = 0; fork < 3; fork += 1) {
-    const start = points[2 + fork * 2] ?? at;
-    const out = new Vector3(
-      heading.x + (random() - 0.5) * 1.1,
-      0.35 + random() * 0.4,
-      heading.z + (random() - 0.5) * 1.1,
-    );
-    bough(grown, start, out, length * 0.55, thick * 0.4, depth - 1, random);
-  }
-}
-
-function grow(random: () => number): Grown {
-  const grown: Grown = { bark: [], perches: [], tips: [] };
-  grown.bark.push(...steadyStrands());
-  // The great boughs, arching out along the hall and under the vault.
-  for (let at = 0; at < 6; at += 1) {
-    const angle = (at / 6) * Math.PI * 2 + random() * 0.4;
-    const out = new Vector3(
-      Math.cos(angle) * 0.75,
-      0.62,
-      Math.sin(angle) * 1.15,
-    );
-    bough(
-      grown,
-      new Vector3(0, 2.35, 0),
-      out,
-      2.7 + random() * 0.6,
-      0.2,
-      1,
-      random,
-    );
-  }
-  // Roots over the floor.
-  for (let root = 0; root < 10; root += 1) {
-    const angle = (root / 10) * Math.PI * 2 + random() * 0.3;
-    const reach = 1.5 + random() * 0.8;
-    const points = Array.from({ length: 6 }, (_, step) => {
-      const t = step / 5;
-      return new Vector3(
-        Math.cos(angle + t * 0.4) * reach * t,
-        0.32 * (1 - t) + 0.04,
-        Math.sin(angle + t * 0.4) * reach * t,
-      );
-    });
-    grown.bark.push(
-      taperedTube(points, { radius: (t) => 0.2 * (1 - t * 0.85), sides: 8 }),
-    );
-  }
-  return grown;
+  shape.setAttribute(
+    "normal",
+    numbers(new Int8Array(bytesOf(packed.to)), 3, 1 / 127),
+  );
+  shape.setAttribute(
+    "grain",
+    numbers(new Int16Array(bytesOf(packed.grain)), 3, packed.reach / 32_767),
+  );
+  // How open it is, which limb it is of, and how far it is from where that limb runs into another.
+  const [open = [], own = [], clear = []] = [
+    packed.open,
+    packed.own,
+    packed.clear,
+  ].map((one) => new Uint8Array(bytesOf(one)));
+  shape.setAttribute(
+    "about",
+    new Float32BufferAttribute(
+      Array.from(open, (n, k) => [
+        n / 255,
+        own[k] ?? 0,
+        (clear[k] ?? 0) / 255,
+      ]).flat(),
+      3,
+    ),
+  );
+  shape.setIndex(
+    new Uint16BufferAttribute(new Uint16Array(bytesOf(packed.index)), 1),
+  );
+  return shape;
 }
 
 export function buildTree(): Tree {
-  const random = noise(1_701);
+  const random = noise(treeSeed);
   const group = new Group();
-  const grown = grow(random);
-  const bark: MeshToonMaterial = toon(
+  const grown = growTree(random);
+  const bark: MeshStandardMaterial = painted(
     { value: 1 },
     {
-      color: silverBark.clone(),
-      emissive: "#ffc04a",
+      color: dusk.clone(),
+      emissive: "#ffb03a",
       emissiveIntensity: 0.05,
-      emissiveMap: sigils(53, 0.8),
-      rim: 0.3,
+      stuff: "mahogany",
+    },
+    // Light lives in the furrows of it: it wells up from the roots, and the ridges stand red against it.
+    {
+      colour: `
+  furrow_ *= vAbout.z; high_ *= vAbout.z;
+  diffuseColor.rgb = mix(vec3(0.16, 0.04, 0.017), diffuseColor.rgb, 0.25 + 0.75 * vAbout.z) * (0.22 + 0.78 * vAbout.x * vAbout.x);`,
+      glow: `
+  {
+    float well_ = smoothstep(0.35, 1.0, 0.5 + 0.5 * sin(savageClock * 0.9 - vGrain.z * 2.4 + cloud_(vWhere_ * 1.3) * 7.0));
+    totalEmissiveRadiance *= 1.5 * furrow_ * furrow_ * (0.25 + 0.75 * well_) + 0.012;
+  }`,
+      head: "varying vec3 vAbout;",
+      key: "ancestor",
+      move: "vGrain = grain + vec3(0.0, 0.0, about.y * 3.7); vAbout = about;",
+      vertexHead:
+        "attribute vec3 grain; attribute vec3 about; varying vec3 vGrain; varying vec3 vAbout;",
     },
   );
-  const wood = new Mesh(
-    mergeGeometries(grown.bark) ?? new SphereGeometry(0.4),
-    bark,
-  );
+  const wood = new Mesh(carved(), bark);
   wood.castShadow = true;
+  wood.receiveShadow = true;
   group.add(wood);
   const crown = leaves(grown.tips, random);
   const sitters = figures(grown.perches, random);
@@ -170,7 +143,7 @@ export function buildTree(): Tree {
       const changed = Math.abs(next - shown) > 0.004;
       shown = next;
       const pulse = Math.sin(time * 1.4) * 0.5 + 0.5;
-      bark.color.copy(silverBark).lerp(goldBark, shown);
+      bark.color.copy(dusk).lerp(warm, shown);
       strand.update(shown, time, pulse, flare);
       bark.emissiveIntensity =
         0.12 + shown * 1.6 + pulse * 0.15 * (0.3 + shown);
@@ -185,8 +158,8 @@ export function buildTree(): Tree {
         for (let at = 0; at < crown.count; at += 1) {
           const pick = at % 3;
           tint
-            .copy(silverLeaf[pick] ?? silverBark)
-            .lerp(goldLeaf[pick] ?? goldBark, shown);
+            .copy(silverLeaf[pick] ?? dusk)
+            .lerp(goldLeaf[pick] ?? warm, shown);
           crown.setColorAt(at, tint);
         }
         if (crown.instanceColor !== null)

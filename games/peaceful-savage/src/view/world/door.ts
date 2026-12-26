@@ -28,7 +28,7 @@ export function doorLeaf(rooms: Rooms, wide: number, top: number): Group {
       bevelThickness: 0.03,
       depth: 0.06,
     }).translate(0, 0, -0.03),
-    painted(rooms.tones.hall, { color: "#c98f45" }),
+    painted(rooms.tones.hall, { color: "#7a3417", stuff: "wood" }),
   );
   leaf.castShadow = true;
   const keyLight = glowing("#ffcf6a", 3);

@@ -139,17 +139,20 @@ const houseCandidates = (): Candidate[] => [
   ...things.map((thing, index) => indexed("thing", index, thing)),
 ];
 
+// Everything a hand could be laid on now, in every room.
+export const candidatesOf = (state: PlayState): readonly Candidate[] => [
+  ...storyCandidates(state),
+  ...foundCandidates(state),
+  ...houseCandidates(),
+];
+
 // The nearest thing in reach, and where it is.
 export function aimOf(state: PlayState): Candidate | null {
   if (state.lead === null || state.moment !== null || state.ended) return null;
   const room = zoneAt(state);
   let best: Candidate | null = null;
   let bestFar = Number.POSITIVE_INFINITY;
-  for (const candidate of [
-    ...storyCandidates(state),
-    ...foundCandidates(state),
-    ...houseCandidates(),
-  ]) {
+  for (const candidate of candidatesOf(state)) {
     if (zoneAt(candidate.at) !== room) continue;
     const far = distanceSquared(state, candidate.at);
     if (far > candidate.reach * candidate.reach) continue;

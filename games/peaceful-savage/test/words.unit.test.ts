@@ -17,6 +17,7 @@ import {
 } from "../src/script/lines.ts";
 import { toastOf } from "../src/script/news.ts";
 import { promptFor, relicNames } from "../src/script/prompts.ts";
+import { gradeOf } from "../src/card/grade.ts";
 import { resultOf } from "../src/screen/result.ts";
 import { led } from "./support/states.ts";
 
@@ -126,6 +127,13 @@ describe("the words of the story", () => {
       expect(said({ index, kind: "thing" })).not.toBe("Touch it"),
     );
     expect(said({ index: 999, kind: "thing" })).toBe("Touch it");
+    // A fire that burns is put out; a cold one is lit.
+    const fire = thingIds.indexOf("firewest");
+    const burning = led({ thingsOn: thingIds.map(() => true) });
+    expect(said({ index: fire, kind: "thing" })).toBe("Light the fire");
+    expect(promptFor({ index: fire, kind: "thing" }, burning, thingIds)).toBe(
+      "Put the fire out",
+    );
   });
 
   it("has a sound for what happens, each one a real effect", () => {
@@ -143,10 +151,17 @@ describe("the words of the story", () => {
       "tricked",
       "vision",
     ] as const) {
-      const effect = soundOf(kind);
+      const effect = soundOf({ detail: "", kind });
       expect(effect === null ? undefined : effects[effect]).toBeDefined();
     }
-    expect(soundOf("moment")).toBeNull();
+    expect(soundOf({ detail: "", kind: "moment" })).toBeNull();
+    // A thing that is touched answers in its own voice.
+    thingIds.forEach((id, index) => {
+      const voice = soundOf({ detail: String(index), kind: "thing" });
+      expect(voice).toBe(`thing-${id}`);
+      expect(effects[voice ?? "miss"].length).toBeGreaterThan(0);
+    });
+    expect(soundOf({ detail: "999", kind: "thing" })).toBe("thing");
   });
 
   it("ends a run with a card that says whether the tree was lit, how far the family came, and the best", () => {
@@ -154,20 +169,21 @@ describe("the words of the story", () => {
     const over = resultOf(state, 2000, false).rows.map((row) => row.text);
     expect(over).toEqual([
       "THE RUN IS OVER",
-      "SCORE 1234",
+      "SCORE 1234  BEST 2000",
+      "RANK E: LITTLE SPARK",
+      `${gradeOf(state).points.toLocaleString("en-US")} OF 10,000`,
       "FAMILY 3 OF 4  THREADS 4 OF 6",
-      "BEST 2000",
       "ENTER TO GO AGAIN",
     ]);
     const lit = resultOf({ ...state, cause: "lit" }, 1234, true);
     expect(lit.rows[0]?.text).toBe("THE TREE IS LIT!");
-    expect(lit.rows[3]?.text).toBe("NEW BEST!");
+    expect(lit.rows[1]?.text).toBe("SCORE 1234  NEW BEST!");
     expect(
-      resultOf({ ...state, lead: null }, 0, false).rows[2]?.text,
+      resultOf({ ...state, lead: null }, 0, false).rows[4]?.text,
     ).toContain("FAMILY 0 OF 4");
     // Gone grey is not the end of anything: the next run starts in colour.
     const grey = resultOf({ ...state, cause: "grey" }, 0, false).rows;
     expect(grey[0]?.text).toBe("GONE GREY, FOR NOW");
-    expect(grey[2]?.text).toBe("A TRUE WORD BRINGS THE COLOUR BACK");
+    expect(grey[4]?.text).toBe("A TRUE WORD BRINGS THE COLOUR BACK");
   });
 });

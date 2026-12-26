@@ -15,9 +15,11 @@ const hands: Hands = {
   cards: vi.fn(),
   choose: vi.fn(),
   choosing: () => false,
+  hug: vi.fn(),
   end: vi.fn(),
   inMoment: () => false,
   jump: vi.fn(),
+  pack: vi.fn(),
   pause: vi.fn(),
   practise: vi.fn(),
   running: () => false,
@@ -32,15 +34,15 @@ const styles = readFileSync(join(import.meta.dirname, "../styles.css"), "utf8")
 const coarse = styles.slice(styles.lastIndexOf("@media (pointer: coarse)"));
 
 describe("a touch screen's thumb buttons", () => {
-  it("come with a run, and Cards stays between runs while there are share cards", () => {
+  it("come with a run, and the backpack stays between runs while there are share cards", () => {
     const main = byId("main");
     const detach = attachTouch(byId("screen"), main, hands);
     const buttons = attachButtons(hands);
     const thumbs = [...main.querySelectorAll(".touch-buttons button")].map(
       (button) => button.textContent,
     );
-    // Cards is last, so it is the one that stays when the others go.
-    expect(thumbs).toEqual(["Jump", "Vision", "Practise", "Cards"]);
+    // The backpack is last, so it is the one that stays when the others go.
+    expect(thumbs).toEqual(["Jump", "Vision", "Practise", "Pack"]);
     buttons.show("ready");
     buttons.offerCards(false);
     expect(main.classList.contains("running")).toBe(false);

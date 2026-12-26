@@ -1,38 +1,55 @@
 import {
+  Euler,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
   Quaternion,
+  RingGeometry,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
-  TorusGeometry,
   Vector3,
 } from "three";
 
 import { places } from "../../rules/layout.ts";
 import { noise, painted, softGlow, type Tone } from "../palette.ts";
-import { inked, toon } from "../toon.ts";
 import { groundAt } from "./meadow.ts";
+import { shapesOf } from "./modelled.ts";
 import { metres } from "./rooms.ts";
+import { buildSnakeBody } from "./snake/body.ts";
+import { snakeLight } from "./snake/skin.ts";
+import { createSpine } from "./snake/spine.ts";
 
 // The giant snake, before anyone has seen it: it moves under the meadow. A ridge of turned earth runs along over it wherever it goes,
-// settling behind it; from time to time a loop of its grey back rolls up out of the grass and slides under again, never its head.
+// settling behind it; from time to time a loop of its body rolls up out of the grass, the sleepers in it going by, and slides under again;
+// never its head.
 // The hill it rests under is plain grass like the rest. It is seen whole only at the end, when the family comes to the hill in their
 // jackets: then the ground breaks open, clods of earth are thrown out all round, and it rises out of the torn earth (see
 // serpent.ts). All of this is only seen: the rules know the hill, and nothing else of the snake.
 export interface Burrow {
   readonly group: Group;
-  // `under` is whether the snake is still under the ground, `up` how far it has risen out of the hill (0 to 1), and `vision` whether
-  // Savage Vision is open (which shows a light where it is).
-  update(under: boolean, up: number, time: number, vision: boolean): void;
+  // `under` is whether the snake is still under the ground, `up` how far it has risen out of the hill (0 to 1), `vision` whether
+  // Savage Vision is open (which shows a light where it is), and `healed` how far the torn earth has grown over again once the tree is
+  // lit (0 to 1).
+  update(
+    under: boolean,
+    up: number,
+    time: number,
+    vision: boolean,
+    healed?: number,
+    eye?: Vector3 | null,
+  ): void;
 }
 
 const hill = { x: metres(places.hill.x), z: metres(places.hill.z) };
 // The earth it breaks open as it rises: how far the torn ground reaches, and how many clods are thrown.
 export const torn = { deep: 5, wide: 4.6, z: hill.z + 0.1 };
 const thrown = 56;
+// How far the torn earth has grown over (0 to 1), `since` seconds after the tree is lit: it closes while the family hugs at the tree,
+// and is whole before they come out for the show (`farewell.ts`), which is watched from the hillside.
+export const healedAt = (since: number): number =>
+  Math.min(1, Math.max(0, (since - 3) / 6));
 
 // Where it is on its way round the meadow, `along` in radians: a wide figure of eight that passes under the hill.
 export function burrowAt(along: number): Vector3 {
@@ -41,7 +58,7 @@ export function burrowAt(along: number): Vector3 {
   return new Vector3(x, groundAt(x, z), z);
 }
 // How fast it goes round, in radians a second (about a walking pace), and how often and for how long its back shows.
-const pace = 0.12;
+export const pace = 0.12;
 export const breach = { every: 13, lasts: 4.2 };
 // How far out of the ground its back is (0 to 1) at a time.
 export function breachAt(time: number): number {
@@ -51,27 +68,56 @@ export function breachAt(time: number): number {
     : 0;
 }
 
-const clods = 44;
+// The loop of it that shows: how much of its body is laid out for it, how deep it goes and how high it comes, in metres.
+const loop = { deep: -1.6, high: 0.7, long: 13.2, wide: 2.7 } as const;
+// How many metres it goes for each radian of its way round, there.
+const strideAt = (round: number): number =>
+  burrowAt(round + 0.01).distanceTo(burrowAt(round - 0.01)) / 0.02;
 
-export function buildBurrow(tone: Tone): Burrow {
+const clods = 44;
+const over = new Vector3(0.6, 0.2, 0.77).normalize();
+const up_ = new Vector3(0, 1, 0);
+
+export function buildBurrow(tone: Tone, fine = true): Burrow {
   const group = new Group();
   group.name = "burrow";
-  const earth = painted(tone, { color: "#6b4a32" });
-  const ridge = new InstancedMesh(new SphereGeometry(1, 10, 8), earth, clods);
+  const earth = painted(tone, { color: "#6b4a32", stuff: "soil" });
+  // Lumps of split earth (modelled a metre across), each lying its own way.
+  const lump = shapesOf("clod").get("soil") ?? new SphereGeometry(0.5, 10, 8);
+  const ridge = new InstancedMesh(lump, earth, clods);
   ridge.frustumCulled = false;
   ridge.receiveShadow = true;
-  // The loop of its back: an arch of grey, inked round like everything alive here.
-  const back = new Mesh(
-    new TorusGeometry(1.5, 0.46, 10, 28, Math.PI),
-    toon(tone, { color: "#a9a7bf", rim: 0.25 }),
-  );
-  back.castShadow = true;
-  inked(back, 0.02);
-  // The torn ground where it comes up, and the clods thrown out of it.
-  const scar = new Mesh(new SphereGeometry(1, 28, 8), earth);
-  scar.position.set(hill.x, groundAt(hill.x, torn.z) - 0.02, torn.z);
+  // The loop of its body, on a spine of its own.
+  const spine = createSpine(loop.long, 54);
+  const glow = snakeLight();
+  const body = buildSnakeBody(spine, tone, glow, fine);
+  const back = body.group;
+  // The torn ground where it comes up, and the clods thrown out of it. The torn ground lies on the hill, following its curve: a disc of
+  // rings whose points are laid on the ground wherever it reaches (a flat plate would stand out over the hill's slopes like a table).
+  const disc = new RingGeometry(0.02, 1, 36, 8).rotateX(-Math.PI / 2);
+  const spot = disc.getAttribute("position");
+  const unit = Array.from({ length: spot.count }, (_, index) => [
+    spot.getX(index),
+    spot.getZ(index),
+  ]);
+  const scar = new Mesh(disc, earth);
   scar.receiveShadow = true;
-  const burst = new InstancedMesh(new SphereGeometry(1, 7, 5), earth, thrown);
+  let spread = -1;
+  // Lays the torn ground over the hill, `reach` of its full size.
+  const lay = (reach: number): void => {
+    if (Math.abs(reach - spread) < 0.004) return;
+    spread = reach;
+    unit.forEach(([across = 0, along = 0], index) => {
+      const x = hill.x + across * torn.wide * reach;
+      const z = torn.z + along * torn.deep * reach;
+      spot.setXYZ(index, x, groundAt(x, z) + 0.1, z);
+    });
+    spot.needsUpdate = true;
+    disc.computeVertexNormals();
+    disc.computeBoundingBox();
+    disc.computeBoundingSphere();
+  };
+  const burst = new InstancedMesh(lump, earth, thrown);
   burst.frustumCulled = false;
   burst.castShadow = true;
   const random = noise(53);
@@ -94,29 +140,40 @@ export function buildBurrow(tone: Tone): Burrow {
   light.scale.setScalar(3);
   group.add(ridge, back, scar, burst, light);
   const matrix = new Matrix4();
-  const still = new Quaternion();
+  const lying = Array.from({ length: clods + thrown }, () =>
+    new Quaternion().setFromEuler(
+      new Euler(random() * 6, random() * 6, random() * 6),
+    ),
+  );
+  const tumbled = new Quaternion();
   const size = new Vector3();
   return {
     group,
-    update(under, up, time, vision) {
-      // As it rises the ground tears open under it, and the clods fly out, fall and lie where they land.
-      scar.visible = up > 0.01;
-      scar.scale.set(torn.wide * up, 0.06, torn.deep * up);
-      burst.visible = up > 0.01;
+    update(under, up, time, vision, healed = 0, eye = null) {
+      // As it rises the ground tears open under it, and the clods fly out, fall and lie where they land. Once the tree is lit the earth
+      // grows over again: the tear closes and the clods sink into the grass, so the hill is whole for the family's show.
+      const open = up * (1 - healed);
+      scar.visible = open > 0.01;
+      if (scar.visible) lay(open);
+      burst.visible = open > 0.01;
       if (burst.visible) {
         flung.forEach((clod, index) => {
           const t = Math.max(0, Math.min(1, (up - clod.when) / 0.6));
           const out = clod.far * t;
           const x = hill.x + Math.cos(clod.way) * torn.wide * out;
           const z = torn.z + Math.sin(clod.way) * torn.deep * out;
-          size.setScalar(t > 0 ? clod.size : 0);
+          size.setScalar(t > 0 ? clod.size * 2 * (1 - healed) : 0);
+          // Turning over as it flies, and lying as it falls.
+          tumbled
+            .setFromAxisAngle(over, (1 - t) * (6 + clod.high * 2))
+            .multiply(lying[clods + index] ?? tumbled);
           matrix.compose(
             new Vector3(
               x,
               groundAt(x, z) + clod.size * 0.5 + 4 * t * (1 - t) * clod.high,
               z,
             ),
-            still,
+            tumbled,
             size,
           );
           burst.setMatrixAt(index, matrix);
@@ -135,17 +192,37 @@ export function buildBurrow(tone: Tone): Burrow {
         const swell =
           Math.sin(Math.PI * Math.min(1, (clod + 1) / 5) * 0.5) *
           (1 - age) ** 1.3;
-        size.set(0.62, 0.06 + 0.4 * swell, 0.62);
-        matrix.compose(at.setY(at.y - 0.03), still, size);
+        size.set(1.2, 0.16 + 0.95 * swell, 1.2);
+        // They turn slowly as they are pushed up and over.
+        tumbled.setFromAxisAngle(up_, along * 2 + clod * 2.4);
+        matrix.compose(at.setY(at.y - 0.03), tumbled, size);
         ridge.setMatrixAt(clod, matrix);
       }
       ridge.instanceMatrix.needsUpdate = true;
-      const here = burrowAt(along - 0.1);
       const ahead = burrowAt(along - 0.05);
       const out = breachAt(time);
       back.visible = out > 0.01;
-      back.position.set(here.x, here.y - 1.96 + out * 1.5, here.z);
-      back.rotation.y = Math.atan2(-(ahead.z - here.z), ahead.x - here.x);
+      if (back.visible) {
+        // It comes up at one place, and the body goes by through it, up out of the grass and under again.
+        const began = Math.floor(time / breach.every) * breach.every;
+        const middle = (began + breach.lasts / 2) * pace - 0.1;
+        const stride = strideAt(middle);
+        spine.lay(
+          (far, at, way) => {
+            const off = far - loop.long / 2;
+            at.copy(burrowAt(middle + off / stride));
+            at.y +=
+              loop.deep +
+              (loop.high - loop.deep) *
+                out *
+                Math.exp(-((off / loop.wide) ** 2));
+            way.copy(up_);
+          },
+          () => 0.86,
+        );
+        body.settle(eye, -time * pace * stride);
+        glow.seen.value = vision ? 1 : 0;
+      }
       if (vision) {
         light.material.opacity = 0.5 + Math.sin(time * 2.2) * 0.12;
         light.position.set(ahead.x, ahead.y + 0.4, ahead.z);

@@ -5092,7 +5092,7 @@
       "y": 22
     },
     {
-      "h": 531,
+      "h": 583,
       "name": "div#stage.stage",
       "w": 1256,
       "x": 12,
@@ -5106,14 +5106,14 @@
       "y": 0
     },
     {
-      "h": 525,
+      "h": 577,
       "name": "canvas#screen",
       "w": 1250,
       "x": 15,
       "y": 62
     },
     {
-      "h": 525,
+      "h": 577,
       "name": "div.overlay",
       "w": 1250,
       "x": 15,
@@ -5134,8 +5134,71 @@
       "y": 76
     },
     {
+      "h": 9,
+      "name": "div#quest.quest",
+      "w": 25,
+      "x": 27,
+      "y": 90
+    },
+    {
+      "h": 0,
+      "name": "strong#quest-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#quest-steps",
+      "w": 0,
+      "x": 41,
+      "y": 94
+    },
+    {
       "h": 0,
       "name": "p#toast.toast",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#speech.speech",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas#speech-face.speech-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.speech-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#speech-name.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-heard.heard-only",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5146,6 +5209,13 @@
       "w": 0,
       "x": 0,
       "y": 0
+    },
+    {
+      "h": 1,
+      "name": "p#reading.heard-only",
+      "w": 1,
+      "x": 15,
+      "y": 62
     },
     {
       "h": 0,
@@ -5198,6 +5268,20 @@
     },
     {
       "h": 0,
+      "name": "div#card-deal.card-deal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-dealt.card-dealt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div#card-panel.card-panel",
       "w": 0,
       "x": 0,
@@ -5212,7 +5296,35 @@
     },
     {
       "h": 0,
-      "name": "img#card-image",
+      "name": "div#card-holder.card-holder",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-turner.card-turner",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-image.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-back.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.card-foil",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5254,6 +5366,13 @@
     },
     {
       "h": 0,
+      "name": "button#card-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div.card-row",
       "w": 0,
       "x": 0,
@@ -5288,6 +5407,20 @@
       "y": 0
     },
     {
+      "h": 52,
+      "name": "button#pack-toggle.pack-toggle",
+      "w": 52,
+      "x": 1201,
+      "y": 72
+    },
+    {
+      "h": 18,
+      "name": "strong#pack-count",
+      "w": 26,
+      "x": 1231,
+      "y": 110
+    },
+    {
       "h": 0,
       "name": "div#moment.moment",
       "w": 0,
@@ -5310,7 +5443,42 @@
     },
     {
       "h": 0,
-      "name": "p#moment-hint.moment-hint",
+      "name": "div.moment-help",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas#moment-face.moment-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.moment-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#moment-name.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#moment-hint.moment-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#moment-heard.heard-only",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5372,109 +5540,326 @@
       "y": 0
     },
     {
-      "h": 142,
+      "h": 0,
+      "name": "div#pack-panel.pack-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#pack-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pack-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#pack-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#pack-left.pack-left",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pack-shelves",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-treasures-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-treasures",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-relics-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-relics",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-clues-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-clues",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-cards-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-cards",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#examine.examine",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-previous.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-told",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-kind.examine-kind",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#examine-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-does",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-look.examine-look",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-more",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-also",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-stash",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-hint.examine-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-next.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#film.film",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-line.film-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-skip.film-skip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 90,
       "name": "div.foot",
       "w": 1256,
       "x": 12,
-      "y": 598
+      "y": 650
     },
     {
       "h": 90,
       "name": "div#sound",
       "w": 288,
       "x": 12,
-      "y": 598
+      "y": 650
     },
     {
       "h": 90,
       "name": "div.sound-panel",
       "w": 288,
       "x": 12,
-      "y": 598
+      "y": 650
     },
     {
       "h": 36,
       "name": "span.sound-panel__hint",
       "w": 288,
       "x": 12,
-      "y": 652
+      "y": 704
     },
     {
-      "h": 48,
+      "h": 80,
       "name": "p#note",
-      "w": 952,
+      "w": 182,
       "x": 316,
-      "y": 619
+      "y": 655
     },
     {
       "h": 44,
       "name": "div.actions",
-      "w": 1072,
-      "x": 12,
-      "y": 696
+      "w": 754,
+      "x": 514,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#start",
-      "w": 112,
-      "x": 12,
-      "y": 696
+      "w": 78,
+      "x": 514,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#pause",
-      "w": 112,
-      "x": 132,
-      "y": 696
+      "w": 78,
+      "x": 599,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#previous",
-      "w": 112,
-      "x": 252,
-      "y": 696
+      "w": 78,
+      "x": 683,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#next",
-      "w": 112,
-      "x": 372,
-      "y": 696
+      "w": 78,
+      "x": 768,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#act",
-      "w": 112,
-      "x": 492,
-      "y": 696
+      "w": 78,
+      "x": 852,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#jump",
-      "w": 112,
-      "x": 612,
-      "y": 696
+      "w": 78,
+      "x": 936,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#vision",
-      "w": 112,
-      "x": 732,
-      "y": 696
+      "w": 78,
+      "x": 1021,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#end",
-      "w": 112,
-      "x": 852,
-      "y": 696
+      "w": 78,
+      "x": 1105,
+      "y": 673
     },
     {
       "h": 44,
       "name": "button#cards",
-      "w": 112,
-      "x": 972,
-      "y": 696
+      "w": 78,
+      "x": 1190,
+      "y": 673
     },
     {
       "h": 44,
@@ -5500,7 +5885,7 @@
     {
       "h": 44,
       "name": "ul#skills",
-      "w": 668,
+      "w": 644,
       "x": 88,
       "y": 748
     },
@@ -5640,7 +6025,7 @@
       "y": 22
     },
     {
-      "h": 631,
+      "h": 683,
       "name": "div#stage.stage",
       "w": 1416,
       "x": 12,
@@ -5654,14 +6039,14 @@
       "y": 0
     },
     {
-      "h": 625,
+      "h": 677,
       "name": "canvas#screen",
       "w": 1410,
       "x": 15,
       "y": 62
     },
     {
-      "h": 625,
+      "h": 677,
       "name": "div.overlay",
       "w": 1410,
       "x": 15,
@@ -5682,8 +6067,71 @@
       "y": 76
     },
     {
+      "h": 9,
+      "name": "div#quest.quest",
+      "w": 25,
+      "x": 27,
+      "y": 90
+    },
+    {
+      "h": 0,
+      "name": "strong#quest-title",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#quest-steps",
+      "w": 0,
+      "x": 41,
+      "y": 94
+    },
+    {
       "h": 0,
       "name": "p#toast.toast",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#speech.speech",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas#speech-face.speech-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.speech-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#speech-name.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#speech-heard.heard-only",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5694,6 +6142,13 @@
       "w": 0,
       "x": 0,
       "y": 0
+    },
+    {
+      "h": 1,
+      "name": "p#reading.heard-only",
+      "w": 1,
+      "x": 15,
+      "y": 62
     },
     {
       "h": 0,
@@ -5746,6 +6201,20 @@
     },
     {
       "h": 0,
+      "name": "div#card-deal.card-deal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-dealt.card-dealt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div#card-panel.card-panel",
       "w": 0,
       "x": 0,
@@ -5760,7 +6229,35 @@
     },
     {
       "h": 0,
-      "name": "img#card-image",
+      "name": "div#card-holder.card-holder",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#card-turner.card-turner",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-image.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "img#card-back.card-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.card-foil",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5802,6 +6299,13 @@
     },
     {
       "h": 0,
+      "name": "button#card-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div.card-row",
       "w": 0,
       "x": 0,
@@ -5836,6 +6340,20 @@
       "y": 0
     },
     {
+      "h": 52,
+      "name": "button#pack-toggle.pack-toggle",
+      "w": 52,
+      "x": 1361,
+      "y": 72
+    },
+    {
+      "h": 18,
+      "name": "strong#pack-count",
+      "w": 26,
+      "x": 1391,
+      "y": 110
+    },
+    {
       "h": 0,
       "name": "div#moment.moment",
       "w": 0,
@@ -5858,7 +6376,42 @@
     },
     {
       "h": 0,
-      "name": "p#moment-hint.moment-hint",
+      "name": "div.moment-help",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "canvas#moment-face.moment-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.moment-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong#moment-name.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#moment-hint.moment-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#moment-heard.heard-only",
       "w": 0,
       "x": 0,
       "y": 0
@@ -5920,109 +6473,326 @@
       "y": 0
     },
     {
-      "h": 142,
+      "h": 0,
+      "name": "div#pack-panel.pack-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#pack-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#pack-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#pack-close",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span#pack-left.pack-left",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pack-shelves",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-treasures-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-treasures",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-relics-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-relics",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-clues-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-clues",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h3#pack-cards-head",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ul#pack-cards",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#examine.examine",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-previous.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-told",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-kind.examine-kind",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "h2#examine-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-does",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-look.examine-look",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.examine-row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-more",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-also",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-stash",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#examine-hint.examine-hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-next.examine-turn",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#film.film",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-line.film-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#film-skip.film-skip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 90,
       "name": "div.foot",
       "w": 1416,
       "x": 12,
-      "y": 698
+      "y": 750
     },
     {
       "h": 90,
       "name": "div#sound",
       "w": 288,
       "x": 12,
-      "y": 698
+      "y": 750
     },
     {
       "h": 90,
       "name": "div.sound-panel",
       "w": 288,
       "x": 12,
-      "y": 698
+      "y": 750
     },
     {
       "h": 36,
       "name": "span.sound-panel__hint",
       "w": 288,
       "x": 12,
-      "y": 752
+      "y": 804
     },
     {
-      "h": 48,
+      "h": 80,
       "name": "p#note",
-      "w": 1112,
+      "w": 342,
       "x": 316,
-      "y": 719
+      "y": 755
     },
     {
       "h": 44,
       "name": "div.actions",
-      "w": 1072,
-      "x": 12,
-      "y": 796
+      "w": 754,
+      "x": 674,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#start",
-      "w": 112,
-      "x": 12,
-      "y": 796
+      "w": 78,
+      "x": 674,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#pause",
-      "w": 112,
-      "x": 132,
-      "y": 796
+      "w": 78,
+      "x": 759,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#previous",
-      "w": 112,
-      "x": 252,
-      "y": 796
+      "w": 78,
+      "x": 843,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#next",
-      "w": 112,
-      "x": 372,
-      "y": 796
+      "w": 78,
+      "x": 928,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#act",
-      "w": 112,
-      "x": 492,
-      "y": 796
+      "w": 78,
+      "x": 1012,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#jump",
-      "w": 112,
-      "x": 612,
-      "y": 796
+      "w": 78,
+      "x": 1096,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#vision",
-      "w": 112,
-      "x": 732,
-      "y": 796
+      "w": 78,
+      "x": 1181,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#end",
-      "w": 112,
-      "x": 852,
-      "y": 796
+      "w": 78,
+      "x": 1265,
+      "y": 773
     },
     {
       "h": 44,
       "name": "button#cards",
-      "w": 112,
-      "x": 972,
-      "y": 796
+      "w": 78,
+      "x": 1350,
+      "y": 773
     },
     {
       "h": 44,
@@ -6048,7 +6818,7 @@
     {
       "h": 44,
       "name": "ul#skills",
-      "w": 746,
+      "w": 644,
       "x": 88,
       "y": 848
     },

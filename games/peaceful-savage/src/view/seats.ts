@@ -2,15 +2,20 @@ import type { HeroId } from "../rules/constants.ts";
 import { things } from "../rules/things.ts";
 import type { PlayState } from "../rules/types.ts";
 import { company } from "./beside.ts";
+import { legParts } from "./body/poses.ts";
 
 // Sitting down, seen only: it changes nothing in the run. The act key on a seat (the couch, a bed's edge, the kitchen chair, the
-// armchair, the bench in the meadow) is, to the rules, a thing touched; here the lead sits down on it, and the found sit beside them
+// armchair, the bench and the chairs of the porch) is, to the rules, a thing touched; here the lead sits down on it, and the found sit beside them
 // where there is room. Walking away stands them up; so does acting on the seat again, except on the swing, where each act is a push and
 // the swing goes higher.
 export interface Seat {
+  // How far its front edge is before its middle, in metres: a knee must come past it for the shin to hang down.
+  readonly front: number;
   // How high the seat is over the floor, in metres.
   readonly height: number;
   readonly kind: "seat" | "swing";
+  // From where it is best seen, where that is not from before it: how far round, and how far off (metres).
+  readonly seen?: { readonly far: number; readonly round: number };
   // How far either side of its middle there is room to sit.
   readonly room: number;
   // The middle of where it is sat on, in metres.
@@ -29,27 +34,38 @@ const seat = (
   z: number,
   yaw: number,
   height: number,
+  front: number,
   room = 0,
-): Seat => ({ height, kind: "seat", room, x, yaw, z });
+): Seat => ({ front, height, kind: "seat", room, x, yaw, z });
 
 // The swing hangs from a bough this high over the ground, on two ropes this long and this far either side of its middle.
 export const swingHigh = 3.05;
 export const swingRope = 2.5;
-export const ropeApart = 0.27;
+export const ropeApart = 0.35;
 export const swingSeat: Seat = {
-  ...seat(10.6, -7, north, swingHigh - swingRope),
+  ...seat(10.6, -7, north, swingHigh - swingRope, 0),
   kind: "swing",
 };
 
 export const seats: Readonly<Record<string, Seat>> = {
-  armchair: seat(4.5, 5.8, north, 0.5),
-  bench: seat(-3.2, -4.15, north, 0.45, 0.5),
-  bigbed: seat(9.8, 10.3, north, 0.56, 0.7),
-  chair: seat(-6.4, 5.6, east, 0.46),
-  couch: seat(0, 13.2, north, 0.5, 1.9),
-  kaibed: seat(-10.5, 8.36, south, 0.56, 0.55),
+  armchair: seat(4.5, 5.8, north, 0.57, 0.38),
+  bench: seat(-3.2, -4.15, north, 0.4, 0.31, 0.5),
+  // Its padded rim.
+  bigbed: seat(9.8, 10.12, north, 0.38, 0.18, 0.7),
+  chair: seat(-6.4, 5.6, east, 0.48, 0.23),
+  couch: seat(0, 13.2, north, 0.55, 0.37, 1.9),
+  // The porch's own two, turned as they stand there (porch.ts).
+  porchchair: {
+    ...seat(2.8, -2.3, 2.6, 0.47, 0.44),
+    seen: { far: 2.7, round: Math.PI + 0.76 },
+  },
+  porchpod: {
+    ...seat(4.05, -3.85, 3.7, 0.47, 0.44),
+    seen: { far: 2.6, round: Math.PI + 0.57 },
+  },
+  kaibed: seat(-10.5, 8.36, south, 0.6, 0.27, 0.55),
   swing: swingSeat,
-  zorabed: seat(-10.5, 12.74, north, 0.56, 0.55),
+  zorabed: seat(-10.5, 12.74, north, 0.6, 0.27, 0.55),
 };
 
 // How far apart two sit.
@@ -93,6 +109,10 @@ export function seatAt(
     z: on.z - Math.sin(on.yaw) * along,
   };
 }
+
+// How far forward of the seat's middle someone with legs this long sits: as far back as they can with their knees over its edge.
+export const forward = (on: Seat, legs: number): number =>
+  Math.max(0, on.front + 0.08 - legParts.thigh * legs);
 
 // Who sits where: the lead as near where they stood as the seat has room, and the found beside them, a side at a time, while it has.
 function placesOn(on: Seat, state: PlayState): Map<HeroId, number> {

@@ -1,4 +1,4 @@
-import type { Mesh } from "three";
+import { Box3, type Mesh } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Hands } from "../src/page/controls.ts";
@@ -20,8 +20,10 @@ import {
   breachAt,
   buildBurrow,
   burrowAt,
+  healedAt,
   torn,
 } from "../src/view/world/burrow.ts";
+import { groundAt } from "../src/view/world/ground.ts";
 import { buildCar } from "../src/view/world/car.ts";
 import { led } from "./support/states.ts";
 
@@ -30,9 +32,11 @@ const handsOf = (): Hands => ({
   cards: vi.fn(),
   choose: vi.fn(),
   choosing: () => false,
+  hug: vi.fn(),
   end: vi.fn(),
   inMoment: () => false,
   jump: vi.fn(),
+  pack: vi.fn(),
   pause: vi.fn(),
   practise: vi.fn(),
   running: () => false,
@@ -198,10 +202,33 @@ describe("the giant snake under the meadow", () => {
     expect(ridge?.visible).toBe(false);
     expect(back?.visible).toBe(false);
     expect(scar?.visible).toBe(true);
-    expect(scar?.scale.x).toBeCloseTo(torn.wide * 0.5);
+    const reach = (): Box3 => {
+      if (scar === undefined) throw new Error("no torn earth");
+      return new Box3().setFromObject(scar);
+    };
+    expect(reach().max.x - reach().min.x).toBeCloseTo(torn.wide, 1);
     expect(burst?.visible).toBe(true);
     burrow.update(false, 1, 4, false);
-    expect(scar?.scale.z).toBeCloseTo(torn.deep);
+    expect(reach().max.z - reach().min.z).toBeCloseTo(torn.deep * 2, 1);
+    // It lies on the hill, following its curve, not a flat plate standing out over the slopes.
+    const spot = scar?.geometry.getAttribute("position");
+    for (let index = 0; index < (spot?.count ?? 0); index += 9) {
+      const [x, y, z] = [
+        spot?.getX(index),
+        spot?.getY(index),
+        spot?.getZ(index),
+      ];
+      expect(y).toBeCloseTo(groundAt(x ?? 0, z ?? 0) + 0.1, 5);
+    }
+    // Once the tree is lit it grows over: half closed, then gone, clods and all, before the show begins.
+    burrow.update(false, 1, 5, false, 0.5);
+    expect(reach().max.x - reach().min.x).toBeCloseTo(torn.wide, 1);
+    burrow.update(false, 1, 6, false, 1);
+    expect(scar?.visible).toBe(false);
+    expect(burst?.visible).toBe(false);
+    expect(healedAt(0)).toBe(0);
+    expect(healedAt(farewell.walk[0])).toBe(1);
+    expect(healedAt(farewell.show[0])).toBe(1);
   });
 
   it("is only hinted at on the hill, until the family can wake it", () => {

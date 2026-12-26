@@ -31,12 +31,12 @@ const manifest = {
 export const settle = (ms = 60) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
-// Waits until the page has finished connecting: the last thing it does is add how the picture is drawn to its status, a moment after
-// Start is enabled. A fixed wait is too short on a busy machine.
+// Waits until the page has finished connecting: the last thing it does is say under the picture that this page, which has no WebGL, plays
+// on the map. A fixed wait is too short on a busy machine.
 export const connected = (window: Parameters<typeof byId>[0]) =>
   vi.waitFor(
     () => {
-      if (!byId(window, "status")?.textContent?.endsWith("on a map."))
+      if (!byId(window, "note")?.textContent?.includes("on a map."))
         throw new Error("the page is still connecting");
     },
     { interval: 20, timeout: 4_000 },

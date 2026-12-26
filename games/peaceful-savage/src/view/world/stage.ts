@@ -1,8 +1,6 @@
 import {
   AdditiveBlending,
-  BoxGeometry,
   ConeGeometry,
-  CylinderGeometry,
   DoubleSide,
   Group,
   type Material,
@@ -10,19 +8,20 @@ import {
   MeshBasicMaterial,
   Object3D,
   RingGeometry,
-  SphereGeometry,
-  type Vector3,
+  Vector3,
 } from "three";
 
+import { taperedTube } from "../body/tube.ts";
 import { farewell, stageShown } from "../farewell.ts";
-import type { Tone } from "../palette.ts";
+import { glowing, painted, type Tone } from "../palette.ts";
 import { micAt, stage } from "../show.ts";
-import { toon } from "../toon.ts";
 import { buildInstruments } from "./band.ts";
-import { groundAt } from "./meadow.ts";
+import { ball, block, prism, roundPlan, turned } from "./shapes.ts";
+import { microphone, speaker } from "./stage-gear.ts";
 
-// The stage for the show at the end (see show.ts): a plum-wood platform with a gold edge on the lawn, a microphone for each of the
-// family, a stack of speakers either side, the band's instruments, and a truss of coloured lamps whose beams sweep the stage to the beat.
+// The stage for the show at the end (see show.ts), curved all over as the house is: a platform like a great pebble on the lawn with light
+// under its lip, a microphone for each of the family, an egg of a speaker either side, the band's instruments, and an arch of coloured
+// lamps whose beams sweep the stage to the beat.
 // It all fades in as the family dances to it and out once the show is over. A gold ring lies under the one the player moves.
 export interface Stage {
   readonly group: Group;
@@ -42,127 +41,127 @@ const lampColours = [
   "#4fe0d2",
 ];
 
+// The arch over the stage, as a line through the air: up from the lawn on one side, over, and down to the other.
+const archAt = (t: number, lift = 0): Vector3 => {
+  const angle = Math.PI * (1 - t);
+  return new Vector3(
+    Math.cos(angle) * (stage.left + 0.55 + lift),
+    Math.sin(angle) ** 0.62 * (stage.top + 4 + lift) - 0.3,
+    stage.back - 0.15 + lift * 0.4,
+  );
+};
+
 export function buildStage(tone: Tone): Stage {
   const group = new Group();
   group.name = "stage";
   const set = new Object3D();
   group.add(set);
-  const plum = toon(tone, { color: "#3b2350", rim: 0.3 });
-  const step = toon(tone, { color: "#2c1a3c" });
-  const gold = toon(tone, { color: "#ffd27a", emissive: "#a86f12" });
-  const dark = toon(tone, { color: "#241a33", rim: 0.35 });
-  const metal = toon(tone, { color: "#8f8aa3", rim: 0.4 });
-  const cone = toon(tone, { color: "#0f0b16", emissive: "#163a3a" });
-  const solid: Material[] = [plum, step, gold, dark, metal, cone];
-  const put = (
-    geometry: BoxGeometry | CylinderGeometry | SphereGeometry,
-    material: Material,
-    x: number,
-    y: number,
-    z: number,
-  ): Mesh => {
-    const mesh = new Mesh(geometry, material);
-    mesh.position.set(x, y, z);
-    set.add(mesh);
-    return mesh;
-  };
-  const width = stage.left - stage.right;
-  const depth = stage.back - stage.front;
-  const middleZ = (stage.back + stage.front) / 2;
-  // The platform, sunk a little into the lawn so no gap shows under it, its gold edge, and steps up at the back.
-  put(
-    new BoxGeometry(width, stage.top + 0.4, depth),
+  const plum = painted(tone, { color: "#4a2c63", stuff: "lacquer" });
+  const boards = painted(tone, { color: "#6d3f2c", stuff: "boards" });
+  const gold = painted(tone, {
+    color: "#d9973f",
+    emissive: "#3a2204",
+    stuff: "brass",
+  });
+  const bronze = painted(tone, { color: "#a8622e", stuff: "bronze" });
+  const dark = painted(tone, { color: "#2a1a44", stuff: "lacquer" });
+  const metal = painted(tone, { color: "#b0abc4", stuff: "metal" });
+  const cone = painted(tone, { color: "#0f0b16", emissive: "#1d5a5a" });
+  const light = glowing("#ffc56a", 1.6);
+  const solid: Material[] = [
     plum,
-    0,
-    (stage.top - 0.4) / 2,
-    middleZ,
-  );
-  put(
-    new BoxGeometry(width + 0.04, 0.06, 0.06),
+    boards,
     gold,
-    0,
-    stage.top - 0.02,
-    stage.front,
-  );
+    bronze,
+    dark,
+    metal,
+    cone,
+    light,
+  ];
+  // The platform: a pebble of lacquer sunk a little into the lawn so no gap shows under it, floored with boards, a line of light run round
+  // under its lip as there is under the porch's steps, and two round steps up at the back.
+  const slab = (
+    grow: number,
+    low: number,
+    high: number,
+    material: Material,
+  ): void => {
+    const mesh = new Mesh(
+      prism(
+        roundPlan(
+          stage.right - grow,
+          stage.front - grow,
+          stage.left + grow,
+          stage.back + grow,
+          1.1 + grow,
+        ),
+        high - low,
+      ),
+      material,
+    );
+    mesh.position.y = low;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    set.add(mesh);
+  };
+  slab(0.16, -0.4, stage.top - 0.17, plum);
+  slab(0.18, stage.top - 0.17, stage.top - 0.12, light);
+  slab(0.28, stage.top - 0.12, stage.top - 0.004, bronze);
+  slab(0.2, stage.top - 0.05, stage.top, boards);
   for (const [rise, out] of [
-    [0.24, 0.5],
-    [0.48, 0.25],
+    [0.24, 0.62],
+    [0.48, 0.36],
   ] as const)
-    put(
-      new BoxGeometry(2.2, rise + 0.3, 0.26),
-      step,
-      0,
-      (rise - 0.3) / 2,
-      stage.back + out,
+    set.add(
+      block(
+        plum,
+        [2.4, rise + 0.3, 0.42],
+        [0, (rise - 0.3) / 2, stage.back + out],
+      ),
     );
-  // A microphone at the front for each of the family.
-  for (const line of [0, 1, 2, 3]) {
-    const at = micAt(line);
-    put(
-      new CylinderGeometry(0.15, 0.17, 0.03, 18),
-      metal,
-      at.x,
-      stage.top + 0.015,
-      at.z,
-    );
-    put(
-      new CylinderGeometry(0.012, 0.012, 1.32, 6),
-      metal,
-      at.x,
-      stage.top + 0.66,
-      at.z,
-    );
-    put(new SphereGeometry(0.05, 12, 10), dark, at.x, stage.top + 1.36, at.z);
-    put(
-      new CylinderGeometry(0.052, 0.052, 0.02, 12),
-      gold,
-      at.x,
-      stage.top + 1.32,
-      at.z,
-    );
-  }
-  // Speakers either side, on the lawn: two cabinets, each with its cones facing out.
-  for (const side of [1, -1]) {
-    const x = side * (stage.left + 0.75);
-    const z = stage.front + 0.6;
-    const floor = groundAt(x, z);
-    for (const [y, height] of [
-      [0.8, 1.6],
-      [1.95, 0.7],
-    ] as const) {
-      put(new BoxGeometry(0.85, height, 0.62), dark, x, floor + y, z);
-      put(
-        new CylinderGeometry(0.24, 0.24, 0.04, 20).rotateX(Math.PI / 2),
-        cone,
-        x,
-        floor + y + (height > 1 ? -0.25 : 0),
-        z - 0.32,
-      );
-    }
-  }
-  // The truss: two posts and a bar overhead, with six lamps whose beams sweep down over the stage.
-  const barY = stage.top + 3.9;
-  const trussZ = stage.back - 0.25;
+  for (const line of [0, 1, 2, 3])
+    set.add(...microphone(metal, gold, dark, micAt(line)));
   for (const side of [1, -1])
-    put(
-      new BoxGeometry(0.16, barY + 0.4, 0.16),
-      metal,
-      side * (stage.left + 0.15),
-      barY / 2 - 0.2,
-      trussZ,
+    set.add(
+      speaker(dark, gold, cone, side * (stage.left + 1.15), stage.front + 0.5),
     );
-  put(new BoxGeometry(width + 0.5, 0.18, 0.18), metal, 0, barY, trussZ);
+  // The arch: two bronze tubes side by side with rungs between, and six lamps hung from it whose beams sweep down over the stage.
+  for (const lift of [0, 0.34])
+    set.add(
+      new Mesh(
+        taperedTube(
+          Array.from({ length: 41 }, (_, k) => archAt(k / 40, lift)),
+          { radius: () => 0.055, sides: 10 },
+        ),
+        bronze,
+      ),
+    );
+  for (let k = 1; k < 24; k += 1)
+    set.add(
+      new Mesh(
+        taperedTube([archAt(k / 24), archAt((k + 0.5) / 24, 0.34)], {
+          radius: () => 0.02,
+          sides: 6,
+        }),
+        bronze,
+      ),
+    );
   const beams = lampColours.map((colour, index) => {
-    const x =
-      stage.right + 0.6 + (index / (lampColours.length - 1)) * (width - 1.2);
-    const lamp = toon(tone, { color: colour, emissive: colour });
+    const at = archAt(0.2 + (index / (lampColours.length - 1)) * 0.6);
+    const lamp = painted(tone, { color: colour, emissive: colour });
     solid.push(lamp);
-    put(
-      new CylinderGeometry(0.12, 0.16, 0.24, 12),
-      lamp,
-      x,
-      barY - 0.16,
-      trussZ,
+    set.add(
+      turned(
+        metal,
+        [
+          [0.03, 0.1],
+          [0.1, 0.04],
+          [0.17, -0.2],
+          [0.155, -0.2],
+        ],
+        [at.x, at.y - 0.1, at.z],
+      ),
+      ball(lamp, 0.12, [at.x, at.y - 0.24, at.z]),
     );
     const glow = new MeshBasicMaterial({
       blending: AdditiveBlending,
@@ -172,15 +171,12 @@ export function buildStage(tone: Tone): Stage {
       side: DoubleSide,
       transparent: true,
     });
+    const long = at.y - 0.3;
     const beam = new Mesh(
-      new ConeGeometry(0.75, barY - 0.2, 20, 1, true).translate(
-        0,
-        -(barY - 0.2) / 2,
-        0,
-      ),
+      new ConeGeometry(0.75, long, 28, 1, true).translate(0, -long / 2, 0),
       glow,
     );
-    beam.position.set(x, barY - 0.2, trussZ);
+    beam.position.set(at.x, at.y - 0.28, at.z);
     set.add(beam);
     return { beam, glow, phase: index * 1.1 };
   });

@@ -49,8 +49,31 @@
           >
             <span id="spark-fill"></span>
           </div>
+          <div id="quest" class="quest" data-on="false">
+            <strong id="quest-title"></strong>
+            <ul id="quest-steps" aria-label="The quest"></ul>
+          </div>
           <p id="toast" class="toast" aria-live="polite"></p>
+          <div id="speech" class="speech" hidden>
+            <canvas
+              id="speech-face"
+              class="speech-face"
+              width="192"
+              height="192"
+              aria-hidden="true"
+            ></canvas>
+            <p class="speech-line">
+              <strong id="speech-name" class="speech-name"></strong>
+              <span id="speech-words" aria-hidden="true"></span>
+              <span
+                id="speech-heard"
+                class="heard-only"
+                aria-live="polite"
+              ></span>
+            </p>
+          </div>
           <p id="prompt" class="prompt"></p>
+          <p id="reading" class="heard-only" aria-live="polite"></p>
           <div id="hero" class="hero" hidden>
             <h2 id="hero-name"></h2>
             <p id="hero-tag" class="hero-tag"></p>
@@ -59,6 +82,9 @@
             <p id="hero-lesson" class="hero-lesson"></p>
             <p id="hero-story" class="hero-story"></p>
           </div>
+          <div id="card-deal" class="card-deal" aria-hidden="true" hidden>
+            <div id="card-dealt" class="card-dealt"></div>
+          </div>
           <div
             id="card-panel"
             class="card-panel"
@@ -66,16 +92,26 @@
             aria-labelledby="card-title"
             hidden
           >
-            <h2 id="card-title">Share cards</h2>
-            <img id="card-image" alt="" />
+            <h2 id="card-title">Your cards</h2>
+            <div id="card-holder" class="card-holder">
+              <div id="card-turner" class="card-turner">
+                <img id="card-image" class="card-face" alt="" />
+                <img id="card-back" class="card-face card-back" alt="" />
+                <span class="card-foil"></span>
+              </div>
+            </div>
             <p id="card-hint" class="card-hint"></p>
             <div class="card-row">
               <button id="card-previous" type="button">Previous</button>
               <span id="card-count"></span>
               <button id="card-next" type="button">Next</button>
+              <button id="card-turn" type="button">Turn over</button>
             </div>
             <div class="card-row">
-              <button type="button" data-shape="square" aria-pressed="true">
+              <button type="button" data-shape="card" aria-pressed="true">
+                Card
+              </button>
+              <button type="button" data-shape="square" aria-pressed="false">
                 Post
               </button>
               <button type="button" data-shape="story" aria-pressed="false">
@@ -83,15 +119,51 @@
               </button>
             </div>
             <div class="card-row">
-              <button id="card-download" type="button">Download</button>
+              <button id="card-download" type="button">Save</button>
               <button id="card-share" type="button">Share</button>
               <button id="card-close" type="button">Close</button>
             </div>
           </div>
+          <button
+            id="pack-toggle"
+            class="pack-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="pack-panel"
+            hidden
+          >
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path
+                d="M17 14v-3a7 7 0 0 1 14 0v3M10 24a14 12 0 0 1 28 0v15a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4zM16 31h16v12M16 31v12M10 30H7v9h3M38 30h3v9h-3M21 21h6"
+              />
+            </svg>
+            <strong id="pack-count">0</strong>
+          </button>
           <div id="moment" class="moment" hidden>
             <h2 id="moment-title"></h2>
             <p id="moment-said" class="moment-said"></p>
-            <p id="moment-hint" class="moment-hint"></p>
+            <div class="moment-help">
+              <canvas
+                id="moment-face"
+                class="moment-face"
+                width="192"
+                height="192"
+                aria-hidden="true"
+              ></canvas>
+              <p class="moment-line">
+                <strong id="moment-name" class="speech-name"></strong>
+                <span
+                  id="moment-hint"
+                  class="moment-hint"
+                  aria-hidden="true"
+                ></span>
+                <span
+                  id="moment-heard"
+                  class="heard-only"
+                  aria-live="polite"
+                ></span>
+              </p>
+            </div>
             <div id="beat" class="beat" hidden>
               <span class="beat-mark"></span><span id="beat-ring"></span>
             </div>
@@ -103,6 +175,64 @@
               <button id="choice-1" type="button"></button>
             </div>
           </div>
+        </div>
+        <div
+          id="pack-panel"
+          class="pack-panel"
+          role="dialog"
+          aria-labelledby="pack-name"
+          aria-describedby="pack-hint"
+          hidden
+        >
+          <header>
+            <h2 id="pack-name"></h2>
+            <p id="pack-hint"></p>
+            <button id="pack-close" type="button"></button>
+            <span id="pack-left" class="pack-left" aria-hidden="true"></span>
+          </header>
+          <div class="pack-shelves">
+            <h3 id="pack-treasures-head"></h3>
+            <ul id="pack-treasures" aria-labelledby="pack-treasures-head"></ul>
+            <h3 id="pack-relics-head"></h3>
+            <ul id="pack-relics" aria-labelledby="pack-relics-head"></ul>
+            <h3 id="pack-clues-head"></h3>
+            <ul id="pack-clues" aria-labelledby="pack-clues-head"></ul>
+            <h3 id="pack-cards-head"></h3>
+            <ul id="pack-cards" aria-labelledby="pack-cards-head"></ul>
+          </div>
+        </div>
+        <div
+          id="examine"
+          class="examine"
+          role="dialog"
+          aria-labelledby="examine-name"
+          aria-describedby="examine-does"
+          hidden
+        >
+          <button id="examine-previous" class="examine-turn" type="button">
+            ‹
+          </button>
+          <div class="examine-words">
+            <div class="examine-told">
+              <p id="examine-kind" class="examine-kind"></p>
+              <h2 id="examine-name"></h2>
+              <p id="examine-does"></p>
+              <p id="examine-look" class="examine-look"></p>
+            </div>
+            <div class="examine-row">
+              <button id="examine-more" type="button" hidden></button>
+              <button id="examine-also" type="button" hidden></button>
+              <button id="examine-stash" type="button"></button>
+            </div>
+            <p id="examine-hint" class="examine-hint"></p>
+          </div>
+          <button id="examine-next" class="examine-turn" type="button">
+            ›
+          </button>
+        </div>
+        <div id="film" class="film" hidden>
+          <p id="film-line" class="film-line" aria-live="polite"></p>
+          <p id="film-skip" class="film-skip"></p>
         </div>
       </div>
       <div class="foot">

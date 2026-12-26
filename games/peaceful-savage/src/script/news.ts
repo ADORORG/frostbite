@@ -52,7 +52,7 @@ export function toastOf(news: News): string | null {
     case "breath-miss":
       return "Four counts in, then let go. Once more.";
     case "deck":
-      return "The family card deck: a card for every feeling.";
+      return "ME.SAW.ME.: a card for every feeling.";
     case "pancakes":
       return "Pancakes! The kitchen warms up.";
     case "rise":

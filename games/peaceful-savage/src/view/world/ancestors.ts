@@ -1,26 +1,14 @@
-import {
-  CapsuleGeometry,
-  Color,
-  Group,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  LatheGeometry,
-  Matrix4,
-  Quaternion,
-  ShaderMaterial,
-  SphereGeometry,
-  Vector2,
-  Vector3,
-} from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { type Group, Matrix4, Quaternion, Vector3 } from "three";
 
 import { ease, farewell } from "../farewell.ts";
 import { noise } from "../palette.ts";
+import { type Doing, gather } from "./gathering.ts";
+import type { Dance } from "./spirit-steps.ts";
 
 // The ancestors come home. When the tree is lit, the ones the giant snake let go stand round the ancestor tree in the hall, behind the
-// family: among its roots, and in the air in rings up toward the crown, facing the family, their arms a little open in greeting. They
-// are drawn like the rest of the magic, in gold line: lit at their edges, clear through the middle. They fade in as the family turns to
-// the screen, shine through the big hug, and then rise into the tree and fade.
+// family: among its roots, and in the air in rings up toward the crown. Each steps out of the light with a palm raised, and then they dance:
+// the ones on the ground sweep an arm up to the sky, one side answering the other, and the rings over them whirl round the tree, the way
+// the old ring dances went, against the clock. They are drawn like the rest of the magic, in gold light (`gathering.ts`). They fade in as the family turns to the screen, shine through the big hug, and then rise into the tree and fade.
 export interface Ancestors {
   readonly group: Group;
   // The seconds since the tree was lit (null before it is), and the time.
@@ -32,118 +20,45 @@ const tree = new Vector3(0, 0, 6);
 const family = new Vector3(0, 0, 4);
 const tiers = [
   { count: 14, height: 0, high: 0, radius: 1.65, scale: 1, spread: 0.6 },
-  { count: 14, height: 1.5, high: 0.6, radius: 1.4, scale: 0.86, spread: 0.7 },
-  { count: 12, height: 2.7, high: 0.8, radius: 1.0, scale: 0.74, spread: 0.8 },
+  { count: 13, height: 2.0, high: 0.25, radius: 1.8, scale: 0.86, spread: 0.2 },
+  { count: 11, height: 3.2, high: 0.3, radius: 1.35, scale: 0.74, spread: 0.2 },
 ];
+// How long each greets before the dance, how long they take to go into it, and how fast the rings go round (radians a second).
+const greets = 0.9;
+const into = 0.6;
+const goes = [0, 0.42, 0.6];
+const ringed: readonly Dance[] = ["praise", "whirl", "swing"];
 
-const vertexShader = /* glsl */ `
-  attribute float shown;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vShown;
-  void main() {
-    #ifdef USE_INSTANCING
-      vec4 local = instanceMatrix * vec4(position, 1.0);
-      vec3 turned = mat3(instanceMatrix) * normal;
-    #else
-      vec4 local = vec4(position, 1.0);
-      vec3 turned = normal;
-    #endif
-    vec4 seen = modelViewMatrix * local;
-    vNormal = normalize(normalMatrix * turned);
-    vView = -seen.xyz;
-    vShown = shown;
-    gl_Position = projectionMatrix * seen;
-  }
-`;
+const lerpAngle = (from: number, to: number, much: number): number =>
+  from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * much;
 
-const fragmentShader = /* glsl */ `
-  uniform vec3 uBody;
-  uniform vec3 uGold;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vShown;
-  void main() {
-    float facing = abs(dot(normalize(vNormal), normalize(vView)));
-    float rim = pow(1.0 - facing, 2.0);
-    float alpha = (0.26 + rim * 0.74) * vShown;
-    if (alpha < 0.004) discard;
-    gl_FragColor = vec4(mix(uBody, uGold * 2.2, rim), alpha);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
-
-// One of them, in one smooth outline so the gold line runs round the whole of them: a long robe, a waist, shoulders, a neck, and a head
-// with its hair up in a crown of coils; and two arms held a little open, palms out, in greeting.
-const outline = [
-  [0, 0],
-  [0.25, 0],
-  [0.26, 0.05],
-  [0.22, 0.4],
-  [0.16, 0.8],
-  [0.15, 0.95],
-  [0.2, 1.18],
-  [0.23, 1.3],
-  [0.19, 1.37],
-  [0.08, 1.42],
-  [0.06, 1.47],
-  [0.1, 1.51],
-  [0.125, 1.58],
-  [0.165, 1.67],
-  [0.175, 1.76],
-  [0.15, 1.84],
-  [0.09, 1.89],
-  [0, 1.91],
-].map(([x = 0, y = 0]) => new Vector2(x, y));
-
-export function spiritShape() {
-  const arm = (s: number) =>
-    new CapsuleGeometry(0.045, 0.5, 4, 8)
-      .rotateZ(s * 0.42)
-      .translate(s * 0.31, 1.06, 0.03);
-  const palm = (s: number) =>
-    new SphereGeometry(0.055, 10, 8)
-      .scale(1, 1.25, 0.5)
-      .translate(s * 0.43, 0.8, 0.05);
-  const parts = [
-    new LatheGeometry(outline, 18),
-    arm(1),
-    arm(-1),
-    palm(1),
-    palm(-1),
-  ];
-  return mergeGeometries(parts) ?? new SphereGeometry(0.3);
+// First the greeting, then the dance: those on the one side of the tree a beat after those on the other.
+function doing(level: number, x: number, time: number, dancing: number): Doing {
+  const answers = level === 0 && x < 0;
+  const dance = answers ? "answer" : (ringed[level] ?? "praise");
+  const at = Math.max(0, dancing - Math.abs(x) * 0.12);
+  const much = ease(0, into, dancing);
+  return much >= 1
+    ? { at, dance }
+    : { at: time, dance: "greet", next: { at, dance, left: 0, much } };
 }
 
-// The gold line they are drawn in. Each figure carries how much of it shows (0 to 1) in its `shown` attribute.
-export const spiritPaint = (): ShaderMaterial =>
-  new ShaderMaterial({
-    depthWrite: false,
-    fragmentShader,
-    transparent: true,
-    uniforms: {
-      uBody: { value: new Color("#6b3f12") },
-      uGold: { value: new Color("#ffd27a") },
-    },
-    vertexShader,
-  });
-
-export function buildAncestors(): Ancestors {
+export function buildAncestors(fine = true): Ancestors {
   const random = noise(1_854);
-  const group = new Group();
+  const figures = gather(
+    tiers.reduce((sum, tier) => sum + tier.count, 0),
+    fine,
+  );
+  const { group } = figures;
   group.name = "ancestors";
-  const shape = spiritShape();
-  const count = tiers.reduce((sum, tier) => sum + tier.count, 0);
-  const shown = new InstancedBufferAttribute(new Float32Array(count), 1);
-  shape.setAttribute("shown", shown);
-  const figures = new InstancedMesh(shape, spiritPaint(), count);
-  figures.frustumCulled = false;
-  group.add(figures);
   // Each one's place: round the back of the tree and up its sides, never between the family and the camera.
   const slots = tiers.flatMap((tier, level) =>
     Array.from({ length: tier.count }, (_, at) => {
-      const angle = -1.85 + ((at + 0.2 + random() * 0.6) / tier.count) * 3.7;
+      // On the ground, round the back of the tree; in the air, all the way round it.
+      const angle =
+        level === 0
+          ? -1.85 + ((at + 0.2 + random() * 0.6) / tier.count) * 3.7
+          : (at / tier.count) * Math.PI * 2;
       const radius = tier.radius + random() * tier.spread;
       const x = Math.max(-2.5, Math.min(2.5, Math.sin(angle) * radius));
       const place = new Vector3(
@@ -152,10 +67,12 @@ export function buildAncestors(): Ancestors {
         tree.z + Math.cos(angle) * radius,
       );
       return {
+        angle,
         bob: random() * Math.PI * 2,
         delay: random() * 1.1,
         level,
         place,
+        radius,
         scale: tier.scale * (0.92 + random() * 0.16),
         yaw: Math.atan2(family.x - place.x, family.z - place.z),
       };
@@ -178,9 +95,14 @@ export function buildAncestors(): Ancestors {
       slots.forEach((slot, index) => {
         const start = farewell.appear[0] + slot.delay;
         const coming = ease(start, start + 0.8, since);
-        shown.setX(index, coming * (1 - gone));
         // They rise a little out of the floor as they come, bob in the air, and are drawn up into the crown as they go.
+        const dancing = Math.max(0, since - start - greets);
+        const round = slot.angle + dancing * (goes[slot.level] ?? 0);
         at.copy(slot.place);
+        if (slot.level > 0) {
+          at.x = tree.x + Math.sin(round) * slot.radius;
+          at.z = tree.z + Math.cos(round) * slot.radius;
+        }
         at.x = tree.x + (at.x - tree.x) * (1 - gone * 0.6);
         at.z = tree.z + (at.z - tree.z) * (1 - gone * 0.6);
         at.y +=
@@ -188,12 +110,28 @@ export function buildAncestors(): Ancestors {
           (slot.level > 0 ? Math.sin(time * 1.2 + slot.bob) * 0.05 : 0) +
           gone * (2.4 + slot.level);
         size.setScalar(slot.scale * (1 - gone * 0.4));
-        turn.setFromAxisAngle(up, slot.yaw);
+        // The ring faces the way it goes, half turned to whoever is watching.
+        const yaw =
+          slot.level === 0
+            ? slot.yaw
+            : lerpAngle(
+                Math.PI,
+                round + Math.PI / 2,
+                0.35 * ease(0, 1, dancing),
+              );
+        turn.setFromAxisAngle(up, yaw);
         matrix.compose(at, turn, size);
-        figures.setMatrixAt(index, matrix);
+        figures.put(
+          index,
+          matrix,
+          // A ring goes out of sight as it comes by in front, and is seen again behind the tree.
+          coming *
+            (1 - gone) *
+            (slot.level === 0 ? 1 : ease(-0.75, 0.15, Math.cos(round))),
+          doing(slot.level, slot.place.x, time + slot.bob, dancing),
+        );
       });
-      shown.needsUpdate = true;
-      figures.instanceMatrix.needsUpdate = true;
+      figures.settle();
     },
   };
 }

@@ -10,8 +10,6 @@ import {
   showEarned,
 } from "../src/page/hud.ts";
 import { breathOf, createMomentPanel, ringOf } from "../src/page/moment.ts";
-import { createOverlay, toastMs } from "../src/page/overlay.ts";
-import { tugWords } from "../src/script/prompts.ts";
 import { createSelect } from "../src/page/select.ts";
 import { huddleSkill } from "../src/rules/growth.ts";
 import { beginMoment } from "../src/rules/moment.ts";
@@ -28,9 +26,11 @@ const handsWith = (): Hands => ({
   cards: vi.fn(),
   choose: vi.fn(),
   choosing: () => false,
+  hug: vi.fn(),
   end: vi.fn(),
   inMoment: () => false,
   jump: vi.fn(),
+  pack: vi.fn(),
   pause: vi.fn(),
   practise: vi.fn(),
   running: () => true,
@@ -135,7 +135,6 @@ describe("a moment over the screen", () => {
     expect(byId("moment-title").textContent).toBe(
       "The lamp that would not go out",
     );
-    expect(byId("moment-hint").textContent).toContain("Cup on the beat");
     expect(byId("beat").hidden).toBe(false);
     expect(ringOf(forging)).toBe(0);
     const later = { ...forging, tick: forging.tick + 45 };
@@ -151,7 +150,6 @@ describe("a moment over the screen", () => {
     shown.show(breath);
     expect(byId("moment-title").textContent).toBe("Practise Breath");
     expect(byId("breath").hidden).toBe(false);
-    expect(byId("moment-hint").textContent).toContain("Hold act");
     const moment = breath.moment;
     if (moment === null) throw new Error("no moment");
     const holding: PlayState = {
@@ -162,14 +160,12 @@ describe("a moment over the screen", () => {
     expect(breathOf(holding)).toBe(0.5);
     shown.show(holding);
     expect(byId("breath-fill").style.inlineSize).toBe("50%");
-    expect(byId("moment-hint").textContent).toContain("now let go");
     const out: PlayState = {
       ...breath,
       moment: { ...moment, exhaleUntil: breath.tick + 180 },
     };
     expect(breathOf(out)).toBe(1);
     shown.show(out);
-    expect(byId("moment-hint").textContent).toContain("six counts");
     expect(breathOf(led())).toBe(0);
     expect(breathOf(breath)).toBe(0);
   });
@@ -189,46 +185,6 @@ describe("a moment over the screen", () => {
     );
     byId("choice-1").click();
     expect(chosen).toEqual([1]);
-  });
-
-  it("says what a lean, a huddle and a look in the mirror ask for", () => {
-    const { shown } = panel();
-    const leaning = beginMoment(led(), "ali");
-    shown.show(leaning);
-    expect(byId("moment-hint").textContent).toBe(
-      "Act to sit down beside them.",
-    );
-    shown.show(beginMoment(led({ party: ["zora"] }), "practice", huddleSkill));
-    expect(byId("moment-hint").textContent).toContain("gather close");
-    const mirror = beginMoment(led(), "mirror", 0);
-    const moment = mirror.moment;
-    if (moment === null) throw new Error("no moment");
-    shown.show({ ...mirror, moment: { ...moment, step: 1 } });
-    expect(byId("moment-hint").textContent).toContain("mirror");
-  });
-});
-
-describe("the prompt and the toasts over the screen", () => {
-  it("names what the act key would do, and shows a toast for a while", () => {
-    const overlay = createOverlay(() => "E");
-    const state = led({ x: 0, z: 4_600 });
-    overlay.show(state, 0);
-    expect(byId("prompt").textContent).toBe("E: Touch the ancestor tree");
-    overlay.show(led({ x: -9_000, z: -25_000 }), 0);
-    expect(byId("prompt").textContent).toBe("");
-    // With nothing in reach and the story stalled, the line says Sparky is tugging; the act key still comes first.
-    overlay.show(led({ x: -9_000, z: -25_000 }), 0, true);
-    expect(byId("prompt").textContent).toBe(tugWords);
-    overlay.show(state, 0, true);
-    expect(byId("prompt").textContent).toBe("E: Touch the ancestor tree");
-    overlay.hear({ detail: "", kind: "sparky", tick: 1 }, 100);
-    overlay.show(state, 200);
-    expect(byId("toast").textContent).toContain("Sparky");
-    overlay.hear({ detail: "", kind: "plasma", tick: 2 }, 300);
-    overlay.show(state, 100 + toastMs - 1);
-    expect(byId("toast").textContent).toContain("Sparky");
-    overlay.show(state, 100 + toastMs);
-    expect(byId("toast").textContent).toBe("");
   });
 });
 

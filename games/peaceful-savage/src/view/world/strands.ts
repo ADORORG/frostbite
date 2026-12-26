@@ -1,13 +1,6 @@
-import {
-  type BufferGeometry,
-  Color,
-  Mesh,
-  type MeshToonMaterial,
-  Vector3,
-} from "three";
+import { Color, Mesh, type MeshStandardMaterial, Vector3 } from "three";
 
-import { sigils } from "../palette.ts";
-import { toon } from "../toon.ts";
+import { painted, sigils } from "../palette.ts";
 import { taperedTube } from "../body/tube.ts";
 
 // The ancestor tree's trunk is three strands twisting round each other. Two hold steady. The third has lost its balance: it bows out of
@@ -39,10 +32,8 @@ function path(strand: number, loose: number): Vector3[] {
   });
 }
 
-// The two steady strands, as bark for the trunk.
-export function steadyStrands(): BufferGeometry[] {
-  return [0, third].map((strand) => taperedTube(path(strand, 0), thickness));
-}
+// The line of one of the two steady strands (0 or 1), which the tree's own wood was modelled over (limbs.ts).
+export const braid = (strand: number): Vector3[] => path(strand * third, 0);
 
 const smooth = (from: number, to: number, value: number): number => {
   const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
@@ -68,14 +59,14 @@ export function buildStrand(): Strand {
   const loose = taperedTube(path(third * 2, 1), thickness);
   balanced.morphAttributes.position = [loose.getAttribute("position")];
   balanced.morphAttributes.normal = [loose.getAttribute("normal")];
-  const material: MeshToonMaterial = toon(
+  const material: MeshStandardMaterial = painted(
     { value: 1 },
     {
       color: faded.clone(),
       emissive: "#ffc04a",
       emissiveIntensity: 0.1,
       emissiveMap: sigils(57, 1.2),
-      rim: 0.3,
+      stuff: "brass",
       transparent: true,
     },
   );

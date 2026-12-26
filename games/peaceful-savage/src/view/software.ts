@@ -11,13 +11,16 @@ import {
 export const softwareTriangles = 25_000;
 
 // A picture drawn in software (no graphics card) pays for every triangle on the processor, frame after frame, so the many small things
-// drawn as instances (coils of hair, blades of grass, flowers, books) are thinned to a budget of triangles: each kind keeps the same share
-// of its own, so nothing goes missing, there is only less of it. Instances are laid down in no order that matters (coils and grass are
-// scattered at random), so keeping the first of them keeps an even scatter.
+// drawn as instances (blades of grass, leaves, flowers, books) are thinned to a budget of triangles: each kind keeps the same share
+// of its own, so nothing goes missing, there is only less of it. Instances are laid down in no order that matters (they are scattered at
+// random), so keeping the first of them keeps an even scatter. Hair is left as it was grown, already sparse, or heads would show bare; and so
+// are the ancestors, who are hidden until they gather at the end; and the books on their shelves, already plain blocks, or the shelves would
+// stand empty.
+const whole: ReadonlySet<string> = new Set(["locks", "kept"]);
 export function thinInstances(root: Object3D, budget: number): number {
   const meshes: { mesh: InstancedMesh; each: number }[] = [];
-  root.traverse((part) => {
-    if (!(part instanceof InstancedMesh)) return;
+  root.traverseVisible((part) => {
+    if (!(part instanceof InstancedMesh) || whole.has(part.name)) return;
     const geometry = part.geometry;
     const corners =
       geometry.index?.count ?? geometry.getAttribute("position").count;
@@ -38,27 +41,6 @@ export function thinInstances(root: Object3D, budget: number): number {
     kept += each * mesh.count;
   }
   return kept;
-}
-
-// The ink lines drawn round the family and the furniture: each is its shape drawn a second time, so in software they are left out (the
-// picture loses its outlines and keeps its speed).
-export function dropInk(root: Object3D): number {
-  let dropped = 0;
-  root.traverse((part) => {
-    if (!(part instanceof Mesh)) return;
-    const material: unknown = part.material;
-    if (
-      typeof material === "object" &&
-      material !== null &&
-      "customProgramCacheKey" in material &&
-      typeof material.customProgramCacheKey === "function" &&
-      String(material.customProgramCacheKey()).startsWith("savage-ink")
-    ) {
-      part.visible = false;
-      dropped += 1;
-    }
-  });
-  return dropped;
 }
 
 // How far the camera sees in software, in metres: what lies wholly further off is not drawn (the night's fog hides it).

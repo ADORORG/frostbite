@@ -1,0 +1,99 @@
+/* The help for whoever plays (coach.css) where there is little room: on a narrow picture, on a phone held either way, and in the short frame
+   the platform gives a phone on its side. Every text has a place of its own, so none ever lies over another. */
+@media (pointer: coarse) {
+  .quest {
+    inset-block-start: 4.35rem;
+  }
+  /* Held upright the readouts have a row of their own, so the spark bar and the quest go under it. */
+  @media (orientation: portrait) {
+    .overlay > .spark {
+      inset-block-start: 4.75rem;
+    }
+    .quest {
+      inset-block-start: 5.7rem;
+    }
+  }
+  .overlay > .toast {
+    inset-block-start: 7.9rem;
+  }
+  .overlay > .speech {
+    inset-block-start: 10rem;
+  }
+  /* Held on its side there is no height to spare: the quest is what to do now, the toast is beside the spark bar, and the talk is along the
+     foot, to the left of the thumb's buttons, so the thing itself and its prompt are seen over it. */
+  @media (orientation: landscape) {
+    .quest {
+      inline-size: max-content;
+      max-inline-size: 40%;
+    }
+    .overlay > .toast {
+      inset-block-start: 2.75rem;
+      inset-inline: 34% 9.5rem;
+      margin-inline: 0;
+      inline-size: auto;
+      max-inline-size: none;
+      font-size: 0.95rem;
+    }
+    .overlay > .speech {
+      inset-block: auto 0.6rem;
+      inset-inline: 0.75rem 10rem;
+      margin-inline: 0;
+      inline-size: auto;
+      max-inline-size: 36rem;
+    }
+  }
+  .prompt[data-over="true"] {
+    inset: auto;
+    max-inline-size: 72%;
+  }
+  .choices button::before {
+    display: none;
+  }
+}
+/* In the short frame the platform gives a phone on its side, only what to press and who says so. */
+@container (max-block-size: 15rem) {
+  .quest {
+    visibility: hidden;
+  }
+  .overlay .speech-face {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+  }
+  .speech-line {
+    min-block-size: 0;
+    padding: 0.3rem 0.75rem 0.4rem;
+    font-size: 0.92rem;
+    line-height: 1.3;
+  }
+
+  /* A challenge keeps to its words and its answers, side by side. */
+  .overlay > .moment:not([hidden]) {
+    inset-block-end: 0.35rem;
+    inset-inline: 0.5rem 10rem;
+    margin-inline: 0;
+    inline-size: auto;
+    padding: 0.3rem 0.75rem;
+  }
+  .moment h2 {
+    display: none;
+  }
+  .moment-help,
+  .moment-said {
+    margin-block-start: 0;
+    font-size: 0.9rem;
+  }
+  .overlay .moment-face {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+  .moment-line {
+    min-block-size: 0;
+    font-size: 0.92rem;
+    line-height: 1.25;
+  }
+  .choices {
+    grid-template-columns: 1fr 1fr;
+    margin-block-start: 0.3rem;
+    font-size: 0.82rem;
+  }
+}

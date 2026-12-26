@@ -1,69 +1,24 @@
 import {
   Color,
-  type ColorRepresentation,
   DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
   MeshStandardMaterial,
-  type MeshToonMaterial,
   RepeatWrapping,
   RGBAFormat,
-  type Side,
   SRGBColorSpace,
-  type Texture,
 } from "three";
 
-import { moonlight, toon } from "./toon.ts";
+export { painted, type PaintParameters } from "./stuff.ts";
 
 // The book's look in one place: a warm painted world whose grey state and gold state are two palettes of the same paint. Every painted
 // material is given the colour of its room (0 grey to 1 full) and mixes toward grey by it, after it is lit, so a room greys and warms
 // back as one. Glowing gold line-work is never greyed: it is the magic coming back.
 export interface Tone {
+  // How solid what is painted with it is (1, or less for one of the family who would stand between the camera and the lead).
+  readonly fade?: { value: number };
   value: number;
 }
-
-export const gold = new Color("#ffc74a");
-export const deepGold = new Color("#e09a1e");
-export const night = new Color("#120b2e");
-
-const greyMix = `${moonlight}
-  #include <dithering_fragment>`;
-
-// Ties a material to a room's colour.
-export function paint<Material extends MeshStandardMaterial>(
-  material: Material,
-  tone: Tone,
-): Material {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.savageColour = tone;
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nuniform float savageColour;",
-      )
-      .replace("#include <dithering_fragment>", greyMix);
-  };
-  material.customProgramCacheKey = () => "savage-colour";
-  return material;
-}
-
-// A painted material for a room: the storybook look (light in painted bands with a touch of gold at the edges), greying with its room.
-export interface PaintParameters {
-  readonly color?: ColorRepresentation;
-  readonly emissive?: ColorRepresentation;
-  readonly emissiveIntensity?: number;
-  readonly emissiveMap?: Texture | null;
-  readonly map?: Texture | null;
-  readonly opacity?: number;
-  readonly side?: Side;
-  readonly transparent?: boolean;
-  readonly vertexColors?: boolean;
-}
-
-export const painted = (
-  tone: Tone,
-  parameters: PaintParameters,
-): MeshToonMaterial => toon(tone, { rim: 0.1, ...parameters });
 
 // A material that glows and is never greyed.
 export const glowing = (colour: Color | string, strength = 2.2) =>
@@ -150,29 +105,35 @@ export function brushed(
   );
 }
 
-// Mama Heerah's markings, and the jackets' sigils: gold lines on a transparent ground, for an emissive map.
+// The gold line-work that runs through whatever is magic (the tree's third strand): arcs and strokes of light on nothing, for an emissive
+// map. It joins up with itself at every edge.
 export function sigils(seed: number, density = 1): DataTexture {
   const random = noise(seed);
+  const size = 256;
   const strokes = Array.from({ length: Math.round(18 * density) }, () => ({
     a: random() * Math.PI,
-    r: 4 + random() * 10,
-    x: random() * 64,
-    y: random() * 64,
+    r: 16 + random() * 40,
+    x: random() * size,
+    y: random() * size,
   }));
-  return texture(64, (x, y) => {
-    const lit = strokes.some((s) => {
-      const d = Math.hypot(x - s.x, y - s.y);
-      const ring =
-        Math.abs(d - s.r) < 0.7 &&
-        Math.sin(Math.atan2(y - s.y, x - s.x) * 3 + s.a) > 0;
-      return (
-        ring ||
-        (Math.abs((x - s.x) * Math.sin(s.a) - (y - s.y) * Math.cos(s.a)) <
-          0.5 &&
-          d < s.r)
-      );
-    });
-    return lit ? [255, 205, 90, 255] : [0, 0, 0, 255];
+  const across = (d: number): number =>
+    d > size / 2 ? d - size : d < -size / 2 ? d + size : d;
+  return texture(size, (x, y) => {
+    let lit = 0;
+    for (const s of strokes) {
+      const [dx, dy] = [across(x - s.x), across(y - s.y)];
+      const d = Math.hypot(dx, dy);
+      if (d > s.r + 4) continue;
+      if (Math.sin(Math.atan2(dy, dx) * 3 + s.a) > 0)
+        lit = Math.max(lit, 1 - Math.abs(d - s.r) / 3.2);
+      if (d < s.r)
+        lit = Math.max(
+          lit,
+          1 - Math.abs(dx * Math.sin(s.a) - dy * Math.cos(s.a)) / 2.4,
+        );
+    }
+    const much = byte(255 * Math.min(1, lit * 1.6));
+    return [much, much * 0.8, much * 0.35, 255];
   });
 }
 
@@ -186,55 +147,6 @@ export function softGlow(): DataTexture {
   });
   glowTexture.colorSpace = "";
   return glowTexture;
-}
-
-// Wooden boards: rows of planks of different lengths, each a little different in shade, with a dark seam between them and a soft grain.
-export function planks(base: string, seed: number, repeat = 3): DataTexture {
-  const [red, green, blue] = srgb(new Color(base));
-  const random = noise(seed);
-  const rows = 8;
-  const cuts = Array.from({ length: rows }, () => [
-    random() * 0.5,
-    0.5 + random() * 0.5,
-  ]);
-  const shades = Array.from({ length: rows * 3 }, () => 0.86 + random() * 0.22);
-  return texture(
-    128,
-    (x, y) => {
-      const row = Math.floor(y / 16);
-      const [first = 0.3, second = 0.8] = cuts[row] ?? [];
-      const u = x / 128;
-      const board = u < first ? 0 : u < second ? 1 : 2;
-      const seam =
-        y % 16 === 0 ||
-        Math.abs(u - first) < 0.008 ||
-        Math.abs(u - second) < 0.008;
-      const grain =
-        0.94 + Math.sin(x * 0.35 + row * 7 + Math.sin(y * 0.9) * 2) * 0.05;
-      const shade = (seam ? 0.55 : (shades[row * 3 + board] ?? 1)) * grain;
-      return [byte(red * shade), byte(green * shade), byte(blue * shade), 255];
-    },
-    repeat,
-  );
-}
-
-// Glazed tiles: squares with pale grout and a gloss streak across each.
-export function tiles(base: string, seed: number, repeat = 6): DataTexture {
-  const [red, green, blue] = srgb(new Color(base));
-  const random = noise(seed);
-  const shades = Array.from({ length: 16 }, () => 0.9 + random() * 0.16);
-  return texture(
-    64,
-    (x, y) => {
-      const grout = x % 32 < 2 || y % 32 < 2;
-      const shade = grout
-        ? 1.35
-        : (shades[Math.floor(x / 32) + Math.floor(y / 32) * 2] ?? 1) *
-          (1 + Math.max(0, 0.12 - Math.abs(((x + y) % 32) - 12) * 0.03));
-      return [byte(red * shade), byte(green * shade), byte(blue * shade), 255];
-    },
-    repeat,
-  );
 }
 
 // A painted night for the hall's vault: stars of every size on black (an emissive picture, so only the stars glow).

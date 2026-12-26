@@ -1,18 +1,23 @@
 import { Group, Vector3 } from "three";
 
+import type { EffectName } from "../audio.ts";
 import { type HeroId, heroIds } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
 import type { Acting } from "./acting.ts";
 import { buildCharacter, type Character } from "./body/character.ts";
-import { idle } from "./body/poses.ts";
+import type { Tone } from "./palette.ts";
 import { playFarewell, type Played } from "./family-farewell.ts";
 import { createLed } from "./family-led.ts";
+import type { Cast } from "./films/films.ts";
 export { yawOf } from "./family-led.ts";
 import type { Shown } from "./family-seat.ts";
 import { farewell } from "./farewell.ts";
+import { gazeOf } from "./gaze.ts";
+import { createLineUp, placeInLine, standAt } from "./line-up.ts";
+import type { Look } from "./reading.ts";
 import type { Sitting } from "./seats.ts";
 import type { StageControl } from "./show.ts";
-import type { Ending } from "./world.ts";
+import type { Ending } from "./world-frame.ts";
 import { groundAt } from "./world/meadow.ts";
 
 // The family in the world: the lead where the rules put them (eased between ticks), the found close at the lead's sides (on the lead's
@@ -27,11 +32,19 @@ export interface Placed {
 export interface FamilyFrame {
   readonly alpha: number;
   readonly camera: Vector3;
+  // The film they are in, if one plays: where each is, and what they do (null for one who is not in it); and what is done once all of them
+  // are posed.
+  readonly cast?: ((hero: HeroId) => Cast | null) | null;
+  readonly posed?: (() => void) | null;
   readonly dt: number;
   // How the run ended, if it has, and the seconds since.
   readonly ending: Ending;
   // The seconds since the player last jumped (null before any jump).
   readonly jumped?: number | null;
+  // The seconds since the player last asked for a hug (null before any).
+  readonly hugged?: number | null;
+  // What the lead holds up to look at, if anything (see reading.ts).
+  readonly look?: Look | null;
   readonly lookAt: Vector3 | null;
   readonly previous: PlayState;
   // The one stepped out of the line-up while nobody leads.
@@ -54,8 +67,12 @@ export interface Family {
   middle(): Vector3;
   // What the farewell did this frame (where Sparky is, who the player moves on the stage), while it plays.
   played(): Played | null;
+  // Whom the lead holds in a hug this frame, if anyone.
+  hugging(): Placed | null;
   // The seat the lead sits on this frame, if any (see seats.ts).
   sitting(): Sitting | null;
+  // What has just been heard of them, once.
+  sounds(): readonly EffectName[];
   chosen(hero: HeroId): Placed;
   update(frame: FamilyFrame): void;
 }
@@ -75,7 +92,8 @@ export type Move = (
   acting: Acting,
   frame: FamilyFrame,
   how: "ease" | "follow" | "snap",
-  more?: Pick<Shown, "after" | "ground" | "lean" | "lift" | "still">,
+  more?: Pick<Shown, "after" | "ground" | "lean" | "lift" | "still"> &
+    Pick<Cast, "jacket" | "shine">,
 ) => Placed;
 
 const origin = new Vector3();
@@ -94,16 +112,14 @@ const turnToward = (
   const gap = Math.atan2(Math.sin(to - from), Math.cos(to - from));
   return from + gap * (1 - Math.exp(-rate * dt));
 };
-// The line-up stands in the meadow before the front door, the house behind it.
-const standAt = new Vector3(0, 0, -7);
 
 // Each of the family has a colour of their own, so a lead greyed by poor choices greys alone.
-export type Tones = Record<HeroId, { value: number }>;
+export type Tones = Record<HeroId, Tone>;
 export const familyTones = (): Tones => ({
-  ali: { value: 1 },
-  heerah: { value: 1 },
-  kai: { value: 1 },
-  zora: { value: 1 },
+  ali: { fade: { value: 1 }, value: 1 },
+  heerah: { fade: { value: 1 }, value: 1 },
+  kai: { fade: { value: 1 }, value: 1 },
+  zora: { fade: { value: 1 }, value: 1 },
 });
 
 // The family, from its four made ahead (one at a time, so the page can answer between them: `assemble.ts`) with their tones, or made
@@ -133,6 +149,8 @@ export function buildFamily(
   let walking: readonly Placed[] = [];
   let played: Played | null = null;
   let sat: Sitting | null = null;
+  let held: Placed | null = null;
+  let filmed = false;
   // Puts one of the family at a place and a facing: `ease` glides both there, `follow` takes the place as it is (already eased between
   // ticks) and turns toward the facing, `snap` jumps to both. `more` is what a seat, the swing or a jump adds (see family-seat.ts).
   const move: Move = (hero, to, yaw, acting, frame, how, more) => {
@@ -149,19 +167,24 @@ export function buildFamily(
       known && !jump ? was.distanceTo(spot.at) / Math.max(1e-3, frame.dt) : 0;
     const character = characters[hero];
     character.place(spot.at.x, spot.at.z, spot.yaw);
+    if (acting.singing === true) character.talk(0.9);
     character.update({
       dt: frame.dt,
       expression: acting.expression,
       ground: more?.ground ?? groundAt,
-      lookAt: frame.lookAt ?? frame.camera,
+      lookAt: gazeOf(hero, frame, frame.state.lead, characters, speed),
+      moving: acting.moving,
       pose: acting.pose,
       poseArms: acting.arms,
+      shut: acting.shut,
       speed: more?.still === true ? 0 : Math.min(4, speed),
       time: frame.time,
       turn: (spot.yaw - before) / Math.max(1e-3, frame.dt),
     });
     // On the ground and upright, unless a seat, the swing or a jump says otherwise (the farewell lifts them itself, after this).
     character.fly(more?.lift ?? origin, null, more?.lean ?? 0);
+    acting.after?.(character);
+    character.eat(acting.holds ?? null, acting.mouth);
     more?.after?.(character);
     // The ancestors pour into the family's jackets once the tree is lit, and light them up.
     const lit = frame.ending.kind === "lit";
@@ -169,7 +192,7 @@ export function buildFamily(
       ? ease(farewell.shine[0], farewell.shine[1], frame.ending.since)
       : 0;
     character.glow(lit ? 1 : frame.state.spark / 100);
-    character.dress(frame.state.jackets, shine);
+    character.dress(more?.jacket ?? frame.state.jackets, more?.shine ?? shine);
     return {
       at: spot.at.clone(),
       height: character.height,
@@ -178,13 +201,16 @@ export function buildFamily(
     };
   };
   const led = createLed(characters, spots, move);
+  const lineUp = createLineUp(characters, move);
   return {
     characters,
     companions: () => walking,
     group,
+    hugging: () => held,
     lead: () => leadPlaced,
     played: () => played,
     sitting: () => sat,
+    sounds: led.sounds,
     middle: () =>
       heroIds
         .reduce((sum, hero) => sum.add(spots[hero].at), new Vector3())
@@ -199,9 +225,8 @@ export function buildFamily(
     },
     // Where the chosen one stands in the line-up.
     chosen(hero) {
-      const at = heroIds.indexOf(hero);
       return {
-        at: new Vector3((at - 1.5) * 1.3, 0, -1.3).add(standAt),
+        at: placeInLine(hero, true),
         height: characters[hero].height,
         hero,
         yaw: Math.PI,
@@ -211,20 +236,37 @@ export function buildFamily(
       const { state } = frame;
       const lead = state.lead;
       played = null;
-      if (lead === null) {
-        // The line-up: the four side by side before the house, the chosen one stepping forward, smiling.
-        heroIds.forEach((hero, at) => {
-          const chosen = hero === frame.select;
-          const to = new Vector3((at - 1.5) * 1.3, 0, chosen ? -1.3 : 0).add(
-            standAt,
+      held = null;
+      const cast = frame.cast ?? null;
+      // Into a film and out of it they are simply there: nobody walks from the one to the other.
+      if (filmed !== (cast !== null))
+        for (const hero of heroIds) spots[hero].set = false;
+      filmed = cast !== null;
+      if (cast !== null) {
+        sat = null;
+        walking = [];
+        for (const hero of heroIds) {
+          const part = cast(hero);
+          characters[hero].root.visible = part !== null;
+          tones[hero].value = 1;
+          if (part === null) continue;
+          const placed = move(
+            hero,
+            part.at,
+            part.yaw,
+            part.acting,
+            frame,
+            "follow",
+            part,
           );
-          const acting: Acting = {
-            arms: false,
-            expression: chosen ? (hero === "kai" ? "smirk" : "smile") : "calm",
-            pose: idle(hero, frame.time, true),
-          };
-          move(hero, to, Math.PI, acting, frame, "ease");
-        });
+          if (hero === lead) leadPlaced = placed;
+        }
+        frame.posed?.();
+        return;
+      }
+      for (const hero of heroIds) characters[hero].root.visible = true;
+      if (lead === null) {
+        lineUp(frame);
         leadPlaced = null;
         walking = [];
         sat = null;
@@ -248,6 +290,7 @@ export function buildFamily(
       leadPlaced = shown.lead;
       walking = shown.walking;
       sat = shown.sitting;
+      held = shown.hugged;
     },
   };
 }

@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 
 import { home, seatOf } from "./ride.ts";
 import { singAt, stage } from "./show.ts";
-import type { Ending } from "./world.ts";
+import type { Ending } from "./world-frame.ts";
 
 // The farewell, once the tree is lit (the seconds since). It always happens at home, at the tree, wherever the snake was healed:
 //   0 to 2.8    the family stands at the ancestor tree in the hall, facing it, as its third strand lights fully;
@@ -34,6 +34,9 @@ export const farewell = {
   turn: [2.4, 3.6],
   walk: [9.6, 16.4],
 } as const;
+
+// How far into it the film of the ancestors coming home leaves the family: facing the tree, about to turn round to the screen.
+export const homeAlready = farewell.turn[0];
 
 // How much of the stage there is (0 to 1): it fades in as the family dances to it, and out once the show is over.
 export const stageShown = (since: number): number =>
@@ -69,7 +72,7 @@ export interface Place {
 const across = (line: number): number => 1.5 - line;
 // Where each stands at the tree, and in the hug: close, the children a little in front and the grown-ups behind them, so the arms
 // that hold them go behind them.
-const atTree = (line: number): Vector3 =>
+export const atTree = (line: number): Vector3 =>
   new Vector3(across(line) * 0.95, 0, 4.4);
 const hugged = [
   new Vector3(0.72, 0, 4.22),
@@ -77,7 +80,8 @@ const hugged = [
   new Vector3(-0.06, 0, 3.84),
   new Vector3(-0.46, 0, 4.2),
 ];
-const hugAt = (line: number): Vector3 => (hugged[line] ?? atTree(line)).clone();
+export const hugAt = (line: number): Vector3 =>
+  (hugged[line] ?? atTree(line)).clone();
 // Who dances out first: Zora, then Kai, then Mama, then Daddy.
 const outOrder = [3, 1, 0, 2];
 // Where each stands in the line on the lawn: as far apart as their hands reach, so the hands they hold meet.

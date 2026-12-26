@@ -6,18 +6,36 @@ import { byId, closeGame, connected, play, settle } from "./support/page.ts";
 
 afterEach(closeGame);
 
-// jsdom has no WebGL 2, so the page says so and the game is played on the flat map instead.
-const flat = "This device has no WebGL 2, so you play on a map.";
+// jsdom has no WebGL, so the line under the picture says so and the game is played on the flat map instead.
+const flat = "No graphics card here, so you play on a map.";
 
 describe("Peaceful Savage: Light the Tree, bundled and run against a simulated platform", () => {
   it("connects, says it plays on the map here, and lets the player start only once it has", async () => {
     const { window } = await play();
     await connected(window);
-    expect(byId(window, "status")?.textContent).toBe(`Connected. ${flat}`);
+    expect(byId(window, "status")?.textContent).toBe("Connected.");
+    expect(byId(window, "note")?.textContent).toContain(flat);
     expect(byId(window, "world")?.hasAttribute("hidden")).toBe(true);
     expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
     expect(byId(window, "act")?.hasAttribute("disabled")).toBe(true);
     expect(byId(window, "main")?.dataset.phase).toBe("ready");
+  });
+
+  it("has tried to make the house before it asks the platform for anything, so it never says it is connected and then answers no key", async () => {
+    const order: string[] = [];
+    const { window } = await play(undefined, {
+      loadProgress: async () => {
+        order.push("platform");
+        return null;
+      },
+    });
+    window.HTMLCanvasElement.prototype.getContext = function asked() {
+      if (this.id === "screen") order.push(this.id);
+      return null;
+    };
+    await connected(window);
+    // It has asked for what it draws the map on, which it does only once it knows the house cannot be drawn here.
+    expect(order.slice(0, 2)).toEqual(["screen", "platform"]);
   });
 
   it("carries on from the best the platform hands back", async () => {
@@ -86,8 +104,9 @@ describe("Peaceful Savage: Light the Tree, bundled and run against a simulated p
     });
     await connected(window);
     expect(byId(window, "status")?.textContent).toBe(
-      `The platform said: unavailable ${flat}`,
+      "The platform said: unavailable",
     );
+    expect(byId(window, "note")?.textContent).toContain(flat);
     expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
   });
 });

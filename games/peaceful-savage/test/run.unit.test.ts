@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { startPlay } from "../src/page/run.ts";
+import { leaveTicks, startPlay } from "../src/page/run.ts";
 import { suggestedSkill } from "../src/page/practice.ts";
 import { north, pushOf, wayFor } from "../src/page/steer.ts";
 import { breathSkill, huddleSkill, masteryCap } from "../src/rules/growth.ts";
@@ -50,6 +50,8 @@ describe("the skill a touch screen's Practise button picks", () => {
     expect(
       suggestedSkill({ ...state, mastery: breathed, party: ["zora"] }),
     ).toBe(huddleSkill);
+    // A low spark asks for a breath before anything else.
+    expect(suggestedSkill({ ...state, spark: 10 })).toBe(breathSkill);
     expect(suggestedSkill({ ...state, jackets: true, party: ["zora"] })).toBe(
       huddleSkill,
     );
@@ -140,10 +142,10 @@ describe("a run as the page plays it", () => {
     expect(play.state().moment?.exhaleUntil).toBeGreaterThan(0);
     play.tick(200);
     expect(play.state().breaths).toBe(1);
-    // A push held through a moment (three beats of the Cup) is walked once the moment is over.
+    // A push already held as a moment begins (three beats of the Cup) is walked once the moment is over.
+    play.steer({ x: 1, y: 0 }, north);
     play.practise(-1);
     expect(play.state().moment?.skill).toBe(0);
-    play.steer({ x: 1, y: 0 }, north);
     expect(play.state().moving).toBe(-1);
     play.choose(0);
     for (let beat = 0; beat < 3; beat += 1) {
@@ -153,6 +155,19 @@ describe("a run as the page plays it", () => {
     }
     expect(play.state().moment).toBeNull();
     play.tick(1);
+    expect(play.state().moving).toBe(4);
+    // One begun in the middle of a moment walks away from it, once it has been held a little; a key only brushed does not.
+    play.steer(null, north);
+    play.practise(1);
+    play.tick(3);
+    play.steer({ x: 1, y: 0 }, north);
+    play.tick(leaveTicks - 2);
+    play.steer(null, north);
+    play.tick(4);
+    expect(play.state().moment?.skill).toBe(1);
+    play.steer({ x: 1, y: 0 }, north);
+    play.tick(leaveTicks);
+    expect(play.state().moment).toBeNull();
     expect(play.state().moving).toBe(4);
     play.end();
     expect(play.state().ended).toBe(true);

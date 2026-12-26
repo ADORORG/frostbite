@@ -5,11 +5,12 @@ import {
 } from "@frostbite/game-sdk/guide";
 import { byInput } from "@frostbite/game-sdk/touch";
 
+import { gradeOf } from "../card/grade.ts";
 import { heroIds } from "../rules/constants.ts";
 import { family } from "../rules/state.ts";
 import type { PlayState } from "../rules/types.ts";
 
-// The card after a run: whether the tree was lit, the score, how far the family came, the best, and how to go again. The SDK draws it
+// The card after a run: whether the tree was lit, the score, the rank and what it is out of ten thousand, how far the family came, the best, and how to go again. The SDK draws it
 // over the screen at the pixels of the display, so it stays sharp.
 const colours = {
   gold: "#ffd23f",
@@ -24,6 +25,7 @@ export function resultOf(
 ): ResultCard {
   const together = state.lead === null ? 0 : family(state).length;
   const grey = state.cause === "grey";
+  const grade = gradeOf(state);
   return {
     rows: [
       {
@@ -37,19 +39,24 @@ export function resultOf(
       },
       {
         colour: colours.line,
-        text: `SCORE ${String(state.score)}`,
+        text: `SCORE ${String(state.score)}  ${bestLine(best, newBest)}`,
         weight: resultWeight.detail,
+      },
+      {
+        colour: colours.gold,
+        text: `RANK ${grade.rank}: ${grade.name.toUpperCase()}`,
+        weight: resultWeight.detail,
+      },
+      {
+        colour: colours.line,
+        text: `${grade.points.toLocaleString("en-US")} OF 10,000`,
+        weight: resultWeight.line,
       },
       {
         colour: colours.mint,
         text: grey
           ? "A TRUE WORD BRINGS THE COLOUR BACK"
           : `FAMILY ${String(together)} OF ${String(heroIds.length)}  THREADS ${String(state.threads)} OF 6`,
-        weight: resultWeight.line,
-      },
-      {
-        colour: colours.gold,
-        text: bestLine(best, newBest),
         weight: resultWeight.line,
       },
       {

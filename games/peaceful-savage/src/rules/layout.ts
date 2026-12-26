@@ -88,10 +88,84 @@ const furniture: readonly Box[] = [
   box(-3_500, -2_800, -2_100, -2_300),
 ];
 
+// What stands on one foot, so nobody stands in it: where it is, and half its width. The relics' stands (`collect.ts`), then the floor lamps, the
+// rocket and the projector (`things.ts`), Zora's easel, and the two fire bowls at the foot of the porch steps.
+const standing: readonly Box[] = (
+  [
+    [-2_550, 1_850, 200],
+    [-11_200, 6_200, 200],
+    [-8_400, 13_500, 200],
+    [4_400, 2_000, 200],
+    [4_300, 9_300, 200],
+    [-6_600, -9_500, 200],
+    [-3_400, 1_600, 90],
+    [-9_000, 11_000, 90],
+    [10_200, 1_000, 90],
+    [7_600, 13_600, 90],
+    [-2_600, 4_600, 90],
+    [2_600, 9_200, 90],
+    [1_600, -600, 90],
+    [-8_800, 9_600, 180],
+    [-6_800, 10_400, 160],
+    [13_700, -8_700, 260],
+    [-3_300, -7_300, 400],
+    [3_300, -7_300, 400],
+  ] as const
+).map(([x, z, half]) => box(x - half, z - half, x + half, z + half));
+
 // The front door. It is never locked: it slides open for whoever comes near (the porch and the meadow are part of home from the start).
 export const frontDoor: Box = ways[0] ?? box(-900, -100, 900, 100);
 
-export const walls: readonly Box[] = [...shell, ...field, ...furniture];
+// The porch before the front door: a terrace of stone whose rail sweeps out from the house either side of the steps down to the meadow,
+// given as the points the rail runs through.
+export const rails: readonly (readonly Point[])[] = [
+  [
+    { x: -4_750, z: -2_350 },
+    { x: -5_150, z: -3_200 },
+    { x: -5_050, z: -4_200 },
+    { x: -4_450, z: -5_000 },
+    { x: -3_550, z: -5_550 },
+    { x: -2_500, z: -5_800 },
+  ],
+  [
+    { x: 2_500, z: -5_800 },
+    { x: 3_600, z: -5_500 },
+    { x: 4_600, z: -4_900 },
+    { x: 5_200, z: -4_000 },
+    { x: 5_300, z: -3_000 },
+    { x: 5_200, z: -2_000 },
+    { x: 5_500, z: -1_100 },
+    { x: 6_100, z: -450 },
+  ],
+];
+
+// What stands about the front of the house: the foot of the roof where it sweeps down to the ground at the west end and runs along under
+// the great oval window, and where it comes down at the east end; the two chairs of the porch; the rail, length by length.
+export const porch: readonly Box[] = [
+  box(-13_300, -2_300, -4_600, -100),
+  box(12_100, -1_700, 13_700, 400),
+  box(2_350, -2_750, 3_250, -1_850),
+  box(3_650, -4_250, 4_450, -3_450),
+  ...rails.flatMap((rail) =>
+    rail.slice(1).map((to, index) => {
+      const from = rail[index] ?? to;
+      return box(
+        Math.min(from.x, to.x) - 100,
+        Math.min(from.z, to.z) - 100,
+        Math.max(from.x, to.x) + 100,
+        Math.max(from.z, to.z) + 100,
+      );
+    }),
+  ),
+];
+
+export const walls: readonly Box[] = [
+  ...shell,
+  ...field,
+  ...furniture,
+  ...standing,
+  ...porch,
+];
 
 // Where a run begins, before anyone is chosen: the hall, just inside the front door, facing the tree. Once chosen, the lead begins at
 // their own place (below).

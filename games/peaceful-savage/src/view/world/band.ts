@@ -7,9 +7,8 @@ import {
   BoxGeometry,
 } from "three";
 
-import type { Tone } from "../palette.ts";
+import { painted, type Tone } from "../palette.ts";
 import { band } from "../show.ts";
-import { toon } from "../toon.ts";
 
 // The band's instruments, played by ancestors (see crowd.ts): a drum kit in the middle at the back of the stage, keys at the screen's
 // left and strings at its right. Simple shapes in the storybook colours, gold where the light catches them.
@@ -21,16 +20,15 @@ export interface Instruments {
 }
 
 export function buildInstruments(tone: Tone, top: number): Instruments {
-  const shell = toon(tone, { color: "#7c2bd4", rim: 0.3 });
-  const skin = toon(tone, { color: "#f3e7cf" });
-  const chrome = toon(tone, { color: "#c9c9d6", rim: 0.4 });
-  const gold = toon(tone, {
+  const shell = painted(tone, { color: "#7c2bd4", stuff: "lacquer" });
+  const skin = painted(tone, { color: "#f3e7cf" });
+  const chrome = painted(tone, { color: "#c9c9d6", stuff: "metal" });
+  const gold = painted(tone, {
     color: "#e8b04a",
     emissive: "#8a5a10",
-    rim: 0.5,
   });
-  const black = toon(tone, { color: "#1d1626" });
-  const wood = toon(tone, { color: "#8a4a22" });
+  const black = painted(tone, { color: "#1d1626" });
+  const wood = painted(tone, { color: "#8a4a22", stuff: "wood" });
   const materials = [shell, skin, chrome, gold, black, wood];
   for (const material of materials) material.transparent = true;
   const group = new Object3D();

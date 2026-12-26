@@ -100,11 +100,14 @@ describe("the page's keys, choosing, pause and sound", () => {
     expect(text("hero-name")).toBe("Mama Heerah");
     press("Enter");
     await settle(150);
-    expect(text("prompt")).toBe("E: Touch the ancestor tree");
+    expect(text("prompt")).toBe("E Touch the ancestor tree");
     key("keydown", "KeyE");
     key("keyup", "KeyE");
     await settle(100);
-    expect(text("toast")).toContain("The tree wakes");
+    // The badge it earns is read first, with what earned it written under it; nobody talks over the two.
+    expect(window.document.querySelector(".badge-small")).not.toBeNull();
+    expect(text("toast")).toContain("The tree wakes.");
+    expect(byId(window, "speech")?.hidden).toBe(true);
     press("KeyQ");
     await settle(150);
     const earned = [

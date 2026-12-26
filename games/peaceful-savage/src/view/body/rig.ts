@@ -1,4 +1,4 @@
-import { Bone, Object3D, Skeleton } from "three";
+import { Bone, type Matrix4, Object3D, Skeleton } from "three";
 
 // A body's skeleton, built joint by joint in code: pelvis, three joints of spine, neck, head and jaw; clavicle, shoulder, elbow, forearm
 // twist and wrist on each arm; thumb and four fingers of three joints each; hip, knee, ankle and toes on each leg. A pose names how far
@@ -28,7 +28,6 @@ export const fingerNames = [
   "ring",
   "pinky",
 ] as const;
-export type Finger = (typeof fingerNames)[number];
 
 // Every value a pose can set, with the range it is held to (radians, or metres for the hips' drop and sway).
 const shared = {
@@ -36,7 +35,7 @@ const shared = {
   "head.nod": [-0.6, 0.6],
   "head.tilt": [-0.5, 0.5],
   "head.turn": [-1.2, 1.2],
-  "hips.drop": [-0.6, 0.15],
+  "hips.drop": [-0.98, 0.15],
   "hips.roll": [-0.3, 0.3],
   "hips.sway": [-0.2, 0.2],
   "hips.turn": [-0.8, 0.8],
@@ -58,11 +57,15 @@ const perSide = {
   knee: [0, 2.5],
   "leg.front": [-0.6, 2.3],
   "leg.side": [-0.4, 1.0],
+  // A thigh turned out about its own length, as in sitting cross-legged.
+  "leg.twist": [-0.5, 1.6],
   middle: [-0.2, 1.6],
   pinky: [-0.2, 1.6],
   ring: [-0.2, 1.6],
   spread: [-0.2, 0.5],
   thumb: [-0.3, 1.3],
+  // The thumb laid along the hand, beside the first finger, as it is when a hand is at rest.
+  "thumb.in": [0, 1.2],
   toes: [-0.6, 0.6],
   "wrist.bend": [-1.2, 1.2],
   "wrist.side": [-0.5, 0.5],
@@ -103,21 +106,15 @@ export interface Rig {
   readonly skeleton: Skeleton;
 }
 
-function joint(
-  name: string,
-  parent: Object3D,
-  x: number,
-  y: number,
-  z: number,
-): Bone {
-  const made = new Bone();
-  made.name = name;
-  made.position.set(x, y, z);
-  parent.add(made);
-  return made;
+// Measured on a person as they were modelled: where each joint is from the one it hangs on, how high their hips stand, and the way back
+// from the shape to each joint (for the skin).
+export interface Measured {
+  readonly bindings: ReadonlyMap<string, Matrix4>;
+  readonly legs: number;
+  readonly offsets: Readonly<Record<string, readonly number[]>>;
 }
 
-export function buildRig(build: Build): Rig {
+export function buildRig(build: Build, measured?: Measured): Rig {
   const joints = new Map<string, Bone>();
   const add = (
     name: string,
@@ -126,13 +123,18 @@ export function buildRig(build: Build): Rig {
     y: number,
     z: number,
   ) => {
-    const made = joint(name, parent, x, y, z);
+    const own = measured?.offsets[name];
+    const made = new Bone();
+    made.name = name;
+    made.position.set(own?.[0] ?? x, own?.[1] ?? y, own?.[2] ?? z);
+    parent.add(made);
     joints.set(name, made);
     return made;
   };
   const root = new Object3D();
   root.name = "root";
-  const legLength = build.thigh + build.shin + build.foot * 0.35;
+  const legLength =
+    measured?.legs ?? build.thigh + build.shin + build.foot * 0.35;
   const pelvis = add("pelvis", root, 0, legLength, 0);
   const spine = add("spine", pelvis, 0, build.torso * 0.18, 0);
   const spine2 = add("spine2", spine, 0, build.torso * 0.28, 0);
@@ -189,7 +191,14 @@ export function buildRig(build: Build): Rig {
     add(`toes${side}`, ankle, 0, -build.foot * 0.3, build.foot * 0.62);
   }
   const bones = [...joints.values()];
-  const skeleton = new Skeleton(bones);
+  const inverses = bones.flatMap((bone) => {
+    const known = measured?.bindings.get(bone.name);
+    return known === undefined ? [] : [known];
+  });
+  const skeleton =
+    inverses.length === bones.length
+      ? new Skeleton(bones, inverses)
+      : new Skeleton(bones);
   return {
     boneIndex(name) {
       const found = joints.get(name);
@@ -208,15 +217,11 @@ export function buildRig(build: Build): Rig {
   };
 }
 
-const at = (pose: Pose, channel: string): number => {
-  const record: Readonly<Record<string, number | undefined>> = pose;
-  return clampTo(channel, record[channel] ?? 0);
-};
-
 // Sets every joint from a pose. Values not named are the rest pose (arms a little out from the body, legs straight).
 export function applyPose(rig: Rig, pose: Pose): void {
   const j = (name: string) => rig.joint(name);
-  const value = (channel: string) => at(pose, channel);
+  const asked: Readonly<Record<string, number | undefined>> = pose;
+  const value = (channel: string) => clampTo(channel, asked[channel] ?? 0);
   j("pelvis").position.set(
     value("hips.sway"),
     rig.legLength + value("hips.drop"),
@@ -262,15 +267,21 @@ export function applyPose(rig: Rig, pose: Pose): void {
       const curl = v(finger);
       const fan = (index - 2) * v("spread") * 0.3 * s;
       const thumb = finger === "thumb";
+      const laid = v("thumb.in");
       j(`${finger}${side}1`).rotation.set(
-        thumb ? -curl * 0.5 : -curl * 0.8,
+        thumb ? laid * 0.45 - curl * 0.5 : -curl * 0.8,
         0,
-        thumb ? s * (0.5 - curl * 0.9) : fan,
+        thumb ? s * (0.5 - curl * 0.9 - laid * 0.6) : fan,
       );
       j(`${finger}${side}2`).rotation.set(-curl, 0, 0);
       j(`${finger}${side}3`).rotation.set(-curl * 0.8, 0, 0);
     });
-    j(`hip${side}`).rotation.set(-v("leg.front"), 0, s * v("leg.side"));
+    j(`hip${side}`).rotation.set(
+      -v("leg.front"),
+      s * v("leg.twist"),
+      s * v("leg.side"),
+      "XZY",
+    );
     j(`knee${side}`).rotation.set(v("knee"), 0, 0);
     j(`ankle${side}`).rotation.set(-v("ankle"), 0, 0);
     j(`toes${side}`).rotation.set(v("toes"), 0, 0);

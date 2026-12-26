@@ -1,12 +1,12 @@
 import {
   Color,
   ConeGeometry,
-  CylinderGeometry,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
   Quaternion,
+  RingGeometry,
   Vector3,
 } from "three";
 
@@ -14,7 +14,7 @@ import { bloomed, planted, sproutTicks } from "../../rules/garden.ts";
 import { gardenBeds } from "../../rules/layout.ts";
 import type { PlayState } from "../../rules/types.ts";
 import { noise, painted, type Tone } from "../palette.ts";
-import { blossom, flowerPaint } from "./flowers.ts";
+import { flowerPaint, poppy } from "./flowers.ts";
 import { groundAt } from "./meadow.ts";
 import { metres } from "./rooms.ts";
 
@@ -36,26 +36,45 @@ const colours = [
   "#ffcf5a",
 ];
 
+// Earth dug over and heaped by hand: high in the middle, lumpy, and running out into the grass wherever the ground goes.
+function heaped(x: number, z: number): RingGeometry {
+  const heap = new RingGeometry(0.01, 1.2, 40, 9).rotateX(-Math.PI / 2);
+  const at = heap.getAttribute("position");
+  for (let k = 0; k < at.count; k += 1) {
+    const round = Math.atan2(at.getZ(k), at.getX(k));
+    const far = Math.hypot(at.getX(k), at.getZ(k)) / 1.2;
+    const wide =
+      1 + 0.07 * Math.sin(round * 3 + x) + 0.04 * Math.sin(round * 7);
+    const px = x + at.getX(k) * wide;
+    const pz = z + at.getZ(k) * wide;
+    const lumps = Math.sin(px * 13) * Math.sin(pz * 11 + 1) * 0.022;
+    const high = far > 0.95 ? -0.04 : 0.02 + 0.12 * (1 - far ** 2.4) + lumps;
+    at.setXYZ(k, px, groundAt(px, pz) + high, pz);
+  }
+  heap.computeVertexNormals();
+  return heap;
+}
+
 export function buildGarden(tone: Tone): Garden {
   const group = new Group();
   const random = noise(4_049);
-  const earth = painted(tone, { color: "#4a2f1d" });
-  const leaf = painted(tone, { color: "#5fbf4a" });
+  const earth = painted(tone, { color: "#6f4b31", stuff: "soil" });
+  const leaf = painted(tone, { color: "#4f9a3e", stuff: "leaf" });
   const shoots = new InstancedMesh(
     new ConeGeometry(0.03, 0.22, 5).translate(0, 0.11, 0),
     leaf,
     shootsPerBed * gardenBeds.length,
   );
   const flowers = new InstancedMesh(
-    blossom(),
+    poppy(),
     flowerPaint(tone),
     flowersPerBed * gardenBeds.length,
   );
   const spots = gardenBeds.map((bed) => {
     const x = metres(bed.x);
     const z = metres(bed.z);
-    const soil = new Mesh(new CylinderGeometry(1.05, 1.15, 0.12, 28), earth);
-    soil.position.set(x, groundAt(x, z) + 0.03, z);
+    const soil = new Mesh(heaped(x, z), earth);
+    soil.receiveShadow = true;
     group.add(soil);
     const scatter = (count: number) =>
       Array.from({ length: count }, () => {
@@ -63,7 +82,7 @@ export function buildGarden(tone: Tone): Garden {
         const reach = Math.sqrt(random()) * 0.9;
         return new Vector3(
           x + Math.cos(angle) * reach,
-          groundAt(x, z) + 0.08,
+          groundAt(x, z) + 0.1,
           z + Math.sin(angle) * reach,
         );
       });

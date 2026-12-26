@@ -1,46 +1,44 @@
-import { Group } from "three";
+import { Group, OctahedronGeometry } from "three";
 
+import type { EffectName } from "../../audio.ts";
 import type { PlayState } from "../../rules/types.ts";
-import { brushed, glowing, painted } from "../palette.ts";
+import { lightMesh, solidLight } from "../fx/solid-light.ts";
+import { glowing, painted } from "../palette.ts";
+import { modelled } from "./modelled.ts";
+import { plainStuff, relicStuffs } from "./relics.ts";
 import type { Rooms } from "./rooms.ts";
-import { ball, block, drum, ring } from "./shapes.ts";
+import { block, cushion, drum, ring, table, turned } from "./shapes.ts";
 
 // The west wing's furniture. The kitchen: a long counter with a stove (and pancakes once they are made) and a sink, the island with
-// Zora's galaxy bowl, the oval table. The children's room: two beds and Kai's desk. Out front, the porch: a deck of boards, a lantern
-// either side of the door, and Kai's workbench with his crystal tower (in pieces until it is built again, a level a step).
+// Zora's galaxy bowl, the oval table. The children's room: two beds and Kai's desk. Out front on the porch, Kai's workbench with his crystal tower (in pieces until it is built again, a level a step).
 export interface Wing {
   readonly group: Group;
+  // What has just been heard in it, once.
+  sounds?(): readonly EffectName[];
   update(state: PlayState, time: number, dt: number): void;
 }
 
 export function woodFor(rooms: Rooms) {
-  return (zone: keyof Rooms["tones"], colour: string, seed: number) =>
-    painted(rooms.tones[zone], {
-      color: colour,
-      map: brushed(colour, seed, 2),
-    });
+  return (zone: keyof Rooms["tones"], colour: string) =>
+    painted(rooms.tones[zone], { color: colour, stuff: "wood" });
 }
 
 export function buildWest(rooms: Rooms): Wing {
   const group = new Group();
   const t = rooms.tones;
   const wood = woodFor(rooms);
+  const lacquer = (zone: keyof Rooms["tones"], color: string) =>
+    painted(t[zone], { color, stuff: "lacquer" });
+  const stone = painted(t.kitchen, { color: "#d8cfc2", stuff: "stone" });
+  const brass = painted(t.kitchen, { color: "#d9973f", stuff: "brass" });
+  // The long counter: deep teal lacquer under a slab of pale stone, a line of light beneath its lip, and its handles one bar of brass.
   group.add(
-    block(wood("kitchen", "#d7b98e", 51), [6.6, 0.9, 0.8], [-8.5, 0.45, 0.5]),
-  );
-  group.add(
-    block(
-      painted(t.kitchen, { color: "#f2efe8" }),
-      [6.7, 0.06, 0.86],
-      [-8.5, 0.93, 0.5],
-    ),
-  );
-  group.add(
-    block(
-      painted(t.kitchen, { color: "#181a20" }),
-      [0.9, 0.03, 0.6],
-      [-8, 0.97, 0.5],
-    ),
+    block(lacquer("kitchen", "#0c4a4c"), [6.6, 0.84, 0.76], [-8.5, 0.45, 0.5]),
+    block(stone, [6.76, 0.07, 0.9], [-8.5, 0.925, 0.52]),
+    block(glowing("#ffc37a", 1.3), [6.3, 0.012, 0.02], [-8.5, 0.868, 0.905]),
+    block(brass, [6.2, 0.022, 0.022], [-8.5, 0.72, 0.9]),
+    block(brass, [6.2, 0.022, 0.022], [-8.5, 0.44, 0.9]),
+    block(lacquer("kitchen", "#0b0c10"), [0.9, 0.02, 0.6], [-8, 0.968, 0.5]),
   );
   const flame = glowing("#ff6a2a", 0.2);
   const burner = ring(flame, 0.14, 0.02, [-8, 0.99, 0.5]);
@@ -56,80 +54,131 @@ export function buildWest(rooms: Rooms): Wing {
     );
   pancakes.position.set(-8, 1.0, 0.5);
   group.add(pancakes);
+  // The island: one piece of stone folded over figured wood, and three lights like drops of honey hung over it.
   group.add(
-    block(wood("kitchen", "#c58a52", 52), [2.6, 0.95, 1.0], [-7.7, 0.475, 3.5]),
+    block(wood("kitchen", "#9a5f34"), [2.42, 0.86, 0.86], [-7.7, 0.43, 3.5]),
+    block(stone, [2.62, 0.07, 1.02], [-7.7, 0.92, 3.5]),
+    block(stone, [0.07, 0.9, 1.0], [-6.42, 0.45, 3.5]),
+    block(stone, [0.07, 0.9, 1.0], [-8.98, 0.45, 3.5]),
+    drum(lacquer("kitchen", "#8f86d8"), 0.22, 0.14, [-7.7, 1.02, 3.6], 32),
   );
-  group.add(
-    drum(
-      painted(t.kitchen, { color: "#d9d4ff" }),
-      0.22,
-      0.14,
-      [-7.7, 1.02, 3.6],
-      24,
-    ),
-  );
-  const goo = drum(glowing("#7a4fd8", 0.8), 0.19, 0.02, [-7.7, 1.09, 3.6], 24);
-  group.add(goo);
-  // The table: an oval, as long and as wide as the rules keep clear for it.
-  const table = drum(
-    wood("kitchen", "#b07a44", 53),
-    1,
-    0.06,
-    [-5.1, 0.78, 5.6],
-    32,
-  );
-  table.scale.set(0.9, 1, 0.6);
-  group.add(table);
-  group.add(
-    drum(wood("kitchen", "#8a5a33", 54), 0.08, 0.76, [-5.1, 0.38, 5.6], 8),
-  );
-  for (const [z, colour] of [
-    [8.0, "#2a3b7a"],
-    [13.1, "#b49ddb"],
-  ] as const) {
+  for (const x of [-8.5, -7.7, -6.9])
     group.add(
-      block(wood("kids", "#8f6640", 55), [2.0, 0.35, 1.2], [-10.8, 0.18, z]),
-    );
-    group.add(
-      block(
-        painted(t.kids, { color: colour }),
-        [1.9, 0.22, 1.1],
-        [-10.8, 0.45, z],
+      drum(brass, 0.006, 1.55, [x, 3.05, 3.5], 6),
+      turned(
+        glowing("#ffbf6e", 1.9),
+        [
+          [0, 0.24],
+          [0.035, 0.2],
+          [0.095, 0.08],
+          [0.105, 0],
+          [0.07, -0.07],
+          [0, -0.095],
+        ],
+        [x, 2.1, 3.5],
       ),
     );
+  const goo = drum(glowing("#7a4fd8", 0.8), 0.19, 0.02, [-7.7, 1.09, 3.6], 24);
+  group.add(goo);
+  // The table: an oval, as long and as wide as the rules keep clear for it, on one turned foot.
+  const oval = turned(
+    wood("kitchen", "#8a5230"),
+    [
+      [0, 0.75],
+      [0.86, 0.755],
+      [0.98, 0.775],
+      [1, 0.79],
+      [0.98, 0.805],
+      [0, 0.81],
+    ],
+    [-5.1, 0, 5.6],
+  );
+  oval.scale.set(0.9, 1, 0.6);
+  group.add(
+    oval,
+    turned(
+      brass,
+      [
+        [0.3, 0],
+        [0.29, 0.03],
+        [0.12, 0.09],
+        [0.05, 0.3],
+        [0.06, 0.55],
+        [0.2, 0.76],
+      ],
+      [-5.1, 0, 5.6],
+    ),
+  );
+  // The beds: a low cradle of wood, a deep mattress, a quilt turned back, and pillows that look slept on.
+  for (const [z, colour, turnedBack] of [
+    [8.0, "#24346f", "#c98f35"],
+    [13.1, "#a48bd6", "#f0e6fb"],
+  ] as const) {
+    const linen = (color: string) => painted(t.kids, { color, stuff: "linen" });
     group.add(
-      ball(painted(t.kids, { color: "#f4efe6" }), 0.22, [-11.45, 0.6, z]),
+      block(wood("kids", "#8a5a34"), [2.1, 0.26, 1.26], [-10.8, 0.17, z]),
+      block(wood("kids", "#8a5a34"), [0.12, 0.85, 1.26], [-11.8, 0.45, z]),
+      cushion(linen("#efe8dc"), [1.98, 0.3, 1.16], [-10.8, 0.4, z], 0.3),
+      cushion(linen(colour), [1.32, 0.2, 1.26], [-10.46, 0.52, z], 0.34),
+      cushion(linen(turnedBack), [0.26, 0.2, 1.24], [-11.1, 0.545, z], 0.36),
+      cushion(linen("#f7f1e6"), [0.36, 0.2, 0.62], [-11.48, 0.6, z], 0.55),
     );
   }
   group.add(
-    block(wood("kids", "#a8733f", 56), [2.2, 0.8, 0.8], [-4.9, 0.4, 13.4]),
+    table(
+      wood("kids", "#a8733f"),
+      painted(t.kids, { color: "#c98a3c", stuff: "brass" }),
+      [2.2, 0.78, 0.76],
+      [-4.9, 0, 13.4],
+    ),
+    // Pots of brushes and pencils, a pad, and whatever he is halfway through.
+    drum(
+      painted(t.kids, { color: "#c9452f", stuff: "lacquer" }),
+      0.05,
+      0.12,
+      [-5.6, 0.84, 13.55],
+      20,
+    ),
+    drum(
+      painted(t.kids, { color: "#2f7fa6", stuff: "lacquer" }),
+      0.045,
+      0.1,
+      [-5.45, 0.83, 13.6],
+      20,
+    ),
+    block(
+      painted(t.kids, { color: "#efe7d6" }),
+      [0.42, 0.02, 0.3],
+      [-4.95, 0.79, 13.3],
+    ),
+    block(
+      painted(t.kids, { color: "#3a4a6a", stuff: "metal" }),
+      [0.2, 0.09, 0.16],
+      [-4.2, 0.83, 13.45],
+    ),
   );
+  // Five cut stones, each in its collar of gold wire, with a light in the heart of it that the maker wakes.
   const tower = new Group();
-  const crystal = glowing("#9fe8ff", 0.3);
+  const { crystal } = relicStuffs();
+  const hearts = solidLight("#7fe3ff", "#c9a2ff");
   for (let level = 0; level < 5; level += 1) {
-    const piece = block(
-      crystal,
-      [0.16 - level * 0.02, 0.18, 0.16 - level * 0.02],
-      [0, 0.09 + level * 0.18, 0],
+    const piece = modelled(`tier${String(level)}`, relicStuffs(), plainStuff());
+    piece.add(
+      lightMesh(
+        new OctahedronGeometry(0.045 - level * 0.005, 0).scale(1, 1.4, 1),
+        hearts,
+      ),
     );
-    piece.rotation.y = level * 0.5;
     tower.add(piece);
   }
-  // The porch: boards before the front door, a lantern either side of it, Kai's bench by the boards' edge with his tower on it.
-  const deck = block(
-    wood("meadow", "#9a6a3c", 57),
-    [9, 0.08, 3],
-    [0, 0.04, -1.5],
-  );
-  group.add(deck);
-  for (const x of [-1.3, 1.3]) {
-    group.add(
-      drum(wood("meadow", "#4a3020", 58), 0.05, 1.7, [x, 0.85, -0.25], 8),
-    );
-    group.add(ball(glowing("#ffcf7a", 2.2), 0.13, [x, 1.75, -0.25]));
-  }
+  // Out on the porch (porch.ts): Kai's bench with his tower on it.
   group.add(
-    block(wood("meadow", "#a8733f", 56), [1.4, 0.8, 0.5], [-2.8, 0.4, -2.55]),
+    table(
+      wood("meadow", "#8a5a34"),
+      painted(t.meadow, { color: "#b57a4c", stuff: "bronze" }),
+      [1.4, 0.8, 0.52],
+      [-2.8, 0, -2.55],
+    ),
   );
   tower.position.set(-2.8, 0.82, -2.55);
   group.add(tower);
@@ -147,7 +196,7 @@ export function buildWest(rooms: Rooms): Wing {
       const stacked = state.tower ? 5 : ([1, 3, 3, 4][building] ?? 0);
       const kaiHere = state.party.includes("kai") || state.lead === "kai";
       const crowned = state.made.includes("kai") ? 0.9 : 1.8;
-      crystal.emissiveIntensity =
+      const wake =
         state.moment?.kind === "hologram"
           ? 0.4
           : state.tower
@@ -155,10 +204,18 @@ export function buildWest(rooms: Rooms): Wing {
             : kaiHere
               ? 0.5
               : 0.15;
+      crystal.emissiveIntensity = wake * 0.42;
       tower.children.forEach((piece, level) => {
         const up = level < stacked;
-        piece.position.x = up ? 0 : Math.sin(level * 2.1) * 0.35;
-        piece.position.y = up ? 0.09 + level * 0.18 : 0.05 - 0.75;
+        // A stone not yet set lies on its side on the boards.
+        piece.position.set(
+          up ? 0 : Math.sin(level * 2.1) * 0.35,
+          up ? 0.088 + level * 0.174 : 0.075,
+          up ? 0 : 0.1 * Math.cos(level * 1.7),
+        );
+        piece.rotation.set(0, level * 0.5, up ? 0 : Math.PI / 2);
+        const heart = piece.children[piece.children.length - 1];
+        heart?.rotation.set(0, time * (1 + level * 0.2), 0);
       });
     },
   };

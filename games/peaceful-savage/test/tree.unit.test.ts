@@ -1,23 +1,26 @@
-import { Color, Mesh, MeshToonMaterial } from "three";
+import { Color, Mesh, MeshStandardMaterial, type Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { noise } from "../src/view/palette.ts";
+import { growTree, treeSeed } from "../src/view/world/limbs.ts";
 import { buildSparky, sparkySize } from "../src/view/world/sparky.ts";
 import { buildTree } from "../src/view/world/tree.ts";
-import {
-  buildStrand,
-  faltering,
-  steadyStrands,
-} from "../src/view/world/strands.ts";
+import { buildStrand, faltering, braid } from "../src/view/world/strands.ts";
 
-const materialOf = (mesh: Mesh): MeshToonMaterial => {
-  if (!(mesh.material instanceof MeshToonMaterial))
+const materialOf = (mesh: Mesh): MeshStandardMaterial => {
+  if (!(mesh.material instanceof MeshStandardMaterial))
     throw new Error("the strand is not painted");
   return mesh.material;
 };
 
 describe("the ancestor tree's three strands", () => {
   it("braids three strands for the trunk: two steady ones in the bark, and a third of its own", () => {
-    expect(steadyStrands()).toHaveLength(2);
+    // The two steady ones wind round each other: they are never in the same place at the same height.
+    braid(0).forEach((at, k) => {
+      const other = braid(1)[k];
+      expect(other?.y).toBeCloseTo(at.y, 6);
+      expect(other?.distanceTo(at)).toBeGreaterThan(0.25);
+    });
     const tree = buildTree();
     const third = tree.group.children.filter(
       (child) =>
@@ -62,6 +65,47 @@ describe("the ancestor tree's three strands", () => {
     strand.update(0.5, 4, 0.5);
     expect(strand.mesh.morphTargetInfluences?.[0]).toBeGreaterThan(0.2);
     expect(strand.mesh.morphTargetInfluences?.[0]).toBeLessThan(0.8);
+  });
+});
+
+describe("the ancestor tree's wood", () => {
+  const { limbs, perches, tips } = growTree(noise(treeSeed));
+
+  it("is carved along the very lines the leaves and the figures sit on", () => {
+    const tree = buildTree();
+    const wood = tree.group.children.find(
+      (child): child is Mesh =>
+        child instanceof Mesh &&
+        child.geometry.getAttribute("grain") !== undefined,
+    );
+    if (wood === undefined) throw new Error("no wood");
+    const at = wood.geometry.getAttribute("position");
+    const nearest = (spot: Vector3): number => {
+      let best = Infinity;
+      for (let k = 0; k < at.count; k += 1)
+        best = Math.min(
+          best,
+          Math.hypot(
+            at.getX(k) - spot.x,
+            at.getY(k) - spot.y,
+            at.getZ(k) - spot.z,
+          ),
+        );
+      return best;
+    };
+    for (const perch of perches) expect(nearest(perch)).toBeLessThan(0.25);
+    for (const tip of tips) expect(nearest(tip)).toBeLessThan(0.12);
+  });
+
+  it("keeps its roots within the trunk's own ground, where nobody can put a foot", () => {
+    const shown = limbs
+      .filter(({ thick }) => thick === 0.15)
+      .flatMap(({ points, thick }) =>
+        points.filter((point) => point.y + thick * 0.7 > 0.06),
+      );
+    expect(shown.length).toBeGreaterThan(18);
+    for (const { x, z } of shown)
+      expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(0.9);
   });
 });
 

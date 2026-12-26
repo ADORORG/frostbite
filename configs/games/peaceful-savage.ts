@@ -292,8 +292,8 @@ export const peacefulSavageGame = defineGame({
     replay: {
       id: "peaceful-savage",
       sha256:
-        "813147ec89143e25b932b99e3e2d7e945189a086e37e417124dce8c48eef76bd",
-      version: 1,
+        "6d1afb9cc8cb6aaba79e3e266d1eff5432863312f137138854f0b9ec78c23b8f",
+      version: 2,
     },
   },
   version: "0.1.0",

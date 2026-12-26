@@ -7,6 +7,7 @@ import type { Expression } from "./body/face.ts";
 import { leapAt } from "./body/leap.ts";
 import { ride, sit } from "./body/poses.ts";
 import {
+  forward,
   ropeApart,
   seatAt,
   type Sitting,
@@ -47,6 +48,7 @@ export function seated(
   const { seat } = sitting;
   const at = seatAt(seat, along);
   const floor = groundAt(seat.x, seat.z);
+  const ahead = new Vector3(Math.sin(seat.yaw), 0, Math.cos(seat.yaw));
   const base = {
     ground: () => floor,
     to: new Vector3(at.x, 0, at.z),
@@ -55,6 +57,20 @@ export function seated(
   if (seat.kind !== "swing")
     return {
       ...base,
+      after(sitter) {
+        // Each hand at rest on its own knee.
+        const { legs } = sitter;
+        for (const side of ["L", "R"] as const)
+          sitter.reach(
+            side,
+            sitter
+              .joint(`hip${side}`)
+              .lerp(sitter.joint(`knee${side}`), 0.8)
+              .addScaledVector(up, 0.1 * legs),
+            new Vector3(0, -1, 0).addScaledVector(ahead, -0.8),
+          );
+      },
+      to: base.to.addScaledVector(ahead, forward(seat, character.legs)),
       acting: {
         arms: true,
         expression,
@@ -63,7 +79,6 @@ export function seated(
     };
   // The swing: the whole body turns about the branch the ropes hang from.
   const angle = sitting.angle;
-  const ahead = new Vector3(Math.sin(seat.yaw), 0, Math.cos(seat.yaw));
   const left = new Vector3(Math.cos(seat.yaw), 0, -Math.sin(seat.yaw));
   const upright = up
     .clone()

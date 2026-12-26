@@ -53,6 +53,7 @@ function opened(moment: Moment, step: Step | undefined, tick: number): Moment {
     ...moment,
     exhaleUntil: -1,
     holding: -1,
+    misses: 0,
     since: tick,
     target: step?.kind === "beat" ? tick + beatLead : -1,
   };
@@ -68,6 +69,7 @@ export function beginMoment(
     exhaleUntil: -1,
     holding: -1,
     kind,
+    misses: 0,
     since: state.tick,
     skill: kind === "practice" ? arg : -1,
     step: 0,
@@ -138,7 +140,11 @@ function missed(state: PlayState, moment: Moment): PlayState {
       {
         ...state,
         beatsMissed: state.beatsMissed + 1,
-        moment: { ...moment, target: state.tick + beatLead },
+        moment: {
+          ...moment,
+          misses: moment.misses + 1,
+          target: state.tick + beatLead,
+        },
       },
       spark.beatMiss,
     ),

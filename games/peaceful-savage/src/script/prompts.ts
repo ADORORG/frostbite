@@ -20,6 +20,8 @@ const thingWords: Readonly<Record<string, string>> = {
   couch: "Sit on the couch",
   curtain: "Open the curtains",
   drum: "Play the drum",
+  fireeast: "Light the fire",
+  firewest: "Light the fire",
   fridge: "Open the fridge",
   globe: "Spin the globe",
   hallplant: "Water the fern",
@@ -31,6 +33,8 @@ const thingWords: Readonly<Record<string, string>> = {
   photos: "Look at the family photos",
   plant: "Water the plant",
   poppies: "Smell the poppies",
+  porchchair: "Sit on the porch",
+  porchpod: "Sit and watch the meadow",
   postbox: "Check the post",
   projector: "Switch on the star projector",
   records: "Play a record",
@@ -75,7 +79,7 @@ export function promptFor(
     case "story":
       return {
         bench: "Build the tower again with Kai",
-        deck: "Pick up the family card deck",
+        deck: "Pick up ME.SAW.ME.",
         drawer: "Knock on Daddy's drawer",
         hologram: creationWords.hologram.prompt,
         masterpiece: creationWords.masterpiece.prompt,
@@ -110,13 +114,20 @@ export function promptFor(
         : target.index === 6
           ? "Light the porch lamp"
           : "Switch on the lamp";
-    case "thing":
-      return thingWords[thingIds[target.index] ?? ""] ?? "Touch it";
+    case "thing": {
+      const id = thingIds[target.index] ?? "";
+      return id.startsWith("fire") && state.thingsOn[target.index] === true
+        ? "Put the fire out"
+        : (thingWords[id] ?? "Touch it");
+    }
   }
 }
 
-// When the story has stalled and Sparky tugs the lead on.
-export const tugWords = "Sparky tugs you on: follow his gold thread.";
+// With a book open, and at its last page.
+export const readingWords = {
+  last: "Put the book back",
+  more: "Turn the page",
+} as const;
 
 // On the hill, where the giant snake rests under the ground, before the family can wake it: what it waits for. Nothing to say once it can be woken.
 export function hillHint(state: PlayState): string | null {

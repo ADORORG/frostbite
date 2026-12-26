@@ -6,9 +6,16 @@ import {
 import type { Track } from "@frostbite/game-sdk/audio/tracks";
 
 import { concert } from "./concert.ts";
+import { around, voices } from "./sound/around.ts";
+import { forFilms } from "./sound/films.ts";
+import { harp } from "./sound/harp.ts";
+import { living } from "./sound/living.ts";
+import { speaking } from "./sound/speaking.ts";
+import { steps } from "./sound/steps.ts";
+import { table } from "./sound/table.ts";
 
 // The game's sound, as data: a slow, warm lullaby in a pentatonic key (a low drone, a soft bass that walks, a music-box tune), and an
-// effect for each thing that happens. Nothing here is a file: the SDK plays it with the browser's audio.
+// effect for each thing that happens, a step for every floor and a voice for everything a hand can touch (sound/). Nothing here is a file: the SDK plays it with the browser's audio.
 const rest = (count: number): null[] =>
   Array.from({ length: count }, () => null);
 
@@ -92,7 +99,25 @@ const drums: Effect = Array.from({ length: 14 }, (_, beat) => {
 }).flat();
 
 export const effects = {
+  ...around,
+  ...forFilms,
+  ...harp,
+  ...living,
+  ...speaking,
+  ...steps,
+  ...table,
+  ...voices,
   beat: [...bell(784), ...bell(1175, 0.06, 0.2)],
+  // A card dealt: the flick of it, twice as it turns, and a run of small bells as it catches the light.
+  card: [
+    ...[0, 0.55, 0.8, 1.02].map((at) =>
+      tone("triangle", 1900, 700, 0.05, 0.09, at),
+    ),
+    ...bell(1047, 1.15, 0.14),
+    ...bell(1319, 1.24, 0.13),
+    ...bell(1568, 1.33, 0.12),
+    ...bell(2093, 1.42, 0.12),
+  ],
   concert,
   breathIn: [tone("sine", 220, 330, 1.2, 0.18)],
   breathOut: [tone("sine", 330, 196, 1.8, 0.16)],

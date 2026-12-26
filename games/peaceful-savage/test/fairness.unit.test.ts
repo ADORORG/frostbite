@@ -1,7 +1,12 @@
 import { replayRecord } from "@frostbite/game-sdk/replay";
 import { describe, expect, it } from "vitest";
 
-import { heroIds } from "../src/rules/constants.ts";
+import {
+  gameId,
+  heroIds,
+  verifierId,
+  verifierVersion,
+} from "../src/rules/constants.ts";
 import { savageRules } from "../src/rules/index.ts";
 import { milestoneIds } from "../src/rules/milestones.ts";
 import { clumsy } from "./support/bot.ts";
@@ -14,12 +19,12 @@ const replay = (
   replayRecord(savageRules, {
     claims: [],
     config: {},
-    gameId: "peaceful-savage",
+    gameId,
     inputs,
     schemaVersion: 1,
     seed,
-    verifier: "peaceful-savage",
-    verifierVersion: 1,
+    verifier: verifierId,
+    verifierVersion,
   });
 
 // A careful player can earn every milestone, leading once as each of the family; a clumsy one still lights the tree.

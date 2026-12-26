@@ -160,6 +160,7 @@ export const goodWindow = (state: PlayState, key?: HandKey): number =>
   statsOf(state).heart +
   Math.floor(above(state) / 2) +
   (key !== undefined && keyMastered(state, key) ? 2 : 0) +
+  Math.min(6, (state.moment?.misses ?? 0) * 2) +
   ({ bright: 1, dim: -2, steady: 0 } as const)[moodOf(state)];
 export const perfectWindowOf = (state: PlayState): number =>
   perfectWindow + grooveBonus[state.lead ?? "ali"];

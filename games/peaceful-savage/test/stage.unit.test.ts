@@ -5,6 +5,7 @@ import {
   qualities,
   softwareQuality,
   startingQuality,
+  tooSlow,
 } from "../src/view/stage.ts";
 
 const context = (renderer: string | null) => ({
@@ -18,6 +19,12 @@ describe("the picture's quality", () => {
     expect(startingQuality(true, 8)).toBe(1);
     expect(startingQuality(false, 4)).toBe(1);
     expect(startingQuality(false, 8)).toBe(2);
+  });
+
+  it("is the flat map with no graphics card and few cores, and never with a graphics card", () => {
+    expect(tooSlow(true, 4)).toBe(true);
+    expect(tooSlow(true, 8)).toBe(false);
+    expect(tooSlow(false, 2)).toBe(false);
   });
 
   it("knows a picture drawn in software, and draws it lightest of all", () => {

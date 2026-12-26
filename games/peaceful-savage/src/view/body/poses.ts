@@ -2,8 +2,8 @@ import type { HeroId } from "../../rules/constants.ts";
 import { both, hand, handKey, side } from "./keys.ts";
 import type { Pose } from "./rig.ts";
 
-// The body's other words: standing at rest, the Savage Breath, leaning in, sitting, the huddle, the let-go dance, and how each of the
-// family stands about or keeps busy where they are found.
+// The body's other words: the Savage Breath, leaning in, sitting, the huddle, the hug, and how each of the family keeps busy where they
+// are found. (How they stand, walk, wave and dance was recorded from people: see moves.ts.)
 export const rest: Pose = both({
   ...hand(0.3, 0.3),
   "arm.side": 0.06,
@@ -29,12 +29,12 @@ export const breathOut: Pose = {
 };
 
 // Folded arms: the upper arms turned in, so the forearms cross the body.
-const folded = both({
-  "arm.front": 0.35,
-  "arm.side": 0.08,
-  "arm.twist": -1.25,
-  elbow: 1.85,
-  ...hand(0.6),
+export const folded = both({
+  "arm.front": 0.62,
+  "arm.side": 0.16,
+  "arm.twist": -1.05,
+  elbow: 1.75,
+  ...hand(0.25, 0.3),
 });
 
 // Back to a wall, one foot up against it, arms folded: the lead leaning in.
@@ -49,20 +49,29 @@ export const lean: Pose = {
   "hips.roll": 0.06,
 };
 
-// Sitting on something `seat` metres high (a chair, a bed's edge, the couch, a stool): the hips rest on it, the thighs lie level, the
-// shins hang (a child's feet dangle), the hands rest on the knees.
-export const sit = (legLength: number, seat: number): Pose => ({
-  ...both({
-    "leg.front": 1.48,
-    knee: 1.5,
-    ankle: 0.08,
-    "arm.front": 0.5,
-    elbow: 0.85,
-    ...hand(0.4),
-  }),
-  "hips.drop": seat + 0.07 - legLength,
-  "spine.bend": 0.1,
-});
+// How long a thigh is, a shin, and how high the ankle is over the sole, for legs a metre long.
+export const legParts = { shin: 0.475, sole: 0.076, thigh: 0.436 } as const;
+
+// Sitting on something `seat` metres high (a chair, a bed's edge, the couch, a stool): the hips rest on it, the thighs lie level, a child's
+// shins hang and their feet dangle, a grown-up's reach out until their soles are flat on the floor, and the hands rest on the knees.
+export function sit(legLength: number, seat: number): Pose {
+  const under = seat + 0.05 - (0.04 + legParts.sole) * legLength;
+  const out = Math.acos(
+    Math.max(0.5, Math.min(1, under / (legParts.shin * legLength))),
+  );
+  return {
+    ...both({
+      "leg.front": 1.48,
+      knee: 1.5 - out,
+      ankle: out === 0 ? 0.08 : -out,
+      "arm.front": 0.5,
+      elbow: 0.85,
+      ...hand(0.4),
+    }),
+    "hips.drop": seat + 0.07 - legLength,
+    "spine.bend": 0.1,
+  };
+}
 
 // Riding the swing: the hands up on the ropes, and the legs pumping: stretched out and the body laid back as it swings forward (`swung`
 // 1), tucked under and the body leant in as it swings back (-1).
@@ -160,63 +169,6 @@ export const soar: Pose = {
   "chest.bend": -0.12,
   "head.nod": -0.25,
 };
-
-// The let-go dance: hips that sway, arms up, a little bounce (Zora's ziggle is quicker).
-export function dance(phase: number, quick: boolean): Pose {
-  const beat = Math.sin(phase * Math.PI * 2 * (quick ? 2 : 1));
-  return {
-    // Arms up and open in a V to the beat, the face clear between them.
-    ...both({
-      "arm.front": 0.35,
-      "arm.side": 2.0 + beat * 0.25,
-      elbow: 0.45 + beat * 0.3,
-      ...hand(0.1),
-    }),
-    "hips.roll": beat * 0.12,
-    "hips.sway": beat * 0.05,
-    "hips.drop": -Math.abs(beat) * 0.04,
-    "head.tilt": -beat * 0.15,
-    "spine.side": beat * 0.12,
-  };
-}
-
-// How each of the family stands when nothing is asked of them.
-export function idle(hero: HeroId, time: number, found: boolean): Pose {
-  const sway = Math.sin(time * 1.3);
-  switch (hero) {
-    case "kai":
-      return {
-        ...folded,
-        "head.tilt": 0.1,
-        "hips.roll": 0.07,
-        "hips.sway": 0.025,
-      };
-    case "zora":
-      return {
-        ...rest,
-        "hips.drop": -Math.abs(Math.sin(time * 2.6)) * 0.02,
-        "spine.side": sway * 0.05,
-        "arm.sideL": 0.2 + sway * 0.08,
-        "arm.sideR": 0.2 - sway * 0.08,
-      };
-    case "heerah":
-      return {
-        ...rest,
-        "arm.sideL": 0.55,
-        elbowL: 1.7,
-        "arm.twistL": -0.9,
-        "hips.roll": -0.08 + sway * 0.02,
-        "head.tilt": sway * 0.05,
-      };
-    case "ali":
-      return found
-        ? { ...rest, "hips.roll": 0.04, "head.nod": -0.05 }
-        : {
-            ...both({ ...hand(1.55, 1.1), "arm.front": 0.25, elbow: 0.35 }),
-            "spine.bend": 0.1,
-          };
-  }
-}
 
 // The height of the stool Daddy sits on at his desk.
 export const stool = 0.44;

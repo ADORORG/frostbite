@@ -4,19 +4,23 @@ import { attachTouchButtons } from "@frostbite/game-sdk/touch-buttons";
 import { type Held, pushOf } from "./steer.ts";
 
 // The player's hands. On a keyboard: the arrows or WASD walk (and, before a run, turn to who leads), Shift held runs, E acts (held, it
-// breathes in), Space jumps (in a moment it acts, as E does: a beat lands easier under the big key), Q opens Savage Vision, 1 to 8
+// breathes in, and with nothing in reach it hugs, as H does), Space jumps (in a moment it acts, as E does: a beat lands easier under the big key), Q opens Savage Vision, 1 to 8
 // practise a skill (1 and 2 answer, when there is a choice), Enter starts and P pauses. On a touch screen: a swipe turns to who leads and
 // a tap starts; in a run a finger dragged on the screen walks (dragged further, it runs), a tap acts (held, it breathes in), and four
-// buttons in the corner jump, open vision, practise and open the share cards.
+// buttons in the corner jump, open vision, practise and open the backpack.
 export interface Hands {
   readonly act: (down: boolean) => void;
   // Opens the run's share cards.
   readonly cards: () => void;
+  // Opens the backpack, or shuts it.
+  readonly pack: () => void;
   readonly choose: (option: number) => void;
   readonly choosing: () => boolean;
   // Ends the run where it stands.
   readonly end: () => void;
   readonly inMoment: () => boolean;
+  // A hug for one of those with the lead, which is only seen.
+  readonly hug: () => void;
   // A jump, which is only seen: it changes nothing in the run.
   readonly jump: () => void;
   readonly pause: () => void;
@@ -36,6 +40,7 @@ export interface Hands {
 type Action =
   | "act"
   | "down"
+  | "hug"
   | "jump"
   | "left"
   | "pause"
@@ -55,6 +60,7 @@ const keys: Readonly<Record<string, Action>> = {
   KeyA: "left",
   KeyD: "right",
   KeyE: "act",
+  KeyH: "hug",
   KeyP: "pause",
   KeyQ: "vision",
   KeyS: "down",
@@ -102,8 +108,18 @@ export function attachKeyboard(hands: Hands): () => void {
     const push = pushOf(held satisfies Held);
     hands.steer(push.x === 0 && push.y === 0 ? null : push, fast);
   };
+  // A key let go of in another window is let go of here too: nobody walks on by themselves.
+  const letGo = (): void => {
+    for (const way of ways) held[way] = false;
+    fast = false;
+    if (!hands.running()) return;
+    steer();
+    leap(false);
+    hands.act(false);
+  };
+  window.addEventListener("blur", letGo);
   // On the game's window: where a key pressed in the frame lands, and where the platform plays a key it forwards.
-  return attachKeys(window, keys, (action, phase) => {
+  const detach = attachKeys(window, keys, (action, phase) => {
     const down = phase === "down";
     if (action === "run") {
       fast = down;
@@ -128,12 +144,17 @@ export function attachKeyboard(hands: Hands): () => void {
     if (action === "start") hands.start();
     else if (action === "pause") hands.pause();
     else if (action === "vision") hands.vision();
+    else if (action === "hug") hands.hug();
     else {
       const skill = Number(action.slice("skill".length));
       if (hands.choosing() && skill < 2) hands.choose(skill);
       else hands.practise(skill);
     }
   });
+  return () => {
+    window.removeEventListener("blur", letGo);
+    detach();
+  };
 }
 
 // How far a finger must travel to be a drag or a swipe, and how long a still finger takes to be a hold, not a tap.
@@ -148,6 +169,8 @@ export function attachTouch(
   main: HTMLElement,
   hands: Hands,
   now: () => number = () => performance.now(),
+  // Whether a finger that has just gone down is for looking round with: then it never walks, and only a tap of it acts.
+  elsewhere: (event: PointerEvent) => boolean = () => false,
 ): () => void {
   let finger: number | null = null;
   let fromX = 0;
@@ -155,13 +178,20 @@ export function attachTouch(
   let since = 0;
   let dragging = false;
   let holding = false;
+  let looker: { id: number; since: number; x: number; y: number } | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const settle = (): void => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
   };
   const down = (event: PointerEvent): void => {
-    if (event.pointerType === "mouse" || finger !== null) return;
+    if (event.pointerType === "mouse") return;
+    if (hands.running() && !hands.inMoment() && elsewhere(event)) {
+      const { clientX: x, clientY: y, pointerId: id } = event;
+      looker = { id, since: now(), x, y };
+      return;
+    }
+    if (finger !== null) return;
     finger = event.pointerId;
     fromX = event.clientX;
     fromY = event.clientY;
@@ -190,6 +220,16 @@ export function attachTouch(
     hands.steer({ x, y }, Math.hypot(x, y) >= runPixels);
   };
   const up = (event: PointerEvent): void => {
+    if (looker !== null && event.pointerId === looker.id) {
+      const { since: from, x, y } = looker;
+      looker = null;
+      const still =
+        Math.hypot(event.clientX - x, event.clientY - y) < dragPixels;
+      if (!still || now() - from >= holdMs || !hands.running()) return;
+      hands.act(true);
+      hands.act(false);
+      return;
+    }
     if (event.pointerId !== finger) return;
     finger = null;
     settle();
@@ -238,9 +278,9 @@ export function attachTouch(
       release: () => undefined,
     },
     {
-      label: "Cards",
+      label: "Pack",
       press: () => {
-        hands.cards();
+        hands.pack();
       },
       release: () => undefined,
     },

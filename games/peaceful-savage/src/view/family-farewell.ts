@@ -1,16 +1,11 @@
 import { Vector3 } from "three";
 
 import { type HeroId, heroIds } from "../rules/constants.ts";
-import type { Acting } from "./acting.ts";
+import { type Acting, being, moving } from "./acting.ts";
 import type { Character } from "./body/character.ts";
-import {
-  dance,
-  holdHands,
-  idle,
-  portraitHug,
-  sit,
-  soar,
-} from "./body/poses.ts";
+import { danceOf, type MoveName, waveOf } from "./body/moves.ts";
+import { holdHands, portraitHug, sit, soar } from "./body/poses.ts";
+import type { Pose } from "./body/rig.ts";
 import type { FamilyFrame, Placed } from "./family.ts";
 import {
   type Doing,
@@ -51,21 +46,53 @@ export type Move = (
 
 const flying: Acting = { arms: true, expression: "smile", pose: soar };
 
+// The dances of the show, one after another, eight seconds each, each of the family starting somewhere else in them.
+const numbers = (hero: HeroId): readonly MoveName[] => [
+  danceOf[hero],
+  "groove",
+  danceOf[hero],
+  hero === "ali" ? "danceAli" : "swing",
+];
+// How much faster or slower each is danced than it was recorded, to be on the show's beat.
+const inTime: Readonly<Partial<Record<MoveName, number>>> = {
+  danceHeerah: 0.78,
+  danceZora: 1.08,
+  groove: 1.2,
+  swing: 0.9,
+};
+const danced = (hero: HeroId, since: number, line: number): MoveName =>
+  numbers(hero)[Math.floor(since / 8 + line * 0.25) % 4] ?? danceOf[hero];
+
+// Sat in the car: hands on the knees, and a wave to the meadow now and then, with the arm each of them waves with.
+const wavesWith: Readonly<Record<HeroId, RegExp>> = {
+  ali: /L$/,
+  heerah: /R$/,
+  kai: /R$/,
+  zora: /[LR]$/,
+};
+function riding(hero: HeroId, since: number, seat: Pose): Acting {
+  const waving = (since + lineOf[hero] * 1.7) % 6.8 < 2.4;
+  if (!waving) return { arms: true, expression: "smile", pose: seat };
+  const pose = Object.fromEntries(
+    Object.entries(seat).filter(
+      ([name]) =>
+        /^(leg|knee|ankle|hips|spine)/.test(name) ||
+        !wavesWith[hero].test(name),
+    ),
+  );
+  return { ...moving(waveOf[hero], "open"), arms: true, pose };
+}
+
 function actingOf(
   hero: HeroId,
   doing: Doing,
   since: number,
-  time: number,
   legs: number,
 ): Acting {
   const line = lineOf[hero];
   switch (doing) {
     case "dance":
-      return {
-        arms: true,
-        expression: "smile",
-        pose: dance(since * 1.1 + line * 0.25, hero === "zora"),
-      };
+      return moving(danceOf[hero]);
     case "hug":
       return { arms: true, expression: "smile", pose: portraitHug(line) };
     case "hands":
@@ -73,22 +100,18 @@ function actingOf(
     case "fly":
       return flying;
     case "ride":
-      // Sat in the car, waving now and then as it goes.
-      return {
-        arms: true,
-        expression: Math.sin(since * 0.9 + line * 2) > 0.6 ? "open" : "smile",
-        pose: sit(legs, carSeats[line]?.high ?? 0.4),
-      };
+      return riding(hero, since, sit(legs, carSeats[line]?.high ?? 0.4));
     case "stand":
-      return { arms: false, expression: "smile", pose: idle(hero, time, true) };
+      return being("smile");
     case "sing": {
       // Singing to the screen: the mouth opens on the words, in time, and the body dances.
       const beat = Math.floor((since - farewell.show[0]) / 0.3 + line) % 4;
-      return {
-        arms: true,
-        expression: beat === 0 || beat === 2 ? "open" : "smile",
-        pose: dance(since * 0.9 + line * 0.4, hero === "zora"),
-      };
+      const number = danced(hero, since - farewell.show[0], line);
+      return moving(
+        number,
+        beat === 0 || beat === 2 ? "open" : "smile",
+        inTime[number],
+      );
     }
   }
 }
@@ -137,7 +160,7 @@ function sparkyIn(
 
 // The hug's arms, laid exactly, nothing across a face: Daddy's hand on Kai's shoulder from behind; Kai's arm behind his sister, his hand
 // on her far shoulder; and Mama's hand over Kai's there, on Zora's shoulder. Each comes in as the hug closes.
-function embrace(
+export function embrace(
   since: number,
   characters: Readonly<Record<HeroId, Character>>,
 ): void {
@@ -188,12 +211,12 @@ export function playFarewell(
   for (const hero of heroIds) {
     const line = lineOf[hero];
     const place = placeIn(since, line);
-    const riding = place.doing === "ride" && car !== null;
+    const aboard = place.doing === "ride" && car !== null;
     // On the stage, where the player has moved them; the one they move dances as they walk. In the car, on their own seat.
     const to = place.at.clone().add(movedOn(control, hero));
     const kept = onStage(to.x, to.z);
     if (showing) to.set(kept.x, 0, kept.z);
-    if (riding) {
+    if (aboard) {
       const seat = seatOf(car, line);
       to.set(seat.x, 0, seat.z);
     }
@@ -201,17 +224,16 @@ export function playFarewell(
     const placed = move(
       hero,
       to,
-      riding ? car.yaw : place.yaw,
+      aboard ? car.yaw : place.yaw,
       actingOf(
         hero,
         walking ? "dance" : place.doing,
         since,
-        frame.time,
         characters[hero].legs,
       ),
       frame,
-      since < 0.1 || riding ? "snap" : "ease",
-      riding ? { ground: () => under, still: true } : undefined,
+      since < 0.1 || aboard ? "snap" : "ease",
+      aboard ? { ground: () => under, still: true } : undefined,
     );
     const flown = flownFrom(frame.ending, line, frame.time);
     const aloft = flown.y > 0.01;
@@ -222,7 +244,7 @@ export function playFarewell(
         0,
         stageLift(placed.at, groundAt, shown) +
           Math.sin(Math.PI * spin) * 0.45 +
-          (riding ? car.high + carFloor : 0),
+          (aboard ? car.high + carFloor : 0),
         0,
       ),
     );
@@ -230,7 +252,7 @@ export function playFarewell(
       up,
       aloft
         ? flightWay(line)
-        : riding
+        : aboard
           ? car.yaw
           : spin < 1
             ? Math.PI + spin * Math.PI * 2

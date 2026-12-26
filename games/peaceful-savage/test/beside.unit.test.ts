@@ -2,6 +2,7 @@ import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { heroIds } from "../src/rules/constants.ts";
+import { blocked } from "../src/rules/geometry.ts";
 import { walls } from "../src/rules/layout.ts";
 import { besideLead, placeWith, walkingPlaces } from "../src/view/beside.ts";
 
@@ -44,7 +45,7 @@ describe("the found walking with the lead", () => {
     expect(besideLead(meadow, Math.PI, 3)).toBeNull();
   });
 
-  it("take the other side where a wall stands at one, or else close behind, and only where neither is clear none", () => {
+  it("take the other side where a wall stands at one, or else close behind, and in the middle of something solid none", () => {
     // A long wall, and the lead just beside it facing +z, so their left is toward the wall: Zora's place goes to the right.
     const wall = walls.find(
       (box) => box.x1 - box.x0 >= 100 && box.z1 - box.z0 >= 1_500,
@@ -61,13 +62,48 @@ describe("the found walking with the lead", () => {
     expect(behind?.x).toBeCloseTo(0);
     expect(behind?.z).toBeGreaterThan(0.6);
     expect(behind?.z).toBeLessThan(1.6);
-    // Inside a wall there is no place at all.
+    // In the middle of the big bed there is no place at all.
+    const bed = walls.find(
+      (box) => box.x1 - box.x0 >= 3_000 && box.z1 - box.z0 >= 3_000,
+    );
+    if (bed === undefined) throw new Error("no big bed");
     const inside = new Vector3(
-      (wall.x0 + wall.x1) / 2000,
+      (bed.x0 + bed.x1) / 2000,
       0,
-      (wall.z0 + wall.z1) / 2000,
+      (bed.z0 + bed.z1) / 2000,
     );
     expect(besideLead(inside, 0, 0)).toBeNull();
+  });
+
+  it("find room somewhere round the lead in the tightest corners, so nobody ever stands in anybody", () => {
+    // At Kai's bench by the rail, at the stove, at the desk, at the loom, and in the corners of the rooms, facing every way.
+    for (const { x, z } of [
+      { x: -2.8, z: -3.5 },
+      { x: 0.6, z: 7.3 },
+      { x: 8.4, z: 3.9 },
+      { x: 5.2, z: 12.4 },
+      { x: -7.5, z: 8.3 },
+    ])
+      for (let turn = 0; turn < 16; turn += 1) {
+        const lead = new Vector3(x, 0, z);
+        expect(blocked({ x: x * 1_000, z: z * 1_000 }, walls)).toBe(false);
+        const placed = walkingPlaces("kai", lead, (turn / 8) * Math.PI, [
+          "ali",
+          "zora",
+          "heerah",
+        ]);
+        const spots = [lead, ...placed.values()];
+        for (const [k, one] of spots.entries()) {
+          expect(
+            one,
+            `${String(x)} ${String(z)} ${String(turn)}`,
+          ).not.toBeNull();
+          for (const other of spots.slice(k + 1))
+            expect(one?.distanceTo(other ?? new Vector3())).toBeGreaterThan(
+              0.5,
+            );
+        }
+      }
   });
 
   it("settles the three together, so one moved to the other side never lands on another", () => {
