@@ -115,6 +115,7 @@ export const cardCopy = {
   game: "PEACEFUL SAVAGE",
   led: "Led by",
   name: "LIGHT THE TREE",
+  number: "Number",
   play: "Come and play!",
   stats: {
     colour: "Colour",

@@ -129,8 +129,8 @@ describe("the share card panel", () => {
     expect(panel.isOpen()).toBe(true);
     expect(byId("card-count").textContent).toBe("3 of 3");
     expect(byId<HTMLButtonElement>("card-next").disabled).toBe(true);
-    expect(byId<HTMLImageElement>("card-image").alt).toBe(
-      "The tree is lit. A line.",
+    expect(byId<HTMLImageElement>("card-image").alt).toContain(
+      "The tree is lit. A line. Number ",
     );
     byId("card-previous").click();
     byId("card-previous").click();

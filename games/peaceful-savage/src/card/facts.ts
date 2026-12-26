@@ -18,6 +18,8 @@ export interface CardFacts {
   readonly lead: HeroId | null;
   readonly score: number;
   readonly seconds: number;
+  // The run it was won in.
+  readonly seed: number;
   readonly threads: number;
   readonly words: CardWords;
 }
@@ -34,6 +36,7 @@ export const factsOf = (state: PlayState, words: CardWords): CardFacts => ({
   level: state.level,
   score: state.score,
   seconds: Math.floor(state.tick / ticksPerSecond),
+  seed: state.seed,
   threads: state.greys.filter((grey) => grey.thread).length,
   words,
 });

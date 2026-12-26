@@ -185,6 +185,15 @@ a time: each tips toward the pointer with foil running over it, turns over at a 
 story. The platform's frame blocks downloads and the share sheet, so the panel says how to save a card by hand; letting a game download
 or share is a decision for the platform's owners.
 
+**The fine print.** Right under the picture of every card is a small line: a seal, thirty-two letters, and the same again in dots. It is the
+number of that copy, and its own entry in a register that has no list and no server (`src/card/register.ts`): which card it is, when this copy
+was made, a mark for the run, a phone or a tablet or a computer with a mark one in every 256 of them shares, and how the run stood (its score,
+time, colour, level, greys healed, threads and final score), sealed so that it cannot be read or altered by eye. `entryOf` opens a number again,
+and answers nothing for one the game never made. Each time a card is held up, and after each time it is saved or shared, it is a new copy with a
+new number (`src/page/registrar.ts`), which is in the file's name too. Nothing is stored and nothing is sent, and it says nothing of who
+anybody is. It shows that a number came out of the game and that the figures on a card were not painted over; it is not proof against somebody
+who takes the game to pieces, for the key is in it.
+
 **The final score.** Beside the score the platform keeps, the card after a run gives a final score out of ten thousand and a rank, from
 Little Spark to Keeper of the Tree: thirty parts in a hundred for how much of the story was told, twenty-five for what was found and made,
 fifteen for how soon the tree was lit, fifteen for true answers and beats on the mark, fifteen for how much the family grew. The three cards
@@ -233,7 +242,7 @@ and pulls back a little for each of them, so nobody stands between it and the le
   keys and the touch screen, the share cards and their panel, and the end of a run played out before the result; and the sounds that go on by themselves, `sounding.ts`).
 - `src/page/aside/`: everything looked at while the run stands still, one at a time: what the news of a run brings (`cues.ts`), a film on
   the screen with its words and sounds (`screening.ts`), a thing held up and turned (`examine.ts`, `turner.ts`), and the backpack (`pack.ts`).
-- `src/card/`: the share cards as they are painted: the metals and the weave, the scene behind the one a card is of, the front, the back,
+- `src/card/`: the share cards and the fine print on them, as they are painted: the metals and the weave, the scene behind the one a card is of, the front, the back,
   and the three shapes it can be sent as. `src/view/portrait.ts` films one of the family alone for it.
 - `src/sound/`: footsteps for every floor, the sounds of the place and the voices of the things, built from grains of tone and hiss.
 - `src/script/`: every word the game says, once: the hero cards, the moments' titles, the choices, the clues, relics and toasts, what the

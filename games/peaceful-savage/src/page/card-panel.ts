@@ -1,12 +1,16 @@
+import { markOf } from "../card/facts.ts";
+import { registered } from "../card/fine-print.ts";
 import { compose, type Shape, sizes } from "../card/shapes.ts";
 import { cardCopy, playAt } from "../script/cards.ts";
 import type { Card } from "./cards.ts";
 import { element } from "./elements.ts";
 import { holdCard } from "./card-hold.ts";
+import { createRegistrar } from "./registrar.ts";
 
 // The panel where a player keeps their cards: the run's one by one, each to turn over and tip to the light, and to save or share as the
 // card, a square post or a tall story. The platform's frame may forbid downloads and sharing, so the panel always says how to save the
-// picture by hand (the browser's own menu on an image works in any frame).
+// picture by hand (the browser's own menu on an image works in any frame). Each time a card is held up, and after each time it is saved
+// or shared, it is a new copy with a number of its own in fine print, for a picture saved by hand is saved without the page knowing.
 const saveHint =
   "Tap the card to turn it over. Right-click it, or press and hold, to save the picture.";
 const triedHint =
@@ -24,7 +28,7 @@ export interface CardPanel {
 const shapeOf = (name: string | undefined): Shape =>
   name === "square" || name === "story" ? name : "card";
 
-export function createCardPanel(): CardPanel {
+export function createCardPanel(number = createRegistrar()): CardPanel {
   const root = element("card-panel", "div");
   const image = element("card-image", "img");
   const back = element("card-back", "img");
@@ -44,6 +48,8 @@ export function createCardPanel(): CardPanel {
   let at = 0;
   let shape: Shape = "card";
   const canvas = document.createElement("canvas");
+  const copy = document.createElement("canvas");
+  let named = "";
 
   function show(): void {
     const card = cards[at];
@@ -59,36 +65,43 @@ export function createCardPanel(): CardPanel {
         String(button.dataset.shape === shape),
       );
     held.fit(sizes[shape], shape === "card");
-    if (!compose(canvas, shape, card.faces, card.photo, card.facts)) {
+    const { words } = card.facts;
+    named = number(card.facts);
+    const [, metal] = markOf(words.id);
+    const { back: behind, front } = card.faces;
+    const faces = {
+      back: behind,
+      front: registered(copy, front, named, metal),
+    };
+    if (!compose(canvas, shape, faces, card.photo, card.facts)) {
       hint.textContent = "This browser could not draw the card.";
       return;
     }
-    const { words } = card.facts;
     image.src = canvas.toDataURL("image/png");
     if (back.src === "") back.src = card.faces.back.toDataURL("image/png");
-    image.alt = `${words.title}. ${words.line}`;
+    image.alt = `${words.title}. ${words.line} ${cardCopy.number} ${named}.`;
     hint.textContent = saveHint;
   }
 
   const fileName = (): string =>
-    `peaceful-savage-${(cards[at]?.facts.words.title ?? "card").toLowerCase().replace(/[^a-z]+/g, "-")}-${shape}.png`;
+    `peaceful-savage-${(cards[at]?.facts.words.title ?? "card").toLowerCase().replace(/[^a-z]+/g, "-")}-${shape}-${named.slice(0, 9).replace(" ", "")}.png`;
 
   function download(): void {
     const link = document.createElement("a");
     link.href = image.src;
     link.download = fileName();
     link.click();
+    show();
     hint.textContent = triedHint;
   }
 
   function share(): void {
     const card = cards[at];
     if (card === undefined) return;
+    const name = fileName();
     canvas.toBlob((blob) => {
       const file =
-        blob === null
-          ? null
-          : new File([blob], fileName(), { type: "image/png" });
+        blob === null ? null : new File([blob], name, { type: "image/png" });
       const { line, title } = card.facts.words;
       const offer = {
         files: file === null ? [] : [file],
@@ -105,6 +118,7 @@ export function createCardPanel(): CardPanel {
       }
       navigator.share(offer).then(
         () => {
+          show();
           hint.textContent = "Shared. Thank you for passing the light on.";
         },
         () => {
