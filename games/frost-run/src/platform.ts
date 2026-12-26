@@ -17,8 +17,9 @@ import type { RunRecord } from "@frostbite/game-sdk/run-record";
 import { milestones } from "./rules/milestones.ts";
 import { words } from "./words.ts";
 
-// Everything the page asks of the platform, in one place: connecting, the best score and the sound settings it keeps for the player, a run
-// to play (with its seed), the milestones as they are earned, and the finished run. Nothing is kept anywhere else: the frame has no storage.
+// Everything the page asks of the platform, in one place: connecting, the best score and the sound settings it keeps for the player, the
+// badges already earned, a run to play (with its seed), the milestones as they are earned, and the finished run. Nothing is kept anywhere
+// else: the frame has no storage.
 export interface Platform {
   readonly best: () => number;
   readonly connect: (apply: (sound: SoundSettings) => void) => Promise<string>;
@@ -29,6 +30,8 @@ export interface Platform {
   readonly settle: (score: number) => boolean;
   readonly start: () => Promise<number>;
   readonly titleOf: (id: string) => string;
+  // The milestones the player has earned before, as the platform lists them once connected.
+  readonly unlocked: () => readonly string[];
 }
 
 const localTitles = new Map(milestones.map(({ id, name }) => [id, name]));
@@ -39,6 +42,7 @@ export function createPlatform(): Platform {
   let play: PlatformPlay | null = null;
   let runId: string | null = null;
   let titles = new Map<string, string>();
+  let unlocked: readonly string[] = [];
   const save = (): void =>
     void client.progress
       .save({ best: progress.best, sound: progress.sound })
@@ -53,6 +57,9 @@ export function createPlatform(): Platform {
         play = await connectToPlatform(client);
         const listed = await client.milestones.list().catch(() => []);
         titles = new Map(listed.map(({ id, title }) => [id, title]));
+        unlocked = listed
+          .filter(({ status }) => status === "unlocked")
+          .map(({ id }) => id);
         return words.connected;
       } catch (error) {
         return error instanceof GameHostError
@@ -80,5 +87,6 @@ export function createPlatform(): Platform {
       return ready?.seed ?? Math.floor(Math.random() * 0x1_0000_0000);
     },
     titleOf: (id) => titles.get(id) ?? localTitles.get(id) ?? id,
+    unlocked: () => unlocked,
   };
 }

@@ -148,47 +148,6 @@ main.running .hud {
   content: " ✓";
   color: var(--mint);
 }
-.powers {
-  position: absolute;
-  inset-block-end: 0.8rem;
-  inset-inline-end: 0.8rem;
-  display: flex;
-  gap: 0.4rem;
-}
-.power {
-  --wait: 0;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.6rem;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  background: var(--glass);
-  font-size: 0.75rem;
-}
-.power[hidden] {
-  display: none;
-}
-.power::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 55%);
-  transform: scaleX(var(--wait));
-  transform-origin: right;
-}
-.power.active {
-  border-color: var(--key);
-  box-shadow: 0 0 0.8rem rgb(191 234 255 / 45%);
-}
-.power kbd {
-  padding: 0 0.3rem;
-  border: 1px solid var(--line);
-  border-radius: 0.3rem;
-  font: 700 0.65rem var(--display);
-}
 .banner {
   position: absolute;
   inset-block-start: 18%;
@@ -212,22 +171,11 @@ main.running .hud {
   color: var(--frost);
   font-size: clamp(0.85rem, 2vw, 1.05rem);
 }
-.toast {
+/* Where a badge's medallion lands (`earned.ts`): the sky over the upper part of the screen, clear of the hero in the middle. */
+.badge-spot {
   position: absolute;
-  inset-block-start: 0.8rem;
-  inset-inline-start: 50%;
-  padding: 0.35rem 0.9rem;
-  border: 1px solid var(--mint);
-  border-radius: 999px;
-  background: var(--glass-strong);
-  color: var(--mint);
-  font: 700 0.8rem var(--display);
-  opacity: 0;
-  transform: translate(-50%, -0.5rem);
-  white-space: nowrap;
-}
-.toast.on {
-  animation: toast 2.6s ease both;
+  inset: 0 0 48% 0;
+  pointer-events: none;
 }
 
 @keyframes flash {
@@ -251,19 +199,5 @@ main.running .hud {
   100% {
     opacity: 0;
     transform: translateY(-0.4rem);
-  }
-}
-@keyframes toast {
-  0% {
-    opacity: 0;
-  }
-  10%,
-  82% {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -0.3rem);
   }
 }

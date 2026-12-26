@@ -53,11 +53,15 @@ describe("the readouts over a run", () => {
     );
     hud.update(leftWith(8));
     expect(byId("time", HTMLElement).parentElement?.classList).toContain("low");
-    const powers = [...document.querySelectorAll<HTMLElement>(".power")];
-    expect(powers.every((power) => power.hidden)).toBe(true);
+    const taught = [...document.querySelectorAll<HTMLElement>(".key.taught")];
+    expect(taught.map((key) => key.dataset.key)).toEqual([
+      "move",
+      "hop",
+      "duck",
+    ]);
   });
 
-  it("light the crystal count and the screen's edge for a moment, and show a toast and a banner", () => {
+  it("light the crystal count and the screen's edge for a moment, and show a banner", () => {
     const hud = createHud(document, byId("stage", HTMLElement));
     hud.crystalFlash();
     expect(document.querySelector(".flash")?.classList).toContain("on");
@@ -66,16 +70,16 @@ describe("the readouts over a run", () => {
     );
     vi.advanceTimersByTime(300);
     expect(document.querySelector(".flash")?.classList).not.toContain("on");
-    hud.toast("First spark");
-    expect(document.querySelector(".toast")?.textContent).toBe("First spark");
-    vi.advanceTimersByTime(3000);
-    expect(document.querySelector(".toast")?.classList).not.toContain("on");
     hud.banner("Round 2", "Roll");
     vi.advanceTimersByTime(3000);
     expect(document.querySelector(".banner")?.classList).not.toContain("on");
   });
 
-  it("refuse a page without its readouts", () => {
+  it("refuse a page without its readouts or its strip of controls", () => {
+    document.querySelector(".keys")?.remove();
+    expect(() => createHud(document, byId("stage", HTMLElement))).toThrow(
+      "Missing .keys",
+    );
     byId("time", HTMLElement).remove();
     expect(() => createHud(document, byId("stage", HTMLElement))).toThrow(
       "Missing #time",
@@ -90,7 +94,6 @@ describe("what the page watches each frame of a run", () => {
       banner: vi.fn(),
       crystalFlash: vi.fn(),
       reset: vi.fn(),
-      toast: vi.fn(),
       update: vi.fn(),
     };
     const controls = {

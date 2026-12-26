@@ -111,3 +111,26 @@ export const touchLabels = {
   see: "SEE",
   shoot: "SHOOT",
 } as const;
+
+// The strip of controls along the top of the screen: what each move does, the keys that make it, and on a touch screen what the thumb
+// does for it. The thumb buttons name hop, duck, shoot and the powers themselves, so a touch screen lists only what they do not say.
+export interface KeyWords {
+  readonly does: string;
+  readonly keys: readonly string[];
+  readonly thumbs: readonly string[] | null;
+}
+
+export const keyWords = {
+  duck: { does: "Duck", keys: ["Shift"], thumbs: null },
+  grow: { does: "Grow", keys: ["G"], thumbs: null },
+  hop: { does: "Hop", keys: ["Space"], thumbs: null },
+  hover: { does: "Hold to hover", keys: ["Space"], thumbs: [touchLabels.hop] },
+  move: { does: "Move", keys: ["WASD", "↑←↓→"], thumbs: ["DRAG"] },
+  roll: {
+    does: "Roll on the move",
+    keys: ["Shift"],
+    thumbs: [touchLabels.duck],
+  },
+  shoot: { does: "Shoot", keys: ["F"], thumbs: null },
+  vision: { does: "Frost vision", keys: ["V"], thumbs: null },
+} as const satisfies Record<string, KeyWords>;

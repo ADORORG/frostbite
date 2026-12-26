@@ -16,10 +16,14 @@
           <h1>Floe Run</h1>
           <p id="status">Connecting to the platform…</p>
         </header>
-        <p class="score">
-          <span class="read-run">Round <strong id="round">1/3</strong></span>
+        <p class="score" id="readouts">
+          <span class="read-run"
+            ><i class="glyph" data-kind="round"></i><b class="word">Round</b>
+            <strong id="round">1/3</strong></span
+          >
           <span class="read-run read-time"
-            >Time <strong id="time">60</strong></span
+            ><i class="glyph" data-kind="time"></i><b class="word">Time</b>
+            <strong id="time">60</strong></span
           >
           <span class="read-run read-crystal"
             ><i class="glyph" data-kind="crystal"></i
@@ -71,25 +75,12 @@
               <span class="count">0/11</span>
             </div>
           </div>
-          <div class="powers">
-            <span class="power" data-power="roll" data-round="1"
-              ><kbd>Shift</kbd>Roll</span
-            >
-            <span class="power" data-power="shoot" data-round="1"
-              ><kbd>F</kbd>Shoot</span
-            >
-            <span class="power" data-power="grow" data-round="2"
-              ><kbd>G</kbd>Grow</span
-            >
-            <span class="power" data-power="vision" data-round="2"
-              ><kbd>V</kbd>Frost vision</span
-            >
-          </div>
           <div class="banner">
             <strong class="title"></strong><span class="line"></span>
           </div>
-          <div class="toast"></div>
         </div>
+        <ul class="keys" aria-label="Controls"></ul>
+        <div class="badge-spot" id="badge-spot" aria-hidden="true"></div>
 
         <section class="panel select" id="select" aria-label="Choose your hero">
           <p class="eyebrow">Choose your hero</p>
