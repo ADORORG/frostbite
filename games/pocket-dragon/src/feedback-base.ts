@@ -2,10 +2,12 @@ import type { EffectName } from "./audio.ts";
 import { laserPhase, waveAt } from "./rules/woods/lair.ts";
 import { sceneTicks } from "./rules/woods/scenes.ts";
 import type { SceneId, WoodsState } from "./rules/woods/types.ts";
+import { fireFrom } from "./screen/finale-end.ts";
+import { crackShare } from "./screen/finale.ts";
 import { burnShare, packedShare } from "./screen/rocket.ts";
 
-// The sounds of the woods outside the maze (`feedback.ts` has the maze's): a scene beginning (and the rocket lifting off and burning up
-// in the sun as it leaves), a dragon freed from its cage, a rocket key found or fitted, a guard hit or sent home, a shadow dragon set
+// The sounds of the woods outside the maze (`feedback.ts` has the maze's): a scene beginning (and the moments of the rocket leaving and
+// of the finale), a dragon freed from its cage, a rocket key found or fitted, a guard hit or sent home, a shadow dragon set
 // free, a valve broken, an egg launched, a bump, the forcefield and the heart taken, a shadow dragon hatched, and DeFu's laser glowing
 // and burning and her shockwave going off.
 const sceneSounds: Readonly<Record<SceneId, EffectName>> = {
@@ -13,6 +15,27 @@ const sceneSounds: Readonly<Record<SceneId, EffectName>> = {
   lair: "warning",
   peace: "finish",
   rise: "whoosh",
+};
+
+// Sounds at moments of a scene, as shares of it: the rocket lifting off and burning up as it leaves; and in the finale its glass
+// cracking open, the eggs hatching, the hatchlings merging, the giant's fire, the rocket toppling, and the tiger dragon swooping in and
+// flying off.
+const sceneCues: Readonly<
+  Partial<Record<SceneId, readonly (readonly [number, EffectName])[]>>
+> = {
+  launch: [
+    [packedShare, "whoosh"],
+    [burnShare, "burst"],
+  ],
+  peace: [
+    [crackShare, "open"],
+    [0.3, "freed"],
+    [0.52, "grow"],
+    [fireFrom, "blaze"],
+    [0.72, "blast"],
+    [0.76, "whoosh"],
+    [0.88, "whoosh"],
+  ],
 };
 
 const count = (list: readonly boolean[]): number => list.filter(Boolean).length;
@@ -25,14 +48,12 @@ export function baseSounds(
   const scene = after.scene;
   if (scene !== null && scene !== before.scene)
     heard.push(sceneSounds[scene.id]);
-  if (scene?.id === "launch" && before.scene?.start === scene.start) {
-    const passed = (share: number): boolean => {
-      const at = scene.start + Math.round(share * sceneTicks.launch);
-      return before.tick < at && after.tick >= at;
-    };
-    if (passed(packedShare)) heard.push("whoosh");
-    if (passed(burnShare)) heard.push("burst");
-  }
+  const cues = scene === null ? [] : (sceneCues[scene.id] ?? []);
+  if (scene !== null && before.scene?.start === scene.start)
+    for (const [share, sound] of cues) {
+      const at = scene.start + Math.round(share * sceneTicks[scene.id]);
+      if (before.tick < at && after.tick >= at) heard.push(sound);
+    }
   const was = before.base;
   const now = after.base;
   if (was === null || now === null) return heard;

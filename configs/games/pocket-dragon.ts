@@ -292,8 +292,8 @@ export const pocketDragonGame = defineGame({
     replay: {
       id: "pocket-dragon",
       sha256:
-        "1cf6b0d11f41a160d20c68351f9e6ad320074d38fc18856c07c90bed14b5aa83",
-      version: 3,
+        "ced4302d9b8ae31defe2c082b261af1a7d04273a55ddd571b61b22409a2fef09",
+      version: 4,
     },
   },
   version: "0.1.0",

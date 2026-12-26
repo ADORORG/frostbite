@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { baseRows, chests, panels } from "../src/rules/woods/base-map.ts";
 import { sceneTicks } from "../src/rules/woods/scenes.ts";
+import { defuSpot, giantSpot } from "../src/screen/finale.ts";
 import type { WoodsState } from "../src/rules/woods/types.ts";
 import { shotOf } from "../src/three/camera.ts";
 import { facingAngle, makeCast, showCast } from "../src/three/cast.ts";
@@ -188,11 +189,17 @@ describe("the woods in three dimensions", () => {
     expect(scene("rise", 0.5).glide).toBe(false);
     expect(scene("lair", 0.5).look[2]).toBeCloseTo(2.5);
     expect(near(scene("lair", 1).look, play.look)).toBe(true);
-    expect(scene("peace", 0.5).look).toEqual([
-      rocketFoot[0],
-      1.5,
-      rocketFoot[2],
-    ]);
+    // The finale: close on the rocket, then the giant dragon, up to DeFu on her platform, and back to the giant at the end.
+    expect(scene("peace", 0).look).toEqual([rocketFoot[0], 1.4, rocketFoot[2]]);
+    expect(
+      near(scene("peace", 0.6).look, [giantSpot.x, 2.6, giantSpot.y]),
+    ).toBe(true);
+    expect(scene("peace", 0.85).look[2]).toBeCloseTo(defuSpot.y);
+    expect(near(scene("peace", 1).look, scene("peace", 0.6).look)).toBe(true);
+    expect(scene("peace", 0.3).from[1]).toBeGreaterThan(
+      scene("peace", 0).from[1],
+    );
+    expect(scene("peace", 0.5).glide).toBe(false);
     expect(scene("launch", 1).look[1]).toBeGreaterThan(
       scene("launch", 0.2).look[1],
     );

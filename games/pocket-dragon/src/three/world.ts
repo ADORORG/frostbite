@@ -1,19 +1,9 @@
-import {
-  Color,
-  DirectionalLight,
-  Fog,
-  HemisphereLight,
-  PointLight,
-  Scene,
-  type Group,
-  type Mesh,
-} from "three";
+import { Color, Fog, Scene, type Group, type Mesh } from "three";
 
 import {
   bubbleSpot,
   cages,
   chests,
-  defu,
   guardRoutes,
   heartSpot,
   lairGate,
@@ -24,7 +14,8 @@ import {
 import { laserPhase, waveAt } from "../rules/woods/lair.ts";
 import { sceneTicks } from "../rules/woods/scenes.ts";
 import type { Base, WoodsState } from "../rules/woods/types.ts";
-import { colour } from "../screen/palette.ts";
+import { confettiShare } from "../screen/finale-end.ts";
+import { finaleShare } from "../screen/finale.ts";
 import { middleOf } from "../screen/woods-base-tiles.ts";
 import { shotOf, type Shot } from "./camera.ts";
 import { glitchyPoint, makeCast, showCast, type Cast } from "./cast.ts";
@@ -40,8 +31,10 @@ import {
   type Party,
   type Wave,
 } from "./effects.ts";
+import { makeFinale, showFinale } from "./finale.ts";
 import { makeFrost, showFrost } from "./frost.ts";
 import { makeKitProps, showKitProps } from "./kit.ts";
+import { makeLights } from "./lights.ts";
 import { makeSparky, showSparky } from "./sparky.ts";
 import { animateLand, buildLand, outerWoods, type Land } from "./land.ts";
 import {
@@ -158,31 +151,6 @@ export function makeThings(scene: Scene): Things {
   return things;
 }
 
-interface Lights {
-  readonly lair: PointLight;
-  readonly sky: HemisphereLight;
-  readonly sun: DirectionalLight;
-}
-
-function makeLights(scene: Scene): Lights {
-  const sky = new HemisphereLight("#a9b8ff", "#2f5a3a", 1.4);
-  const sun = new DirectionalLight("#fff0d8", 2.4);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.bias = -0.0008;
-  const reach = sun.shadow.camera;
-  reach.left = -13;
-  reach.right = 13;
-  reach.top = 13;
-  reach.bottom = -13;
-  reach.near = 1;
-  reach.far = 50;
-  const lair = new PointLight(colour.pink, 0, 12, 1.4);
-  lair.position.set(defu.x + 0.5, 2.6, defu.y + 1.5);
-  scene.add(sky, sun, sun.target, lair);
-  return { lair, sky, sun };
-}
-
 export function showThings(
   things: Things,
   state: WoodsState,
@@ -246,6 +214,8 @@ export function buildWorld(): World {
   const wave: Wave = makeWave();
   const party: Party = makeParty();
   const sky = makeSky();
+  const finale = makeFinale(things.rocket);
+  scene.add(...finale.roots);
   scene.add(laser.root, wave.root, party.confetti, ...party.smoke, sky.root);
   return {
     scene,
@@ -254,8 +224,15 @@ export function buildWorld(): World {
       showKitProps(kit, state, base, time);
       showCast(cast, state, base, time, dt);
       animateLand(land, time);
-      setLaser(laser, base.laser, laserPhase(base, state.tick), time);
-      setWave(wave, waveAt(base, state.tick), time);
+      // DeFu's weapons stop once the rocket is defused or gone.
+      const armed = state.outcome === null;
+      setLaser(
+        laser,
+        base.laser,
+        armed ? laserPhase(base, state.tick) : null,
+        time,
+      );
+      setWave(wave, armed ? waveAt(base, state.tick) : null, time);
       const { scene: playing } = state;
       const share =
         playing === null
@@ -264,7 +241,7 @@ export function buildWorld(): World {
       setConfetti(
         party,
         [rocketFoot[0], 0, rocketFoot[2]],
-        playing?.id === "peace" ? share : null,
+        confettiShare(finaleShare(state)),
       );
       setSmoke(party, rocketFoot, playing?.id === "launch" ? share : null);
       const [x, z] = glitchyPoint(base, state.tick);
@@ -272,6 +249,13 @@ export function buildWorld(): World {
       showFrost(frost, scene, state, base, [x, up, z], dt);
       showSparky(sparky, state, base, [x, up, z], time, dt);
       setSky(sky, scene, playing?.id === "launch" ? share : null, time);
+      const { defu: her } = cast;
+      showFinale(
+        finale,
+        state,
+        { defu: her, party, rocket: things.rocket },
+        time,
+      );
       const shot = shotOf(state, base, [x, up, z]);
       const inside = z < lairRow + 1;
       lights.sky.intensity = toward(

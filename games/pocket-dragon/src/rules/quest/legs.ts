@@ -157,12 +157,19 @@ export const legHeartsLost = (leg: LegRun): number =>
 export const legTick = (leg: LegRun): number =>
   leg.visit((_, state) => state.tick);
 
-// Lost: out of hearts, or out of the level's time without clearing it.
+// The ticks the level has played since it was won: its ending scene, which the quest's clock does not count (none until it is won).
+export function legOvertime(leg: LegRun): number {
+  const { state } = legShown(leg);
+  return state.finishTick === null ? 0 : state.tick - state.finishTick;
+}
+
+// Lost: out of hearts, or out of the level's time without winning it (a level won as its time runs out still plays its ending).
 export const legLost = (leg: LegRun): boolean =>
   leg.visit(
     (kind, state) =>
       kind.failed(state) ||
-      (state.tick >= kind.chapter.maxTicks && !kind.cleared(state)),
+      (state.tick >= kind.chapter.maxTicks &&
+        kind.shown(state).state.finishTick === null),
   );
 
 // Whether the level has a control by this name, and whether it is held.
