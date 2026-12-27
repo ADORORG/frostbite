@@ -13,6 +13,11 @@
   justify-items: start;
   gap: var(--arcade-space-3);
 }
+/* A label for the address, so it stays smaller than the page's own title. */
+.support-address h2 {
+  margin: 0;
+  font-size: var(--arcade-text-sm);
+}
 .support-address__value {
   max-width: 100%;
   padding: var(--arcade-space-3);
