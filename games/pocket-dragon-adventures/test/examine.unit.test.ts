@@ -110,15 +110,19 @@ describe("holding one up", () => {
     expect(
       examiner.frame({ ...running, phase: "out" }, 1_000, true),
     ).toBeNull();
-    byId<HTMLInputElement>("examine-auto").checked = false;
+    examiner.open("mouthpiece");
+    byId("examine-auto").click();
+    press("Escape");
+    examiner.frame(running, 1_050, true);
+    examiner.frame(running, 1_051 + stashMs, true);
     const more: PlayState = { ...running, phase: "out", relics: 0b11 };
-    expect(examiner.frame(more, 1_100, true)).toBeNull();
+    expect(examiner.frame(more, 1_600, true)).toBeNull();
     // A run that stops, or a new one, puts it down.
     examiner.open("lens");
     expect(examiner.opened()).toBe(true);
     examiner.open("shell");
-    expect(examiner.frame(more, 1_200, true)?.find).toBe("lens");
-    expect(examiner.frame(more, 1_300, false)).toBeNull();
+    expect(examiner.frame(more, 1_700, true)?.find).toBe("lens");
+    expect(examiner.frame(more, 1_800, false)).toBeNull();
     expect(examiner.opened()).toBe(false);
   });
 

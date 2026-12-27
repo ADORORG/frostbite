@@ -32,6 +32,11 @@
   border-radius: 50%;
   font-size: 1.4rem;
 }
+/* With only one card there is nothing to turn to, but the card stays in the middle. */
+.album-turn[hidden] {
+  display: block;
+  visibility: hidden;
+}
 .album-side {
   display: grid;
   gap: 0.6rem;

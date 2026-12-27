@@ -1,73 +1,26 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createKeeping } from "../src/page/keeping.ts";
-import { createWinnings } from "../src/page/winnings.ts";
+import { rememberedIn } from "../src/page/keeping.ts";
 import { rankOf } from "../src/page/grade.ts";
 import { scoreOf } from "../src/rules/score.ts";
-import { startRun } from "../src/rules/state.ts";
 import type { PlayState } from "../src/rules/types.ts";
 import { boardNames, boardWords, rankWords } from "../src/script/board.ts";
-import { byId, loadPage, recorder } from "./support/dom.ts";
+import { byId } from "./support/dom.ts";
 import { inLair, won } from "./support/second-states.ts";
+import {
+  openPage,
+  press,
+  settle,
+  setUp,
+  shutPage,
+  start,
+} from "./support/winnings.ts";
 
 // What a player wins, as the page gives it: a card with each medal, the cards at the end of the second quest, the final score's own, and a
 // place on the leaderboard; and all of it kept.
-beforeEach(() => {
-  loadPage();
-  vi.stubGlobal("Path2D", class {});
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => recorder().context as never,
-  );
-  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
-    "data:image/png;base64,AA==",
-  );
-});
-const press = (code: string): void =>
-  void window.dispatchEvent(
-    new KeyboardEvent("keydown", { cancelable: true, code }),
-  );
-// What a test left open listens to the one window: it is shut.
-afterEach(() => {
-  for (let k = 0; k < 3; k += 1) press("Escape");
-});
-const settle = async (): Promise<void> => {
-  for (let k = 0; k < 12; k += 1) await Promise.resolve();
-};
-const start: PlayState = { ...startRun(3), tick: 100, world: 100 };
-const setUp = (state: PlayState = start) => {
-  const save = vi.fn(() => Promise.resolve());
-  let paused = false;
-  const pause = {
-    paused: () => paused,
-    set: vi.fn((on: boolean) => {
-      paused = on;
-    }),
-    subscribe: () => () => undefined,
-    toggle: () => {
-      paused = !paused;
-    },
-  };
-  const keeping = createKeeping(
-    { progress: { save } } as never,
-    pause as never,
-  );
-  const badges = { earn: vi.fn() };
-  const winnings = createWinnings({
-    badges,
-    choice: () => ({ dragon: "tiger", outfit: "street" }),
-    figure: () => Promise.resolve(null),
-    keeping,
-    pause,
-    running: () => true,
-    seed: () => 3,
-    sfx: vi.fn(),
-    state: () => state,
-    titles: () => new Map([["first-shard", "First shard"]]),
-  });
-  const ids = () => winnings.cards.list().map((card) => card.id);
-  return { badges, ids, keeping, pause, save, winnings };
-};
+beforeEach(openPage);
+afterEach(shutPage);
 const end: PlayState = { ...won(), tick: 9_000, world: 9_000 };
 
 describe("what the player wins", () => {
@@ -100,6 +53,7 @@ describe("what the player wins", () => {
     expect(hung?.alt).toBe("Legend of the Lair");
     // The same again is no better.
     expect(winnings.finished(end)).toBe(false);
+    expect(ids()).toHaveLength(5);
   });
 
   it("is no final score until a quest is won, but a place on the board all the same", () => {
@@ -214,6 +168,7 @@ describe("what is kept", () => {
     byId("sound").querySelector("button")?.click();
     const remembered = {
       cards: winnings.cards.list(),
+      cardsUp: false,
       lair: false,
       progress: {
         best: 5,
@@ -226,6 +181,15 @@ describe("what is kept", () => {
     // What is remembered of the player now here takes the place of everything held: nothing of the last one's stays.
     keeping.adopt(remembered);
     expect(keeping.lair()).toBe(false);
+    expect(keeping.cardsUp()).toBe(false);
+    // (They are held up unless the player has said not to.)
+    expect(rememberedIn({ cardsUp: false }).cardsUp).toBe(false);
+    expect(rememberedIn({ cardsUp: "no" }).cardsUp).toBe(true);
+    expect(rememberedIn(null).cardsUp).toBe(true);
+    keeping.showCards(true);
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cardsUp: true }),
+    );
     expect(keeping.best()).toBe(5);
     expect(keeping.registered()).toEqual({ copies: 0, owner: 0 });
     // A player with no cards or runs has none in the next thing saved either.

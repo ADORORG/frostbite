@@ -162,8 +162,8 @@ main[data-mood="title"] .overlay > .speech {
     inset-block: 17% 54%;
   }
 }
-/* With something held up close, only its own words: the credits wait for it. */
-.stage:has(> .examine:not([hidden])) > :is(.after, .overlay) {
+/* With something held up close, only its own words: the credits wait for it, and so does the carousel. */
+.stage:has(> .examine:not([hidden])) > :is(.after, .lobby, .overlay) {
   visibility: hidden;
 }
 .stage:has(> .examine:not([hidden])) .credits-roll.rolling {

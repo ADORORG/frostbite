@@ -8254,6 +8254,27 @@
     },
     {
       "h": 0,
+      "name": "div.examine-give",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-share",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-save",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div.examine-buttons",
       "w": 0,
       "x": 0,
@@ -8275,14 +8296,14 @@
     },
     {
       "h": 0,
-      "name": "button#examine-next",
+      "name": "button#examine-done",
       "w": 0,
       "x": 0,
       "y": 0
     },
     {
       "h": 0,
-      "name": "button#examine-share.examine-share",
+      "name": "button#examine-next",
       "w": 0,
       "x": 0,
       "y": 0
@@ -9887,6 +9908,27 @@
     },
     {
       "h": 0,
+      "name": "div.examine-give",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-share",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button#examine-save",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
       "name": "div.examine-buttons",
       "w": 0,
       "x": 0,
@@ -9908,14 +9950,14 @@
     },
     {
       "h": 0,
-      "name": "button#examine-next",
+      "name": "button#examine-done",
       "w": 0,
       "x": 0,
       "y": 0
     },
     {
       "h": 0,
-      "name": "button#examine-share.examine-share",
+      "name": "button#examine-next",
       "w": 0,
       "x": 0,
       "y": 0

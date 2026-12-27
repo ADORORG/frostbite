@@ -106,9 +106,9 @@ export function createScreen(
       // The face in the corner is painted again whenever the chosen dragon changes.
       const next = depth?.face.now() ?? null;
       if (next !== face && showPortrait(next)) face = next;
-      // While something is held up, the readouts, the backpack and the dragon's words wait behind it.
+      // While something is held up, the readouts, the backpack, the dragon's words and the card over the screen wait behind it.
+      layer.show(frame.close === undefined ? frame.card : null);
       if (frame.close !== undefined) return;
-      layer.show(frame.card);
       if (frame.scene !== undefined && frame.scene !== null) {
         speech.tell(frame.saying ?? null, frame.time);
         return;

@@ -8,6 +8,8 @@ import { element } from "./elements.ts";
 // a picture works in any frame), and the link is there to select.
 export interface Album {
   open(id: CardId): void;
+  // Shows this very card, and saves or shares it at once: for the buttons beside one that is held up.
+  take(card: CardFacts, how: "save" | "share"): void;
   isOpen(): boolean;
 }
 
@@ -48,14 +50,17 @@ export function createAlbum(
     if (drawn === null) return;
     image.src = drawn.toDataURL("image/png");
     image.alt = `${cards().titleOf(card.id)}. ${lineOf(card.id)}`;
-    drawn.toBlob((blob) => {
-      if (blob !== null && ticket === asked)
-        file = new File([blob], nameOf(card), { type: "image/png" });
-    }, "image/png");
+    await new Promise<void>((done) =>
+      drawn.toBlob((blob) => {
+        if (blob !== null && ticket === asked)
+          file = new File([blob], nameOf(card), { type: "image/png" });
+        done();
+      }, "image/png"),
+    );
   };
-  const show = (card: CardFacts): void => {
+  const show = (card: CardFacts): Promise<void> => {
     hint.textContent = cardWords.hint;
-    void strike(card);
+    return strike(card);
   };
   const taken = (card: CardFacts): void => {
     cards().taken();
@@ -65,7 +70,7 @@ export function createAlbum(
     const all = cards().list();
     const at = all.findIndex((card) => card.id === shown?.id);
     const other = all[(at + by + all.length) % all.length];
-    if (other !== undefined) show(other);
+    if (other !== undefined) void show(other);
   };
   const close = (): void => {
     box.hidden = true;
@@ -76,7 +81,7 @@ export function createAlbum(
   previous.addEventListener("click", () => turn(-1));
   next.addEventListener("click", () => turn(1));
   shut.addEventListener("click", close);
-  save.addEventListener("click", () => {
+  const saveIt = (): void => {
     if (shown === null || image.src === "") return;
     const anchor = document.createElement("a");
     anchor.href = image.src;
@@ -87,10 +92,10 @@ export function createAlbum(
     anchor.remove();
     hint.textContent = cardWords.saved;
     taken(shown);
-  });
-  send.addEventListener("click", () => {
+  };
+  const shareIt = (): void => {
     const card = shown;
-    if (card === null) return;
+    if (card === null || send.hidden) return;
     const data: ShareData = {
       text: `${lineOf(card.id)} ${cardWords.play} ${playAt}`,
       title: `${cardWords.game[0]} ${cardWords.game[1]}`,
@@ -107,7 +112,9 @@ export function createAlbum(
         hint.textContent = left ? cardWords.hint : cardWords.unshared;
       },
     );
-  });
+  };
+  save.addEventListener("click", saveIt);
+  send.addEventListener("click", shareIt);
   copy.addEventListener("click", () => {
     const byHand = (): void => {
       link.focus();
@@ -137,20 +144,25 @@ export function createAlbum(
   box.addEventListener("click", (event) => {
     if (event.target === box) close();
   });
+  const enter = (card: CardFacts): Promise<void> => {
+    onOpen();
+    const more = cards().list().length > 1;
+    previous.hidden = !more;
+    next.hidden = !more;
+    box.hidden = false;
+    shut.focus({ preventScroll: true });
+    return show(card);
+  };
   return {
     isOpen: () => !box.hidden,
     open(id) {
       const card = cards()
         .list()
         .find((one) => one.id === id);
-      if (card === undefined) return;
-      onOpen();
-      const more = cards().list().length > 1;
-      previous.hidden = !more;
-      next.hidden = !more;
-      box.hidden = false;
-      shut.focus({ preventScroll: true });
-      show(card);
+      if (card !== undefined) void enter(card);
+    },
+    take(card, how) {
+      void enter(card).then(how === "save" ? saveIt : shareIt);
     },
   };
 }

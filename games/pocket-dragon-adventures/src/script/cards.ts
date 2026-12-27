@@ -135,14 +135,21 @@ export const cardWords = {
   game: ["Pocket Dragon", "Adventures", "Dungeon Quest"],
   hint: "Right-click the card, or press and hold it, to save or copy the picture.",
   kind: "Dragon card",
+  // Above one just won, and below it.
+  fresh: "New card!",
+  auto: "Show me each card as I win it",
+  onward: ["Keep playing (E)", "Keep playing"],
+  following: "Next card",
+  back: ["Put it back (E)", "Put it back"],
   ultimate: {
     "quest-one": "Quest 1 complete",
     "quest-two": "Quest 2 complete",
   },
-  look: "Turn it over: it shines. Then stash it in your backpack.",
+  look: "Turn it over: it shines.",
   play: "Come and play!",
   save: "Save the picture",
-  saved: "If nothing was saved, press and hold the card and choose to save it.",
+  saved:
+    "If nothing was saved, right-click the card, or press and hold it, and save it there.",
   select: "Press Ctrl+C (or Cmd+C) to copy the link.",
   share: "Share",
   shareCard: "Share this card",

@@ -27,7 +27,13 @@ export const byId = <Tag extends HTMLElement = HTMLElement>(
 export function pointer(
   target: EventTarget,
   type: string,
-  fields: { id?: number; kind?: string; x?: number; y?: number } = {},
+  fields: {
+    first?: boolean;
+    id?: number;
+    kind?: string;
+    x?: number;
+    y?: number;
+  } = {},
 ): void {
   const event = new MouseEvent(type, {
     bubbles: true,
@@ -36,6 +42,7 @@ export function pointer(
     clientY: fields.y ?? 0,
   });
   Object.defineProperties(event, {
+    isPrimary: { value: fields.first ?? false },
     pointerId: { value: fields.id ?? 1 },
     pointerType: { value: fields.kind ?? "touch" },
   });

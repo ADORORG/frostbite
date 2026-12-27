@@ -78,8 +78,44 @@
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
 }
-#examine-stash {
+#examine-stash,
+#examine-done {
   flex: 1;
+  padding-inline: 0.5em;
+}
+/* What can be done with a card, before anything else: it is what a card is for. */
+.examine-give {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5em;
+  margin-block-start: 0.3em;
+}
+.examine-give:not(:has(button:not([hidden]))),
+.examine-card [hidden] {
+  display: none;
+}
+.examine-give button {
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding-inline: 0.5em;
+  border-color: rgb(255 236 180 / 0.9);
+  background: linear-gradient(180deg, #ffe08a, #f0a63a 62%, #d98420);
+  color: #2a1503;
+  font-weight: 700;
+  text-shadow: none;
+}
+/* One just won comes up in the middle of things: its words follow it, and its buttons answer once it has been seen. */
+.examine[data-fresh="true"] .examine-card {
+  animation: examine-in 0.5s 0.35s ease-out both;
+}
+.examine[data-fresh="true"] .examine-kind {
+  color: var(--cream);
+  font-size: 1em;
+  font-weight: 700;
+}
+/* (The other medals won with it are on their own cards.) */
+body:has(.examine:not([hidden])) > .badge-reveal {
+  visibility: hidden;
 }
 .examine-hint,
 .examine-auto {
@@ -97,6 +133,22 @@
     inset-inline: 5%;
     inline-size: auto;
     transform: none;
+  }
+  /* A card is taller than any find, so its words are fewer. */
+  .examine:has(.examine-give button:not([hidden]))
+    :is(.examine-look, .examine-hint) {
+    display: none;
+  }
+}
+/* A phone on its side is not tall enough for all of it. */
+@container stage (max-height: 26rem) {
+  .examine-card {
+    gap: 0.35em;
+    padding: 0.8em 1em;
+  }
+  .examine-look,
+  .examine-hint {
+    display: none;
   }
 }
 .pack-look {

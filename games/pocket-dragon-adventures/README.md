@@ -257,9 +257,14 @@ dragons hatch and follow; only then does the lift go up.
 - **A card for everything worth bragging about** (`src/card/`, `src/script/cards.ts`): every milestone, every step up of every skill, the
   whole flute, the first full bar of plasma, every secret, the go-kart's time, and three at the end (the rocket stopped, Defu beaten, the
   ancient dragon). Each quest finished gives the grandest, a great card with its own burst of light; the second quest's hangs in the credits
-  and on the last title. A card shows the player's own dragon in its own outfit, how the run stood and where to play. The big ones are held
-  up; all are kept in the backpack, can be turned over, and can be saved or shared (where the frame allows). On every back is Defu's own
-  dragon heart medallion on dragon scales (`back.ts`), a picture taken of the very pendant she wears.
+  and on the last title. A card shows the player's own dragon in its own outfit, how the run stood and where to play. On every
+  back is Defu's own dragon heart medallion on dragon scales (`back.ts`), a picture taken of the very pendant she wears.
+- **Every card comes up as it is won** (`src/page/dealing.ts`, `examine.ts`), in every run it is won in: its medal flies, the run stops, the
+  card whirls in to be turned over, and beside it are "Share this card" and "Save the picture" (`share.ts`, which says how to do it by hand
+  where the frame forbids it), then "Keep playing". Several come one after another, or are all put by at once. None comes in a scene, the
+  escape, the drive or the rocket's floor, nor until a hop has landed: it waits, and one won as a run ends comes up on the last screen or
+  over the carousel. For its first moment no key puts it down, for the player is in the middle of something. A tick box on the card turns
+  this off, and is remembered. One of each is kept in the backpack: the best of the times and the finishes, and the last one won of the rest.
 - **Every card is registered** (`src/card/seal/`, `src/page/register.ts`): in fine print right under its picture stand when it was won, a number for
   the player and one for the run, the kind of device, and which copy it is; then a code, and the same code as two rows of small bars. The code
   holds all of that and how the run stood (score, honor, $DUN, eggs, shards, time, final score), scrambled and closed with a check. Every copy
@@ -271,7 +276,7 @@ dragons hatch and follow; only then does the lift go up.
   their progress, and the device is only `computer`, `phone` or `tablet`.
 - **The final score** (`src/page/grade.ts`) is out of ten thousand: thirty parts in a hundred for how far through the two quests the dragon
   got, twenty for speed, twenty for what it found, fifteen for milestones and fifteen for the health it had left. It gives a rank (S, Ancient
-  Legend, down to E, Little Spark) and has a card of its own, held up last, which only a better one replaces. It is the page's own sum: the
+  Legend, down to E, Little Spark) and has a card of its own, held up last; the backpack keeps the best. It is the page's own sum: the
   platform reads the score, which a replay checks.
 - **The leaderboard** (`src/page/board.ts`, `runs.ts`) opens from the carousel and the credits: the final score with its rank and its five
   marks, then the score, each quest's time, the go-kart's, things found, $DUN and milestones. They are the player's own runs: the best
@@ -288,7 +293,7 @@ takes the dragon in its claws, flies it over the next few traps and sets it down
 Whatever the dragon picks up (a relic, a key, an egg, a gift, the satchel, the first shard and the first potion) is **held up close**, the
 run waiting behind it: drag it (or use the arrows) to turn it, scroll or pinch to look nearer, and stash it in the backpack (E, Enter, or
 the button), which it flies into. The backpack's list opens the same view again. It never comes up in the escape or on the road, and a tick
-box turns it off. `src/page/examine.ts`, `finds.ts`; the little stage it stands on is `src/view/close-up/`.
+box turns it off. `src/page/examine.ts`, `turning.ts`, `finds.ts`; the little stage it stands on is `src/view/close-up/`.
 
 ## Controls
 
@@ -314,7 +319,9 @@ box turns it off. `src/page/examine.ts`, `finds.ts`; the little stage it stands 
 
 The buttons under the screen do the same for a mouse or a keyboard's Tab. On a touch screen a thumb pad appears wherever the thumb lands
 (a faint one waits low on the left until the first drag), its knob following the drag and its ring trailing a long one, and a finger on
-the screen never scrolls or zooms the page. The line of readouts gives way there: the score sits with the honor and $DUN under the
+the screen never scrolls or zooms the page. The thumb is heard on the whole stage (`src/page/thumb.ts`) and the screen is set above the world
+in `styles.css`: Safari, and so every browser on an iPhone, lays a three-dimensional canvas over the plain one that follows it, and a screen
+that listened for itself was never touched there. The line of readouts gives way there: the score sits with the honor and $DUN under the
 backpack, which moves to the top right, and the action buttons show only while a run is played.
 
 ## Layout of the source
