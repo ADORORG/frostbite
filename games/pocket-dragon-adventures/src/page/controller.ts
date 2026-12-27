@@ -1,5 +1,6 @@
 import { takeInHand } from "../in-hand.ts";
 import type { Hands } from "./controls.ts";
+import type { Picker } from "./picker.ts";
 import {
   type Act,
   acts,
@@ -11,7 +12,8 @@ import {
 
 // The player's hands on a controller or a joystick. It has no events of its own, so it is read once a frame. In a run the stick (or the
 // cross, or a joystick's hat) steers, and each button is the key that does the same (`keys`), pressed and let go of, so that whatever
-// listens for keys hears it too: the carousel, a card held up, the leaderboard, the credits. There the stick is the arrows.
+// listens for keys hears it too: the carousel, a card held up, the leaderboard, the credits. There the stick is the arrows, and the two
+// buttons on the shoulders go from button to button (`picker.ts`). While the backpack is open in a run, the cross does.
 type KeyOf = readonly [code: string, key: string];
 const arrows = {
   down: ["ArrowDown", "ArrowDown"],
@@ -54,6 +56,8 @@ export interface Joined {
   readonly hands: Pick<Hands, "running" | "steer">;
   // Whether the credits after a run are what is going on.
   readonly after: () => boolean;
+  // The highlight that goes from button to button.
+  readonly picker: Picker;
 }
 
 let sending = false;
@@ -75,13 +79,15 @@ const send = ([code, key]: KeyOf, down: boolean, repeat = false): void => {
 export function createController(
   to: Joined,
 ): (pads: readonly (PadLike | null)[], time: number) => void {
-  const held = new Map<Act, KeyOf>();
+  // What is down, and the key to let go of with it, if it is one.
+  const held = new Map<Act, KeyOf | null>();
   // What a joystick's hat said when it was first seen: until it says something else, it is at rest.
   const rests = new Map<string, number>();
   let using = "";
   let sent: Push | null = null;
   let fast = false;
   let arrow: KeyOf | null = null;
+  let crossed = 0;
   let pressAt = 0;
 
   // A joystick's hat is an axis of its own, with eight ways round from straight up.
@@ -98,16 +104,22 @@ export function createController(
     const button = place === null ? undefined : pad.buttons[place];
     return button?.pressed === true || (button?.value ?? 0) > 0.35;
   };
-  const pushOf = (pad: PadLike): Push | null => {
-    const cross = (place: number): number =>
+  const crossOf = (pad: PadLike): Push => {
+    const at = (place: number): number =>
       kindOf(pad) === "standard" && down(pad, place) ? 1 : 0;
     const hat = hatOf(pad);
-    const x = (pad.axes[0] ?? 0) + cross(15) - cross(14) + hat.x;
-    const y = cross(12) - cross(13) - (pad.axes[1] ?? 0) + hat.y;
+    return { x: at(15) - at(14) + hat.x, y: at(12) - at(13) + hat.y };
+  };
+  const pushOf = (pad: PadLike): Push | null => {
+    const cross = to.picker.packed() ? { x: 0, y: 0 } : crossOf(pad);
+    const x = (pad.axes[0] ?? 0) + cross.x;
+    const y = cross.y - (pad.axes[1] ?? 0);
     return Math.hypot(x, y) < dead ? null : { x, y };
   };
   const about = (pad: PadLike): boolean =>
-    pushOf(pad) !== null || acts.some((act) => down(pad, placeOf(pad, act)));
+    pushOf(pad) !== null ||
+    Math.hypot(crossOf(pad).x, crossOf(pad).y) >= dead ||
+    acts.some((act) => down(pad, placeOf(pad, act)));
 
   // The key a button is now: in a run its own; out of one, the bottom button and Start go on and the right one goes back.
   const keyFor = (act: Exclude<Act, "run">): KeyOf => {
@@ -153,8 +165,27 @@ export function createController(
       pressAt = time + againEvery;
     }
   };
+  // The cross, in the backpack: right or down is on, left or up is back.
+  const pick = (pad: PadLike): void => {
+    const { x, y } = crossOf(pad);
+    const way = Math.hypot(x, y) < dead ? 0 : x - y > 0 ? 1 : -1;
+    if (way !== crossed && way !== 0) to.picker.step(way);
+    crossed = way;
+  };
+  // What a button does as it goes down; returns the key to let go of afterwards, if it is one.
+  const press = (act: Act): KeyOf | null => {
+    const free = !to.playing();
+    if (free && (act === "run" || act === "nova")) {
+      to.picker.step(act === "run" ? -1 : 1);
+      return null;
+    }
+    if (act === "run" || (act === "hop" && to.picker.press())) return null;
+    const key = keyFor(act);
+    send(key, true);
+    return key;
+  };
   const letGo = (): void => {
-    for (const key of held.values()) send(key, false);
+    for (const key of held.values()) if (key !== null) send(key, false);
     held.clear();
     steer(null, false);
     point(null, 0);
@@ -184,6 +215,8 @@ export function createController(
     if (active) takeInHand(namesOf(pad));
     const push = pushOf(pad);
     if (to.playing()) {
+      if (to.picker.packed()) pick(pad);
+      else to.picker.drop();
       point(null, time);
       const far = push === null ? 0 : Math.hypot(push.x, push.y);
       const run = placeOf(pad, "run");
@@ -193,16 +226,12 @@ export function createController(
       point(push, time);
     }
     for (const act of acts) {
-      if (act === "run") continue;
       const now = down(pad, placeOf(pad, act));
       const before = held.get(act);
-      if (now && before === undefined) {
-        const key = keyFor(act);
-        held.set(act, key);
-        send(key, true);
-      } else if (!now && before !== undefined) {
+      if (now && before === undefined) held.set(act, press(act));
+      else if (!now && before !== undefined) {
         held.delete(act);
-        send(before, false);
+        if (before !== null) send(before, false);
       }
     }
   };

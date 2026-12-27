@@ -113,7 +113,13 @@ export function createPack(look: (find: Find) => void = () => {}): Pack {
   };
   button.addEventListener("click", toggle);
   // Looking through it keeps it open.
-  for (const kind of ["pointerdown", "pointermove", "wheel", "scroll"])
+  for (const kind of [
+    "pointerdown",
+    "pointermove",
+    "wheel",
+    "scroll",
+    "picked",
+  ])
     panel.addEventListener(kind, use, { passive: true });
   document.addEventListener("keydown", (event) => {
     const typing =

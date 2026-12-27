@@ -325,6 +325,8 @@ when pushed right over. Out of a run the stick is the arrows, A goes on and B go
 the credits need nothing else. On a phone the thumb's ring and buttons leave the picture while a controller is in hand, and pausing says what
 every button does.
 
+A controller has no pointer, so a highlight goes from button to button for it (`src/page/picker.ts`): LB and RB carry it over whatever is open (a card's Share and Save, the album, the leaderboard, the first screen, the pause) and A presses it. While the backpack is open in a run the cross, or a joystick's hat, picks from it and the stick still walks. It never lands on anything hidden from the player.
+
 The buttons under the screen do the same for a mouse or a keyboard's Tab. On a touch screen a thumb pad appears wherever the thumb lands
 (a faint one waits low on the left until the first drag), its knob following the drag and its ring trailing a long one, and a finger on
 the screen never scrolls or zooms the page. The thumb is heard on the whole stage (`src/page/thumb.ts`) and the screen is set above the world

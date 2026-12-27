@@ -4,6 +4,7 @@ import { attachController } from "./controller.ts";
 import { attachKeyboard, type Hands } from "./controls.ts";
 import { tappedHands } from "./hands.ts";
 import { attachLiquid } from "./liquid.ts";
+import { createPicker } from "./picker.ts";
 import { attachTouch } from "./thumb.ts";
 
 // Every way there is to play, joined to the page at once: a keyboard, a finger, and a controller or a joystick (and the way its buttons
@@ -25,5 +26,9 @@ export function attachHands(
   whenInHand(() => {
     main.dataset.hand = inHand() === null ? "" : "controller";
   });
-  return attachController(main, { ...about, hands });
+  return attachController(main, {
+    ...about,
+    hands,
+    picker: createPicker(about.playing),
+  });
 }

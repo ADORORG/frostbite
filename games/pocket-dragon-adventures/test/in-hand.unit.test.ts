@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { byHand, inHand, takeInHand } from "../src/in-hand.ts";
 import { attachHands } from "../src/page/attach.ts";
 import { attachController, padsNow } from "../src/page/controller.ts";
+import { createPicker } from "../src/page/picker.ts";
 import { piecesOf } from "../src/page/keycaps.ts";
 import { acts, namesOf } from "../src/page/pads.ts";
 import { nearLines } from "../src/script/nearby.ts";
@@ -144,6 +145,7 @@ describe("the page, with a controller", () => {
       attachController(main, {
         after: () => false,
         hands: made,
+        picker: createPicker(() => true),
         playing: () => true,
       })(0),
     ).not.toThrow();

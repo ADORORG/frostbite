@@ -77,7 +77,7 @@ export function noteFor(phase: Phase): string {
   return byHand(
     "Press Enter to start the quest.",
     "Tap the screen to start the quest.",
-    "Press Space to start the quest.",
+    "Press Space to start the quest. Shift and X pick any other button.",
   );
 }
 

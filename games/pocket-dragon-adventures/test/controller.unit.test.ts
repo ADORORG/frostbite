@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { inHand, takeInHand } from "../src/in-hand.ts";
 import { createController } from "../src/page/controller.ts";
 import { attachKeyboard } from "../src/page/controls.ts";
+import { createPicker } from "../src/page/picker.ts";
 import { kindOf, namesOf, type PadLike } from "../src/page/pads.ts";
 import { loadPage } from "./support/dom.ts";
 import { hands } from "./support/hands.ts";
@@ -22,6 +23,7 @@ const set = () => {
   const { calls, made } = hands();
   const read = createController({
     after: () => after,
+    picker: createPicker(() => playing),
     hands: { ...made, running: () => going },
     playing: () => playing,
   });
