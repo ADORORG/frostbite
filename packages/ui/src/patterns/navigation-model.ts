@@ -1,7 +1,8 @@
 // How the shell groups the flat list of navigation links. The areas mirror the manifest's navigation
 // areas (`@frostbite/shared/features`); a link whose area is missing here fails to type-check where a page hands
 // its navigation to the shell, so the two cannot drift.
-export type ShellArea = "account" | "admin" | "footer" | "main" | "studio";
+export type ShellArea =
+  "account" | "admin" | "credit" | "footer" | "main" | "studio";
 
 // "page" is the page being shown, "section" the section it sits inside.
 export type ShellCurrent = "page" | "section";
@@ -36,6 +37,7 @@ export interface ShellNavigationModel {
   readonly active: ShellWorkArea | null;
   readonly areas: readonly ShellWorkArea[];
   readonly breadcrumb: readonly ShellCrumb[];
+  readonly credit: readonly ShellNavigationItem[];
   readonly footer: readonly ShellNavigationItem[];
   readonly main: readonly ShellNavigationItem[];
 }
@@ -90,6 +92,7 @@ export function buildNavigationModel(
       active === undefined || current === undefined
         ? []
         : breadcrumbFor(active, current),
+    credit: inArea(items, "credit"),
     footer: inArea(items, "footer"),
     main: inArea(items, "main"),
   };

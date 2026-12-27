@@ -1340,6 +1340,9 @@ importers:
       '@frostbite/plugin-kit':
         specifier: workspace:*
         version: link:../../packages/plugin-kit
+      '@frostbite/scenes':
+        specifier: workspace:*
+        version: link:../../packages/scenes
       '@repo/ui':
         specifier: workspace:*
         version: link:../../packages/ui

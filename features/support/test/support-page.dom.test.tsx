@@ -1,7 +1,8 @@
+import { ScenesProvider } from "@frostbite/scenes/react";
 import { button, click, mount, settle, textOf } from "@frostbite/test-kit/dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { supportWords } from "../src/domain/copy.ts";
+import { supportPerks, supportWords } from "../src/domain/copy.ts";
 import { SupportPage } from "../src/ui/support-page.tsx";
 
 const address = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
@@ -10,7 +11,12 @@ const clipboard = (writeText: (text: string) => Promise<void>) =>
     configurable: true,
     value: { writeText },
   });
-const page = () => mount(<SupportPage address={address} navigation={[]} />);
+const page = () =>
+  mount(
+    <ScenesProvider>
+      <SupportPage address={address} navigation={[]} />
+    </ScenesProvider>,
+  );
 
 afterEach(() => vi.useRealTimers());
 
@@ -20,6 +26,15 @@ describe("the support page", () => {
     expect(textOf(container)).toContain(supportWords.intro);
     expect(container.querySelector("code")?.textContent).toBe(address);
     expect(textOf(container)).toContain(supportWords.warning);
+  });
+
+  it("names each thing a coin keeps going, under a coin that is only decoration", async () => {
+    const container = await page();
+    for (const { title } of supportPerks)
+      expect(textOf(container)).toContain(title);
+    expect(
+      container.querySelector(".support-coin")?.getAttribute("aria-hidden"),
+    ).toBe("true");
   });
 
   it("copies exactly the address it shows, and says so for a moment", async () => {

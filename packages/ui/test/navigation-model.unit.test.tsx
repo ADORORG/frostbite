@@ -29,6 +29,11 @@ describe("navigation model", () => {
     expect(model.main.map(({ label }) => label)).toEqual(["Collections"]);
     expect(model.account.map(({ href }) => href)).toEqual(["/account"]);
     expect(model.footer.map(({ href }) => href)).toEqual(["/creators"]);
+    expect(
+      buildNavigationModel([
+        { area: "credit", href: "/support", label: "Support" },
+      ]).credit.map(({ href }) => href),
+    ).toEqual(["/support"]);
     expect(model.areas.map(({ label }) => label)).toEqual(["Studio", "Admin"]);
     expect(model.areas[0]?.items.map(({ href }) => href)).toEqual([
       "/studio",

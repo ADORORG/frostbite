@@ -1,7 +1,7 @@
 # `@frostbite/feature-support`
 
-The donation page (`/support`) and the footer link to it: what a donation is for, a Bitcoin mainnet address shown whole, and a button
-that copies it. The platform holds no money and watches no payment; a donor sends it from their own wallet.
+The donation page (`/support`) and the link to it beside the builder's credit in the footer (navigation area `credit`): an "insert
+coin" screen, a Bitcoin mainnet address shown whole with a button that copies it, and what a donation keeps going. The platform holds no money and watches no payment; a donor sends it from their own wallet.
 
 ## Public API
 
@@ -15,11 +15,12 @@ the platform at start. It is mainnet whatever network the deployment's beta runs
 ## Invariants
 
 - The address shown and the address copied are the one configured.
+- The coin turns and the snow falls only while the platform's animations play.
 - "Copied" is said only after the browser accepted the copy.
 
 ## Dependencies
 
-`@frostbite/chain` (address check), `@frostbite/plugin-kit`, `@repo/ui`.
+`@frostbite/chain` (address check), `@frostbite/plugin-kit`, `@frostbite/scenes` (falling snow, motion setting), `@repo/ui`.
 
 ## Verification
 

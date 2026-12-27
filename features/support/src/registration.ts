@@ -19,7 +19,7 @@ export function createSupportFeature(address: string) {
       navigation: [
         {
           access: { kind: "public" },
-          area: "footer",
+          area: "credit",
           href: supportPath,
           label: supportWords.navigationLabel,
         },

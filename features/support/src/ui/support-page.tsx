@@ -1,7 +1,14 @@
 import type { NavigationItem } from "@frostbite/plugin-kit/navigation";
-import { CopyButton, PageFrame } from "@repo/ui/arcade";
+import {
+  AppShell,
+  CopyButton,
+  SectionBlock,
+  Tile,
+  TileGrid,
+} from "@repo/ui/arcade";
 
-import { supportWords } from "../domain/copy.ts";
+import { supportPerks, supportWords } from "../domain/copy.ts";
+import { CoinHero } from "./coin-hero.tsx";
 
 export function SupportPage({
   address,
@@ -11,18 +18,26 @@ export function SupportPage({
   readonly navigation: readonly NavigationItem[];
 }) {
   return (
-    <PageFrame
-      eyebrow={supportWords.eyebrow}
-      heading={supportWords.heading}
-      intro={supportWords.intro}
-      navigation={navigation}
-    >
-      <div className="support-address">
-        <h2>{supportWords.addressLabel}</h2>
-        <code className="support-address__value">{address}</code>
-        <CopyButton text={address} words={supportWords} />
-        <p>{supportWords.warning}</p>
+    <AppShell homeHref="/" navigation={navigation}>
+      <CoinHero />
+      <div className="support-body">
+        <section className="support-slot">
+          <h2>{supportWords.slotHeading}</h2>
+          <p className="support-slot__label">{supportWords.addressLabel}</p>
+          <code className="support-slot__address">{address}</code>
+          <CopyButton text={address} words={supportWords} />
+          <p className="support-slot__warning">{supportWords.warning}</p>
+        </section>
+        <SectionBlock title={supportWords.perksHeading}>
+          <TileGrid>
+            {supportPerks.map(({ text, title }) => (
+              <Tile key={title} title={title}>
+                <p>{text}</p>
+              </Tile>
+            ))}
+          </TileGrid>
+        </SectionBlock>
       </div>
-    </PageFrame>
+    </AppShell>
   );
 }

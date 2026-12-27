@@ -15,9 +15,9 @@ describe("the support feature", () => {
     expect(registry.listNavigation()).toEqual([
       {
         access: { kind: "public" },
-        area: "footer",
+        area: "credit",
         href: "/support",
-        label: "Support us",
+        label: "Insert coin, keep it free",
       },
     ]);
     const match = await registry.resolvePage("/support");
