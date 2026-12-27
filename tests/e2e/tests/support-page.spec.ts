@@ -32,10 +32,11 @@ test("the support page fits the screen, passes accessibility checks and works fr
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/support");
-  await closeMatrix(page, "support-page.png");
   await skipToMain(page);
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Copy address" }),
   ).toBeFocused();
+  // Last: it hides the skip link and moves nothing else.
+  await closeMatrix(page, "support-page.png");
 });
