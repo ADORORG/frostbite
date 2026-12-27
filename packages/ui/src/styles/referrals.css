@@ -95,13 +95,6 @@
   flex-wrap: wrap;
   gap: var(--arcade-space-2);
 }
-.ref-link__live {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 
 .ref-terms {
   display: grid;

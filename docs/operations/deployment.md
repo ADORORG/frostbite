@@ -84,6 +84,8 @@ Written from the Coolify docs; not run on Coolify yet.
   It takes its jobs from the database, so it needs no public domain. One replica is enough; more are safe (the queue counts across them).
 - **Environment:** the keys in `.env.production.example` (web) and `apps/worker/.env.example` (worker), as Coolify environment variables
   at run time. `PUBLIC_BASE_URL` is the exact https origin; `TRUSTED_PROXY_HOPS` counts Coolify's proxy (probably 1).
+  `SUPPORT_BITCOIN_ADDRESS` (web) turns on the `/support` donation page and its footer link; blank has neither, and a value that is
+  not a mainnet address stops the web container at start. The compose file must be the new one for the value to reach it.
 - **Things that stopped the first Coolify deploy** (all met on a real deployment): the compose application needs _Connect to Predefined
   Network_ on, or the web container cannot resolve Coolify's Postgres by name (`EAI_AGAIN`, the migration fails, the container restarts);
   the R2 API token must be _Object Read & Write_ on both buckets (a token scoped to other buckets

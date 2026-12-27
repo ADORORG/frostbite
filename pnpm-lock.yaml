@@ -62,6 +62,9 @@ importers:
       '@frostbite/feature-referrals':
         specifier: workspace:*
         version: link:features/referrals
+      '@frostbite/feature-support':
+        specifier: workspace:*
+        version: link:features/support
       '@frostbite/feature-uploads':
         specifier: workspace:*
         version: link:features/uploads
@@ -177,6 +180,9 @@ importers:
       '@frostbite/feature-referrals':
         specifier: workspace:*
         version: link:../../features/referrals
+      '@frostbite/feature-support':
+        specifier: workspace:*
+        version: link:../../features/support
       '@frostbite/game-admin':
         specifier: workspace:*
         version: link:../../packages/game-admin
@@ -1279,6 +1285,67 @@ importers:
       drizzle-orm:
         specifier: 1.0.0-rc.4
         version: 1.0.0-rc.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.4.2(typescript@5.9.3))(zod@4.5.4)
+      react:
+        specifier: 19.2.8
+        version: 19.2.8
+    devDependencies:
+      '@frostbite/test-kit':
+        specifier: workspace:*
+        version: link:../../packages/test-kit
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@repo/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/vitest-config
+      '@types/node':
+        specifier: 26.4.0
+        version: 26.4.0
+      '@types/react':
+        specifier: ^19
+        version: 19.2.18
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.5(@types/react@19.2.18)
+      '@vitejs/plugin-react':
+        specifier: ^6.1.1
+        version: 6.1.1(vite@8.2.2(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
+      '@vitest/coverage-v8':
+        specifier: 4.1.11
+        version: 4.1.11(vitest@4.1.11)
+      eslint:
+        specifier: 10.9.1
+        version: 10.9.1(jiti@2.7.0)
+      jsdom:
+        specifier: 30.0.1
+        version: 30.0.1(@noble/hashes@2.4.0)
+      react-dom:
+        specifier: 19.2.8
+        version: 19.2.8(react@19.2.8)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.11
+        version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@26.4.0)(@vitest/coverage-v8@4.1.11)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.2.2(@types/node@26.4.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
+
+  features/support:
+    dependencies:
+      '@frostbite/chain':
+        specifier: workspace:*
+        version: link:../../packages/chain
+      '@frostbite/plugin-kit':
+        specifier: workspace:*
+        version: link:../../packages/plugin-kit
+      '@frostbite/scenes':
+        specifier: workspace:*
+        version: link:../../packages/scenes
+      '@repo/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: 19.2.8
         version: 19.2.8

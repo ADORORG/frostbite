@@ -1,5 +1,6 @@
 import { feeSourceEnvironmentDefinitions } from "./fee-definitions.ts";
 import { mailEnvironmentDefinitions } from "./mail-definitions.ts";
+import { supportEnvironmentDefinitions } from "./support-definitions.ts";
 import { telemetryEnvironmentDefinitions } from "./telemetry-definitions.ts";
 
 export const environmentNames = [
@@ -251,6 +252,7 @@ export const environmentDefinitions = [
   ...mailEnvironmentDefinitions,
   ...feeSourceEnvironmentDefinitions,
   ...telemetryEnvironmentDefinitions,
+  ...supportEnvironmentDefinitions,
 ] as const;
 
 export const environmentKeys = environmentDefinitions.map(({ key }) => key);

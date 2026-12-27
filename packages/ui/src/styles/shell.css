@@ -84,6 +84,23 @@
   color: var(--arcade-cyan);
   text-decoration-color: currentColor;
 }
+/* A link beside the credit, marked with a small arcade coin so it is found without shouting. */
+.app-footer__coin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--arcade-space-2);
+  color: var(--arcade-yellow);
+  font-size: var(--arcade-text-sm);
+  text-underline-offset: 0.25em;
+}
+.app-footer__coin::before {
+  content: "";
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 0.125rem solid var(--arcade-ember);
+  border-radius: 50%;
+  background: var(--arcade-yellow);
+}
 .app-footer {
   justify-content: space-between;
   gap: 1rem;

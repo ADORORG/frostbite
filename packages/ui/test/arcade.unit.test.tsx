@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { AccessState, ArcadeButton, StatusLamp } from "../src/arcade.js";
+import {
+  AccessState,
+  AppShell,
+  ArcadeButton,
+  StatusLamp,
+} from "../src/arcade.js";
 
 describe("arcade controls", () => {
   it("renders an anchor with its requested tone and destination", () => {
@@ -82,5 +87,21 @@ describe("arcade controls", () => {
     );
 
     expect(markup).toContain('href="/studio"');
+  });
+});
+
+describe("the footer's credit line", () => {
+  it("carries a feature's credit link beside who built the platform, not among the other links", () => {
+    const markup = renderToStaticMarkup(
+      <AppShell
+        homeHref="/"
+        navigation={[{ area: "credit", href: "/support", label: "Coin" }]}
+      >
+        x
+      </AppShell>,
+    );
+    const [about, more] = markup.split('aria-label="More"');
+    expect(about).toContain('class="app-footer__coin" href="/support"');
+    expect(more).not.toContain('href="/support"');
   });
 });
