@@ -200,6 +200,15 @@ describe("the three-dimensional view", () => {
     };
     show(before, 2);
     show(lit, farewell.end);
+    // A part of it that is over is stood in again, for a picture, and it goes on from there.
+    const again = {
+      alpha: 1,
+      previous: lit,
+      select: "zora",
+      state: lit,
+    } as const;
+    for (const part of [farewell.portrait, farewell.portrait, null])
+      expect(view.show({ ...again, part })).toBe(true);
     const grey: PlayState = {
       ...before,
       cause: "grey",
@@ -209,7 +218,7 @@ describe("the three-dimensional view", () => {
     };
     expect(intentOf(grey)).toBe("lean");
     show(grey, 7);
-    expect(made.renders).toBe(20 + farewell.end * 10 + 70);
+    expect(made.renders).toBe(20 + farewell.end * 10 + 3 + 70);
   }, 120_000);
 
   it("knows who or what the lead is with in a moment, for the camera", () => {

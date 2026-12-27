@@ -129,5 +129,32 @@ export const cardCopy = {
   },
 } as const;
 
+const passed = "Shared. Thank you for passing the light on.";
+// The words round a card held up: each pair is for a keyboard and for a thumb, with the key to press in brackets.
+export const panelCopy = {
+  blocked: [
+    "Right-click the card, copy the picture, and paste it to a friend.",
+    "Press and hold the card, then pick Share.",
+  ],
+  close: ["[E] Close", "Close"],
+  following: (left: number) => `Next card (${String(left)})`,
+  fresh: "New card!",
+  hint: [
+    "Click the card to turn it over. Right-click it to copy or save it.",
+    "Tap the card to turn it over. Press and hold it to share or save it.",
+  ],
+  play: ["[E] Keep playing", "Keep playing"],
+  saved: [
+    "Not in your downloads? Right-click the card and save it.",
+    "Not in your downloads? Press and hold the card, then save it.",
+  ],
+  shared: [passed, passed],
+  undrawn: "This browser could not draw the card.",
+  yours: "Your cards",
+} as const satisfies Record<
+  string,
+  string | readonly [string, string] | ((left: number) => string)
+>;
+
 // Where to play it.
 export const playAt = "https://signet.frostfun.app/games";

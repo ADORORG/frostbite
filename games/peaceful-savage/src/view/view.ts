@@ -40,6 +40,8 @@ export interface ViewFrame {
   readonly tugging?: boolean;
   // How the player has turned the camera.
   readonly turned?: Turned | null;
+  // A part of the farewell to stand in, in seconds, whatever it has come to: for a picture of one the player has gone past.
+  readonly part?: number | null;
 }
 
 export interface DepthView {
@@ -51,7 +53,8 @@ export interface DepthView {
   picture(find: Find, size: number): HTMLCanvasElement | null;
   // Settles once the world and the family are made and the picture can be drawn.
   readonly ready: Promise<void>;
-  show(frame: ViewFrame): void;
+  // Draws it; false where this frame was let go by.
+  show(frame: ViewFrame): boolean;
   // What has just been heard in the world, once.
   sounds(): readonly EffectName[];
   // Where a place in the world is seen, across and down the picture in shares of it; null where it is not in the picture.
@@ -89,6 +92,7 @@ export function createDepthView(
   let last: number | null = null;
   let restUntil = 0;
   let endedAt: number | null = null;
+  let standing: number | null = null;
   const looking = new Vector3();
   const seen = new Vector3();
   return {
@@ -121,7 +125,7 @@ export function createDepthView(
       // A slow picture (one drawn in software, where a frame can take a second) is drawn at most a third of the time, resting twice as
       // long as the last one took, so the page always has time to answer the player.
       const started = now();
-      if (parts === null || started < restUntil) return;
+      if (parts === null || started < restUntil) return false;
       const { family, sight, world } = parts;
       const time = now() / 1000;
       stage.fit(last === null ? 0 : (time - last) * 1_000);
@@ -137,7 +141,7 @@ export function createDepthView(
       };
       if (aside?.draw(apart, time) === true) {
         done();
-        return;
+        return true;
       }
       const shooting =
         filming?.frame(
@@ -151,6 +155,10 @@ export function createDepthView(
         shooting === null && (state.cause === "lit" || state.cause === "grey")
           ? state.cause
           : null;
+      const part = frame.part ?? null;
+      if (part !== null) endedAt = time - part;
+      if (part !== standing) operator.cut();
+      standing = part;
       endedAt =
         kind === null
           ? null
@@ -228,6 +236,7 @@ export function createDepthView(
       sight(stage.camera);
       stage.render();
       done();
+      return true;
     },
   };
 }

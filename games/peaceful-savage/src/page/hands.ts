@@ -56,7 +56,6 @@ export function handsOn(page: Holding): Hands {
     },
     cards() {
       if (cards.cards().length === 0) return;
-      if (running() && !pause.paused()) pause.set(true);
       cardPanel.open(cards.cards());
     },
     choose(option) {

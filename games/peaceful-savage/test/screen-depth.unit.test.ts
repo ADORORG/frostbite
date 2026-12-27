@@ -2,8 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { guide } from "../src/guide.ts";
-import { createCardMaker } from "../src/page/cards.ts";
-import { dealtMs } from "../src/page/card-deal.ts";
+import { createCardMaker, hugMs, posed } from "../src/page/cards.ts";
 import { createHud } from "../src/page/hud.ts";
 import { createMomentPanel } from "../src/page/moment.ts";
 import { createOverlay } from "../src/page/overlay.ts";
@@ -13,6 +12,9 @@ import { byId, loadPage } from "./support/dom.ts";
 import { drawing } from "./support/pen.ts";
 import { led } from "./support/states.ts";
 
+type Shown = Readonly<
+  Partial<Record<"hugged" | "jumped" | "part", number | null>>
+>;
 // A stand-in for the three-dimensional view: it notes what it is shown and who it films.
 const view = vi.hoisted(() => ({
   // Whose face alone was filmed, for the box they talk in.
@@ -20,7 +22,9 @@ const view = vi.hoisted(() => ({
   filmed: [] as string[],
   // How the making of it goes: over at once, unless a test holds it back or stops it.
   ready: Promise.resolve(),
-  shown: [] as { hugged?: number | null; jumped?: number | null }[],
+  // Whether it lets frames go by, as it does where one takes long to draw.
+  rests: false,
+  shown: [] as Shown[],
   sounds: [] as string[],
 }));
 vi.mock("../src/view/view.ts", () => ({
@@ -32,7 +36,10 @@ vi.mock("../src/view/view.ts", () => ({
     },
     picture: () => document.createElement("canvas"),
     ready: view.ready,
-    show: (frame: { jumped?: number | null }) => view.shown.push(frame),
+    show: (frame: Shown) => {
+      view.shown.push(frame);
+      return !view.rests;
+    },
     sounds: () => view.sounds.splice(0),
     spot: () => ({ x: 0.5, y: 0.4 }),
   }),
@@ -93,7 +100,7 @@ describe("the making of the world", () => {
 });
 
 describe("the screen, where the world can be drawn", () => {
-  it("shows the world, films whoever a card is of, deals the card, and jumps once at a time", async () => {
+  it("shows the world, films whoever a card is of, and jumps once at a time", async () => {
     drawing();
     const cards = createCardMaker();
     const heard: string[] = [];
@@ -144,19 +151,27 @@ describe("the screen, where the world can be drawn", () => {
     expect(screen.hug(1_900)).toBe(false);
     draw(1_800);
     expect(view.shown.at(-1)?.hugged).toBeCloseTo(0.1);
-    // Two cards one after the other: the second takes the first one's place, and is put away in its turn.
+    // Two cards one after the other, but none from a frame the view let go by, nor of a thing held up close.
     cards.hear({ detail: "zora", kind: "found", tick: 1 }, led(), 2_000);
     cards.hear({ detail: "ali", kind: "found", tick: 1 }, led(), 2_100);
+    view.rests = true;
     draw(3_300);
+    view.rests = false;
+    draw(3_310, { still: true });
+    expect(offered).toBe(0);
+    draw(3_320);
     draw(3_400);
     expect(view.filmed).toEqual(["zora", "ali"]);
     expect(view.faces).toContain("kai");
     expect(offered).toBe(2);
-    expect(heard.filter((one) => one === "card")).toHaveLength(2);
-    expect(byId("card-deal").hidden).toBe(false);
-    vi.advanceTimersByTime(dealtMs + 1);
-    expect(byId("card-deal").hidden).toBe(true);
-    expect(byId("card-dealt").children).toHaveLength(0);
+    // One the player has gone past the scene of: the scene is shown for it, though another card is up.
+    cards.hear({ detail: "", kind: "lit", tick: 1 }, led(), 3_400);
+    expect(view.shown.at(-1)?.part).toBeNull();
+    cards.hurry();
+    for (let k = 0; k < posed; k += 1) draw(3_500 + k, { still: true });
+    expect(view.shown.at(-1)?.part).toBe(hugMs / 1_000);
+    expect(offered).toBe(3);
+    cards.clear();
     // The card after a run waits behind the backpack while that is open, so no words lie over others.
     const layer = document.querySelector<HTMLElement>(
       "#screen + canvas[aria-hidden=true]",

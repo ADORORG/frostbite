@@ -30,7 +30,7 @@ export interface Aside {
   // Hears the news of a run. Answers null where it brings nothing to look at, or how long from now the best picture for a card will be
   // on the screen, in milliseconds (0 for this very moment).
   hear(news: News, state: PlayState): number | null;
-  readonly pack: Pick<Pack, "toggle">;
+  readonly pack: Pick<Pack, "bump" | "toggle">;
   // Whether the run stands still for it.
   readonly still: () => boolean;
 }
