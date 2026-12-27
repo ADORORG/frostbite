@@ -23,6 +23,8 @@ export interface Chooser {
       readonly chosen: number | null;
     } | null;
     readonly begin: boolean;
+    // Nothing is being played or shown: a run is over, or the carousel waits for a choice. A card may be held up.
+    readonly resting: boolean;
   };
   // Start was pressed: true if it chose (the run begins once the leap is over), or if a choice is already playing out.
   press(time: number, phase: Phase): boolean;
@@ -70,6 +72,7 @@ export function attachChooser(
       return {
         begin,
         lobby: inLobby ? { choice: lobby.choice(), chosen } : null,
+        resting: phase === "over" || (inLobby && chosen === null),
       };
     },
     phase(phase, lair) {

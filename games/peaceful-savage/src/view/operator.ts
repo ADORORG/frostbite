@@ -40,6 +40,8 @@ export interface Seeing {
 }
 
 export interface Operator {
+  // The next frame is a shot of its own.
+  cut(): void;
   frame(input: Seeing): void;
 }
 
@@ -69,6 +71,7 @@ export function createOperator(stage: Stage): Operator {
   let wasFarewell = false;
   let wasIntent: Intent = "select";
   return {
+    cut: rig.cut,
     frame(input) {
       const { dt, ending, eyes, focus, hands, lead, near, shooting, state } =
         input;

@@ -23,15 +23,23 @@ export interface Remembered {
   readonly cards: readonly CardFacts[];
   readonly runs: readonly Run[];
   readonly register: Registered;
+  // Whether each card is held up as it is won (the player's own choice, on the card).
+  readonly cardsUp: boolean;
 }
 const lairKept = (saved: unknown): boolean =>
   typeof saved === "object" &&
   saved !== null &&
   "lair" in saved &&
   saved.lair === true;
+const cardsHidden = (saved: unknown): boolean =>
+  typeof saved === "object" &&
+  saved !== null &&
+  "cardsUp" in saved &&
+  saved.cardsUp === false;
 // What the platform's saved record holds of it (nothing saved is a fresh start).
 export const rememberedIn = (saved: unknown): Remembered => ({
   cards: cardsKept(saved),
+  cardsUp: !cardsHidden(saved),
   lair: lairKept(saved),
   progress: restore(saved),
   register: registeredIn(saved),
@@ -56,6 +64,8 @@ export interface Keeping {
   // The player's number on the cards' seals, and how many copies they have saved.
   registered(): Registered;
   register(now: Registered): void;
+  cardsUp(): boolean;
+  showCards(on: boolean): void;
   readonly sound: ReturnType<typeof setUpSound<EffectName>>;
 }
 
@@ -69,6 +79,7 @@ export function createKeeping(
   let cards: readonly CardFacts[] = [];
   let runs: readonly Run[] = [];
   let register = unregistered;
+  let cardsUp = true;
   const save = (): void =>
     void client.progress.save({
       best: progress.best,
@@ -76,6 +87,7 @@ export function createKeeping(
         ...card,
         ...(won === undefined ? {} : { won: { ...won } }),
       })),
+      cardsUp,
       lair: lair || badge,
       register: { ...register },
       runs: packed(runs),
@@ -97,6 +109,11 @@ export function createKeeping(
       cards = now;
       save();
     },
+    cardsUp: () => cardsUp,
+    showCards(on) {
+      cardsUp = on;
+      save();
+    },
     finish(score) {
       const done = finishRun(progress, score);
       progress = done.progress;
@@ -114,7 +131,7 @@ export function createKeeping(
       save();
     },
     adopt(remembered) {
-      ({ cards, lair, progress, register } = remembered);
+      ({ cards, cardsUp, lair, progress, register } = remembered);
       runs = worthKeeping(remembered.runs, dayOf(Date.now()));
       sound.apply(progress.sound);
     },

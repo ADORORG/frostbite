@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { attachButtons } from "../src/page/buttons.ts";
-import { attachTouch, type Hands } from "../src/page/controls.ts";
+import type { Hands } from "../src/page/controls.ts";
+import { attachTouch } from "../src/page/thumb.ts";
 import { byId, loadPage } from "./support/dom.ts";
 
 beforeEach(loadPage);
@@ -36,7 +37,7 @@ const coarse = styles.slice(styles.lastIndexOf("@media (pointer: coarse)"));
 describe("a touch screen's thumb buttons", () => {
   it("come with a run, and the backpack stays between runs while there are share cards", () => {
     const main = byId("main");
-    const detach = attachTouch(byId("screen"), main, hands);
+    const detach = attachTouch(main, hands);
     const buttons = attachButtons(hands);
     const thumbs = [...main.querySelectorAll(".touch-buttons button")].map(
       (button) => button.textContent,

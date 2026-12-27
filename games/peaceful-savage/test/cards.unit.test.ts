@@ -1,19 +1,28 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { factsOf, setOf } from "../src/card/facts.ts";
+import { setOf } from "../src/card/facts.ts";
 import { sizes } from "../src/card/shapes.ts";
 import { createCardPanel } from "../src/page/card-panel.ts";
 import {
-  type Card,
   createCardMaker,
   flightMs,
   hugMs,
+  middleOf,
   settleMs,
   showMs,
 } from "../src/page/cards.ts";
 import type { News } from "../src/rules/types.ts";
-import { cardFor, flyingCard, showCard } from "../src/script/cards.ts";
+import {
+  cardFor,
+  flyingCard,
+  panelCopy,
+  showCard,
+} from "../src/script/cards.ts";
+import { cardsOf } from "./support/cards.ts";
 import { byId, loadPage, pointer } from "./support/dom.ts";
 import { drawing, noDrawing } from "./support/pen.ts";
 import { led } from "./support/states.ts";
@@ -23,6 +32,8 @@ const news = (kind: News["kind"], detail = ""): News => ({
   kind,
   tick: 1,
 });
+
+const settled = () => new Promise((done) => setTimeout(done, 0));
 
 beforeEach(loadPage);
 afterEach(() => {
@@ -101,6 +112,28 @@ describe("making share cards", () => {
     expect(maker.snap(screen, settleMs)?.facts.hero).toBe("kai");
   });
 
+  it("cuts the middle out of the screen, so nobody is squeezed, and keeps what it paints in the page's own memory", () => {
+    expect(middleOf({ height: 900, width: 1_600 })).toEqual([0, 0, 1_600, 900]);
+    expect(middleOf({ height: 900, width: 2_000 })).toEqual([
+      200, 0, 1_600, 900,
+    ]);
+    expect(middleOf({ height: 2_000, width: 1_600 })).toEqual([
+      0, 550, 1_600, 900,
+    ]);
+    drawing();
+    const maker = createCardMaker();
+    maker.hear(news("sparky"), led(), 0);
+    const card = maker.snap(document.createElement("canvas"), settleMs);
+    const asked = vi.mocked(HTMLCanvasElement.prototype.getContext);
+    const kept = asked.mock.contexts.filter(
+      (_, at) =>
+        JSON.stringify(asked.mock.calls[at]) ===
+        JSON.stringify(["2d", { willReadFrequently: true }]),
+    );
+    for (const picture of [card?.photo, card?.faces.front, card?.faces.back])
+      expect(kept).toContain(picture);
+  });
+
   it("takes no picture where there is no canvas to draw on", () => {
     noDrawing();
     const maker = createCardMaker();
@@ -110,16 +143,6 @@ describe("making share cards", () => {
 });
 
 describe("the share card panel", () => {
-  const cardsOf = (titles: readonly string[]): Card[] =>
-    titles.map((title) => ({
-      faces: {
-        back: document.createElement("canvas"),
-        front: document.createElement("canvas"),
-      },
-      facts: factsOf(led(), { id: "kai", line: "A line.", title }),
-      photo: document.createElement("canvas"),
-    }));
-
   it("opens on the newest card, turns through them, and changes shape", () => {
     drawing();
     const panel = createCardPanel();
@@ -143,7 +166,9 @@ describe("the share card panel", () => {
     );
     story?.click();
     expect(story?.getAttribute("aria-pressed")).toBe("true");
-    expect(byId("card-hint").textContent).toContain("press and hold");
+    expect(byId("card-title").textContent).toBe(panelCopy.yours);
+    expect(byId("card-hint").textContent).toBe(panelCopy.hint[0]);
+    expect(byId("card-panel").dataset.fresh).toBe("false");
     byId("card-close").click();
     expect(panel.isOpen()).toBe(false);
     panel.close();
@@ -191,7 +216,7 @@ describe("the share card panel", () => {
     expect(byId("card-count").textContent).toBe("2 of 2");
   });
 
-  it("tries a download, and says how to save the picture by hand when the frame forbids it", () => {
+  it("tries a download, and says how to save the picture by hand when the frame forbids it", async () => {
     drawing();
     const clicked = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
@@ -200,7 +225,10 @@ describe("the share card panel", () => {
     panel.open(cardsOf(["Kai's tower stands"]));
     byId("card-download").click();
     expect(clicked).toHaveBeenCalledOnce();
-    expect(byId("card-hint").textContent).toContain("If nothing was saved");
+    await settled();
+    expect(byId("card-hint").textContent).toBe(panelCopy.saved[0]);
+    // What to do by hand is said large.
+    expect(byId("card-panel").dataset.byhand).toBe("true");
   });
 
   it("shares the card where the browser can, and says so where it cannot", async () => {
@@ -212,20 +240,48 @@ describe("the share card panel", () => {
     );
     const panel = createCardPanel();
     panel.open(cardsOf(["The jackets are woven"]));
-    byId("card-share").click();
-    expect(byId("card-hint").textContent).toContain("Sharing is not offered");
+    const share = async (): Promise<string> => {
+      byId("card-share").click();
+      await settled();
+      return byId("card-hint").textContent;
+    };
+    const number = (): string => byId<HTMLImageElement>("card-image").alt;
+    const first = number();
+    // The picture stays as it is, for it is the one about to be pressed.
+    expect(await share()).toBe(panelCopy.blocked[0]);
+    expect(number()).toBe(first);
     const shared = vi.fn(() => Promise.resolve());
     Object.assign(navigator, { canShare: () => true, share: shared });
-    byId("card-share").click();
-    await Promise.resolve();
-    await Promise.resolve();
+    expect(await share()).toBe(panelCopy.shared[0]);
     expect(shared).toHaveBeenCalledOnce();
-    expect(byId("card-hint").textContent).toContain("Shared");
-    Object.assign(navigator, { share: () => Promise.reject(new Error("no")) });
+    expect(byId("card-panel").dataset.byhand).toBe("false");
+    expect(number()).not.toBe(first);
+    // Thought better of by the player, nothing is said; stopped by the frame, how to do it by hand.
+    const no = (name: string) => () =>
+      Promise.reject(new DOMException("no", name));
+    Object.assign(navigator, { share: no("AbortError") });
+    expect(await share()).toBe(panelCopy.shared[0]);
+    Object.assign(navigator, { share: no("NotAllowedError") });
+    expect(await share()).toBe(panelCopy.blocked[0]);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) =>
+      done(null),
+    );
+    expect(await share()).toBe(panelCopy.blocked[0]);
+    // An answer that comes after the card is put down is nobody's.
     byId("card-share").click();
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(byId("card-hint").textContent).toContain("press and hold");
+    panel.close();
+    await settled();
+    expect(panel.isOpen()).toBe(false);
+  });
+
+  it("lets a press held on the picture bring the phone's own menu, which the page switches off everywhere else", () => {
+    const styles = readFileSync(
+      join(import.meta.dirname, "../cards.css"),
+      "utf8",
+    );
+    expect(styles).toMatch(
+      /body main \.card-face \{\s*-webkit-touch-callout: default;/u,
+    );
   });
 
   it("says so when the browser cannot draw a card", () => {

@@ -151,7 +151,7 @@ describe("the fine print", () => {
     expect(registered(canvas, front, number, "gold")).toBe(front);
   });
 
-  it("is new each time a card is held up, and after each time it is saved", () => {
+  it("is new each time a card is held up, and after each time it is saved", async () => {
     const { written } = drawing();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
       () => undefined,
@@ -160,7 +160,7 @@ describe("the fine print", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "download", "set").mockImplementation(
       (name) => names.push(name),
     );
-    const panel = createCardPanel(createRegistrar(() => at));
+    const panel = createCardPanel({ number: createRegistrar(() => at) });
     const canvas = () => document.createElement("canvas");
     const card = {
       faces: { back: canvas(), front: canvas() },
@@ -169,7 +169,9 @@ describe("the fine print", () => {
     };
     panel.open([card]);
     byId("card-download").click();
+    await vi.waitFor(() => expect(names).toHaveLength(1));
     byId("card-download").click();
+    await vi.waitFor(() => expect(names).toHaveLength(2));
     panel.close();
     panel.open([card]);
     const numbers = written.filter((line) => entryOf(line) !== null);

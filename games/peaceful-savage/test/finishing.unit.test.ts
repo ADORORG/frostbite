@@ -85,9 +85,9 @@ describe("what a run has earned", () => {
     const spun: string[] = [];
     const sfx = vi.fn();
     const earning = createEarning({
-      aside: { still: () => over },
       badges: { earn: (id, title) => spun.push(`${id} ${title}`) },
       sfx,
+      still: () => over,
       titles: () => new Map([["sparky", "Sparky is found"]]),
     });
     earning.frame(0);
@@ -102,6 +102,9 @@ describe("what a run has earned", () => {
     earning.frame(200);
     earning.frame(300);
     expect(spun).toEqual(["sparky Sparky is found"]);
+    // A coin has the air to itself until it has landed.
+    expect(earning.flying(300)).toBe(true);
+    expect(earning.flying(300 + revealMs + 200)).toBe(false);
     earning.frame(300 + revealMs + 200);
     expect(spun.at(-1)).toBe("curious curious");
     earning.clear();
@@ -230,7 +233,8 @@ describe("the player's hands, on the page", () => {
     expect(page.cardPanel.open).not.toHaveBeenCalled();
     at.cards = 2;
     hands.cards();
-    expect(page.pause.set).toHaveBeenCalledWith(true);
+    // Nothing has to be resumed after: the run stands still behind them by itself.
+    expect(page.pause.set).not.toHaveBeenCalled();
     expect(page.cardPanel.open).toHaveBeenCalledOnce();
     hands.pack();
     expect(page.aside.pack.toggle).toHaveBeenCalledOnce();

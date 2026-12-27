@@ -215,7 +215,8 @@
 .badge-reveal {
   transition: opacity 0.2s;
 }
-body:has(:is(.examine, .film, .pack-panel):not([hidden])) .badge-reveal {
+body:has(:is(.examine, .film, .pack-panel, .card-panel):not([hidden]))
+  .badge-reveal {
   opacity: 0;
 }
 .stage:has(:is(.examine, .film, .pack-panel):not([hidden])) .overlay {

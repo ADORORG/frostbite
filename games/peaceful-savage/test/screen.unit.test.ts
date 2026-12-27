@@ -49,10 +49,7 @@ describe("the screen and what is over it", () => {
     });
     expect(calls.length).toBeGreaterThan(20);
     expect(made).toEqual(["Sparky is found"]);
-    // It is dealt at the side of the screen, with its own sound.
-    expect(heard).toEqual(["card"]);
-    expect(byId("card-deal").hidden).toBe(false);
-    expect(byId("card-dealt").children).toHaveLength(2);
+    expect(heard).toEqual([]);
     expect(byId("best").textContent).toBe("12");
   });
 

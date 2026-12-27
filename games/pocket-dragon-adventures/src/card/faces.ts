@@ -18,6 +18,8 @@ export const idOf = (face: CardFace): CardId => {
   return id;
 };
 
+// Only the last few: each is some five megabytes.
+const drawnKept = 4;
 const drawn = new Map<string, HTMLCanvasElement>();
 let back: HTMLCanvasElement | null = null;
 
@@ -42,7 +44,7 @@ export function cardBack(): HTMLCanvasElement | null {
 export const cardFront = (face: string): HTMLCanvasElement | null =>
   drawn.get(face) ?? null;
 
-// A card won again, better: its picture is to be drawn afresh.
+// A card won again: its picture is to be drawn afresh.
 export const forgetCard = (id: CardId): void => void drawn.delete(faceOf(id));
 
 export function drawCard(
@@ -64,6 +66,10 @@ export function drawCard(
       paintFront(pen, card, title, dragon, number);
     else paintFinal(pen, card, card.parts, dragon);
   });
-  if (canvas !== null) drawn.set(faceOf(card.id), canvas);
+  if (canvas === null) return null;
+  forgetCard(card.id);
+  for (const oldest of [...drawn.keys()].slice(0, 1 - drawnKept))
+    drawn.delete(oldest);
+  drawn.set(faceOf(card.id), canvas);
   return canvas;
 }

@@ -1,4 +1,4 @@
-import type { Badges } from "@frostbite/game-sdk/badges";
+import { type Badges, revealMs } from "@frostbite/game-sdk/badges";
 import type { Pause } from "@frostbite/game-sdk/pause";
 
 import type { EffectName } from "../audio.ts";
@@ -31,6 +31,7 @@ export interface Winnings {
   readonly medals: Medals;
 }
 
+const medalUp = (): boolean => document.querySelector(".badge-reveal") !== null;
 const atTheEnd = [
   "eggs-saved",
   "beat-defu",
@@ -58,7 +59,14 @@ export function createWinnings(to: {
   readonly figure: (choice: Choice) => Promise<ImageData | null>;
   readonly keeping: Pick<
     Keeping,
-    "cards" | "finish" | "ran" | "register" | "registered" | "runs"
+    | "cards"
+    | "cardsUp"
+    | "finish"
+    | "ran"
+    | "register"
+    | "registered"
+    | "runs"
+    | "showCards"
   >;
   readonly pause: Pick<Pause, "paused" | "set">;
   // Whether a run is on, which stops while the album is open.
@@ -83,18 +91,26 @@ export function createWinnings(to: {
     },
   );
   const examiner = createExaminer(to.sfx, {
-    draw: async (face) => {
-      const card = cards.list().find((one) => one.id === idOf(face));
-      if (card !== undefined) await cards.picture(card);
+    auto: () => to.keeping.cardsUp(),
+    draw: async (face, fresh) => {
+      const id = idOf(face);
+      const card =
+        (fresh ? cards.latest(id) : undefined) ??
+        cards.list().find((one) => one.id === id);
+      return card !== undefined && (await cards.picture(card)) !== null;
     },
     faces: () => cards.faces(),
-    share: (face) => album.open(idOf(face)),
+    give: (face, how) => {
+      const card = cards.shown(idOf(face));
+      if (card !== undefined) album.take(card, how);
+    },
+    setAuto: (on) => to.keeping.showCards(on),
     title: (face) => cards.titleOf(idOf(face)),
   });
   const cards = createCards({
     ...to,
     keep: (won) => to.keeping.cards(won),
-    deal: (face: CardFace) => examiner.deal(face),
+    deal: (face: CardFace, after: number) => examiner.deal(face, after),
     hold: (face: CardFace) => examiner.open(face),
     open: (id) => album.open(id),
     register: createRegister(
@@ -110,7 +126,8 @@ export function createWinnings(to: {
     to.sfx("milestone");
     if (!isTrophy(id)) to.badges.earn(id, cards.titleOf(id));
     const { seconds, state } = stood.get(id) ?? { state: to.state() };
-    cards.win(id, state, seconds);
+    // (The medal has the picture to itself, and then its card comes.)
+    cards.win(id, state, { after: medalUp() ? revealMs : 0, seconds });
   });
   const watch = watchTrophies();
   // The seconds the drive took, the milestones, the tick; and when the dragon came into the Lair (time spent reading left out).
@@ -144,6 +161,8 @@ export function createWinnings(to: {
     cards,
     examiner,
     finished(state) {
+      // What was won in the last moment of it, before anything for the end.
+      held.show(state, false);
       latest = runOf(state, to.choice().dragon, {
         day: dayOf(Date.now()),
         kart,
@@ -155,13 +174,13 @@ export function createWinnings(to: {
       });
       to.keeping.ran(latest);
       if (state.lair?.spilled === true) {
-        // Three to hold up while the credits begin, and the great one that hangs in them.
+        // To hold up while the credits begin, and the great one hangs in them as well.
         for (const id of atTheEnd) cards.win(id, state);
         void hang(cards);
       }
       // The final score's own card, for whoever has won a quest: the last to be held up.
       if (state.bornTick >= 0 || state.lair?.spilled === true)
-        cards.win("final-score", state, undefined, latest.parts);
+        cards.win("final-score", state, { parts: latest.parts });
       return to.keeping.finish(scoreOf(state));
     },
     medals,

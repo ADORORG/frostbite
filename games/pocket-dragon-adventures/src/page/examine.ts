@@ -7,42 +7,61 @@ import type { PlayState } from "../rules/types.ts";
 import { type CardFace, idOf, isFace } from "../card/faces.ts";
 import { cardWords, lineOf } from "../script/cards.ts";
 import { examineWords, type Find, findWords } from "../script/finds.ts";
+import { keepsStill } from "../still.ts";
 import type { CloseUp } from "../view/close-up/close-up.ts";
+import { createDealing } from "./dealing.ts";
 import { element } from "./elements.ts";
 import { findsIn, newFinds } from "./finds.ts";
+import { createTurner } from "./turning.ts";
 
 // Holding a find up close. Whatever the dragon picks up (a relic, a key, an egg, the first shard, the first potion, the satchel, a gift) is
-// held up before the player, the run stopped behind it: a drag or the arrows turn it, a scroll, a pinch or + and - bring it nearer, and
-// Stash (or E, Enter, Escape) puts it in the backpack and the run goes on. The backpack's own list opens the same view again. Never while
-// the shrine is falling or the kart is on the road: then things go straight into the backpack.
+// held up before the player, the run stopped behind it, to be turned and looked at closer (`turning.ts`); Stash (or E, Enter, Escape) puts
+// it in the backpack and the run goes on. The backpack's own list opens the same view again. Never while the shrine is falling or the kart
+// is on the road: then things go straight into the backpack.
+// Every card comes up in the same way as it is won, with Share and Save beside it, and waits for the road or the fall to be over if it must.
 export interface Examiner {
   opened(): boolean;
   // Holds one up now (from the backpack).
   open(find: Held): void;
-  // A card just won: held up as soon as there is a quiet moment for it.
-  deal(card: CardFace): void;
-  // Each frame: what is newly found is held up as soon as the player is free to look. What to draw, or null.
-  frame(state: PlayState, time: number, playing: boolean): CloseUp | null;
+  // A card just won: held up as soon as there is a quiet moment for it, `after` milliseconds from now at the soonest.
+  deal(card: CardFace, after?: number): void;
+  // Each frame: what is newly found is held up as soon as the player is free to look, and a card when nothing is being played as well
+  // (`resting`: after a run, or at the carousel). What to draw, or null.
+  frame(
+    state: PlayState,
+    time: number,
+    playing: boolean,
+    resting?: boolean,
+  ): CloseUp | null;
 }
 
 export type Held = CardFace | Find;
-// The player's cards, which are held up here too: drawn when they are wanted, and shared from here.
+// The player's cards, which are held up here too: drawn when they are wanted, and shared and saved from here.
 export interface CardShelf {
+  // Whether each is held up as it is won; and the player's word on it.
+  auto(): boolean;
+  setAuto(on: boolean): void;
   faces(): readonly CardFace[];
-  draw(face: CardFace): Promise<void>;
+  // As it has just been won (`fresh`), or as it is kept; false where it cannot be drawn.
+  draw(face: CardFace, fresh: boolean): Promise<boolean>;
   title(face: CardFace): string;
-  share(face: CardFace): void;
+  give(face: CardFace, how: "save" | "share"): void;
 }
 const noCards: CardShelf = {
-  draw: () => Promise.resolve(),
+  auto: () => true,
+  draw: () => Promise.resolve(true),
   faces: () => [],
-  share: () => {},
+  give: () => {},
+  setAuto: () => {},
   title: idOf,
 };
 
 export const stashMs = 420;
-const nearest = 2.4;
-const farthest = 0.75;
+// A card comes up while the player is busy with something else, so a key or a thumb already on its way does not put it down again; and
+// Space, which hops, not for a good while.
+export const armedMs = 900;
+export const hopMs = 2_000;
+const whirlMs = 900;
 const calm = (state: PlayState): boolean =>
   !state.ended &&
   !inMoment(state) &&
@@ -54,6 +73,7 @@ const calm = (state: PlayState): boolean =>
 export function createExaminer(
   sfx: (effect: EffectName) => void,
   cards: CardShelf = noCards,
+  still = keepsStill(),
 ): Examiner {
   const box = element("examine", "div");
   const kind = element("examine-kind", "p");
@@ -62,64 +82,79 @@ export function createExaminer(
   const look = element("examine-look", "p");
   const hint = element("examine-hint", "p");
   const stash = element("examine-stash", "button");
+  const done = element("examine-done", "button");
   const previous = element("examine-previous", "button");
   const next = element("examine-next", "button");
   const share = element("examine-share", "button");
-  share.textContent = cardWords.shareCard;
+  const save = element("examine-save", "button");
   const auto = element("examine-auto", "input");
-  element("examine-auto-word", "span").textContent = examineWords.auto;
+  const autoWord = element("examine-auto-word", "span");
+  share.textContent = cardWords.shareCard;
+  save.textContent = cardWords.save;
+  done.textContent = cardWords.onward[1];
   previous.setAttribute("aria-label", examineWords.previous);
   next.setAttribute("aria-label", examineWords.next);
+  const turner = createTurner(box);
   const queue: Find[] = [];
-  const dealt: CardFace[] = [];
+  const dealing = createDealing((card) => cards.draw(card, true));
+  let autoFinds = true;
   let finds: readonly Find[] = [];
   let shelf: readonly Held[] = [];
   let find: Held | null = null;
+  // Whether it is a card that has just been won.
+  let fresh = false;
   let last: PlayState | null = null;
   let now = 0;
   let openedAt = 0;
   let stashedAt = Number.NaN;
-  let round = 0;
-  let over = 0;
-  let near = 1;
-  // How fast it goes on turning by itself, in radians a second; it turns slowly until it is first touched.
-  let spin = 0.5;
-  let touched = false;
-  const held = new Map<string, number>();
-  const pointers = new Map<number, { x: number; y: number }>();
-  let pinched = 0;
 
   const wordsOf = (thing: Held): ReturnType<typeof findWords> =>
     isFace(thing)
       ? {
           does: lineOf(idOf(thing)),
-          kind: cardWords.kind,
-          look: `${cardWords.does}. ${cardWords.look}`,
+          kind: fresh ? cardWords.fresh : cardWords.kind,
+          look: cardWords.look,
           name: cards.title(thing),
         }
       : findWords(thing);
-  const hold = (thing: Held): void => {
+  // What the ways on say: there may be another card behind this one.
+  const label = (): void => {
+    const behind = fresh ? dealing.waiting() : 0;
+    const [keys, touch] = fresh
+      ? cardWords.onward
+      : find !== null && isFace(find)
+        ? cardWords.back
+        : examineWords.stash;
+    done.hidden = behind === 0;
+    stash.textContent =
+      behind > 0
+        ? `${cardWords.following} (${String(behind)})`
+        : byInput(keys, touch);
+  };
+  const hold = (thing: Held, won = false): void => {
+    const card = isFace(thing);
     find = thing;
+    fresh = won && card;
     openedAt = now;
     stashedAt = Number.NaN;
-    round = -0.5;
-    over = 0.12;
-    near = 1;
     // (A card does not turn its back: it is tipped to the light, one way and the other.)
-    spin = isFace(thing) ? 0 : 0.5;
-    touched = false;
+    turner.reset(card ? 0 : 0.5);
     const words = wordsOf(thing);
-    share.hidden = !isFace(thing);
-    shelf = isFace(thing) ? cards.faces() : finds;
+    share.hidden = save.hidden = !card;
+    shelf = card ? cards.faces() : finds;
     kind.textContent = words.kind;
     name.textContent = words.name;
     does.textContent = words.does;
     look.textContent = words.look;
     hint.textContent = byInput(...examineWords.hint);
-    stash.textContent = byInput(...examineWords.stash);
-    const more = shelf.length > 1 && shelf.includes(thing);
+    auto.checked = card ? cards.auto() : autoFinds;
+    autoWord.textContent = card ? cardWords.auto : examineWords.auto;
+    const more = !fresh && shelf.length > 1 && shelf.includes(thing);
     previous.hidden = !more;
     next.hidden = !more;
+    box.dataset.fresh = String(fresh);
+    label();
+    if (fresh) dealing.prepare();
     if (box.hidden) {
       box.hidden = false;
       // (The platform's frame lets the page take the focus only just after a press.)
@@ -128,85 +163,50 @@ export function createExaminer(
     }
     sfx("examine");
   };
+  const down = (): void => {
+    find = null;
+    fresh = false;
+    turner.drop();
+    box.hidden = true;
+  };
   const turnTo = (by: number): void => {
     if (find === null || shelf.length < 2) return;
-    const at = shelf.indexOf(find);
-    const other = shelf[(at + by + shelf.length) % shelf.length];
+    const other =
+      shelf[(shelf.indexOf(find) + by + shelf.length) % shelf.length];
     if (other === undefined) return;
-    if (isFace(other)) void cards.draw(other).then(() => hold(other));
+    if (isFace(other)) void cards.draw(other, false).then(() => hold(other));
     else hold(other);
   };
+  const armed = (after = armedMs): boolean => !fresh || now - openedAt >= after;
   const away = (): void => {
-    if (find === null || !Number.isNaN(stashedAt)) return;
+    if (find === null || !Number.isNaN(stashedAt) || !armed()) return;
     stashedAt = now;
     sfx("stash");
   };
-  const zoom = (by: number): void => {
-    near = Math.max(farthest, Math.min(nearest, near * by));
+  // Back to the game, whatever other cards were waiting: they are in the backpack.
+  const onward = (): void => {
+    if (!armed()) return;
+    dealing.clear();
+    away();
   };
-  const touch = (): void => {
-    touched = true;
-    spin = 0;
+  const give = (how: "save" | "share"): void => {
+    if (find !== null && isFace(find) && armed()) cards.give(find, how);
   };
   stash.addEventListener("click", away);
-  share.addEventListener("click", () => {
-    if (find !== null && isFace(find)) cards.share(find);
-  });
+  done.addEventListener("click", onward);
+  share.addEventListener("click", () => give("share"));
+  save.addEventListener("click", () => give("save"));
   previous.addEventListener("click", () => turnTo(-1));
   next.addEventListener("click", () => turnTo(1));
-  box.addEventListener("pointerdown", (event) => {
-    event.stopPropagation();
-    if (
-      event.target instanceof Element &&
-      event.target.closest("button, label")
-    )
-      return;
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    pinched = 0;
-    touch();
-  });
-  box.addEventListener("pointermove", (event) => {
-    const was = pointers.get(event.pointerId);
-    if (was === undefined) return;
-    const dx = event.clientX - was.x;
-    const dy = event.clientY - was.y;
-    was.x = event.clientX;
-    was.y = event.clientY;
-    if (pointers.size > 1) {
-      const [a, b] = [...pointers.values()];
-      if (a === undefined || b === undefined) return;
-      const apart = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinched > 0) zoom(apart / pinched);
-      pinched = apart;
+  auto.addEventListener("change", () => {
+    if (find === null || !isFace(find)) {
+      autoFinds = auto.checked;
       return;
     }
-    round += dx * 0.011;
-    over = Math.max(-1.45, Math.min(1.45, over + dy * 0.009));
-    spin = dx * 0.4;
+    cards.setAuto(auto.checked);
+    if (!auto.checked) dealing.clear();
+    label();
   });
-  for (const type of ["pointerup", "pointercancel", "pointerleave"] as const)
-    box.addEventListener(type, (event) => {
-      pointers.delete(event.pointerId);
-      pinched = 0;
-    });
-  box.addEventListener(
-    "wheel",
-    (event) => {
-      event.preventDefault();
-      zoom(Math.exp(-event.deltaY * 0.0016));
-    },
-    { passive: false },
-  );
-  const turning: Readonly<Record<string, readonly [number, number]>> = {
-    ArrowDown: [0, 1],
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-    ArrowUp: [0, -1],
-    KeyA: [-1, 0],
-    KeyD: [1, 0],
-    KeyS: [0, 1],
-    KeyW: [0, -1],
-  };
   // Heard before the game's own keys: while something is held up, they turn it and put it away, and nothing reaches the run.
   window.addEventListener(
     "keydown",
@@ -220,77 +220,61 @@ export function createExaminer(
       if (onButton && (event.code === "Enter" || event.code === "Space"))
         return;
       event.preventDefault();
-      if (event.code in turning) {
-        held.set(event.code, 1);
-        touch();
-      } else if (event.key === "+" || event.key === "=") zoom(1.15);
-      else if (event.key === "-") zoom(1 / 1.15);
-      else if (
-        !event.repeat &&
-        ["Enter", "Escape", "KeyE", "NumpadEnter", "Space"].includes(event.code)
-      )
-        away();
+      if (turner.key(event) || event.repeat) return;
+      if (event.code === "Escape") onward();
+      else if (event.code === "Space" && armed(hopMs)) away();
+      else if (["Enter", "KeyE", "NumpadEnter"].includes(event.code)) away();
     },
     true,
   );
-  window.addEventListener("keyup", (event) => held.delete(event.code), true);
+  // As it comes up a card whirls round once, its back and then its face; and then it sways, until it is touched.
+  const swayOf = (since: number): number => {
+    if (find === null || !isFace(find) || turner.touched()) return 0;
+    const left = fresh && !still ? Math.max(0, 1 - since / whirlMs) : 0;
+    return 0.42 * Math.sin(since / 1_050) - Math.PI * 2 * left ** 3;
+  };
 
   return {
-    frame(state, time, playing) {
+    frame(state, time, playing, resting = false) {
       const dt = Math.max(0, Math.min(0.1, (time - now) / 1_000));
       now = time;
-      if (last !== null && state !== last && playing && auto.checked)
+      if (last !== null && state !== last && playing && autoFinds)
         for (const thing of newFinds(last, state))
           if (state.phase !== "escape") queue.push(thing);
-      // (The end is still this run, whatever its clock says.)
-      const again = last === null || state.tick < last.tick;
-      if (again && !inEncore(state)) dealt.length = 0;
-      if (again || state.phase === "escape") queue.length = 0;
+      if (last === null || state.tick < last.tick || state.phase === "escape")
+        queue.length = 0;
       last = state;
       finds = findsIn(state);
       if (find === null || !isFace(find)) shelf = finds;
+      if (find !== null) {
+        const stashed = time - stashedAt >= stashMs;
+        if (stashed || !(playing || resting)) down();
+      }
       if (find === null) {
-        if (!playing || !calm(state)) return null;
-        const thing = queue.shift() ?? dealt.shift();
-        if (thing === undefined) return null;
-        hold(thing);
+        if (!(playing ? calm(state) : resting)) return null;
+        const thing =
+          (playing ? queue.shift() : undefined) ??
+          dealing.next(now, playing && state.airborne > 0);
+        if (thing === null) return null;
+        hold(thing, true);
       }
-      const stashed = Number.isNaN(stashedAt)
-        ? 0
-        : (time - stashedAt) / stashMs;
       if (find === null) return null;
-      if (stashed >= 1 || !playing) {
-        find = null;
-        held.clear();
-        pointers.clear();
-        box.hidden = true;
-        return null;
-      }
-      for (const code of held.keys()) {
-        const way = turning[code];
-        if (way === undefined) continue;
-        round += way[0] * dt * 2.4;
-        over = Math.max(-1.45, Math.min(1.45, over + way[1] * dt * 1.8));
-      }
-      if (pointers.size === 0) {
-        round += spin * dt;
-        if (touched) spin *= Math.exp(-dt * 2.2);
-      }
+      turner.update(dt);
+      const { near, over, round } = turner.at();
+      const since = time - openedAt;
       return {
         find,
         near,
         over,
-        round:
-          round +
-          (isFace(find) && !touched
-            ? 0.42 * Math.sin((time - openedAt) / 1_050)
-            : 0),
-        since: (time - openedAt) / 1_000,
-        stashed,
+        round: round + swayOf(since),
+        since: since / 1_000,
+        stashed: Number.isNaN(stashedAt) ? 0 : (time - stashedAt) / stashMs,
       };
     },
-    deal(card) {
-      if (auto.checked) dealt.push(card);
+    deal(card, after = 0) {
+      if (!cards.auto()) return;
+      dealing.deal(card, now + after);
+      label();
     },
     open(thing) {
       if (find === null) hold(thing);

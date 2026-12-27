@@ -29,7 +29,9 @@ describe("showing a card to a friend", () => {
     const cards = {
       faces: () => [],
       adopt: vi.fn(),
+      latest: () => undefined,
       list: () => list,
+      shown: () => undefined,
       // (One of them this device cannot draw.)
       copy: vi.fn((card: CardFacts) =>
         Promise.resolve(card.id === "blade-roll" ? null : drawn),
@@ -141,6 +143,47 @@ describe("showing a card to a friend", () => {
     hint.textContent = "";
     byId("album-copy").click();
     expect(hint.textContent).toBe(cardWords.select);
+    Reflect.deleteProperty(navigator, "share");
+  });
+
+  it("saves or shares a card that is held up as soon as it is asked to, with its picture there to press and hold", async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    // Where nothing can be shared there is the link, and nothing breaks.
+    const bare = album(["swift"]);
+    bare.album.take(factsOf("sky-garden"), "share");
+    await settle();
+    expect(bare.album.isOpen()).toBe(true);
+    expect(byId("album-hint").textContent).toBe(cardWords.hint);
+    press("Escape");
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: share,
+    });
+    loadPage();
+    click.mockClear();
+    const { album: open, cards } = album(["swift"]);
+    const won = factsOf("kart-time");
+    open.take(won, "save");
+    await settle();
+    expect(open.isOpen()).toBe(true);
+    expect(cards.copy).toHaveBeenCalledWith(won);
+    expect(byId<HTMLImageElement>("album-image").alt).toContain(
+      lineOf("kart-time"),
+    );
+    expect(click).toHaveBeenCalledOnce();
+    expect(byId("album-hint").textContent).toBe(cardWords.saved);
+    press("Escape");
+    open.take(won, "share");
+    await settle();
+    expect(share).toHaveBeenCalledOnce();
+    // The picture itself goes, not only the words.
+    expect(share.mock.calls[0]?.[0].files?.[0]?.name).toContain("kart-time");
+    press("Escape");
     Reflect.deleteProperty(navigator, "share");
   });
 

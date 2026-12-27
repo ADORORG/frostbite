@@ -180,10 +180,16 @@ five by seven: a frame of silver, gold, ice or iris round a band of maridium wea
 that moment, standing out of a ring of gold boughs with the place it happened thrown soft behind them (or, for the whole family, the
 photograph itself); their name, what happened in big letters and in a line, its medal, how the run stood, its number in the set, and where
 to come and play. On the back of every one is the roof of the house and a gold medallion of the ancestor tree growing out of a keyhole.
-A card is dealt at the side of the screen as it is won, turning over as it lands, and stops nothing. The Cards button, or the backpack, holds them up one at
-a time: each tips toward the pointer with foil running over it, turns over at a tap, and can be kept as the card, a square post or a tall
-story. The platform's frame blocks downloads and the share sheet, so the panel says how to save a card by hand; letting a game download
-or share is a decision for the platform's owners.
+**Every card comes up as it is won**, in every run (`src/page/dealing.ts`, `card-panel.ts`): the run stands still, the card whirls in, and Share and Save are there beside it in gold, with the words for
+passing it on by hand. It talks over nothing: it waits for a film, a coin in the air or a moment with the family to be over, behind any card before it, and none is dropped. One won as the run ends comes up on the
+last screen; and when the player skips the farewell its three pictures are taken all the same, each of its own part of it. For the first 0.9 seconds a press is not heard (Space, which jumps, not for two), so
+a card is never put down unseen. E puts it down and the run goes on from exactly where it stood. A tick on the card turns this off, and is remembered with the player's best; then a card is only dealt at the
+side of the screen. The Cards button, or the backpack, holds them up again one at a time. Each tips toward the pointer with foil running over it, turns over at a tap, and goes out as the card, a square post or
+a tall story.
+
+The platform's frame blocks downloads and the share sheet, and nothing on the page can change that. The browser's own menu on a picture works in any frame, and on a phone has Share in it: so where the frame says
+no, the panel says "Press and hold the card, then pick Share" (or right-click), and the card shines. Letting a game download and share is a decision for the platform: `allow-downloads` in the frame's `sandbox` and `web-share` in its
+`allow`. A finished picture is kept in the page's own memory, not the graphics card's, so it is still there if that one is reset.
 
 **The fine print.** Right under the picture of every card is a small line: a seal, thirty-two letters, and the same again in dots. It is the
 number of that copy, and its own entry in a register that has no list and no server (`src/card/register.ts`): which card it is, when this copy
@@ -223,7 +229,7 @@ this side of every wall on each frame of its way, however far the player tips it
   comes nearer with + and -, and E puts it away. The buttons under the screen do the same, and End run sends the
   run as it stands.
 - **Touch.** A swipe chooses who leads and a tap starts. In a run, a finger dragged on the screen walks (dragged further, it runs), a
-  tap acts (or, with nothing in reach, asks for a hug), and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat. Four buttons in the
+  tap acts (or, with nothing in reach, asks for a hug), and a finger held still breathes in; in a moment, the finger down is the act key, on time for the beat, and dragged clear away it walks out of it. A ring is drawn under the thumb that walks (a faint one waits low on the left until the first drag), and a thumb that rested before it was pushed walks all the same. It is heard on the whole stage (`src/page/thumb.ts`), and `styles.css` sets the screen above the world: Safari, and so every browser on an iPhone, lays a three-dimensional canvas over the plain one that follows it, and a screen that listened for itself was never touched there. Four buttons in the
   corner jump (in a moment, act), open vision, practise the skill most worth practising, and open the backpack (Pack). They are out of
   sight (keeping their places) until a run starts, except Pack while there are share cards in it; before a run only the two sound switches
   show, and pause comes with the run.

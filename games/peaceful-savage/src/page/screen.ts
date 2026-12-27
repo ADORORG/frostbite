@@ -18,7 +18,6 @@ import { hangingOver } from "../view/hanging.ts";
 import { createReading } from "../view/reading.ts";
 import { createSeating } from "../view/seats.ts";
 import { createDepthView, type DepthView } from "../view/view.ts";
-import { createDealer } from "./card-deal.ts";
 import type { Card, CardMaker } from "./cards.ts";
 import { element } from "./elements.ts";
 import { createFaces } from "./faces.ts";
@@ -96,8 +95,6 @@ export function createScreen(parts: ScreenParts): Screen {
   let huggedAt: number | null = null;
   // Whether the way on is shown, the lead having stood still: worked out once a frame for the picture and for the words over it.
   const nudge = createNudge();
-  const deal = createDealer();
-  const dealing: Card[] = [];
   const sounding = createSounding(parts.sfx);
   // What the lead looks at closely, worked out as the view works it out, for the words over the screen.
   const reading = createReading();
@@ -151,8 +148,10 @@ export function createScreen(parts: ScreenParts): Screen {
           state.moment !== null || look !== null,
           parts.overlay.captions(),
         );
-      if (depth !== null)
-        depth.show({
+      // A part of the ending the player has gone past is shown again for its card's picture.
+      const part = parts.cards.part();
+      const drawn =
+        depth?.show({
           alpha: frame.alpha,
           apart: frame.apart ?? null,
           previous: frame.previous,
@@ -162,31 +161,24 @@ export function createScreen(parts: ScreenParts): Screen {
           stage: frame.stage ?? null,
           state,
           talking: speech.talking(),
+          part,
           tugging,
           turned: frame.turned ?? null,
-        });
-      else if (flat !== null) drawMap(flat, state, chosen, frame.time / 1000);
+        }) !== false;
+      if (depth === null && flat !== null)
+        drawMap(flat, state, chosen, frame.time / 1000);
       if (depth !== null) for (const heard of depth.sounds()) parts.sfx(heard);
       // The picture for a share card is taken straight after the screen is drawn, while the frame is still there to copy.
-      // A film is as good a place for one as any; a thing held up close is not.
+      // A film is as good a place for one as any, and so is the end of the run behind another card; a thing held up close is not.
       const card =
-        still && frame.apart?.kind !== "film"
+        !drawn || (still && frame.apart?.kind !== "film" && part === null)
           ? null
           : parts.cards.snap(
               depth !== null ? world : flat === null ? null : screen,
               frame.time,
               (hero) => depth?.portrait(hero) ?? null,
             );
-      if (card !== null) {
-        dealing.push(card);
-        parts.onCard(card);
-      }
-      // Dealt where it can be seen.
-      const next = still ? undefined : dealing.shift();
-      if (next !== undefined) {
-        deal(next.faces);
-        parts.sfx("card");
-      }
+      if (card !== null) parts.onCard(card);
       const aim = aimOf(state);
       parts.overlay.show(
         state,

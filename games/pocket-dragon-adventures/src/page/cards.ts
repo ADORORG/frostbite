@@ -1,13 +1,7 @@
 import { type CardFacts, cardFor } from "../card/facts.ts";
 import { backArt } from "../card/back.ts";
 import { clock } from "../card/front.ts";
-import {
-  type CardFace,
-  drawCard,
-  cardFront,
-  faceOf,
-  forgetCard,
-} from "../card/faces.ts";
+import { type CardFace, drawCard, cardFront, faceOf } from "../card/faces.ts";
 import { type Parts, pointsOf } from "./grade.ts";
 import type { PlayState } from "../rules/types.ts";
 import { everyCard } from "../card/seal/sealed.ts";
@@ -19,16 +13,17 @@ import {
   isTrophy,
   isUltimate,
   trophies,
-  trophyIds,
 } from "../script/cards.ts";
 import type { Choice } from "../view/hero.ts";
 import { element } from "./elements.ts";
 
-// The cards the player has won, one for each milestone and each trophy (`card/trophies.ts`): struck as its medal lands, held up like anything else that is found (the big
-// ones, and the very first), and kept in the backpack, from one visit to the next. Any of them can be looked at again, and shown to a friend.
+// The cards the player has won, one for each milestone and each trophy (`card/trophies.ts`): every one of them struck as it is won, in every
+// run it is won in, and held up then and there to be looked at, shared or saved (`examine.ts`); and one of each kept in the backpack, from
+// one visit to the next. Any of them can be looked at again, and shown to a friend.
 export interface Cards {
-  // A milestone earned in a run that stands so: its card, if it is a new one.
-  win(id: string, state: PlayState, seconds?: number, parts?: Parts): void;
+  // A milestone earned in a run that stands so: its card, held up as soon as there is a quiet moment for it, but not for `after`
+  // milliseconds (while its medal has the picture to itself).
+  win(id: string, state: PlayState, won?: CardWon): void;
   // The cards of the player the game now has, in place of those held.
   adopt(kept: readonly CardFacts[]): void;
   list(): readonly CardFacts[];
@@ -36,27 +31,25 @@ export interface Cards {
   titleOf(id: string): string;
   // The picture of one, drawn if it has not been.
   picture(card: CardFacts): Promise<HTMLCanvasElement | null>;
+  // As it was last won, which is not always as it is kept (a slower drive is held up too, but does not take the best one's place); and
+  // as it was last drawn, which is the one that is held up.
+  latest(id: CardId): CardFacts | undefined;
+  shown(id: CardId): CardFacts | undefined;
   // A copy of one to save or to send, with a seal of its own (`register.ts`); and that it has been.
   copy(card: CardFacts): Promise<HTMLCanvasElement | null>;
   taken(): void;
 }
 
-// The ones that are stopped for; the rest go quietly into the backpack.
-const grand: ReadonlySet<CardId> = new Set([
-  // (The second quest's great card hangs in the credits.)
-  ...trophyIds.filter((id) => id !== "quest-two"),
-  "all-shards",
-  "crypt-lit",
-  "cyan-egg",
-  "defus-lair",
-  "eggs-saved",
-  "light-the-way",
-  "rune-scholar",
-  "shrine-open",
-  "sky-garden",
-  "violet-egg",
-]);
+export interface CardWon {
+  // Its own time, when it is not the run's; and the marks a final score is made of.
+  readonly seconds?: number | undefined;
+  readonly parts?: Parts;
+  readonly after?: number;
+}
 
+// Those of which the best is kept; of the rest it is the last one won.
+const measured = ({ id, parts }: CardFacts): boolean =>
+  id === "kart-time" || parts !== undefined || isUltimate(id);
 // Whether a card won again is worth more than the one there is.
 const better = (now: CardFacts, had: CardFacts): boolean =>
   now.id === "kart-time"
@@ -68,15 +61,20 @@ const better = (now: CardFacts, had: CardFacts): boolean =>
 export function createCards(to: {
   readonly choice: () => Choice;
   readonly figure: (choice: Choice) => Promise<ImageData | null>;
-  // Holds one up now; and holds one up as soon as there is a quiet moment for it.
+  // Holds one up now; and holds one up as soon as there is a quiet moment for it, `after` milliseconds from now at the soonest.
   readonly hold: (face: CardFace) => void;
-  readonly deal: (face: CardFace) => void;
+  readonly deal: (face: CardFace, after: number) => void;
   readonly keep: (cards: readonly CardFacts[]) => void;
   readonly open: (id: CardId) => void;
   readonly register: Register;
+  // The seed of the run that is on.
+  readonly seed: () => number;
   readonly titles: () => ReadonlyMap<string, string>;
 }): Cards {
   let cards: readonly CardFacts[] = [];
+  // Each as it was last won, and in which run; and as it was last drawn.
+  const given = new Map<CardId, { card: CardFacts; seed: number }>();
+  const drawnAs = new Map<CardId, CardFacts>();
   const shelf = element("pack-cards", "ul");
   const count = element("pack-card-count", "strong");
   const head = element("pack-cards-head", "p");
@@ -115,7 +113,7 @@ export function createCards(to: {
     card: CardFacts,
   ): Promise<HTMLCanvasElement | null> => {
     const known = cardFront(faceOf(card.id));
-    if (known !== null) return known;
+    if (known !== null && drawnAs.get(card.id) === card) return known;
     const figure = await to.figure({
       dragon: card.dragon,
       outfit: card.outfit,
@@ -129,6 +127,7 @@ export function createCards(to: {
       everyCard.length,
     ]);
     if (drawn !== null) to.register.seal(drawn, card);
+    drawnAs.set(card.id, card);
     return drawn;
   };
   for (const button of album)
@@ -145,32 +144,34 @@ export function createCards(to: {
       return front === null ? null : to.register.copyOf(front, card);
     },
     adopt(kept) {
-      // (A picture already drawn may be another player's card.)
-      for (const card of cards) forgetCard(card.id);
+      // (A picture already drawn, or a card still to be held up, may be another player's.)
+      drawnAs.clear();
+      given.clear();
       cards = kept;
       show();
     },
     faces: () => cards.map((card) => faceOf(card.id)),
+    latest: (id) => given.get(id)?.card,
     list: () => cards,
     picture,
+    shown: (id) => drawnAs.get(id),
     taken: () => to.register.taken(),
     titleOf,
-    win(id, state, seconds, parts) {
-      const had = cards.find((card) => card.id === id);
+    win(id, state, { after = 0, parts, seconds } = {}) {
       const facts = cardFor(id, state, to.choice(), seconds, parts);
       if (facts === null) return;
       const card = { ...facts, won: to.register.won() };
-      // One of each: but a better drive takes the place of the last, and so does a better finish.
-      if (had !== undefined && !better(card, had)) return;
-      if (had !== undefined) forgetCard(card.id);
-      const first = cards.length === 0;
-      cards = [...cards.filter((one) => one !== had), card];
-      show();
-      to.keep(cards);
-      if (first || grand.has(card.id))
-        void picture(card).then((drawn) => {
-          if (drawn !== null) to.deal(faceOf(card.id));
-        });
+      // Once in a run, unless it is a better one.
+      const last = given.get(card.id);
+      if (last?.seed === to.seed() && !better(card, last.card)) return;
+      given.set(card.id, { card, seed: to.seed() });
+      const had = cards.find((one) => one.id === card.id);
+      if (had === undefined || !measured(card) || better(card, had)) {
+        cards = [...cards.filter((one) => one !== had), card];
+        show();
+        to.keep(cards);
+      }
+      to.deal(faceOf(card.id), after);
     },
   };
 }

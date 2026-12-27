@@ -74,6 +74,14 @@
           </div>
           <p id="prompt" class="prompt"></p>
           <p id="reading" class="heard-only" aria-live="polite"></p>
+          <div
+            id="thumb-pad"
+            class="thumb-pad"
+            data-hint="true"
+            aria-hidden="true"
+          >
+            <span class="thumb-knob"></span>
+          </div>
           <div id="hero" class="hero" hidden>
             <h2 id="hero-name"></h2>
             <p id="hero-tag" class="hero-tag"></p>
@@ -92,7 +100,6 @@
             aria-labelledby="card-title"
             hidden
           >
-            <h2 id="card-title">Your cards</h2>
             <div id="card-holder" class="card-holder">
               <div id="card-turner" class="card-turner">
                 <img id="card-image" class="card-face" alt="" />
@@ -100,28 +107,40 @@
                 <span class="card-foil"></span>
               </div>
             </div>
-            <p id="card-hint" class="card-hint"></p>
-            <div class="card-row">
-              <button id="card-previous" type="button">Previous</button>
-              <span id="card-count"></span>
-              <button id="card-next" type="button">Next</button>
-              <button id="card-turn" type="button">Turn over</button>
-            </div>
-            <div class="card-row">
-              <button type="button" data-shape="card" aria-pressed="true">
-                Card
-              </button>
-              <button type="button" data-shape="square" aria-pressed="false">
-                Post
-              </button>
-              <button type="button" data-shape="story" aria-pressed="false">
-                Story
-              </button>
-            </div>
-            <div class="card-row">
-              <button id="card-download" type="button">Save</button>
-              <button id="card-share" type="button">Share</button>
-              <button id="card-close" type="button">Close</button>
+            <div class="card-side">
+              <h2 id="card-title">Your cards</h2>
+              <p id="card-hint" class="card-hint" role="status"></p>
+              <div class="card-row card-gold">
+                <button id="card-share" type="button">Share</button>
+                <button id="card-download" type="button">Save</button>
+              </div>
+              <div class="card-row card-on">
+                <button id="card-close" type="button">Close</button>
+                <button id="card-onward" type="button" hidden>
+                  Keep playing
+                </button>
+              </div>
+              <div class="card-row">
+                <button id="card-turn" type="button">Turn over</button>
+                <button type="button" data-shape="card" aria-pressed="true">
+                  Card
+                </button>
+                <button type="button" data-shape="square" aria-pressed="false">
+                  Post
+                </button>
+                <button type="button" data-shape="story" aria-pressed="false">
+                  Story
+                </button>
+              </div>
+              <div class="card-row card-browse">
+                <button id="card-previous" type="button">Previous</button>
+                <span id="card-count"></span>
+                <button id="card-next" type="button">Next</button>
+              </div>
+              <label class="card-each">
+                <input id="card-each" type="checkbox" checked />
+                Show me each card as I win it
+              </label>
             </div>
           </div>
           <button

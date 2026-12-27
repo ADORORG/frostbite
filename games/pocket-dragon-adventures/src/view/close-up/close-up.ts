@@ -20,7 +20,7 @@ import {
   CylinderGeometry,
 } from "three";
 
-import type { CardFace } from "../../card/faces.ts";
+import { type CardFace, cardFront, isFace } from "../../card/faces.ts";
 import type { Find } from "../../script/finds.ts";
 import { seeded } from "../seeded.ts";
 import { aspect, type Stage } from "../stage.ts";
@@ -124,6 +124,19 @@ const swell = (t: number): number => {
   return 1 + 2.4 * u * u * u + 1.4 * u * u;
 };
 
+// (A card's two pictures are some eleven megabytes on the graphics card.)
+function letGo(model: Group): void {
+  model.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    const { geometry, material }: { geometry: unknown; material: unknown } =
+      part;
+    if (geometry instanceof BufferGeometry) geometry.dispose();
+    if (!(material instanceof MeshStandardMaterial)) return;
+    material.map?.dispose();
+    material.dispose();
+  });
+}
+
 export function createCloseUp(stage: Stage, room: Texture | null): CloseStage {
   const scene = new Scene();
   scene.environment = room;
@@ -176,18 +189,36 @@ export function createCloseUp(stage: Stage, room: Texture | null): CloseStage {
     dust(),
     new HemisphereLight("#6fb8c4", "#2a1c10", 0.7),
   );
-  const models = new Map<CardFace | Find, Group>();
+  const models = new Map<Find, Group>();
   let shown: Group | null = null;
+  // The one card there is a model of: another takes its place, and so does the same one printed afresh.
+  let card: {
+    readonly find: CardFace;
+    readonly front: HTMLCanvasElement | null;
+    readonly model: Group;
+  } | null = null;
+  const modelOf = (find: CardFace | Find): Group => {
+    const fill = (holder: Group): Group => {
+      void closeModel(find).then((made) => holder.add(made));
+      return holder;
+    };
+    if (isFace(find)) {
+      const front = cardFront(find);
+      const same = card?.find === find;
+      if (card !== null && same && (front === null || card.front === front))
+        return card.model;
+      if (card !== null) letGo(card.model);
+      card = { find, front, model: fill(new Group()) };
+      return card.model;
+    }
+    const known = models.get(find) ?? fill(new Group());
+    models.set(find, known);
+    return known;
+  };
   return {
     show(close, time) {
       const look = lookOf(close.find);
-      let model = models.get(close.find);
-      if (model === undefined) {
-        const holder = new Group();
-        models.set(close.find, holder);
-        void closeModel(close.find).then((made) => holder.add(made));
-        model = holder;
-      }
+      const model = modelOf(close.find);
       if (shown !== model) {
         if (shown !== null) held.remove(shown);
         held.add(model);

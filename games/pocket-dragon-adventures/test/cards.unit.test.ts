@@ -22,7 +22,6 @@ import {
   isCard,
   lineOf,
   playAt,
-  trophies,
   trophyIds,
 } from "../src/script/cards.ts";
 import { cardModel } from "../src/view/close-up/card-model.ts";
@@ -116,6 +115,13 @@ describe("the cards", () => {
     );
   });
 
+  it("keep only the last few pictures, for each is some megabytes", () => {
+    const ids = milestoneIds.filter(isCard).slice(0, 7);
+    for (const id of ids) drawCard(factsOf(id), id, null, [1, 2]);
+    const kept = ids.filter((id) => cardFront(faceOf(id)) !== null);
+    expect(kept).toEqual(ids.slice(-4));
+  });
+
   it("have a front, a back and an edge, to be held up and turned over", () => {
     const face = faceOf("swift");
     expect(cardModel(face).children).toHaveLength(2);
@@ -167,6 +173,7 @@ describe("the cards", () => {
 });
 
 const shelf = () => {
+  let seed = 11;
   const to = {
     choice: () => choice,
     deal: vi.fn(),
@@ -180,63 +187,80 @@ const shelf = () => {
       taken: vi.fn(),
       won: () => ({ at: 9, device: "phone" as const, run: 7 }),
     },
+    seed: () => seed,
     titles: () => new Map([["swift", "Swift as light"]]),
   };
-  return { cards: createCards(to), to };
+  const again = (): void => {
+    seed += 1;
+  };
+  return { again, cards: createCards(to), to };
 };
 const settle = async (): Promise<void> => {
   for (let k = 0; k < 6; k += 1) await Promise.resolve();
 };
 
 describe("the cards a player has", () => {
-  it("are kept as they are won, one of each, and the first and the great ones held up", async () => {
+  it("are every one of them held up as they are won, once in a run, and one of each kept", async () => {
     const { cards, to } = shelf();
     const album = document.querySelector<HTMLElement>("[data-cards]");
     expect(album?.hidden).toBe(true);
-    cards.win("first-shard", run);
+    const ids = [...milestoneIds, ...trophyIds].filter(
+      (id) => id !== "final-score",
+    );
+    for (const id of ids) cards.win(id, run, { after: 40 });
     cards.win("first-roll", run);
-    cards.win("first-roll", run);
-    cards.win("flute-whole", run);
-    cards.win("quest-two", run);
     cards.win("not a card", run);
-    await settle();
-    expect(cards.list().map((card) => card.id)).toEqual([
-      "first-shard",
-      "first-roll",
-      "flute-whole",
-      "quest-two",
-    ]);
-    expect(to.deal.mock.calls.map(([face]) => String(face))).toEqual([
-      "card:first-shard",
-      "card:flute-whole",
-    ]);
-    expect(to.keep).toHaveBeenCalledTimes(4);
+    expect(cards.list().map((card) => String(card.id))).toEqual(ids);
+    expect(to.deal.mock.calls).toEqual(ids.map((id) => [`card:${id}`, 40]));
+    expect(to.keep).toHaveBeenCalledTimes(ids.length);
     expect(album?.hidden).toBe(false);
+    const newest = ids.at(-1);
     album?.click();
-    expect(to.open).toHaveBeenCalledWith("quest-two");
-    const [newest] = byId("pack-cards").querySelectorAll("button");
-    expect(newest?.textContent).toBe(trophies["quest-two"].title);
-    newest?.click();
+    expect(to.open).toHaveBeenCalledWith(newest);
+    byId("pack-cards").querySelector("button")?.click();
     await settle();
-    expect(to.hold).toHaveBeenCalledWith("card:quest-two");
+    expect(to.hold).toHaveBeenCalledWith(`card:${String(newest)}`);
     expect(cards.faces()).toContain("card:first-roll");
   });
 
-  it("are changed only for better ones: a faster drive, a better finish, a higher final score", () => {
-    const { cards } = shelf();
+  it("are held up again in every run they are won in, as they stood in that run", async () => {
+    const { again, cards, to } = shelf();
+    cards.win("swift", run);
+    const first = cards.latest("swift");
+    if (first === undefined) throw new Error("no card was won");
+    const front = await cards.picture(first);
+    again();
+    cards.win("swift", { ...run, shards: 0b1111111 });
+    expect(to.deal).toHaveBeenCalledTimes(2);
+    const second = cards.latest("swift");
+    if (second === undefined) throw new Error("no card was won again");
+    expect(cards.list()).toEqual([{ ...second, shards: 7 }]);
+    expect(await cards.picture(second)).not.toBe(front);
+    expect(cards.shown("swift")).toBe(second);
+  });
+
+  it("are kept at their best: a faster drive, a better finish, a higher final score; but what was won is held up", () => {
+    const { again, cards, to } = shelf();
     const secondsOf = (): number | undefined =>
       cards.list().find((card) => card.id === "kart-time")?.seconds;
-    cards.win("kart-time", run, 200);
-    cards.win("kart-time", run, 240);
+    cards.win("kart-time", run, { seconds: 200 });
+    // Not the same drive twice in a run, unless it was a faster one.
+    cards.win("kart-time", run, { seconds: 240 });
+    expect(to.deal).toHaveBeenCalledTimes(1);
+    again();
+    cards.win("kart-time", run, { seconds: 240 });
+    expect(to.deal).toHaveBeenCalledTimes(2);
+    expect(cards.latest("kart-time")?.seconds).toBe(240);
     expect(secondsOf()).toBe(200);
-    cards.win("kart-time", run, 180);
+    cards.win("kart-time", run, { seconds: 180 });
+    expect(to.deal).toHaveBeenCalledTimes(3);
     expect(secondsOf()).toBe(180);
     const partsNow = () =>
       cards.list().find((card) => card.id === "final-score")?.parts;
-    cards.win("final-score", run, undefined, [50, 50, 50, 50, 50]);
-    cards.win("final-score", run, undefined, [40, 50, 50, 50, 50]);
+    cards.win("final-score", run, { parts: [50, 50, 50, 50, 50] });
+    cards.win("final-score", run, { parts: [40, 50, 50, 50, 50] });
     expect(partsNow()).toEqual([50, 50, 50, 50, 50]);
-    cards.win("final-score", run, undefined, [60, 50, 50, 50, 50]);
+    cards.win("final-score", run, { parts: [60, 50, 50, 50, 50] });
     expect(partsNow()).toEqual([60, 50, 50, 50, 50]);
     cards.win("quest-one", run);
     cards.win("quest-one", { ...run, eggs: 0b111 });
