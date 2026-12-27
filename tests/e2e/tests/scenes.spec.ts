@@ -10,7 +10,8 @@ for (const width of [320, 360, 390]) {
     await page.setViewportSize({ height: 740, width });
     await page.goto("/");
     const fit = await page.evaluate(() => {
-      const edge = document.documentElement.clientWidth;
+      // The width the page is laid out in: the window, less the room kept for a scrollbar.
+      const edge = document.body.clientWidth;
       const outside = [
         ...document.querySelectorAll(
           ".app-header :is(a, button, summary, .app-header__status)",
