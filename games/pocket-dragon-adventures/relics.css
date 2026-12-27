@@ -197,6 +197,16 @@
   main[data-phase="running"] .thumb-pad[data-hint="true"] {
     display: block;
   }
+  /* With a controller in hand, nothing is asked of the thumbs, and the picture has the room. */
+  :root body main[data-hand="controller"] > .touch-buttons,
+  :root body main[data-hand="controller"] .thumb-pad {
+    display: none;
+  }
+  /* Paused, it is told there what every button does. */
+  :root body main[data-hand="controller"][data-paused="true"] #note {
+    display: block;
+    max-block-size: none;
+  }
   .corner {
     inset-block-start: calc(max(0.25rem, env(safe-area-inset-top)) + 3.1rem);
   }

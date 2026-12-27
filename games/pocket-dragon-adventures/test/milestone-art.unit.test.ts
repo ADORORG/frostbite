@@ -6,14 +6,14 @@ import { describe, expect, it } from "vitest";
 
 import { milestoneIds } from "../src/rules/milestones.ts";
 
-// Each milestone's drawing is a file named for it (`found-kai.svg` is the drawing of `found-kai`), so the staff page can define them all
+// Each milestone's drawing is a file named for it (`first-flame.svg` is the drawing of `first-flame`), so the staff page can define them all
 // from the folder at once ("Define many milestones" matches a file to a milestone by its name). Each is checked here by the platform's
-// own sanitiser, with the platform's limits (`drawingLimits` in configs/game-admin.ts) and the bytes held to half the ceiling
-// (`maxDrawingBytes` in configs/rewards-policy.ts), so none can be refused there, and each is already in the form the platform keeps.
-const folder = join(import.meta.dirname, "../milestone-arts");
+// own sanitiser, with the platform's limits (`drawingLimits` in configs/game-admin.ts, `maxDrawingBytes` in configs/rewards-policy.ts,
+// which is also what this game's contract keeps), so none can be refused there, and each is already in the form the platform keeps.
+const folder = join(import.meta.dirname, "../milestone-art");
 const policy = {
   maxAttributeLength: 4096,
-  maxBytes: 8192,
+  maxBytes: 16_384,
   maxDepth: 8,
   maxElements: 200,
 };

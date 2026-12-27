@@ -30,7 +30,7 @@ void main() {
   float up = max(w.y, 0.0);
   vec3 night = mix(vec3(0.075, 0.030, 0.140), vec3(0.008, 0.010, 0.036), smoothstep(0.0, 0.55, up));
   float north = 0.5 - 0.5 * w.z / max(0.001, length(w.xz));
-  float near = pow(north, 2.2);
+  float near = pow(max(north, 0.0), 2.2);
   vec3 dawn = mix(vec3(0.86, 0.34, 0.10), vec3(0.50, 0.12, 0.22), smoothstep(0.02, 0.16, up));
   dawn = mix(dawn, vec3(0.13, 0.11, 0.36), smoothstep(0.12, 0.42, up));
   dawn = mix(dawn, vec3(0.03, 0.05, 0.17), smoothstep(0.40, 0.95, up));

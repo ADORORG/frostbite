@@ -51,7 +51,7 @@ if (holoOn > 0.5) {
   float holoBelow = holoReveal - vHoloY;
   if (holoBelow > 0.0) {
     vec3 holoView = normalize(vViewPosition);
-    float holoRim = pow(1.0 - clamp(abs(dot(normal, holoView)), 0.0, 1.0), 1.4);
+    float holoRim = pow(max(1.0 - clamp(abs(dot(normal, holoView)), 0.0, 1.0), 0.0), 1.4);
     float holoLine = step(0.55, fract(vHoloY * 44.0 - holoTime * 1.7));
     float holoDither = fract(sin(dot(floor(gl_FragCoord.xy * 0.5), vec2(12.9898, 78.233))) * 43758.5453);
     if (holoDither > holoFade * (0.28 + 0.72 * max(holoLine * 0.75, holoRim))) discard;
@@ -63,11 +63,11 @@ if (holoOn > 0.5) {
 if (powerOn > 0.002) {
   vec3 powerAt = vHoloAt * 19.0;
   powerAt += 0.8 * vec3(powerSoft(powerAt * 1.3), powerSoft(powerAt * 1.3 + 7.0), powerSoft(powerAt * 1.3 + 13.0));
-  float powerVein = pow(1.0 - abs(2.0 * powerSoft(powerAt) - 1.0), 9.0) + 0.55 * pow(1.0 - abs(2.0 * powerSoft(powerAt * 2.3 + 3.0) - 1.0), 9.0);
+  float powerVein = pow(max(1.0 - abs(2.0 * powerSoft(powerAt) - 1.0), 0.0), 9.0) + 0.55 * pow(max(1.0 - abs(2.0 * powerSoft(powerAt * 2.3 + 3.0) - 1.0), 0.0), 9.0);
   float powerBeat = 0.65 + 0.35 * sin(holoTime * 17.0 - vHoloY * 13.0);
   float powerHere = 1.0 - smoothstep(-0.05, 0.12, vHoloY - powerUp);
   float powerFront = exp(-abs(vHoloY - powerUp) * 16.0);
-  float powerRim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.4);
+  float powerRim = pow(max(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 0.0), 2.4);
   gl_FragColor.rgb += powerTint * powerOn * (powerHere * (powerVein * powerBeat * 1.5 + powerRim * 0.55) + powerFront * 0.7);
 }
 #include <tonemapping_fragment>`;

@@ -180,6 +180,11 @@
   border-radius: 999px;
   background: rgb(0 0 0 / 0.55);
 }
+/* (The platform's phone styles have a `meter` of their own, a chip of words with room round it; these are bars, and full to their ends.) */
+:root body main .bar-row > .meter {
+  display: block;
+  padding: 0;
+}
 .meter span {
   display: block;
   block-size: 100%;
@@ -262,7 +267,7 @@
 /* On a touch screen the thumb buttons take the bottom right corner, so the potions sit above the portrait, and a tap on them drinks one. */
 @media (pointer: coarse) {
   .potion {
-    inset-block-end: calc(4% + 4em);
+    inset-block-end: calc(4% + 5em);
     inset-inline: 2% auto;
     padding: 0.5em 0.8em;
     pointer-events: auto;

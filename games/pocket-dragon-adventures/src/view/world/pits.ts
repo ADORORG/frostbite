@@ -134,7 +134,7 @@ export function buildPits(stone: MeshStandardMaterial): Pits {
         `#include <emissivemap_fragment>
 float low = clamp(vDown / ${deep.toFixed(1)}, 0.0, 1.0);
 diffuseColor.rgb *= 1.0 - 0.72 * smoothstep(0.05, 0.6, low);
-totalEmissiveRadiance += vec3(1.0, 0.26, 0.05) * (pow(low, 2.0) * 1.3 + 0.06 * smoothstep(0.0, 0.3, low)) * (0.85 + 0.15 * sin(pitTime * 1.7)) * (0.35 + diffuseColor.g * 3.0);`,
+totalEmissiveRadiance += vec3(1.0, 0.26, 0.05) * (pow(abs(low), 2.0) * 1.3 + 0.06 * smoothstep(0.0, 0.3, low)) * (0.85 + 0.15 * sin(pitTime * 1.7)) * (0.35 + diffuseColor.g * 3.0);`,
       );
   };
   const shafts = pits.map((pit, index) => {

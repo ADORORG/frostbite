@@ -60,17 +60,17 @@ void main() {
   float a = atan(vAt.y, vAt.x);
   float reach = split * (2.0 + 0.55 * sin(a * 3.0 + 1.0) + 0.45 * sin(a * 7.0 + 4.0)) + 0.35 * (tile.g - 0.5) * split;
   float here = 1.0 - smoothstep(reach - 0.55, reach, r);
-  float crack = max(pow(tile.b, 2.6), 0.55 * pow(fine.b, 3.4)) * here;
+  float crack = max(pow(max(tile.b, 0.0), 2.6), 0.55 * pow(max(fine.b, 0.0), 3.4)) * here;
   float beat = 0.72 + 0.28 * sin(clock * 13.0 - r * 7.0);
   float under = exp(-r * 1.5) * here;
   vec3 light = tint * (crack * (1.7 + 1.3 * exp(-r * 1.2)) * beat + under * 0.32 * (0.6 + 0.8 * tile.r)) * heat;
-  light += vec3(1.0, 0.94, 0.84) * pow(crack, 2.4) * heat * 0.9 * exp(-r * 0.8);
+  light += vec3(1.0, 0.94, 0.84) * pow(max(crack, 0.0), 2.4) * heat * 0.9 * exp(-r * 0.8);
   // The ring that runs out from its landing.
   float edge = r - ring;
   float wall = exp(-edge * edge * 60.0) + 0.45 * exp(-max(0.0, -edge) * 3.4) * step(edge, 0.0) * (0.4 + 0.6 * tile.g);
   light += tint * wall * ringing * (0.8 + 0.8 * tile.b);
   // Scorched along the breaks.
-  float dark = here * (0.42 * pow(tile.b, 0.7) + 0.16 * exp(-r)) * min(1.0, split * 2.0) * (1.0 - smoothstep(1.7, 2.6, r));
+  float dark = here * (0.42 * pow(max(tile.b, 0.0), 0.7) + 0.16 * exp(-r)) * min(1.0, split * 2.0) * (1.0 - smoothstep(1.7, 2.6, r));
   float fade = 1.0 - smoothstep(${(surgeWide - 0.5).toFixed(2)}, ${surgeWide.toFixed(2)}, r);
   gl_FragColor = vec4(light * fade, dark * fade);
 }`,
@@ -138,7 +138,7 @@ void main() {
   float core = exp(-vSide * vSide * 9.0);
   float air = exp(-vSide * vSide * 2.2);
   float ends = smoothstep(0.0, 0.16, vU) * (1.0 - smoothstep(0.72, 1.0, vU));
-  float run = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(vU * 21.0 - clock * 17.0 + vSeed * 9.0), 2.0);
+  float run = 0.45 + 0.55 * pow(abs(0.5 + 0.5 * sin(vU * 21.0 - clock * 17.0 + vSeed * 9.0)), 2.0);
   gl_FragColor = vec4((tint * air * 0.75 + vec3(1.0, 0.95, 0.88) * core * 0.7) * ends * run * vShow, 1.0);
 }`,
       side: DoubleSide,
@@ -153,9 +153,9 @@ vec3 way(float k, float u) {
   float a = k * 2.399 + seed;
   // In along the floor, winding, and up to its chest.
   float t = u;
-  float r = mix(2.7 + 0.9 * seed, 0.06, pow(t, 0.7));
+  float r = mix(2.7 + 0.9 * seed, 0.06, pow(max(t, 0.0), 0.7));
   float turn = a + 2.6 * t * t + clock * 0.9;
-  vec3 low = vec3(cos(turn) * r, 0.05 + 0.12 * sin(t * 9.0 + k + clock * 3.0) * (1.0 - t) + 0.42 * pow(t, 3.0), sin(turn) * r);
+  vec3 low = vec3(cos(turn) * r, 0.05 + 0.12 * sin(t * 9.0 + k + clock * 3.0) * (1.0 - t) + 0.42 * pow(max(t, 0.0), 3.0), sin(turn) * r);
   // Out from under it and up, in a coil.
   float climb = u * (1.5 + 1.5 * seed);
   float coil = a + u * (4.2 + 2.0 * seed) - clock * (3.4 + 1.6 * seed);

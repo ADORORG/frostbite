@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import { ticksPerSecond } from "../rules/constants.ts";
 import { vaultDue } from "../rules/omen.ts";
 import { momentOf } from "../rules/moments.ts";
@@ -69,7 +68,7 @@ export function createRelicShelf(look: (find: Find) => void): RelicShelf {
           ? `${String(pieces)}/4`
           : mode === "resting"
             ? `${String(resting)}s`
-            : byInput(
+            : byHand(
                 "Z",
                 mode === "secret"
                   ? "SECRET"

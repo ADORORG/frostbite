@@ -3,8 +3,8 @@ import {
   resultWeight,
   type ResultCard,
 } from "@frostbite/game-sdk/guide";
-import { byInput } from "@frostbite/game-sdk/touch";
 
+import { byHand } from "../in-hand.ts";
 import { countsOf, honorOf, purseOf } from "../page/tally.ts";
 import { countOf } from "../rules/state.ts";
 import { scoreOf } from "../rules/score.ts";
@@ -74,7 +74,11 @@ export function resultOf(
       },
       {
         colour: colour.text,
-        text: byInput("ENTER TO GO AGAIN", "TAP TO GO AGAIN"),
+        text: byHand(
+          "ENTER TO GO AGAIN",
+          "TAP TO GO AGAIN",
+          "SPACE TO GO AGAIN",
+        ),
         weight: resultWeight.prompt,
       },
     ],

@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import type { EffectName } from "../audio.ts";
 import { aftershock } from "../quakes.ts";
 import { exitLine } from "../rules/level.ts";
@@ -128,7 +127,7 @@ export function createSpeech(voice: (effect: EffectName) => void): Speech {
   };
   const say = (next: Line, time: number, small = false): void => {
     light = small;
-    line = { ...next, text: byInput(next.text, next.touch ?? next.text) };
+    line = { ...next, text: byHand(next.text, next.touch ?? next.text) };
     since = time;
     voiced = 0;
     letters = -1;

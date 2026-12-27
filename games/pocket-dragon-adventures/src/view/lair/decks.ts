@@ -45,7 +45,7 @@ export const shaftOf = () =>
 varying vec2 vUv; uniform float clock;
 void main() {
   float rise = 0.5 + 0.5 * sin(vUv.y * 40.0 - clock * 6.0);
-  float a = pow(1.0 - vUv.y, 1.8) * (0.10 + 0.10 * rise * rise);
+  float a = pow(max(1.0 - vUv.y, 0.0), 1.8) * (0.10 + 0.10 * rise * rise);
   gl_FragColor = vec4(vec3(0.10, 0.88, 0.84) * a, a);
 }`,
     side: 2,
@@ -83,7 +83,7 @@ export function deck(level: number): Mesh {
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.02), vec3(0.62, 0.34, 0.03), slant), rim_ * (0.35 + 0.5 * worn_));
   // Old scorch marks round the pit.
   diffuseColor.rgb *= mix(1.0, 0.28, smoothstep(9.0, 3.6, out_ + 2.6 * wave_(vOwn.xz * 0.9)) * ${level === 0 ? "1.0" : "0.25"});
-  float ring_ = exp(-pow((fract(out_ * 0.10 - treasureTime * 0.22) - 0.5) * 26.0, 2.0)) * smoothstep(17.0, 6.0, out_);
+  float ring_ = exp(-pow(abs((fract(out_ * 0.10 - treasureTime * 0.22) - 0.5) * 26.0), 2.0)) * smoothstep(17.0, 6.0, out_);
   totalEmissiveRadiance += ${accents[level] ?? accents[0]} * ring_ * 0.10;`,
       groundNoise,
     ),

@@ -55,7 +55,7 @@ void main() {
   float shell = 1.0 - smoothstep(0.02, 0.045, abs(egg));
   float inside = (1.0 - smoothstep(0.0, 0.02, egg)) * 0.22;
   float beat = fract(p.x * 1.9 - clock * (0.45 + hatching));
-  float pulse = exp(-pow((beat - 0.42) * 34.0, 2.0)) * 0.30 - exp(-pow((beat - 0.49) * 40.0, 2.0)) * 0.20 + exp(-pow((beat - 0.66) * 16.0, 2.0)) * 0.07;
+  float pulse = exp(-pow(abs((beat - 0.42) * 34.0), 2.0)) * 0.30 - exp(-pow(abs((beat - 0.49) * 40.0), 2.0)) * 0.20 + exp(-pow(abs((beat - 0.66) * 16.0), 2.0)) * 0.07;
   float trace = p.x > 0.47 ? 1.0 - smoothstep(0.012, 0.045, abs(p.y - 0.5 - pulse)) : 0.0;
   float on = 0.35 + 0.65 * step(0.06, bit(vec2(tick * 0.5, 3.0)));
   float dead = smoothstep(0.0, 0.03, p.x + p.y * 0.8 - 0.22 + 0.04 * bit(floor(p * 40.0)));

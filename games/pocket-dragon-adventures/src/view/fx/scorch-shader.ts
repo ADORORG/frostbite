@@ -73,7 +73,7 @@ void main() {
   float breath = 0.72 + 0.28 * sin(seconds * 3.1 + order * 14.0);
   vec3 coal = vec3(0.050, 0.044, 0.041) * tile.r * tile.r + vec3(0.0016, 0.0014, 0.0014);
   // Fire still in the cracks, and all through whatever is about to go.
-  float crack = pow(tile.b, 4.0) * smoothstep(0.1, 0.95, heat + 0.7 * (tile.g - 0.5) + 0.35 * (fine - 0.5));
+  float crack = pow(max(tile.b, 0.0), 4.0) * smoothstep(0.1, 0.95, heat + 0.7 * (tile.g - 0.5) + 0.35 * (fine - 0.5));
   float live = crack * breath + rim * (0.5 + 0.7 * fine) * (0.12 + 1.1 * heat) + creeping * 0.8;
   vec3 ember = vec3(0.62, 0.085, 0.006) * live + vec3(0.55, 0.27, 0.05) * live * live;
   ember += vec3(0.16, 0.017, 0.002) * smoothstep(0.35, 1.0, heat) * tile.r * 0.35 * smoothstep(0.5, 0.95, fine + heat * 0.2);

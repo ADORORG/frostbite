@@ -128,19 +128,19 @@ export function forged(now: Living): MeshStandardMaterial {
   float lamp = ring < 0.5 ? runes.x : ring < 1.5 ? runes.y : runes.z;
   float burst = ring < 0.5 ? flash.x : ring < 1.5 ? flash.y : flash.z;
   float held = 1.0 - smoothstep(reach - 0.012, reach + 0.012, flow);
-  float head = exp(-pow((flow - reach) * 26.0, 2.0)) * step(0.001, reach) * step(reach, 0.999);
+  float head = exp(-pow(abs((flow - reach) * 26.0), 2.0)) * step(0.001, reach) * step(reach, 0.999);
   float run = 0.62 + 0.38 * sin(flow * 44.0 - time * 6.5) * (0.7 + 0.3 * sin(flow * 17.0 - time * 3.1));
   // Asleep, only embers deep in the channels; awake, light running in; at the last, fire coming out.
   vec3 glow = vec3(0.55, 0.045, 0.012) * (0.16 + 0.12 * sin(time * 1.3 + flow * 9.0)) * (1.0 - held);
   glow += mine * held * run * 2.3 + (mine * 0.5 + vec3(0.9, 0.75, 0.55)) * head * 3.2;
   float fire = smoothstep(blaze - 0.05, blaze + 0.02, flow);
   float lick = 0.7 + 0.3 * sin(flow * 38.0 + time * 11.0) * sin(time * 7.0 + vCore.x * 9.0);
-  float front = exp(-pow((flow - blaze) * 13.0, 2.0));
+  float front = exp(-pow(abs((flow - blaze) * 13.0), 2.0));
   glow = mix(glow, mix(vec3(1.0, 0.20, 0.03), vec3(1.0, 0.66, 0.22), lick) * 3.4, fire) + vec3(1.0, 0.86, 0.6) * front * 5.0;
   totalEmissiveRadiance += lit.r * glow;
   // Runes, a light going round them.
   float round_ = atan(vCore.y, vCore.x);
-  float turn_ = 0.55 + 0.45 * pow(0.5 + 0.5 * cos(round_ - time * 1.1), 3.0);
+  float turn_ = 0.55 + 0.45 * pow(max(0.5 + 0.5 * cos(round_ - time * 1.1), 0.0), 3.0);
   totalEmissiveRadiance += lit.b * (mix(vec3(0.05, 0.02, 0.008), mix(mine, vec3(1.0, 0.7, 0.3), 0.55) * 2.6 * turn_, lamp) + vec3(1.0, 0.8, 0.5) * fire * 2.0);
   // Heat spilling over the edges of what is lit, and the flash as a ring goes home.
   totalEmissiveRadiance += diffuseColor.rgb * (mine * held * 0.10 + vec3(1.0, 0.35, 0.08) * fire * 0.45) + (lit.r * 3.0 + diffuseColor.rgb * 1.6) * mix(mine, vec3(1.0, 0.9, 0.75), 0.5) * burst;
@@ -245,10 +245,10 @@ float vessel(vec3 p, float w) { float n = mist(p) * 0.65 + mist(p * 2.3 + 5.0) *
   float cloud = mist(deep * 2.4 + vec3(0.0, time * 0.12, 0.0));
   float warm = heat * (0.30 + 0.85 * beat);
   vec3 hot = mix(heart, vec3(1.0, 0.80, 0.45), clamp(heat - 0.55, 0.0, 1.0));
-  vec3 inside = hot * warm * (0.35 + 0.9 * pow(facing, 1.6)) * (0.55 + 0.7 * cloud);
+  vec3 inside = hot * warm * (0.35 + 0.9 * pow(max(facing, 0.0), 1.6)) * (0.55 + 0.7 * cloud);
   inside *= mix(1.0, 0.10, asleep * (1.0 - 0.5 * clamp(heat - 0.8, 0.0, 1.0)));
   inside *= 1.0 - 0.55 * small;
-  totalEmissiveRadiance += inside * 2.4 + hot * big * (0.10 + 1.7 * warm) + hot * pow(1.0 - facing, 3.0) * (0.12 + 0.9 * warm);`,
+  totalEmissiveRadiance += inside * 2.4 + hot * big * (0.10 + 1.7 * warm) + hot * pow(max(1.0 - facing, 0.0), 3.0) * (0.12 + 0.9 * warm);`,
   );
 
 // The air in front of it: its glow, the arcs that jump while the power gathers, and the ring of the great flash.
@@ -277,7 +277,7 @@ void main() {
     light += (vec3(1.0, 0.92, 0.85) * 0.0028 / (off + 0.0024) + inner * 0.016 / (off + 0.03)) * on * span * arcs;
   }
   if (shock >= 0.0) {
-    float ring = exp(-pow((r - shock * 1.7) * 16.0, 2.0)) * max(0.0, 1.0 - shock);
+    float ring = exp(-pow(abs((r - shock * 1.7) * 16.0), 2.0)) * max(0.0, 1.0 - shock);
     light += (vec3(1.0, 0.85, 0.6) * ring * 1.6) + vec3(1.0, 0.75, 0.5) * exp(-r * 2.2) * pow(max(0.0, 1.0 - shock), 3.0) * 1.4;
   }
   gl_FragColor = vec4(light * edge, 1.0);

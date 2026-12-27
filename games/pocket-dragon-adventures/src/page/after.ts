@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import type { EffectName } from "../audio.ts";
 import { dropNames, type Scene } from "../encore.ts";
 import { scoreOf } from "../rules/score.ts";
@@ -76,7 +75,7 @@ export function createAfter(
       last = scene;
       main.dataset.mood = scene.mood;
       const [keyboard, touch] = encoreHints[scene.mood];
-      const text = byInput(keyboard, touch);
+      const text = byHand(keyboard, touch);
       if (text !== hinted) {
         hinted = text;
         writeWithCaps(hint, text);

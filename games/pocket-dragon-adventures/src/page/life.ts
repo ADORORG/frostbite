@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import { full } from "../rules/constants.ts";
 import type { PlayState } from "../rules/types.ts";
 import { drinkWords } from "../script/lines.ts";
@@ -26,7 +25,8 @@ export function createLifeWarning(): (state: PlayState) => void {
   return (state) => {
     const life = Math.round(lifeOf(state) * 20) / 20;
     const wanted = life > 0 && state.potions > 0;
-    const now = `${String(life)}:${String(wanted)}`;
+    const words = byHand(drinkWords[0], drinkWords[1]);
+    const now = `${String(life)}:${String(wanted)}:${words}`;
     if (now === shown) return;
     shown = now;
     overlay?.style.setProperty("--worry", String(life));
@@ -34,6 +34,6 @@ export function createLifeWarning(): (state: PlayState) => void {
     meter.classList.toggle("low", life > 0);
     potion?.classList.toggle("wanted", wanted);
     ask.hidden = !wanted;
-    if (wanted) ask.textContent = byInput(drinkWords[0], drinkWords[1]);
+    if (wanted) ask.textContent = words;
   };
 }

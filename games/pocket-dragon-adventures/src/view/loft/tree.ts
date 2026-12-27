@@ -21,7 +21,7 @@ export function buildTree(at: Vector3, amount: number): Tree {
   group.position.copy(at);
   const wood = swaying(barkOf("GreatTree"), {
     tint: `
-  totalEmissiveRadiance *= mix(vec3(0.62, 0.28, 1.0), vec3(0.18, 0.85, 1.0), 0.5 + 0.5 * sin(vOwn.y * 1.4 + vOwn.x)) * (0.30 + 1.9 * pow(0.5 + 0.5 * sin(vOwn.y * 1.8 - leafTime * 1.7), 3.0));`,
+  totalEmissiveRadiance *= mix(vec3(0.62, 0.28, 1.0), vec3(0.18, 0.85, 1.0), 0.5 + 0.5 * sin(vOwn.y * 1.4 + vOwn.x)) * (0.30 + 1.9 * pow(max(0.5 + 0.5 * sin(vOwn.y * 1.8 - leafTime * 1.7), 0.0), 3.0));`,
   });
   const bloom = leafLook({
     sway: 0.03,

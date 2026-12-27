@@ -55,7 +55,7 @@ varying vec3 vNormal;
 varying vec3 vView;
 void main() {
   float facing = abs(dot(normalize(vNormal), normalize(vView)));
-  float rim = pow(1.0 - facing, 3.0);
+  float rim = pow(max(1.0 - facing, 0.0), 3.0);
   // A bright rim round a darkened middle: light bent away round a well.
   vec3 tint = colour * rim * strength * 2.0;
   float alpha = clamp(rim * strength + facing * 0.35 * min(strength, 1.0), 0.0, 1.0);

@@ -35,13 +35,13 @@ void main() {
   // The ring between them: a boiling edge of plasma, filling round as the charge does.
   float boil = lockSoft(vec2(a * 5.0 + turn * 2.0, r * 6.0 - clock * 4.0)) * 0.6 + lockSoft(vec2(a * 13.0 - turn, r * 14.0 - clock * 9.0)) * 0.4;
   float edge = reach * 0.80 + (boil - 0.5) * (0.05 + 0.20 * charge);
-  float ring = exp(-pow((r - edge) / (0.018 + 0.05 * charge), 2.0));
+  float ring = exp(-pow(abs((r - edge) / (0.018 + 0.05 * charge)), 2.0));
   float filled = smoothstep(-0.02, 0.02, charge - fract((a + PI * 0.5) / (PI * 2.0)));
   ring *= mix(0.16, 1.0, filled) * (0.30 + 1.0 * boil * boil);
   // Heat inside it, and tongues licking off its outside.
   float heat = charge * charge * 0.13 * smoothstep(edge, 0.0, r) * (0.5 + 0.8 * lockSoft(vAt * 7.0 + vec2(0.0, -clock * 3.0)));
   float tongue = charge * smoothstep(0.48, 0.9, lockSoft(vec2(a * 9.0, r * 3.5 - clock * 6.0))) * smoothstep(edge, edge + 0.04, r) * (1.0 - smoothstep(edge, edge + 0.42, r));
-  float blaze = snap * snap * (exp(-r * 2.2) * 1.4 + exp(-pow((r - 1.25 + snap * 0.7) / 0.05, 2.0)));
+  float blaze = snap * snap * (exp(-r * 2.2) * 1.4 + exp(-pow(abs((r - 1.25 + snap * 0.7) / 0.05), 2.0)));
   float beat = 0.82 + 0.18 * sin(clock * (4.0 + 22.0 * charge));
   float power = (claw * (0.95 + 0.35 * charge) + spur * 0.8 + ring * (0.5 + 0.45 * charge) + tongue * 0.55) * beat + heat + blaze * 0.7;
   // Only aimed at, it is a hint; it burns once the charge is on it.

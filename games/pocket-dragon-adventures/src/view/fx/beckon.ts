@@ -24,7 +24,7 @@ uniform float beckonTime;`;
 
 const glow = `
 {
-  float beckonRim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.2);
+  float beckonRim = pow(max(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 0.0), 2.2);
   for (int i = 0; i < ${String(beckonMost)}; i += 1) {
     vec3 beckonOff = abs(vBeckonAt - beckonAt[i]) - beckonHalf[i];
     float beckonIn = 1.0 - smoothstep(0.0, 0.1, max(beckonOff.x, max(beckonOff.y, beckonOff.z)));

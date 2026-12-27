@@ -112,7 +112,7 @@ export function createPiper(): Piper {
       fragmentShader: `
 varying vec2 vAlong; uniform float time; uniform float strong;
 void main() {
-  float run = pow(0.5 + 0.5 * sin(vAlong.x * 22.0 - time * 7.0), 3.0) + 0.7 * pow(0.5 + 0.5 * sin(vAlong.x * 151.0 - time * 19.0), 9.0);
+  float run = pow(max(0.5 + 0.5 * sin(vAlong.x * 22.0 - time * 7.0), 0.0), 3.0) + 0.7 * pow(max(0.5 + 0.5 * sin(vAlong.x * 151.0 - time * 19.0), 0.0), 9.0);
   gl_FragColor = vec4(mix(vec3(1.0, 0.78, 0.35), vec3(0.35, 0.9, 1.0), vAlong.x) * run * strong * smoothstep(0.0, 0.12, vAlong.x) * smoothstep(1.0, 0.8, vAlong.x), 1.0);
 }`,
       transparent: true,

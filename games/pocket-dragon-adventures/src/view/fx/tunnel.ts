@@ -52,7 +52,7 @@ varying vec2 vAt; varying float vAlong; varying float vFar; uniform float clock;
 void main() {
   float arm = abs(vAt.y + abs(vAt.x) * 1.05 - 0.21) / 0.13;
   float rim = smoothstep(0.35, 1.0, arm);
-  float wave = pow(0.5 + 0.5 * cos((vAlong * 0.5 - clock * 1.9) * 3.14159), 4.0);
+  float wave = pow(max(0.5 + 0.5 * cos((vAlong * 0.5 - clock * 1.9) * 3.14159), 0.0), 4.0);
   float beat = 1.0 + wrong * (0.7 + 0.7 * sin(clock * 9.0));
   vec3 colour = mix(vec3(1.0, 0.45, 0.05), vec3(1.0, 0.86, 0.42), wave);
   gl_FragColor = vec4(colour * (0.14 + 0.36 * rim + 0.62 * wave) * beat * lit * vFar, 1.0);

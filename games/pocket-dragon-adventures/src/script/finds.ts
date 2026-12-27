@@ -128,6 +128,7 @@ export const examineWords = {
   hint: [
     "Drag to turn it, scroll to look closer",
     "Drag to turn it, pinch to look closer",
+    "The stick turns it",
   ],
   next: "Next find",
   previous: "Last find",

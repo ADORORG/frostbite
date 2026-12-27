@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import { keepsStill } from "../still.ts";
 import { beats } from "../view/opening/blinky.ts";
 import { openingSeconds, titleAt } from "../view/opening/opening.ts";
@@ -103,9 +102,10 @@ export function createOpeningShow(reduced = keepsStill()): OpeningShow {
       if (!pending()) return;
       startedAt = time;
       drawnAt = time;
-      hint.textContent = byInput(
+      hint.textContent = byHand(
         "Press any key or click to skip",
         "Tap to skip",
+        "Press any button to skip",
       );
     },
     drop() {

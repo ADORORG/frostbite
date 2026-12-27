@@ -46,7 +46,7 @@ const drink = `
   vec3 deep = mix(vec3(0.30, 0.0, 0.018), vec3(1.0, 0.035, 0.09), swirl * 0.7 + 0.3 * turn);
   // The far side of it, seen down through its top.
   if (!gl_FrontFacing) deep = vec3(1.0, 0.16, 0.22);
-  totalEmissiveRadiance += deep * (0.42 + 0.55 * swirl * swirl) + vec3(1.0, 0.55, 0.5) * (bubble * 0.7 + 0.35 * pow(lean, 3.0)) + vec3(1.0, 0.5, 0.42) * 0.8 * smoothstep(-0.007, 0.0, over);
+  totalEmissiveRadiance += deep * (0.42 + 0.55 * swirl * swirl) + vec3(1.0, 0.55, 0.5) * (bubble * 0.7 + 0.35 * pow(max(lean, 0.0), 3.0)) + vec3(1.0, 0.5, 0.42) * 0.8 * smoothstep(-0.007, 0.0, over);
   diffuseColor.rgb = deep * 0.3;
   diffuseColor.a = 1.0;
 }`;

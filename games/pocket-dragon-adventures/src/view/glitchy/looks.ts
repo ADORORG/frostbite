@@ -87,7 +87,7 @@ export function glitchySkin(
         "#include <emissivemap_fragment>",
         `
 float slipped = texture2D(roughnessMap, vRoughnessMapUv).b;
-float turnOf = pow(0.5 + 0.5 * sin(time * 2.6 + glitchBit(floor(vRest * 47.0)) * 30.0), 3.0);
+float turnOf = pow(max(0.5 + 0.5 * sin(time * 2.6 + glitchBit(floor(vRest * 47.0)) * 30.0), 0.0), 3.0);
 totalEmissiveRadiance += diffuseColor.rgb * slipped * (0.3 + 1.0 * turnOf + 0.9 * glitch);
 totalEmissiveRadiance += mix(vec3(0.05, 0.9, 1.0), vec3(1.0, 0.2, 0.75), step(0.5, glitchBit(square + 9.0))) * edgeOf * 1.25;
 ${wings ? "totalEmissiveRadiance += diffuseColor.rgb * 0.16;" : ""}`,

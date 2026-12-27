@@ -38,7 +38,7 @@ const drawn = `
   float fine = 0.5 + 0.5 * sin(turn_ * 46.0 + sin(r_ * 9.0 + turn_ * 3.0) * 1.6);
   float wide_ = 0.5 + 0.5 * sin(turn_ * 13.0 + r_ * 5.0 - slow * 6.0);
   float whirl = 0.5 + 0.5 * sin(turn_ * 5.0 + r_ * 15.0 - slow * 9.0);
-  float pulse = exp(-pow((r_ - 0.35 - 0.75 * fract(treasureTime * 0.34)) * 7.0, 2.0));
+  float pulse = exp(-pow(abs((r_ - 0.35 - 0.75 * fract(treasureTime * 0.34)) * 7.0), 2.0));
   float iris = 1.0 - smoothstep(0.94, 1.02, r_);
   float hole = 1.0 - smoothstep(0.42 - 0.12 * hot, 0.46 - 0.12 * hot, r_);
   // Honey and amber at rest; ruby as her temper rises.

@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand, whenInHand } from "../in-hand.ts";
 import {
   type OutfitId,
   outfitIds,
@@ -50,10 +49,15 @@ export function attachLobby(choose: () => void): LobbyPanel {
   element("lobby-credit", "p").textContent =
     `${kit.community}. ${kit.official}.`;
   // (There from the first, so that the card never grows under a finger.)
-  hint.textContent = byInput(
-    "Left and right turn the ring, up and down change the outfit, Q swaps the quest, Enter chooses.",
-    "Swipe to turn the ring, tap an outfit and a quest, then tap your dragon or Choose.",
-  );
+  const tellHow = (): void => {
+    hint.textContent = byHand(
+      "Left and right turn the ring, up and down change the outfit, Q swaps the quest, Enter chooses.",
+      "Swipe to turn the ring, tap an outfit and a quest, then tap your dragon or Choose.",
+      "The stick turns the ring and changes the outfit, Q swaps the quest, Space chooses.",
+    );
+  };
+  tellHow();
+  whenInHand(tellHow);
   let index = 0;
   let outfit: OutfitId = "street";
   let on = false;

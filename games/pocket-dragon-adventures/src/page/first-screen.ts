@@ -3,8 +3,8 @@ import {
   drawCard,
   type ResultCard,
 } from "@frostbite/game-sdk/guide";
-import { byInput } from "@frostbite/game-sdk/touch";
 
+import { byHand, whenInHand } from "../in-hand.ts";
 import { beginWith, guide } from "../guide.ts";
 import { element } from "./elements.ts";
 import type { OpeningShow } from "./opening.ts";
@@ -29,7 +29,7 @@ export const toBegin = (): ResultCard => ({
   rows: [
     {
       colour: "#ffcf6a",
-      text: byInput(beginWith.key, beginWith.touch),
+      text: byHand(beginWith.key, beginWith.touch, beginWith.held),
       weight: 1,
     },
     { colour: "#f6ecd8", text: beginWith.does, weight: 0.68 },
@@ -49,7 +49,8 @@ const picture = (): HTMLImageElement | null => {
 };
 
 export function createFirstScreen(opening: OpeningShow): FirstScreen {
-  const begin = toBegin();
+  let begin = toBegin();
+  whenInHand(() => (begin = toBegin()));
   let until = Number.POSITIVE_INFINITY;
   element("opening-still", "img");
   return {

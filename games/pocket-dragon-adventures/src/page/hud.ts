@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import { blastFull, full, novaCost } from "../rules/constants.ts";
 import { plasmaLeft } from "../rules/plasma.ts";
 import { countOf } from "../rules/state.ts";
@@ -147,7 +146,7 @@ export function createHud(): Hud {
         );
       }
       const reach = promptOf(state);
-      const asked = reach === null ? "" : `${byInput("E", "Tap")} · ${reach}`;
+      const asked = reach === null ? "" : `${byHand("E", "Tap")} · ${reach}`;
       if (asked !== prompted) writeWithCaps(prompt, asked);
       prompted = asked;
       prompt.hidden = reach === null;
@@ -191,7 +190,7 @@ export function createHud(): Hud {
       const cut = mayCut(state) && !state.ended;
       if (cut) {
         const [keyed, tapped] = skipWords[allRead(state) ? "read" : "skip"];
-        write(skip, byInput(keyed, tapped));
+        write(skip, byHand(keyed, tapped));
         skip.classList.toggle("read", allRead(state));
       }
       skip.hidden = !cut;

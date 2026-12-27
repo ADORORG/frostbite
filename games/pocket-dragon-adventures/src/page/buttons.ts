@@ -1,6 +1,6 @@
 import { pauseCopy } from "@frostbite/game-sdk/pause";
-import { byInput } from "@frostbite/game-sdk/touch";
 
+import { byHand, whenInHand } from "../in-hand.ts";
 import type { Hands } from "./controls.ts";
 import { element } from "./elements.ts";
 
@@ -28,6 +28,7 @@ export function attachButtons(hands: Hands): Buttons {
     },
   );
   const end = element("end", "button");
+  whenInHand(() => sayPaused(...said));
   const main = start.closest("main");
   start.addEventListener("click", () => hands.start());
   end.addEventListener("click", hands.end);
@@ -55,29 +56,44 @@ export function attachButtons(hands: Hands): Buttons {
   };
 }
 
+// How to play with a controller, by the keys its buttons are (`in-hand.ts`): said in a run, and again whenever it is paused.
+const heldWords =
+  "The stick walks and Shift runs. F breathes fire, Space hops, C rolls, B blasts, X unleashes a plasma nova, E reaches, V is dragon vision, Q drinks a potion and P pauses.";
+
 // The line under the screen for each phase: how to begin, and, in a run, how to play.
 export function noteFor(phase: Phase): string {
   if (phase === "over" || phase === "ending") return "";
   if (phase === "after")
-    return byInput(
+    return byHand(
       "The quest is done. Stay as long as you like, or press Enter to choose a new dragon.",
       "The quest is done. Stay as long as you like, or choose a new dragon.",
     );
   if (phase === "running")
-    return byInput(
+    return byHand(
       "Arrows walk and Shift runs. F breathes fire, Space hops, C rolls, X unleashes a plasma nova, E reaches and Q drinks a potion.",
       "Drag to walk and further to run. Tap to reach, and tap the flask to drink. The buttons breathe fire, hop, roll and unleash a nova.",
+      heldWords,
     );
-  return byInput(
+  return byHand(
     "Press Enter to start the quest.",
     "Tap the screen to start the quest.",
+    "Press Space to start the quest.",
   );
 }
 
 // The Pause button's word and the line beside it, as the run stops and goes on.
+let said: readonly [boolean, Phase] = [false, "ready"];
 export function sayPaused(paused: boolean, phase: Phase): void {
+  said = [paused, phase];
+  element("main", "main").dataset.paused = String(paused);
   element("pause", "button").textContent = paused
     ? pauseCopy.resume
     : pauseCopy.pause;
-  element("note", "p").textContent = paused ? pauseCopy.paused : noteFor(phase);
+  element("note", "p").textContent = paused
+    ? byHand(
+        pauseCopy.paused,
+        pauseCopy.paused,
+        `Paused. Press P to carry on. ${heldWords}`,
+      )
+    : noteFor(phase);
 }

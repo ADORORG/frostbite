@@ -90,7 +90,7 @@ void main() {
   float t = position.z;
   vSkin = uv.y; vAlong = t;
   // Narrow in the mouth, opening out, its sides swelling and shrinking as gouts of it go by.
-  float wide = (0.050 + 0.50 * pow(t, 0.85) * (1.0 - 0.30 * t)) * vSkin * (1.0 + 0.16 * sin(t * 15.0 - clock * 34.0) * t);
+  float wide = (0.050 + 0.50 * pow(max(t, 0.0), 0.85) * (1.0 - 0.30 * t)) * vSkin * (1.0 + 0.16 * sin(t * 15.0 - clock * 34.0) * t);
   vec3 here = vec3(position.xy * wide, t * reach);
   here.x += 0.07 * t * sin(clock * 9.0 + t * 5.0);
   here.y += 0.07 * t * cos(clock * 7.3 + t * 4.0);

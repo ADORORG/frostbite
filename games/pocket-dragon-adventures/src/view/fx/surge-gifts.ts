@@ -94,7 +94,7 @@ ${film}
 void main() {
   float near = abs(fract(vUv.x + 0.5) - 0.5);
   float bone = exp(-near * near * 420.0 * (0.4 + vUv.y));
-  float arm = exp(-pow((vUv.x) * 7.0, 2.0)) * (1.0 - smoothstep(0.25, 0.4, vUv.y));
+  float arm = exp(-pow(abs((vUv.x) * 7.0), 2.0)) * (1.0 - smoothstep(0.25, 0.4, vUv.y));
   // Fire running out through the skin of it.
   vec4 one = filmAt(vec2(fract(vUv.x * 0.62 + 0.13), fract(vUv.y * 0.9 - clock * 0.55)), mod(clock * 30.0, 64.0));
   vec4 two = filmAt(vec2(fract(vUv.x * 0.9 + 0.61), fract(vUv.y * 0.6 - clock * 0.8)), mod(clock * 26.0 + 31.0, 64.0));

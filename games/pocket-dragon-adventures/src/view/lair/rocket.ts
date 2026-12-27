@@ -94,7 +94,7 @@ varying vec3 vAt; varying vec3 vFacing; varying vec3 vEye;
 uniform float clock; uniform float strength;
 void main() {
   float face = abs(dot(normalize(vFacing), normalize(vEye)));
-  float rim = pow(1.0 - face, 2.0);
+  float rim = pow(abs(1.0 - face), 2.0);
   vec3 w = normalize(vAt);
   vec2 p = vec2(atan(w.z, w.x) * 7.0, w.y * 12.0);
   p.x += 0.5 * mod(floor(p.y), 2.0);

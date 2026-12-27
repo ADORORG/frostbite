@@ -51,15 +51,15 @@ function shaded<M extends MeshStandardMaterial>(
 // The colours kept at her corners are not colours: red is how open to the air a place is, green the inside of her mouth, blue behind her eyes.
 const flesh = `
   float open_ = clamp(vColor.r, 0.0, 1.0);
-  diffuseColor.rgb *= pow(vec3(open_), vec3(0.75, 1.15, 1.3));
+  diffuseColor.rgb *= pow(max(vec3(open_), 0.0), vec3(0.75, 1.15, 1.3));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.055, 0.008, 0.010), vColor.g);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.006, 0.006), vColor.b);`;
 const under = (relief: number): string => `
   {
     float lean_ = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
     // Light that has been under her skin.
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.26) * (0.075 + 0.34 * pow(lean_, 2.4)) * vColor.r;
-    totalEmissiveRadiance += vec3(0.42, 0.03, 0.015) * fury * pow(lean_, 3.0) * 0.5 * ${relief.toFixed(1)};
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.26) * (0.075 + 0.34 * pow(max(lean_, 0.0), 2.4)) * vColor.r;
+    totalEmissiveRadiance += vec3(0.42, 0.03, 0.015) * fury * pow(max(lean_, 0.0), 3.0) * 0.5 * ${relief.toFixed(1)};
   }`;
 
 const satin = `
@@ -67,8 +67,8 @@ const satin = `
     float lean_ = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
     float weave_ = soft_(vRest * vec3(900.0, 240.0, 900.0)) * 0.5 + soft_(vRest * 60.0) * 0.5;
     diffuseColor.rgb *= 0.86 + 0.28 * weave_;
-    totalEmissiveRadiance += diffuseColor.rgb * (0.06 + 0.5 * pow(lean_, 2.0)) + vec3(0.22, 0.8, 0.8) * pow(lean_, 4.5) * 0.16;
-    totalEmissiveRadiance += vec3(0.5, 0.03, 0.04) * fury * pow(lean_, 3.0) * 0.25;
+    totalEmissiveRadiance += diffuseColor.rgb * (0.06 + 0.5 * pow(abs(lean_), 2.0)) + vec3(0.22, 0.8, 0.8) * pow(max(lean_, 0.0), 4.5) * 0.16;
+    totalEmissiveRadiance += vec3(0.5, 0.03, 0.04) * fury * pow(max(lean_, 0.0), 3.0) * 0.25;
   }`;
 
 export function createSkins(model: QueenModel): Skins {

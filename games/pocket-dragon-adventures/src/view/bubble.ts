@@ -33,7 +33,7 @@ const fragment = /* glsl */ `
     float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
     float film = rim * 6.0 + time * 0.6 + vNormal.y * 2.0;
     vec3 colour = 0.5 + 0.5 * cos(film + vec3(0.0, 2.1, 4.2));
-    float a = (pow(rim, 2.5) * 0.9 + 0.04) * fade;
+    float a = (pow(max(rim, 0.0), 2.5) * 0.9 + 0.04) * fade;
     gl_FragColor = vec4(colour * a, 1.0);
   }
 `;

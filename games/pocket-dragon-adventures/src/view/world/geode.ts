@@ -32,7 +32,7 @@ vec3 within_(vec3 face, vec3 toEye) {
   for (int k = 0; k < 3; k += 1) {
     vec3 way = refract(-toEye, face, 0.42 + 0.02 * float(k));
     vec3 back = normalize(floor(way * 3.1) + 0.5 + 0.25 * way);
-    deep[k] = pow(0.5 + 0.5 * sin(dot(reflect(way, back), vec3(5.1, 7.3, 4.2)) + treasureTime * 0.4 + float(k) * 0.4), 2.6);
+    deep[k] = pow(max(0.5 + 0.5 * sin(dot(reflect(way, back), vec3(5.1, 7.3, 4.2)) + treasureTime * 0.4 + float(k) * 0.4), 0.0), 2.6);
   }
   return deep;
 }`;
@@ -55,8 +55,8 @@ const geode = `
   roughnessFactor = mix(0.86, 0.12, open_);
   metalnessFactor = 0.0;
   float breath = 0.75 + 0.25 * sin(treasureTime * 2.1);
-  totalEmissiveRadiance += open_ * (hue * (0.10 + 0.55 * glint * shade) + hue * deep * 0.25 + vec3(1.0, 0.95, 0.9) * 0.35 * pow(glint, 6.0));
-  totalEmissiveRadiance += hue * (0.05 + 0.16 * pow(lean, 2.5)) * shade;
+  totalEmissiveRadiance += open_ * (hue * (0.10 + 0.55 * glint * shade) + hue * deep * 0.25 + vec3(1.0, 0.95, 0.9) * 0.35 * pow(max(glint, 0.0), 6.0));
+  totalEmissiveRadiance += hue * (0.05 + 0.16 * pow(max(lean, 0.0), 2.5)) * shade;
   totalEmissiveRadiance += hue * warm * breath * (open_ * 0.62 + 0.10);
 }`;
 const jewel = `
@@ -65,9 +65,9 @@ const jewel = `
   vec3 face_ = normalize(normal);
   vec3 deep = within_(face_, toEye);
   float glint = max(deep.r, max(deep.g, deep.b));
-  float rim = pow(1.0 - clamp(dot(face_, toEye), 0.0, 1.0), 2.0);
+  float rim = pow(abs(1.0 - clamp(dot(face_, toEye), 0.0, 1.0)), 2.0);
   diffuseColor = vec4(hue * 0.3, 1.0);
-  totalEmissiveRadiance += hue * (0.42 + 0.75 * glint + 0.5 * rim) * (0.65 + 0.55 * warm) + vec3(1.0, 0.95, 0.9) * 0.4 * pow(glint, 5.0);
+  totalEmissiveRadiance += hue * (0.42 + 0.75 * glint + 0.5 * rim) * (0.65 + 0.55 * warm) + vec3(1.0, 0.95, 0.9) * 0.4 * pow(max(glint, 0.0), 5.0);
 }`;
 const light = `
 {

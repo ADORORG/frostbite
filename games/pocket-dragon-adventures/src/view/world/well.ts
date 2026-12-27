@@ -62,7 +62,7 @@ const stone = `
   float inside = (1.0 - smoothstep(0.36, 0.45, length(vOwn.xz))) * smoothstep(0.34, 0.38, vOwn.y);
   float lean = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
   float ripple_ = 0.7 + 0.3 * sin(treasureTime * 2.3 + vOwn.x * 19.0 + vOwn.z * 23.0);
-  totalEmissiveRadiance += diffuseColor.rgb * (0.06 + 0.30 * pow(lean, 2.5));
+  totalEmissiveRadiance += diffuseColor.rgb * (0.06 + 0.30 * pow(max(lean, 0.0), 2.5));
   totalEmissiveRadiance += lit * ripple_ * vec3(0.12, 0.45, 0.80) * (0.22 * inside + 0.20 * seen * exp(-far_ * 2.2));
 }`;
 
@@ -74,15 +74,15 @@ const pool = `
   float round_ = atan(q.y, q.x);
   float pull = round_ * 3.0 + 5.5 * log(far_ + 0.08) + treasureTime * 1.6;
   float cloud = flake(vec3(q * 4.0 + vec2(cos(treasureTime * 0.4), sin(treasureTime * 0.4)), treasureTime * 0.35));
-  float arms = pow(0.5 + 0.5 * sin(pull + cloud * 3.2), 1.8);
+  float arms = pow(max(0.5 + 0.5 * sin(pull + cloud * 3.2), 0.0), 1.8);
   float rings = 0.0;
   for (int k = 0; k < 3; k += 1) {
     float a = float(k) * 2.0944;
     float off = length(q - vec2(cos(a), sin(a)) * 0.42);
-    rings += pow(0.5 + 0.5 * sin(off * 46.0 - treasureTime * 7.0), 6.0) * exp(-off * 7.0) + 0.8 * exp(-off * off * 90.0);
+    rings += pow(max(0.5 + 0.5 * sin(off * 46.0 - treasureTime * 7.0), 0.0), 6.0) * exp(-off * 7.0) + 0.8 * exp(-off * off * 90.0);
   }
   vec3 deep = mix(vec3(0.10, 0.03, 0.42), vec3(0.05, 0.55, 1.0), arms * 0.75 + 0.25 * cloud);
-  deep = mix(deep, vec3(0.85, 0.35, 1.0), 0.45 * pow(cloud, 2.0) * (1.0 - arms));
+  deep = mix(deep, vec3(0.85, 0.35, 1.0), 0.45 * pow(abs(cloud), 2.0) * (1.0 - arms));
   float heart = exp(-far_ * far_ * 16.0);
   float shore = smoothstep(0.86, 1.0, far_ + 0.05 * sin(round_ * 16.0 + treasureTime * 2.0));
   diffuseColor = vec4(deep * 0.12, 1.0);
@@ -175,7 +175,7 @@ void main() {
       fragmentShader: `
 varying vec2 vAlong; uniform float time; uniform float lit;
 void main() {
-  float ray = pow(0.5 + 0.5 * sin(vAlong.x * 100.53 + time * 0.7), 3.0) * 0.5 + pow(0.5 + 0.5 * sin(vAlong.x * 43.98 - time * 0.5), 2.0) * 0.5;
+  float ray = pow(max(0.5 + 0.5 * sin(vAlong.x * 100.53 + time * 0.7), 0.0), 3.0) * 0.5 + pow(abs(0.5 + 0.5 * sin(vAlong.x * 43.98 - time * 0.5)), 2.0) * 0.5;
   gl_FragColor = vec4(mix(vec3(0.25, 0.75, 1.0), vec3(0.65, 0.35, 1.0), vAlong.y) * ray * pow(max(0.0, 1.0 - vAlong.y), 1.8) * 0.17 * lit, 1.0);
 }`,
       uniforms: { lit, time: treasureClock },
