@@ -37,7 +37,7 @@ float soft(vec3 p) { vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.
 void main() {
   vec3 w = normalize(vWay);
   vec3 colour = mix(horizon, vec3(0.010, 0.012, 0.040), smoothstep(-0.05, 0.5, w.y));
-  float band = exp(-pow(dot(w, normalize(vec3(0.55, 0.45, -0.7))) * 2.6, 2.0));
+  float band = exp(-pow(abs(dot(w, normalize(vec3(0.55, 0.45, -0.7))) * 2.6), 2.0));
   float drift = soft(w * 4.0) * 0.6 + soft(w * 9.0) * 0.3 + soft(w * 21.0) * 0.1;
   colour += galaxy * band * drift * drift * 0.75;
   for (int k = 0; k < 2; k += 1) {

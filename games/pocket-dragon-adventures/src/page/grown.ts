@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import { momentOf, surgeWords } from "../rules/moments.ts";
 import {
   airHopsOf,
@@ -47,7 +46,7 @@ export function grownOf(state: PlayState): Grown | null {
   return {
     most,
     name: grownWords.wings.name,
-    now: byInput(...grownWords.wings.now(seconds(flyMaxOf(state)))),
+    now: byHand(...grownWords.wings.now(seconds(flyMaxOf(state)))),
     step: flightLevelOf(state),
   };
 }

@@ -19,7 +19,7 @@ void main() {
   float boil = soft(w * 7.0 + clock * 0.12) * 0.5 + soft(w * 17.0 - clock * 0.2) * 0.3 + soft(w * 39.0 + clock * 0.3) * 0.2;
   float face = clamp(dot(normalize(vFacing), normalize(vEye)), 0.0, 1.0);
   vec3 colour = mix(vec3(1.0, 0.25, 0.03), vec3(1.0, 0.86, 0.42), smoothstep(0.30, 0.72, boil)) * (1.1 + 0.6 * boil);
-  colour += vec3(1.0, 0.5, 0.12) * pow(1.0 - face, 2.0) * 1.2;
+  colour += vec3(1.0, 0.5, 0.12) * pow(abs(1.0 - face), 2.0) * 1.2;
   gl_FragColor = vec4(colour, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

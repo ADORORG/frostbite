@@ -49,3 +49,25 @@
     animation: none;
   }
 }
+/* The backpack folded down to its icon, under a thumb: a round button, as wide as it is tall. */
+@media (pointer: coarse) {
+  .pack[data-slim="true"] .pack-toggle {
+    justify-content: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .pack[data-slim="true"] .pack-icon {
+    font-size: 1.5em;
+  }
+}
+/* The button a controller's highlight is on (`src/page/picker.ts`); the keyboard's own ring stands aside for it. */
+:root:has([data-picked="true"]) :focus-visible {
+  outline: none;
+}
+:root [data-picked="true"] {
+  outline: 0.2rem solid #fff6d8;
+  outline-offset: 0.18rem;
+  box-shadow: 0 0 1.1rem 0.3rem rgb(255 190 70 / 0.85);
+}

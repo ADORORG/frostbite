@@ -1,5 +1,5 @@
+import { byHand } from "../in-hand.ts";
 import { inEncore } from "../encore.ts";
-import { byInput } from "@frostbite/game-sdk/touch";
 
 import type { EffectName } from "../audio.ts";
 import { inMoment } from "../rules/moments.ts";
@@ -129,7 +129,7 @@ export function createExaminer(
     stash.textContent =
       behind > 0
         ? `${cardWords.following} (${String(behind)})`
-        : byInput(keys, touch);
+        : byHand(keys, touch);
   };
   const hold = (thing: Held, won = false): void => {
     const card = isFace(thing);
@@ -146,7 +146,7 @@ export function createExaminer(
     name.textContent = words.name;
     does.textContent = words.does;
     look.textContent = words.look;
-    hint.textContent = byInput(...examineWords.hint);
+    hint.textContent = byHand(...examineWords.hint);
     auto.checked = card ? cards.auto() : autoFinds;
     autoWord.textContent = card ? cardWords.auto : examineWords.auto;
     const more = !fresh && shelf.length > 1 && shelf.includes(thing);

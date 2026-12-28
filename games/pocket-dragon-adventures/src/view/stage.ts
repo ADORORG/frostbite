@@ -17,6 +17,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
+import { createMend } from "./mend.ts";
+
 // The stage the Forgotten Depths are drawn on: a WebGL 2 renderer on the page's world canvas (the game screen's words are drawn over it),
 // filmic tone mapping, a soft room light for reflections in wet stone and gold, a teal sky light falling from the shafts above, deep teal
 // fog, and bloom so the neon eggs, the fire and the runes glow. Where the browser has no WebGL 2, or would take a third of a second over
@@ -134,6 +136,8 @@ function glowFor(
     const composer = new EffectComposer(renderer);
     const first = new RenderPass(scene, camera);
     composer.addPass(first);
+    // Before the glow, or one broken point blacks out the whole screen.
+    composer.addPass(createMend());
     composer.addPass(
       new UnrealBloomPass(new Vector2(640, 360), 0.55, 0.5, 0.82),
     );
@@ -150,6 +154,8 @@ export function createStage(
 ): Stage | null {
   if (typeof WebGL2RenderingContext === "undefined") return null;
   const context = canvas.getContext("webgl2", {
+    // The page behind it never shows through.
+    alpha: false,
     antialias: asked.pixels < 2,
     powerPreference: "high-performance",
   });

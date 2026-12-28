@@ -54,7 +54,7 @@ function lit(
       "#include <emissivemap_fragment>",
       `
 float elderVein = texture2D(roughnessMap, vRoughnessMapUv).b;
-float elderRun = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(vElder.y * 2.6 + vElder.z * 1.9 - time * 2.1), 2.0);
+float elderRun = 0.45 + 0.55 * pow(abs(0.5 + 0.5 * sin(vElder.y * 2.6 + vElder.z * 1.9 - time * 2.1)), 2.0);
 vec3 elderHue = elderNeon(vElder.y * 0.11 + vElder.z * 0.07 + vElder.x * 0.05 - time * 0.035);
 totalEmissiveRadiance += elderHue * elderVein * elderRun * light * ${strength.toFixed(2)};
 // New made, it is light all through, and goes out from the paws up.

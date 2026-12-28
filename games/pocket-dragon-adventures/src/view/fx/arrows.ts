@@ -57,7 +57,7 @@ void main() {
   // Bright along its edges, and a wave of light running on from arrow to arrow.
   float arm = abs(vAt.y + abs(vAt.x) * 1.05 - 0.21) / 0.13;
   float rim = smoothstep(0.35, 1.0, arm);
-  float wave = pow(0.5 + 0.5 * cos((vAlong * 0.55 - clock * 1.5) * 3.14159), 5.0);
+  float wave = pow(max(0.5 + 0.5 * cos((vAlong * 0.55 - clock * 1.5) * 3.14159), 0.0), 5.0);
   float near = smoothstep(0.0, 1.2, vAlong) * (1.0 - smoothstep(11.0, 16.0, vAlong));
   vec3 colour = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.66, 0.20), wave);
   gl_FragColor = vec4(colour * (0.10 + 0.38 * rim + 0.75 * wave) * near, 1.0);

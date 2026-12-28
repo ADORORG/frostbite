@@ -62,7 +62,7 @@ void main() {
     float climb = fract(own + time * (0.035 + 0.05 * two));
     float swing = sin(climb * 7.0 + own * 40.0 + time * 0.5) * (0.16 + 0.34 * two) * (1.0 - 0.45 * climb);
     vec2 to = vec2((x - swing) * 0.95, (up - climb) * 3.0);
-    float wink = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(time * (1.6 + 2.6 * two) + own * 60.0), 3.0);
+    float wink = 0.35 + 0.65 * pow(max(0.5 + 0.5 * sin(time * (1.6 + 2.6 * two) + own * 60.0), 0.0), 3.0);
     float mote = exp(-dot(to, to) * (2600.0 + 5200.0 * own)) + 0.16 * exp(-dot(to, to) * 380.0);
     colour += mix(vec3(1.0, 0.82, 0.48), turned + 0.25, two * 0.7) * mote * wink * smoothstep(0.0, 0.08, climb) * (1.0 - smoothstep(0.7, 1.0, climb));
   }

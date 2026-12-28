@@ -33,7 +33,7 @@ export function skinLook(
     // Light from behind and the side goes into it and comes out warm.
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
-      "outgoingLight += diffuseColor.rgb * vec3(1.0, 0.34, 0.18) * 0.2 * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);\n#include <opaque_fragment>",
+      "outgoingLight += diffuseColor.rgb * vec3(1.0, 0.34, 0.18) * 0.2 * pow(max(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0), 2.2);\n#include <opaque_fragment>",
     );
   };
   return look;
@@ -109,7 +109,7 @@ normal = normalize(normal - lean * (1.2 + 2.0 * (1.0 - come)) + 0.10 * (vec3(pla
         "#include <emissivemap_fragment>",
         `
 float seam = 1.0 - smoothstep(0.02, 0.075, inside);
-float runs = pow(0.5 + 0.5 * sin(vPlate.z * 60.0 + 2.0 * sin(vPlate.x * 70.0) - time * 3.2), 6.0);
+float runs = pow(max(0.5 + 0.5 * sin(vPlate.z * 60.0 + 2.0 * sin(vPlate.x * 70.0) - time * 3.2), 0.0), 6.0);
 float arrive = 1.0 - smoothstep(0.35, 1.0, come);
 vec3 glowOf = mix(vec3(0.10, 0.85, 0.95), vec3(1.0, 0.66, 0.24), 0.5 + 0.5 * sin(vPlate.z * 22.0 - time * 0.7));
 totalEmissiveRadiance += glowOf * seam * (0.10 + 1.1 * runs) + glowOf * arrive * (0.5 + 1.4 * seam);

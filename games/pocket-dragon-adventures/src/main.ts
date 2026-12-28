@@ -5,26 +5,25 @@ import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 
 import { heard } from "./heard.ts";
 import { createAfter } from "./page/after.ts";
+import { attachHands } from "./page/attach.ts";
 import { attachBadges, listEarned } from "./page/badges.ts";
 import { attachButtons, type Phase, sayPaused } from "./page/buttons.ts";
-import { attachKeyboard, type Hands } from "./page/controls.ts";
+import type { Hands } from "./page/controls.ts";
 import { element } from "./page/elements.ts";
 import { attachChooser } from "./page/chooser.ts";
 import { flatNote, joinPlatform, makeView } from "./page/connect.ts";
 import { createFirstScreen } from "./page/first-screen.ts";
 import { attachGuard, lockedNote } from "./page/guard.ts";
-import { joinHands, tappedHands } from "./page/hands.ts";
+import { joinHands } from "./page/hands.ts";
 import { createHearing } from "./page/hear.ts";
 import { createHud } from "./page/hud.ts";
 import { createKeeping } from "./page/keeping.ts";
 import { createOpeningShow, skipOnTouch } from "./page/opening.ts";
-import { attachLiquid } from "./page/liquid.ts";
 import { type Play, startEncore, startPlay } from "./page/run.ts";
 import { createPack } from "./page/pack.ts";
 import { createScreen } from "./page/screen.ts";
 import { createSounding } from "./page/sounding.ts";
 import { createSpeech } from "./page/speech.ts";
-import { attachTouch } from "./page/thumb.ts";
 import { createWinnings } from "./page/winnings.ts";
 import { ticksPerSecond } from "./rules/constants.ts";
 import { scoreOf } from "./rules/score.ts";
@@ -128,6 +127,7 @@ function setPhase(next: Phase): void {
 
 const animate = (): void => {
   const time = now();
+  readController(time);
   for (const effect of heard()) sound.sfx(effect);
   const state = shownState();
   if (playing()) sounding.update(state, time);
@@ -270,14 +270,14 @@ const hands: Hands = joinHands({
   start,
 });
 
-attachLiquid(document);
-attachKeyboard(hands);
 skipOnTouch(opening, now);
 const buttons = attachButtons(hands);
-attachTouch(
-  main,
-  tappedHands(hands, chooser, () => now() - offeredSince),
-);
+const readController = attachHands(main, hands, {
+  after: () => phase === "after",
+  chooser,
+  offeredFor: () => now() - offeredSince,
+  playing,
+});
 
 // Everything slow is done before the platform is greeted: once the page says it is connected, a key pressed is answered at once.
 async function connect(): Promise<void> {

@@ -24,9 +24,10 @@ export const guide: Guide = {
   ],
 };
 
-// How to begin, under the dragon chosen in the carousel: the key or the touch, then what it does.
+// How to begin, under the dragon chosen in the carousel: the key or the touch (or, with a controller, the button that hops), then what it does.
 export const beginWith = {
   does: "TO START",
+  held: "SPACE",
   key: "ENTER",
   touch: "TAP",
 } as const;

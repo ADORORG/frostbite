@@ -19,13 +19,13 @@ const living = `
   float curl = flake(p + vec3(0.0, -treasureTime * 0.9, 0.0));
   float flow = flake(p * 1.7 + curl * 2.2 + vec3(treasureTime * 0.2, -treasureTime * 1.3, 0.0));
   float vein = 1.0 - smoothstep(0.0, 0.16, abs(flow - 0.5));
-  float beat = 0.5 + 0.5 * pow(0.5 + 0.5 * sin(treasureTime * 4.2), 6.0);
+  float beat = 0.5 + 0.5 * pow(max(0.5 + 0.5 * sin(treasureTime * 4.2), 0.0), 6.0);
   #if defined( USE_COLOR_ALPHA )
     vec3 own = vColor.rgb;
   #else
     vec3 own = vec3(1.0);
   #endif
-  totalEmissiveRadiance += own * (0.16 + 0.50 * vein * beat + 0.34 * curl * curl + 0.55 * pow(lean, 2.6)) + vec3(1.0, 0.95, 0.85) * pow(vein, 4.0) * curl * 0.35;
+  totalEmissiveRadiance += own * (0.16 + 0.50 * vein * beat + 0.34 * curl * curl + 0.55 * pow(max(lean, 0.0), 2.6)) + vec3(1.0, 0.95, 0.85) * pow(max(vein, 0.0), 4.0) * curl * 0.35;
   diffuseColor.rgb *= 0.4;
   diffuseColor.a = 1.0;
 }`;

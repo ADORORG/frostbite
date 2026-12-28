@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand, inHand } from "../in-hand.ts";
 import { guideOf } from "../rules/guide.ts";
 import type { PlayState } from "../rules/types.ts";
 import { inMoment } from "../rules/moments.ts";
@@ -63,7 +62,7 @@ export function createCue(): CueCard {
       const now =
         guide === null
           ? ""
-          : `${turn}${out?.cue ?? to?.word ?? ""}:${String(guide.now)}`;
+          : `${turn}${out?.cue ?? to?.word ?? ""}:${String(guide.now)}:${inHand()?.E ?? ""}`;
       if (now === shown) return;
       shown = now;
       card.hidden = guide === null;
@@ -78,7 +77,7 @@ export function createCue(): CueCard {
           : to === null
             ? ([...cueKeys[cue], cueWords[cue]] as const)
             : pointWords[to.word];
-      key.textContent = byInput(keyboard, touch);
+      key.textContent = byHand(keyboard, touch);
       word.textContent = words;
     },
   };

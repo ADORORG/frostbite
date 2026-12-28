@@ -92,7 +92,7 @@ export function createTube(
   float round_ = atan(vAt.z, vAt.x);
   float mix_ = churn(vec3(cos(round_) * 2.2, vAt.y * 14.0 - clock * 0.8, sin(round_) * 2.2)) * 0.6
     + churn(vec3(cos(round_) * 5.0, vAt.y * 30.0 - clock * 1.7, sin(round_) * 5.0)) * 0.4;
-  float heart = pow(face, 1.4);
+  float heart = pow(max(face, 0.0), 1.4);
   vec3 colour = tint * tint * (0.03 + 0.62 * heart * (0.12 + 1.1 * mix_ * mix_));
   colour += mix(tint, vec3(1.0, 1.0, 0.7), 0.35) * 0.55 * exp(-up * 6.0) * heart;
   colour += tint * smoothstep(0.86, 0.90, up) * 0.35;
@@ -104,7 +104,7 @@ export function createTube(
   liquid.renderOrder = 3;
   const bubble = shader(
     `
-  float rim = pow(1.0 - face, 1.7);
+  float rim = pow(max(1.0 - face, 0.0), 1.7);
   vec3 to = normalize(vec3(0.45, 0.75, 0.5));
   float spark = pow(max(0.0, dot(normalize(vFacing), to)), 26.0);
   vec3 colour = mix(tint * 0.35, vec3(0.86, 1.0, 0.86), rim) + spark * 1.6;
@@ -122,7 +122,7 @@ export function createTube(
     new CylinderGeometry(radius, radius, tall, 32, 1, true),
     shader(
       `
-  float rim = pow(1.0 - face, 2.2);
+  float rim = pow(max(1.0 - face, 0.0), 2.2);
   float streak = smoothstep(0.93, 0.975, dot(normalize(vFacing), normalize(vec3(-0.55, 0.1, 0.8))));
   float grime = churn(vAt * 26.0) * churn(vAt * 9.0 + 4.0);
   gl_FragColor = vec4(mix(vec3(0.75, 0.95, 0.85), vec3(0.16, 0.14, 0.09), grime), 0.03 + 0.34 * rim + 0.42 * streak + 0.24 * grime);`,

@@ -47,7 +47,7 @@ export function createLostSky(): LostSky {
 varying vec3 vWay; uniform float clock;${noise}
 void main() {
   vec3 w = normalize(vWay);
-  float band = exp(-pow(dot(w, normalize(vec3(0.4, 0.8, 0.45))) * 2.4, 2.0));
+  float band = exp(-pow(abs(dot(w, normalize(vec3(0.4, 0.8, 0.45))) * 2.4), 2.0));
   float drift = many(w * 3.0 + 4.0);
   vec3 colour = vec3(0.002, 0.003, 0.010) + (vec3(0.10, 0.05, 0.22) * drift * drift + vec3(0.02, 0.08, 0.14) * many(w * 5.0)) * band * 0.7;
   for (int k = 0; k < 3; k += 1) {
@@ -80,12 +80,12 @@ void main() {
   float veins = 1.0 - abs(2.0 * many(bent * 6.0 - clock * 0.04) - 1.0);
   float spots = smoothstep(0.66, 0.74, many(w * 3.2 + 31.0));
   float face = clamp(dot(normalize(vFacing), normalize(vEye)), 0.0, 1.0);
-  float hot = cells * 0.62 + fine * 0.34 + pow(veins, 9.0) * 0.45 - spots * 0.45;
+  float hot = cells * 0.62 + fine * 0.34 + pow(max(veins, 0.0), 9.0) * 0.45 - spots * 0.45;
   vec3 colour = mix(vec3(0.10, 0.008, 0.0), vec3(0.50, 0.085, 0.004), smoothstep(0.24, 0.50, hot));
   colour = mix(colour, vec3(0.92, 0.36, 0.035), smoothstep(0.48, 0.72, hot));
   colour = mix(colour, vec3(1.25, 0.86, 0.36), smoothstep(0.74, 0.98, hot));
   colour *= 0.42 + 0.62 * face;
-  colour += vec3(0.95, 0.24, 0.03) * pow(1.0 - face, 3.4) * 0.9;
+  colour += vec3(0.95, 0.24, 0.03) * pow(max(1.0 - face, 0.0), 3.4) * 0.9;
   gl_FragColor = vec4(colour * 0.78, 1.0);${ends}
 }`,
       uniforms: { clock },
@@ -116,7 +116,7 @@ void main() {
   vec3 colour = vec3(1.0, 0.40, 0.08) * glow * rays * step(0.985, r) + vec3(1.0, 0.36, 0.07) * flames * 0.7;
   // The ring: thin, white at its lip, coming out through all of it.
   float at = wave * 2.7;
-  float lip = exp(-pow((r - at) * (26.0 - 14.0 * wave), 2.0)) + 0.35 * smoothstep(at - 0.5, at, r) * step(r, at);
+  float lip = exp(-pow(abs((r - at) * (26.0 - 14.0 * wave)), 2.0)) + 0.35 * smoothstep(at - 0.5, at, r) * step(r, at);
   colour += mix(vec3(1.0, 0.92, 0.75), vec3(0.55, 0.85, 1.0), smoothstep(0.0, 1.0, wave)) * lip * 2.2 * step(0.001, wave) * (1.0 - 0.35 * wave);
   gl_FragColor = vec4(colour * smoothstep(2.6, 2.0, r), 1.0);
 }`,

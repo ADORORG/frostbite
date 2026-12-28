@@ -41,18 +41,18 @@ const plain = `
 const satin = `
 {
   float lean = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-  totalEmissiveRadiance += diffuseColor.rgb * (0.16 + 0.75 * pow(lean, 2.2)) + vec3(0.25, 0.9, 0.85) * pow(lean, 4.0) * 0.25;
+  totalEmissiveRadiance += diffuseColor.rgb * (0.16 + 0.75 * pow(max(lean, 0.0), 2.2)) + vec3(0.25, 0.9, 0.85) * pow(max(lean, 0.0), 4.0) * 0.25;
   diffuseColor.a = 1.0;
 }`;
 const pearl = `
 {
   float lean = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
   vec3 turning = 0.5 + 0.5 * cos(6.2832 * (lean * 0.8 + vec3(0.62, 0.78, 0.92) + vOwn.y * 0.05));
-  totalEmissiveRadiance += diffuseColor.rgb * 0.35 + turning * pow(lean, 2.6) * 0.20 * step(vColor.r, 0.4);
+  totalEmissiveRadiance += diffuseColor.rgb * 0.35 + turning * pow(max(lean, 0.0), 2.6) * 0.20 * step(vColor.r, 0.4);
   diffuseColor.a = 1.0;
   // Beaten iron scales under the lacquer, which is worn through on them here and there.
   vec3 face_ = abs(normalize(cross(dFdx(vOwn), dFdy(vOwn))));
-  face_ = pow(face_, vec3(4.0)); face_ /= dot(face_, vec3(1.0));
+  face_ = pow(max(face_, 0.0), vec3(4.0)); face_ /= dot(face_, vec3(1.0));
   vec3 q = vOwn * ironSpan;
   vec3 iron_ = texture2D(ironMap, q.zy).rgb * face_.x + texture2D(ironMap, q.xz).rgb * face_.y + texture2D(ironMap, q.xy).rgb * face_.z;
   float lum_ = dot(iron_, vec3(0.35, 0.45, 0.2));
@@ -94,7 +94,7 @@ const makers: Readonly<Record<string, () => MeshStandardMaterial>> = {
         vertexColors: true,
       }),
       `${plain}
-  float warm_ = pow(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5))), 2.0);
+  float warm_ = pow(abs(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5)))), 2.0);
   totalEmissiveRadiance += diffuseColor.rgb * (0.06 + 0.32 * warm_);`,
     ),
   LB_Stone: () =>

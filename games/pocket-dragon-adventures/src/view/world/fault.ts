@@ -35,7 +35,7 @@ float faultEdge(vec2 place) {
 // Every colour, one after another, none of them pale.
 vec3 faultHue(float t) {
   vec3 hue = 0.5 + 0.5 * cos(6.2832 * (t + vec3(0.0, 0.33, 0.67)));
-  return pow(hue, vec3(1.7)) * 1.25;
+  return pow(max(hue, 0.0), vec3(1.7)) * 1.25;
 }`;
 
 const cut = `
@@ -74,7 +74,7 @@ const cut = `
     // It burns in the heart of the crack, in patches; its sides only catch the glow.
     float heart = smoothstep(0.005, 0.017, faultInside);
     float patchy = 0.45 + 0.55 * sin(faultPlace.x * 61.0 + sin(faultPlace.y * 47.0) * 2.2);
-    faultLit = gap * (0.05 + pow(along, 3.0) * (0.06 + 1.2 * heart * patchy));
+    faultLit = gap * (0.05 + pow(max(along, 0.0), 3.0) * (0.06 + 1.2 * heart * patchy));
     diffuseColor.rgb *= mix(1.0, 0.10 + 0.4 * (1.0 - along) * (1.0 - along), gap);
   }
 }`;

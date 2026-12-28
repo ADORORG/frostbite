@@ -61,14 +61,14 @@ export const ancient = `
     vec3 way = refract(-toEye, face_, 0.42 + 0.022 * float(k));
     vec3 back = normalize(floor(way * 3.4 + own_ * 9.0) + 0.5 + 0.3 * way);
     vec3 out_ = reflect(way, back);
-    float seen = pow(0.5 + 0.5 * sin(dot(out_, vec3(5.1, 7.3, 4.2)) + dot(vOwn, vec3(0.42, 0.31, 0.55)) + own_ * 6.0), 2.6);
+    float seen = pow(max(0.5 + 0.5 * sin(dot(out_, vec3(5.1, 7.3, 4.2)) + dot(vOwn, vec3(0.42, 0.31, 0.55)) + own_ * 6.0), 0.0), 2.6);
     deep[k] = seen; glint = max(glint, seen);
   }
   vec3 in_ = vOwn - toEye * 0.55;
   float veil = flake(in_ * 1.4) * 0.6 + flake(in_ * 3.7) * 0.4;
   float old = smoothstep(0.62, 0.86, flake(vOwn * 0.8) * 0.5 + flake(vOwn * 5.0) * 0.26 + 0.20 * cut_.y + 0.22 * speck(vec3(who, 4.0)));
   float spark = pow(max(0.0, sin(dot(face_, vec3(17.0, 23.0, 11.0)) + dot(toEye, vec3(9.0, 13.0, 7.0)) * 2.0 + own_ * 40.0 + treasureTime * 0.7)), 22.0);
-  vec3 lit = body * (0.14 + 1.05 * mix(deep, vec3(glint), 0.45) * (0.5 + 0.8 * veil)) + body * pow(lean, 2.6) * 1.2;
+  vec3 lit = body * (0.14 + 1.05 * mix(deep, vec3(glint), 0.45) * (0.5 + 0.8 * veil)) + body * pow(max(lean, 0.0), 2.6) * 1.2;
   lit += vec3(1.0, 0.94, 1.0) * spark * 0.8 * (1.0 - old) + (kind * 1.6 + 0.10) * ridge * (0.25 + 0.6 * glint);
   lit += vColor.rgb * vColor.a * 2.4;
   vec3 leaf_ = vec3(1.0, 0.62, 0.20) * (0.55 + 0.6 * flake(vOwn * 9.0));

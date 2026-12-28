@@ -297,25 +297,35 @@ box turns it off. `src/page/examine.ts`, `turning.ts`, `finds.ts`; the little st
 
 ## Controls
 
-|                                          | Keyboard                                        | Touch screen       |
-| ---------------------------------------- | ----------------------------------------------- | ------------------ |
-| Walk                                     | Arrows or WASD (the way the camera looks is up) | Drag anywhere      |
-| Run on all fours                         | Shift, held                                     | Drag further       |
-| Breathe fire                             | F or J, held                                    | Fire button, held  |
-| Hop (held, fly)                          | Space                                           | Hop button         |
-| Roll                                     | C or K                                          | Roll button        |
-| Charged blast (hold, let go to throw)    | B, held                                         | Blast button, held |
-| Dragon vision                            | V                                               | Tap the eye        |
-| Plasma nova                              | X or L                                          | Tap the plasma bar |
-| Reach (egg, rune stone, nest, incubator) | E                                               | Tap the screen     |
-| Open or fold the backpack                | I                                               | Tap Backpack       |
-| Drink a potion                           | Q                                               | Tap the flask      |
-| Play the Dragon Flute (once whole)       | Z                                               | Tap the flute      |
-| Steer the kart; faster, brake            | Left and right; up, down                        | Drag anywhere      |
-| Full throttle (burns diesel)             | Shift, held                                     | Drag further       |
-| Turn a find held up; nearer              | Arrows; + and -                                 | Drag; pinch        |
-| Swap the quest (at the carousel)         | Q                                               | Tap its card       |
-| Start, pause                             | Enter, P                                        | Tap to start       |
+|                                          | Keyboard                                        | Touch screen       | Controller              |
+| ---------------------------------------- | ----------------------------------------------- | ------------------ | ----------------------- |
+| Walk                                     | Arrows or WASD (the way the camera looks is up) | Drag anywhere      | Left stick or the cross |
+| Run on all fours                         | Shift, held                                     | Drag further       | LB, held                |
+| Breathe fire                             | F or J, held                                    | Fire button, held  | RT, held                |
+| Hop (held, fly)                          | Space                                           | Hop button         | A                       |
+| Roll                                     | C or K                                          | Roll button        | B                       |
+| Charged blast (hold, let go to throw)    | B, held                                         | Blast button, held | LT, held                |
+| Dragon vision                            | V                                               | Tap the eye        | Y                       |
+| Plasma nova                              | X or L                                          | Tap the plasma bar | RB                      |
+| Reach (egg, rune stone, nest, incubator) | E                                               | Tap the screen     | X                       |
+| Open or fold the backpack                | I                                               | Tap Backpack       | Left stick, pressed     |
+| Drink a potion                           | Q                                               | Tap the flask      | View                    |
+| Play the Dragon Flute (once whole)       | Z                                               | Tap the flute      | Right stick, pressed    |
+| Steer the kart; faster, brake            | Left and right; up, down                        | Drag anywhere      | The stick               |
+| Full throttle (burns diesel)             | Shift, held                                     | Drag further       | LB, held                |
+| Turn a find held up; nearer              | Arrows; + and -                                 | Drag; pinch        | The stick               |
+| Swap the quest (at the carousel)         | Q                                               | Tap its card       | View                    |
+| Start, pause                             | Enter, P                                        | Tap to start       | A or Start; Start       |
+
+**Controllers and joysticks** (`src/page/controller.ts`, `pads.ts`): any the browser tells of, plugged in or wireless, on a computer or a phone.
+The table has an Xbox controller's names; a PlayStation or a Nintendo one's buttons are the ones in the same places, and everything the dragon
+says, every prompt and every card names the buttons of the one in hand (`src/in-hand.ts`), until a key or a finger is used again. A joystick's
+trigger breathes fire, its next buttons hop, reach, roll and blast, its hat steers as its stick does, and one with no button for running runs
+when pushed right over. Out of a run the stick is the arrows, A goes on and B goes back, so the carousel, a card held up, the leaderboard and
+the credits need nothing else. On a phone the thumb's ring and buttons leave the picture while a controller is in hand, and pausing says what
+every button does.
+
+A controller has no pointer, so a highlight goes from button to button for it (`src/page/picker.ts`): LB and RB carry it over whatever is open (a card's Share and Save, the album, the leaderboard, the first screen, the pause) and A presses it. While the backpack is open in a run the cross, or a joystick's hat, picks from it and the stick still walks. It never lands on anything hidden from the player.
 
 The buttons under the screen do the same for a mouse or a keyboard's Tab. On a touch screen a thumb pad appears wherever the thumb lands
 (a faint one waits low on the left until the first drag), its knob following the drag and its ring trailing a long one, and a finger on
@@ -355,8 +365,14 @@ backpack, which moves to the top right, and the action buttons show only while a
   `shots.ts`, `lights.ts`, `framing.ts`, `portrait.ts` and `view.ts` join them. `road/` is the kart, its tracks, the canyon and the
   weather; `lair/` the ship, the grounds, the tower's floors, the rocket, the guards and Defu (`queen/`); `loft/` the ceiling, the vines
   and the garden; `away.ts` draws whichever of them the dragon is in, in place of the Depths. The camera swings aside for want of room
-  behind the dragon and never comes inside it (`camera-room.ts`). `src/screen/` has the flat map (where there is no WebGL 2) and the card after a run.
-- `milestone-arts/`: one drawing for each milestone, named for its id. `assets/`: the cover and the third-party notices.
+  behind the dragon and never comes inside it (`camera-room.ts`). `mend.ts` mends the picture before its glow is spread: a phone's graphics chip
+  now and then works out a point that is no number at all, and the glow would smear that one point over the whole screen, which went black (or let
+  the page show through) for as long as it was there. No shader here raises a number that could be under nothing to a power, which makes them
+  (`test/mend.unit.test.ts` reads every shader for it). `src/screen/` has the flat map (where there is no WebGL 2) and the card after a run.
+- `milestone-art/`: one drawing for each milestone, named for its id, ready for the staff page's "Define many milestones" (choose all the files
+  in the folder at once). The dragons, the kart, the stones and the crystals are the game's own models, photographed and traced into flat shapes;
+  the eggs, flames, runes and frames are drawn. The frame is the metal the badge is struck in (`src/page/badges.ts`). A drawing is written to the
+  chain once and cannot be changed after, so look at every one before signing. `assets/`: the cover and the third-party notices.
 
 The frame forbids loading files, so nothing is fetched: the models ride inside the script, their textures are decoded from data
 addresses, and sounds and the opening's title (page text, styled in `opening.css`) are made in code or by the page.

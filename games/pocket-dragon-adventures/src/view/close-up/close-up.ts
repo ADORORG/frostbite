@@ -68,7 +68,7 @@ void main() {
   float drift = smoke(q * 2.2 + vec2(time * 0.05, -time * 0.03)) * 0.6 + smoke(q * 5.0 - time * 0.06) * 0.4;
   // Shafts of light leaning down from the upper left.
   float along = q.x * 0.82 + q.y * 0.57;
-  float shaft = pow(smoke(vec2(along * 5.0 + 3.0, time * 0.08)), 3.0) * smoothstep(-1.1, 1.0, q.y);
+  float shaft = pow(max(smoke(vec2(along * 5.0 + 3.0, time * 0.08)), 0.0), 3.0) * smoothstep(-1.1, 1.0, q.y);
   vec3 dark = mix(vec3(0.010, 0.020, 0.024), vec3(0.022, 0.050, 0.056), vAt.y * 0.5 + 0.5);
   vec3 lit = dark + glow * halo * (0.13 + 0.12 * drift) + vec3(1.0, 0.82, 0.55) * shaft * 0.10;
   lit *= 1.0 - 0.5 * smoothstep(0.7, 1.9, length(q));
@@ -106,7 +106,7 @@ void main() { float far = length(gl_PointCoord - 0.5) * 2.0; float soft = max(0.
 varying float vLit; uniform float time;
 void main() { vec3 p = position; float own = position.x * 3.1 + position.z * 5.7;
   p.y = mod(p.y + time * 0.07 + 2.0, 4.0) - 2.0; p.x += 0.12 * sin(time * 0.4 + own);
-  vLit = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(time * 1.3 + own), 2.0);
+  vLit = 0.35 + 0.65 * pow(abs(0.5 + 0.5 * sin(time * 1.3 + own)), 2.0);
   vec4 seen = modelViewMatrix * vec4(p, 1.0); gl_PointSize = 26.0 / max(0.5, -seen.z); gl_Position = projectionMatrix * seen; }`,
     }),
   );

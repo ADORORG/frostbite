@@ -52,7 +52,7 @@ export const shellFragment = /* glsl */ `
   varying vec3 vView;
   ${noise}
   void main() {
-    float rim = pow(1.0 - abs(dot(vNormal, vView)), 2.2);
+    float rim = pow(max(1.0 - abs(dot(vNormal, vView)), 0.0), 2.2);
     float streaks = plasmaNoise(vec2(vUv.x * 40.0, vUv.y * 6.0 - time * 8.0));
     float glow = rim * (0.6 + streaks * 0.8) * (1.0 - age) * (1.0 - age);
     gl_FragColor = vec4(vec3(0.3, 0.9, 1.0) * glow * 0.45, 1.0);

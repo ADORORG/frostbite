@@ -30,7 +30,7 @@ const fragment = /* glsl */ `
   varying float vUp;
   varying float vFacing;
   void main() {
-    float a = pow(vFacing, 2.2) * (0.25 + 0.75 * vUp) * smoothstep(0.0, 0.25, vUp) * strength;
+    float a = pow(max(vFacing, 0.0), 2.2) * (0.25 + 0.75 * vUp) * smoothstep(0.0, 0.25, vUp) * strength;
     gl_FragColor = vec4(colour * a, 1.0);
   }
 `;

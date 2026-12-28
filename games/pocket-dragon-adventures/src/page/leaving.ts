@@ -1,5 +1,4 @@
-import { byInput } from "@frostbite/game-sdk/touch";
-
+import { byHand } from "../in-hand.ts";
 import type { EffectName } from "../audio.ts";
 import { type ElderMood, flightFor, type Scene } from "../encore.ts";
 import { ticksPerSecond } from "../rules/constants.ts";
@@ -99,7 +98,7 @@ export function createLeaving(
         if (box.hidden) {
           box.hidden = false;
           shownAt = performance.now();
-          on.textContent = byInput(...finaleWords.on);
+          on.textContent = byHand(...finaleWords.on);
           if (before?.mood === "fly" && now - from >= 2) sfx("homeSong");
           sfx("thunder");
         }

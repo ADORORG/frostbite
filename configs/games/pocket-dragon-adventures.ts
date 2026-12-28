@@ -11,7 +11,7 @@ if (betaTarget === undefined) throw new Error("No target chain is configured.");
 // in a diesel go-kart, climbs her Lair to stop her rocket, and may stay with the ancient dragon the eggs become while the credits roll. A
 // secret garden waits above the Depths. The first of a series: its moves, camera and page carry over to sixteen species locations
 // (QUESTS.md). Every milestone is decided by the rules alone (`src/rules/milestones.ts`) and replay-checked; the digest pins the built
-// verifier, so a change to the rules is a change here. Each milestone's drawing is in milestone-arts/, named for its id. The title,
+// verifier, so a change to the rules is a change here. Each milestone's drawing is in milestone-art/, named for its id. The title,
 // summary, words, milestone list and drawings are a draft for the owner.
 const once = (
   id: string,

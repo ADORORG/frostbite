@@ -77,13 +77,13 @@ const gemGlow = (many: string): string => `
     vec3 way = refract(-toEye, face, 0.40 + 0.018 * float(k));
     vec3 back = normalize(floor(way * 3.2 + vSeed * 7.0) + 0.5 + 0.25 * way);
     vec3 out_ = reflect(way, back);
-    float seen = pow(0.5 + 0.5 * sin(dot(out_, vec3(5.1, 7.3, 4.2)) + treasureTime * 0.35 + float(k) * 0.4), 3.0);
+    float seen = pow(max(0.5 + 0.5 * sin(dot(out_, vec3(5.1, 7.3, 4.2)) + treasureTime * 0.35 + float(k) * 0.4), 0.0), 3.0);
     deep[k] = seen;
   }
-  float rim = pow(1.0 - clamp(dot(face, toEye), 0.0, 1.0), 2.4);
+  float rim = pow(max(1.0 - clamp(dot(face, toEye), 0.0, 1.0), 0.0), 2.4);
   float fire = pow(max(0.0, sin(dot(face, vec3(17.0, 23.0, 11.0)) + dot(toEye, vec3(9.0, 13.0, 7.0)) * 2.0 + treasureTime * 1.7 + vSeed * 40.0)), 24.0);
   float glint = max(deep.r, max(deep.g, deep.b));
-  totalEmissiveRadiance += body * (0.07 + 0.62 * mix(deep, vec3(glint), 0.45)) + body * rim * 0.65 + vec3(1.0, 0.97, 0.92) * (fire * 1.5 + 0.22 * pow(glint, 6.0));
+  totalEmissiveRadiance += body * (0.07 + 0.62 * mix(deep, vec3(glint), 0.45)) + body * rim * 0.65 + vec3(1.0, 0.97, 0.92) * (fire * 1.5 + 0.22 * pow(max(glint, 0.0), 6.0));
   diffuseColor.rgb *= 0.35 * body;
   diffuseColor.a = 1.0;
 }`;
@@ -172,7 +172,7 @@ const standards: Readonly<Record<string, () => MeshStandardMaterial>> = {
         vertexColors: true,
       }),
       `${ownGlow}
-  float warm_ = pow(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5))), 2.0);
+  float warm_ = pow(abs(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5)))), 2.0);
   totalEmissiveRadiance += diffuseColor.rgb * (0.05 + 0.32 * warm_);`,
     ),
   JW_Pearl: () =>
@@ -223,12 +223,12 @@ export function fluteLook(before = false): MeshStandardMaterial {
   vec3 is = texture2D(fluteMask, vMapUv).rgb;
   metalnessFactor = is.r * 0.72;
   roughnessFactor = max(0.12, is.g);
-  float warm_ = pow(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5))), 2.0);
+  float warm_ = pow(abs(0.5 + 0.5 * dot(normalize(normal), normalize(vec3(0.35, 0.8, 0.5)))), 2.0);
   totalEmissiveRadiance += diffuseColor.rgb * (${before ? "0.62" : "0.16"} + 0.55 * is.r * warm_ + 0.22 * warm_);
   // The writing fills with light from the mouthpiece on, burning at its edge.
   float along = vOwn.y / 1.2;
   float lit_ = smoothstep(along - 0.03, along + 0.03, fluteLight * 1.06);
-  float edge_ = exp(-pow((along - fluteLight * 1.06) * 22.0, 2.0)) * step(0.001, fluteLight);
+  float edge_ = exp(-pow(abs((along - fluteLight * 1.06) * 22.0), 2.0)) * step(0.001, fluteLight);
   totalEmissiveRadiance += is.b * (vec3(0.10, 0.03, 0.008) + vec3(1.0, 0.52, 0.12) * lit_ * (2.2 + 0.5 * sin(treasureTime * 3.0 + along * 30.0)) + vec3(1.0, 0.9, 0.7) * edge_ * 4.0);
 }`,
     { fluteLight, fluteMask: { value: pictured(mask, false, false) } },

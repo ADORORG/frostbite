@@ -31,14 +31,14 @@ void main() {
   vec3 colour = mix(vec3(1.0, 0.46, 0.15), vec3(0.78, 0.27, 0.27), smoothstep(0.0, 0.17, up));
   colour = mix(colour, vec3(0.30, 0.14, 0.32), smoothstep(0.12, 0.42, up));
   colour = mix(colour, vec3(0.055, 0.045, 0.16), smoothstep(0.36, 0.95, up));
-  colour += vec3(1.0, 0.42, 0.10) * pow(toSun, 7.0) * 0.55 * (1.0 - smoothstep(0.0, 0.5, up));
+  colour += vec3(1.0, 0.42, 0.10) * pow(max(toSun, 0.0), 7.0) * 0.55 * (1.0 - smoothstep(0.0, 0.5, up));
   // Clouds in long streaks, flattening toward the horizon; their undersides burn.
   float round = atan(way.z, way.x);
   vec2 sheet = way.xz / (up + 0.16);
   float torn = cloud(sheet * vec2(1.1, 2.6) + vec2(3.0, 0.0));
   float body = smoothstep(0.50, 0.74, torn) * smoothstep(0.02, 0.16, up);
   float under = smoothstep(0.50, 0.60, torn) - smoothstep(0.60, 0.80, torn);
-  vec3 lit = mix(vec3(0.42, 0.15, 0.22), vec3(1.25, 0.48, 0.20), clamp(under * 0.9 + pow(toSun, 3.0) * 0.5, 0.0, 1.0));
+  vec3 lit = mix(vec3(0.42, 0.15, 0.22), vec3(1.25, 0.48, 0.20), clamp(under * 0.9 + pow(max(toSun, 0.0), 3.0) * 0.5, 0.0, 1.0));
   colour = mix(colour, lit, body * 0.8 * (1.0 - 0.5 * smoothstep(0.4, 1.0, up)));
   // The sun itself, and stars where it is dark enough.
   float disc = smoothstep(0.99935, 0.99965, toSun);
@@ -52,7 +52,7 @@ void main() {
     float rank = float(k);
     float high = hills(abs(turn), 2.0 - rank) - 0.012 * rank;
     vec3 haze = mix(vec3(0.62, 0.27, 0.24), vec3(0.17, 0.065, 0.075), rank / 2.0);
-    haze += vec3(0.5, 0.19, 0.05) * pow(toSun, 6.0) * (1.0 - rank * 0.35);
+    haze += vec3(0.5, 0.19, 0.05) * pow(max(toSun, 0.0), 6.0) * (1.0 - rank * 0.35);
     colour = mix(colour, haze, 1.0 - smoothstep(high - 0.0015, high + 0.0015, up));
   }
   gl_FragColor = vec4(colour, 1.0);
