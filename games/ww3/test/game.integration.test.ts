@@ -48,13 +48,13 @@ const useLabel = (window: GameWindow): string =>
   window.document.querySelector(".explore .use")?.textContent ?? "";
 
 describe("WW3, bundled and run against a simulated platform", () => {
-  it("connects, says it cannot draw in 3D here, and opens on the flight to the Fate Gate with the milestone tray", async () => {
+  it("connects, says it cannot draw in 3D here, and opens on the credits with the milestone tray", async () => {
     const { window } = await play();
     await settle(200);
     expect(byId(window, "status")?.textContent).toBe("Connected.");
     expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
     expect(byId(window, "note")?.textContent).toMatch(/3D/);
-    expect(byId(window, "ui")?.textContent).toContain(openingWords.street);
+    expect(byId(window, "ui")?.textContent).toContain(openingWords.presents);
     expect(byId(window, "badges")?.textContent).toContain("/40");
   });
 

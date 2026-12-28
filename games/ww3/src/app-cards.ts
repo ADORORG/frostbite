@@ -135,7 +135,7 @@ export function opponents(
 // A number key picks that answer on the card on screen (as in Degen Dungeon); true if it was a number.
 export function answerByNumber(ui: HTMLElement, name: string): boolean {
   if (!/^[1-9]$/.test(name)) return false;
-  ui.querySelectorAll<HTMLButtonElement>(".card .actions button")[
+  ui.querySelectorAll<HTMLButtonElement>(".card .choices button")[
     Number(name) - 1
   ]?.click();
   return true;

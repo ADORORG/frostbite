@@ -2,70 +2,19 @@ import { CylinderGeometry, Group, Mesh } from "three";
 
 import { propHits, propKind, venue } from "../rules/match/props.ts";
 import type { MatchState, Prop } from "../rules/match/types.ts";
-import { roster } from "../roster/index.ts";
-import type { Act } from "./body/animate.ts";
-import { deck, ringCentres } from "./arena/layout.ts";
-import type { Scene3 } from "./scene3.ts";
-import { roofTop } from "./scenes/penthouse.ts";
-import type { Town } from "./scenes/town.ts";
+import { ringCentres } from "./arena/layout.ts";
 import { clay, glow, metal } from "./clay.ts";
 import { box, brawlStand } from "./scenes/stock.ts";
 import type { Stores } from "./scenes/stores.ts";
 import { arcadeStore } from "../world/street.ts";
 
 // A brawl's set: the Undercity's platform or the Mempool Arcade moved under the fight (so the spot in it where the fight is sits on the
-// main ring's floor), the place's things in the way (which wobble when someone crashes into them, lean as they take damage and topple
-// when broken), and a gathering of people round the floor (whole bodies, from the town's own), egging the fight on, on their toes as it
-// gets loud and roaring when someone goes into the scenery.
+// main ring's floor), and the place's things in the way (which wobble when someone crashes into them, lean as they take damage and topple
+// when broken). The people round it are `gathering.ts`.
 
 export interface BrawlSet {
-  // The people gathered round a brawl, each a key and who they are (none away from one).
-  people(match: MatchState): readonly (readonly [string, number])[];
   // Shows the brawl in `match`, or puts the places back where they belong (and says whether a brawl is on).
-  frame(
-    match: MatchState | null,
-    time: number,
-    heat: number,
-    dt: number,
-  ): boolean;
-}
-
-// Puts one person in the scene: key, who, bling, act, where, the frame's time step, a spin on top, and which way they face.
-export type Place = (
-  key: string,
-  fighter: number,
-  bling: number,
-  act: Act,
-  x: number,
-  z: number,
-  dt: number,
-  turn: number,
-  yaw: number,
-) => void;
-
-// Where the town sits: under a spar at the Sparring Grounds (its rings on the arena's), under a private match on the roof over the
-// penthouse (its roof deck on the main ring's floor), and where it belongs for every scene out in it.
-export function placeTown(
-  town: Pick<Town, "group" | "update">,
-  now: Scene3,
-  outdoors: boolean,
-  [sparX, sparZ]: readonly [number, number],
-  time: number,
-): void {
-  const roof = now.kind === "match" && now.match.venue === venue.roof;
-  const kind = now.kind;
-  town.group.visible =
-    kind === "town" ||
-    kind === "climb" ||
-    kind === "bowl" ||
-    kind === "lift" ||
-    outdoors ||
-    roof;
-  const [ringX, ringZ] = ringCentres[0] ?? [0, 0];
-  if (roof) town.group.position.set(ringX, -roofTop, ringZ);
-  else if (outdoors) town.group.position.set(-sparX, -deck, -sparZ);
-  else town.group.position.set(0, 0, 0);
-  if (roof || outdoors) town.update(time);
+  frame(match: MatchState | null, time: number): boolean;
 }
 
 // Where in each place the fight is: the platform in front of the train, the arcade's floor before its front row (the roof is placed
@@ -76,23 +25,7 @@ const spots: readonly (readonly [number, number])[] = [
   [-0.6, 1.4],
   [0, 0],
 ];
-const gathered = 12;
 const shirts = ["#e0464a", "#f2c74a", "#3fb4e8", "#7a5af5", "#39c46a"];
-const moods = ["cheer", "shout", "point", "flex"] as const;
-
-// Who gathers: the town's own, picked by the place and their spot, never either of the two fighting.
-function gatheringOf(
-  match: MatchState,
-): readonly (readonly [string, number])[] {
-  const fighting = new Set(match.wrestlers.map(({ fighter }) => fighter));
-  const pool = roster
-    .map((_, index) => index)
-    .filter((index) => !fighting.has(index));
-  return Array.from({ length: gathered }, (_, at) => {
-    const who = pool[(at * 7 + match.venue * 13) % pool.length] ?? 0;
-    return [`crowd:brawl:${String(at)}:${String(who)}`, who] as const;
-  });
-}
 
 function thingFor(kind: number, hx: number, hz: number, at: number): Group {
   const made = new Group();
@@ -157,7 +90,6 @@ export function createBrawlSet(
   world: Group,
   station: { readonly group: Group; update(time: number): void },
   stores: Stores,
-  place: Place,
 ): BrawlSet {
   const under = station.group;
   const group = new Group();
@@ -182,12 +114,7 @@ export function createBrawlSet(
     builtFor = match.venue;
   };
   return {
-    // (A private match on the roof has nobody gathered round.)
-    people: (match) =>
-      match.venue === venue.ring || match.venue === venue.roof
-        ? []
-        : gatheringOf(match),
-    frame(match, time, heat, dt) {
+    frame(match, time) {
       const where = match?.venue ?? venue.ring;
       group.visible = where !== venue.ring;
       const [sx, sz] = spots[where] ?? [0, 0];
@@ -229,39 +156,6 @@ export function createBrawlSet(
           prop.hits > 0 ? lean * (at % 2 === 0 ? 1 : -1) : 0.3,
         );
       });
-      // The gathering in a ring round the floor, two deep, a gap in front for the camera. Just after a crash, everyone roars.
-      const since = Math.min(
-        ...match.props.map((prop) => match.tick - prop.at),
-      );
-      const roar = since < 45 ? 1 - since / 45 : 0;
-      (where === venue.roof ? [] : gatheringOf(match)).forEach(
-        ([key, who], at) => {
-          const angle = Math.PI * 0.64 + (at / (gathered - 1)) * Math.PI * 1.72;
-          const circle = at % 2 === 0 ? 3.4 : 3.95;
-          const x = ringX + Math.cos(angle) * circle;
-          const z = ringZ + Math.sin(angle) * circle;
-          const beat = Math.sin(time * (2.4 + heat * 3) + at * 1.9);
-          const loud = Math.min(1, heat * 0.8 + roar);
-          place(
-            key,
-            who,
-            0,
-            {
-              face: loud > 0.6 ? "yell" : "proud",
-              lift: Math.max(0, beat) * (0.02 + loud * 0.12),
-              mix: Math.min(1, loud * 0.7 + (beat + 1) * 0.15 + roar * 0.4),
-              next:
-                moods[(at + Math.floor(time / 3)) % moods.length] ?? "cheer",
-              pose: "stand",
-            },
-            x,
-            z,
-            dt,
-            0,
-            Math.atan2(ringX - x, ringZ - z),
-          );
-        },
-      );
       return true;
     },
   };

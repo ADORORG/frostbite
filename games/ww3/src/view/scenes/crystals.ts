@@ -5,13 +5,12 @@ import {
   CylinderGeometry,
   InstancedMesh,
   Matrix4,
+  MeshStandardMaterial,
   Object3D,
   Quaternion,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-
-import { clay } from "../clay.ts";
 
 // Crystals as they grow: clusters of six-sided prisms with pointed tips, a tall one in the middle and smaller ones leaning out round it,
 // all from one root. A field of them is one instanced mesh, each cluster set on a surface (its root there, growing along the surface's
@@ -67,12 +66,24 @@ export function crystalField(
   strength = 0.45,
 ): InstancedMesh {
   // Lit from inside but still faceted: each face catches the light its own way, and the glow comes through.
-  const paint = clay(colour, {
+  const paint = new MeshStandardMaterial({
+    color: new Color(colour).multiplyScalar(0.55),
     emissive: new Color(colour),
     emissiveIntensity: strength,
-    prints: 0,
-    shine: 0.6,
+    flatShading: true,
+    metalness: 0.25,
+    roughness: 0.12,
   });
+  // Deeper in the middle of a face than at its edge, and no two faces alike, as light is in a real one.
+  paint.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `float lean_ = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+       float face_ = fract(sin(dot(floor(normal * 6.0), vec3(12.9, 78.2, 37.7))) * 437.5);
+       totalEmissiveRadiance *= 0.12 + 2.6 * lean_ * lean_ + 0.9 * face_ * face_;`,
+    );
+  };
+  paint.customProgramCacheKey = () => "crystal";
   const field = new InstancedMesh(clusterShape(), paint, spots.length);
   const place = new Object3D();
   const up = new Vector3(0, 1, 0);

@@ -1,7 +1,7 @@
 import { roster } from "../roster/index.ts";
 import { homes } from "../rules/fighter-types.ts";
+import { billed, billedKey } from "./opening.ts";
 import { challengerAt, neighbourSpots } from "../world/street.ts";
-import { commutersOf, placeCommuters } from "./commuters.ts";
 import type { Act } from "./body/animate.ts";
 import { danceAt } from "./dances.ts";
 import type { Scene3 } from "./scene3.ts";
@@ -27,6 +27,8 @@ const pickable = roster.filter((w) => w.fighter.tier !== "npc");
 // The locals in a scene, each a key and a wrestler: three from the player's own hometown on its street; a keeper and a regular in a
 // store.
 export function localsOf(now: Solo): readonly (readonly [string, number])[] {
+  if (now.kind === "opening")
+    return billed.map((who, at) => [billedKey(at), who] as const);
   if (now.kind === "town") {
     const home = homes[now.home];
     const neighbours = pickable.filter(
@@ -61,8 +63,7 @@ export function localsOf(now: Solo): readonly (readonly [string, number])[] {
           ] as const,
         ]
       : [];
-  if (now.kind === "under")
-    return [...(now.ride === undefined ? challenger : []), ...commutersOf(now)];
+  if (now.kind === "under") return now.ride === undefined ? challenger : [];
   if (now.kind === "gym")
     // A coach at the pads, someone lifting and someone on the far bag.
     return ["coach", "lifter", "boxer"].map((role, at) => {
@@ -121,9 +122,8 @@ export const riderKey = (rider: number): string =>
 const noticeAt = 3.2;
 
 export function placeLocals(now: Solo, local: Local, time: number): void {
-  placeCommuters(now, local, time);
+  if (now.kind === "opening") return;
   localsOf(now).forEach(([key, fighter], at) => {
-    if (key.startsWith("crowd:commuter:")) return;
     if (key.startsWith("local:brawl:"))
       squaringUp(now, key, fighter, local, time);
     else if (now.kind === "studio" && now.rival !== undefined) {

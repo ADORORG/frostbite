@@ -3,7 +3,8 @@ import { Vector3 } from "three";
 import type { Shot } from "./camera.ts";
 import { gateTimes, wakeAt } from "./gate-time.ts";
 import type { Scene3 } from "./scene3.ts";
-import { gateScale, tunnel } from "./scenes/gate-cave.ts";
+import { tunnel } from "./scenes/cave-shape.ts";
+import { gateAt } from "./scenes/gate-doors.ts";
 import { drop, flight, sparkAt, stand } from "./scenes/gate-path.ts";
 import type { Gate } from "./scenes/gate.ts";
 import type { SparkMoment } from "./scenes/spark.ts";
@@ -18,7 +19,7 @@ import type { Place } from "./solos.ts";
 // picture goes white: `show.ts`) before the Road flies down to their start pad.
 
 export const rushFrom = 2.9;
-const door = -4 * gateScale;
+const door = gateAt;
 
 const ease = (t: number): number => {
   const f = Math.max(0, Math.min(1, t));
@@ -30,7 +31,7 @@ const gateMid = new Vector3(0, 16, door);
 const gateFrom = new Vector3(0, 5, stand + 40);
 const gateLook = new Vector3(0, 17, door);
 const closeFrom = new Vector3(0, 3, stand + 15.8);
-const closeLook = new Vector3(0, 6, stand - 0.2);
+const closeLook = new Vector3(0, 4.9, stand - 0.2);
 
 // The camera after the spark: a little behind and above it, looking just past it; in the cave it stands out from the gate and turns
 // toward it, so the gate stays in the picture as the spark goes round; and as the spark comes in to the doors it eases back to the
@@ -101,6 +102,15 @@ function wayIn(t: number): Shot {
   };
 }
 
+// Standing before the hologram, choosing.
+const resting: Shot = {
+  // (A little low, so the hologram hangs over the panel to choose with.)
+  at: new Vector3(0, 4.9, stand - 0.2),
+  back: 16,
+  kind: "wide",
+  up: -3,
+};
+
 export function atTheGate(
   now: Extract<Scene3, { kind: "gate" }>,
   gate: Gate,
@@ -109,7 +119,9 @@ export function atTheGate(
 ): Shot {
   if (now.opened < 0) {
     const t = time - now.started;
+    const shot = t < gateTimes.ready ? wayIn(t) : resting;
     gate.update(time, {
+      eye: shot.kind === "fly" ? shot.from.z : stand + 16,
       holo: ease((t - gateTimes.drop - 1) / 1),
       hover: now.hover,
       open: 0,
@@ -129,13 +141,7 @@ export function atTheGate(
       0,
       Math.PI,
     );
-    if (t < gateTimes.ready) return wayIn(t);
-    return {
-      at: new Vector3(0, 6, stand - 0.2),
-      back: 16,
-      kind: "wide",
-      up: -3,
-    };
+    return shot;
   }
   const picked = time - now.opened;
   const open = Math.max(0, Math.min(1, (picked - 0.5) / 1.6));

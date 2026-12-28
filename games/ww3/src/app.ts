@@ -6,7 +6,7 @@ import {
   titleCard,
   type Setup,
 } from "./app-cards.ts";
-import { openingCard, openingLength, openingStage } from "./app-opening.ts";
+import { openingAt, openingLength } from "./app-opening.ts";
 import { createRunner, type AppOptions, type Shared } from "./app-live.ts";
 import { roster, type Wrestler } from "./roster/index.ts";
 import { sizes } from "./rules/exhibition.ts";
@@ -98,6 +98,7 @@ export function createApp(options: AppOptions): App {
     options.sfx("start");
   };
   const openGate = (): void => {
+    if (shared.screen === "opening") options.music(null);
     shared.screen = "gate";
     picker = null;
     gate = createGatePanel({
@@ -180,8 +181,7 @@ export function createApp(options: AppOptions): App {
         banner(nameOf(shared.session?.match()?.wrestlers[0]?.fighter ?? 0));
       } else if (shared.screen === "opening") {
         if (openedAt < 0) openedAt = time;
-        const stage = openingStage(time - openedAt);
-        draw(`opening-${String(stage)}`, () => openingCard(stage));
+        openingAt(time - openedAt, draw, options);
         show?.set({ kind: "opening", started: openedAt });
         if (time - openedAt >= openingLength) openGate();
       } else if (shared.screen === "pick" && picker !== null) {

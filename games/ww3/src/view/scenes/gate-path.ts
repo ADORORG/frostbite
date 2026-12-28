@@ -1,17 +1,18 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 
-import { gateScale, tunnel } from "./gate-cave.ts";
+import { tunnel } from "./cave-shape.ts";
+import { gateAt } from "./gate-doors.ts";
 
 // The magical spark's ways at the Fate Gate. Its flight, which the camera follows: in at the tunnel's far end, weaving from side to side
-// and up and down between the crystals all the way along, out into the cave, round the huge gate (left, up across the face of its arch,
+// and up and down between the torches all the way along, out into the cave, round the huge gate (left, up across the face of its arch,
 // and down the right), and in to hang before the closed doors. Then its drop: out from the doors in a loose spiral and down to the spot
 // over the small figure, where it opens into the hologram.
 
-const door = -4 * gateScale;
+const door = gateAt;
 // Where the figure stops before the doors, the hologram over them, and the spark waiting at the doors.
 export const stand = door + 10;
 export const holoAt = [0, 7.6, stand] as const;
-export const doorAt = [0, 14, door + 2.5] as const;
+export const doorAt = [0, 12, door + 5] as const;
 
 const curve = (points: readonly (readonly number[])[]): CatmullRomCurve3 =>
   new CatmullRomCurve3(
@@ -29,10 +30,10 @@ const flightPath = curve([
   [2, 4, 62],
   [0, 5, tunnel.mouth + 8],
   [-14, 10, 18],
-  [-25, 18, -4],
+  [-24, 17, -1],
   [-12, 30, 6],
   [10, 31, 6],
-  [24, 18, -4],
+  [23, 17, -1],
   [12, 11, 4],
   doorAt,
 ]);

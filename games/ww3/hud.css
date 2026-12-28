@@ -34,16 +34,16 @@
   background: none;
   padding: 0;
 }
-.plate .meter {
+.plate .gauge {
   margin-block: 0.12rem;
 }
-.meter.health .fill {
+.gauge.health .fill {
   background: #e0464a;
 }
-.meter.stamina .fill {
+.gauge.stamina .fill {
   background: #7ff0e0;
 }
-.meter.momentum .fill {
+.gauge.momentum .fill {
   background: var(--gold);
 }
 .clock {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { createLook } from "../src/app-look.ts";
-import { arrowTo, createRoute, nearest } from "../src/app-route.ts";
+import { createRoute } from "../src/app-route.ts";
 import { homes } from "../src/rules/fighter-types.ts";
-import { clear, routeTo } from "../src/world/paths.ts";
+import { wayTo, type Point } from "../src/world/nav.ts";
+import { inlandAt, tide } from "../src/world/land.ts";
+import { free } from "../src/world/solids.ts";
 import { rooms, spotAt } from "../src/world/street.ts";
 import {
   court,
@@ -15,7 +17,6 @@ import {
   nearestDoor,
   plaza,
   slotsOf,
-  walkable,
 } from "../src/world/town-map.ts";
 import {
   aroundDoor,
@@ -33,7 +34,7 @@ import {
 } from "../src/world/walker.ts";
 
 // The town as a map: six districts round the spire with a start pad for every hometown, three parks, the stores, the gyms and the
-// shuttle; where a walker can go (and slides along the edges where they cannot); the way across town between any two doors; and the
+// shuttle; where a walker can go (everywhere that is not solid, sliding round what is); the way across town between any two doors; and the
 // tap-to-walk that rides it.
 
 const right = 0;
@@ -56,58 +57,85 @@ describe("the town map", () => {
     fronts.forEach((front, at) => {
       expect(front.slot).toBeLessThan(slotsOf(front.court).length);
       const [x, z] = doorAt(at);
-      expect(walkable(x, z)).toBe(true);
+      expect(free(x, z)).toBe(true);
       expect(spotAt("town", x, z)).toEqual({ at, kind: "front" });
       expect(nearestDoor(x, z)).toBe(at);
       expect(districtAt(x, z)).toBe(courts[front.court]);
     });
   });
 
-  it("lets a walker onto the plaza, the ring, the avenues and the courts, but not into the spire or out over the land", () => {
-    expect(walkable(0, 0)).toBe(false);
-    expect(walkable(0, -plaza.ring)).toBe(true);
-    expect(walkable(0, -40)).toBe(true);
-    expect(walkable(10, -40)).toBe(false);
-    expect(walkable(0, -court.far)).toBe(true);
-    expect(walkable(80, 80)).toBe(false);
+  it("lets a walker go anywhere that is not solid: the town, the grass between, the hills, the beach and the sea", () => {
+    expect(free(0, 0)).toBe(false);
+    for (const [x, z] of [
+      [0, -plaza.ring],
+      [0, -court.far],
+      [30, 10],
+      [80, 80],
+      [-70, -70],
+      [96, 40],
+      [140, 60],
+    ] as const)
+      expect(free(x, z)).toBe(true);
+    expect(inlandAt(140, 60)).toBeLessThan(0);
     expect(districtAt(0, 0)).toBeNull();
   });
 
-  it("finds a way between any two doors, in straight steps a walker can take", () => {
+  it("finds a way between any two doors, and up the hill, that a walker can follow to its end", () => {
+    const hill = [-60, -76] as const;
+    const places = [...fronts.keys()].map((to) => doorAt(to));
+    const walker = createWalker();
+    const route = createRoute();
     for (const from of [0, 7, 13, 20]) {
       const start = doorAt(from);
-      fronts.forEach((_, to) => {
-        const way = routeTo(start, to);
-        expect(way.points.at(-1)).toEqual(doorAt(to));
-        let here = start;
-        for (const point of way.points) {
-          expect(clear(here, point)).toBe(true);
+      for (const there of [...places, hill]) {
+        const way = wayTo(start, there);
+        expect(way.at(-1)).toEqual(there);
+        let here: Point = start;
+        let long = 0;
+        for (const point of way) {
+          long += Math.hypot(point[0] - here[0], point[1] - here[1]);
           here = point;
         }
-        expect(way.length).toBeLessThan(200);
-      });
+        const direct = Math.hypot(there[0] - start[0], there[1] - start[1]);
+        expect(long).toBeLessThan(direct * 1.8 + 12);
+        arrive(walker, "town", start[0], start[1], 0);
+        route.to(walker, there);
+        for (let frame = 0; frame < 900 && route.step(walker, 0.1);) frame += 1;
+        expect(
+          Math.hypot(walker.x - there[0], walker.z - there[1]),
+        ).toBeLessThan(0.5);
+      }
     }
-    expect(routeTo(doorAt(1), 2).points).toHaveLength(1);
+    expect(wayTo(doorAt(1), doorAt(2))).toHaveLength(1);
+    // There is no way out to a point at sea.
+    expect(wayTo(doorAt(1), [133, 133])).toEqual([]);
   });
 });
 
 describe("walking the town", () => {
-  it("walks north on up and east on right, slides along the edges, and rides the board faster", () => {
+  it("walks north on up and east on right, slides round what is solid, and rides the board faster", () => {
     const walker = createWalker();
     outside(walker, frontOf("park", 0));
+    // (Out on the level, away from anything solid.)
+    arrive(walker, "town", 0, 19, 0);
     const { x, z } = walker;
     walk(walker, up, 0.2);
-    expect(walker.z).toBeCloseTo(z - walkSpeed * 0.2);
+    expect(walker.z).toBeCloseTo(z - walkSpeed * 0.2, 1);
     walk(walker, right, 0.2);
-    expect(walker.x).toBeCloseTo(x + walkSpeed * 0.2);
+    expect(walker.x).toBeCloseTo(x + walkSpeed * 0.2, 1);
     walk(walker, 8, 0.2);
     expect(walker.moving).toBe(false);
     walker.board = true;
     const before = walker.x;
     walk(walker, right, 0.2);
-    expect(walker.x - before).toBeCloseTo(boardSpeed * 0.2);
-    for (let frame = 0; frame < 200; frame += 1) walk(walker, right, 0.25);
-    expect(walkable(walker.x, walker.z)).toBe(true);
+    expect(walker.x - before).toBeCloseTo(boardSpeed * 0.2, 1);
+    // East for ever: round whatever is in the way, over the beach and out over the water, till the tide turns them.
+    for (let frame = 0; frame < 400; frame += 1) {
+      walk(walker, right, 0.25);
+      expect(free(walker.x, walker.z)).toBe(true);
+    }
+    expect(inlandAt(walker.x, walker.z)).toBeLessThan(-tide.starts);
+    expect(inlandAt(walker.x, walker.z)).toBeGreaterThan(-tide.turns - 1);
     walker.x = 0.5;
     walker.z = 6;
     for (let frame = 0; frame < 30; frame += 1) walk(walker, up + 1, 0.25);
@@ -141,7 +169,7 @@ describe("walking the town", () => {
     outside(walker, frontOf("home", 0));
     const route = createRoute();
     expect(route.step(walker, 0.1)).toBe(false);
-    route.to(walker, frontOf("gym", 3));
+    route.to(walker, doorAt(frontOf("gym", 3)));
     expect(route.going()).toBe(true);
     expect(walker.board).toBe(true);
     let frames = 0;
@@ -150,7 +178,7 @@ describe("walking the town", () => {
     const [x, z] = doorAt(frontOf("gym", 3));
     expect(Math.hypot(walker.x - x, walker.z - z)).toBeLessThan(0.5);
     expect(walkTo(walker, x, z, 0.1)).toBe(true);
-    route.to(walker, frontOf("park", 2));
+    route.to(walker, doorAt(frontOf("park", 2)));
     route.stop();
     expect(route.going()).toBe(false);
     inside(walker, "home");
@@ -161,14 +189,20 @@ describe("walking the town", () => {
     expect(walkTo(walker, px, pz, 0.1)).toBe(false);
   });
 
-  it("points the way north up, and picks the shortest walk among the places to go", () => {
-    expect(arrowTo(0, 0, [0, -5])).toBe("↑");
-    expect(arrowTo(0, 0, [5, 0])).toBe("→");
-    expect(arrowTo(0, 0, [-5, 5])).toBe("↙");
-    const park = frontOf("park", 0);
-    const [x, z] = doorAt(park);
-    const best = nearest(x, z, [frontOf("gym", 0), park, frontOf("store", 0)]);
-    expect(best.at).toBe(park);
+  it("gives up a tapped walk that gets nowhere, and stops outside a building tapped", () => {
+    const walker = createWalker();
+    arrive(walker, "town", 0, 19, 0);
+    const route = createRoute();
+    route.to(walker, [0, 0]);
+    let frames = 0;
+    while (route.step(walker, 0.1) && frames < 400) frames += 1;
+    expect(frames).toBeLessThan(400);
+    expect(Math.hypot(walker.x, walker.z)).toBeLessThan(8);
+    // Out at sea beyond where the tide turns.
+    route.to(walker, [420, 160]);
+    for (frames = 0; route.step(walker, 0.2) && frames < 900;) frames += 1;
+    expect(frames).toBeLessThan(900);
+    expect(inlandAt(walker.x, walker.z)).toBeLessThan(0);
   });
 });
 

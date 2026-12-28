@@ -8,9 +8,9 @@
   position: absolute;
   inset: 0;
   display: grid;
-  align-content: start;
+  align-content: center;
   justify-items: center;
-  padding-block-start: 11%;
+  padding-block-start: 6%;
   text-align: center;
   pointer-events: none;
   text-shadow:
@@ -21,12 +21,18 @@
 .gate-intro p {
   margin: 0.2rem 0;
 }
+.gate-intro :is(.title, .cookin) {
+  max-inline-size: 92%;
+}
 .gate-intro .kicker {
   font-size: clamp(3.4rem, 16cqi, 9rem);
   font-weight: bold;
   line-height: 1;
   color: var(--gold);
   letter-spacing: 0.12em;
+  text-shadow:
+    0 0.05em 0 #6a2a08,
+    0 0 0.35em rgb(0 0 0 / 95%);
 }
 .gate-intro .title {
   font-size: clamp(0.8rem, 2.4cqi, 1.4rem);
@@ -134,7 +140,7 @@
     padding-block-start: 3%;
   }
   .gate-intro .kicker {
-    font-size: 3rem;
+    font-size: 4.6rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

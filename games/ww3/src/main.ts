@@ -148,6 +148,7 @@ const hands = createHands(window, {
   press: (button) => app.press(button),
 });
 hands.pad(pad);
+hands.lookOn(arena);
 // A click or tap on the picture gives the game the keyboard, so the keys work in a framed page too.
 arena.addEventListener("pointerdown", () => window.focus());
 const app = createApp({

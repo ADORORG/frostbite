@@ -55,7 +55,7 @@ export function createGatePanel(options: GateOptions): GatePanel {
   const next = button("▶", () => light(at + 1), "turn");
   next.setAttribute("aria-label", gateWords.next);
   cycle.append(back, named, next);
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   actions.append(
     button(words.back, options.onBack),
     button(gateWords.open, () => options.onPick(at), "primary"),

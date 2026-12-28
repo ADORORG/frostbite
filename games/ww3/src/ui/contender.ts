@@ -45,7 +45,7 @@ export function challengeCard(
 ): HTMLElement {
   const them = pick(roster, contenderOf(road));
   const made = el("div", "card low counter-card challenge-card");
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   actions.append(
     button(contenderWords.accept, accept, "primary"),
     button(contenderWords.later, later),

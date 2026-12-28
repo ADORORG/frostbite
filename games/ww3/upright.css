@@ -1,0 +1,87 @@
+/* On a touch screen the game is the whole frame (the SDK's `phone.css`), so nothing is left outside the picture to put things in. On its
+   side, what the page adds keeps clear of the row of icons in the top right corner. Upright, the picture is a square under the icons, and
+   the stats, the panels to choose from and the controls have the room under it, so a thumb never covers what it is steering. */
+@media (pointer: coarse) {
+  /* The readouts and the sound's two icons, in the one row with pause. */
+  :root body main .bar {
+    justify-content: end;
+    gap: 0.4rem;
+    margin-block-start: max(0.25rem, env(safe-area-inset-top));
+    margin-inline: 3.5rem
+      max(3.6rem, calc(env(safe-area-inset-right) + 3.35rem));
+  }
+  :root body main .bar #sound {
+    order: 2;
+    margin: 0;
+  }
+  .badges {
+    inset-block-start: 3rem;
+  }
+  /* (No keys to name.) */
+  .explore .use::after {
+    content: none;
+  }
+  .explore .minimap {
+    inset-block-start: 6rem;
+    inline-size: 6.6rem;
+    block-size: 6.6rem;
+  }
+  .stats-panel {
+    inset-block-start: 13rem;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .arena.stage {
+    --top: calc(3.2rem + env(safe-area-inset-top));
+    --high: min(125cqi, 100dvh - var(--top) - 17.5rem);
+    background: linear-gradient(#0b0418, #1d0d38 70%, #120822);
+  }
+  .arena.stage > #screen {
+    block-size: var(--high);
+    margin-block-start: var(--top);
+  }
+  .arena #ui {
+    inset-block-start: var(--top);
+  }
+  #ui > .opening,
+  #ui .gate-intro {
+    inset-block-end: auto;
+    block-size: var(--high);
+  }
+  .badges {
+    inset-block-start: var(--top);
+  }
+  .quest {
+    inset-inline: 0.5rem auto;
+    max-inline-size: 60%;
+  }
+  .arrival {
+    inset-block-start: 40cqi;
+  }
+  .explore .minimap {
+    inset-block-start: 2.8rem;
+  }
+  .stats-panel,
+  .stats-panel.folded {
+    inset-block-start: calc(var(--top) + var(--high) + 0.5rem);
+    inset-inline: 0.6rem auto;
+  }
+  .stats-panel:not(.folded) {
+    inline-size: calc(100% - 1.2rem);
+    background: rgb(10 6 28 / 88%);
+  }
+  .moves {
+    inset-block-end: max(1.4rem, env(safe-area-inset-bottom));
+  }
+  .explore .use {
+    inset-block-end: 11rem;
+    max-inline-size: 80%;
+    padding: 0.7rem 1.6rem;
+  }
+  .speech {
+    inset-block-end: 15rem;
+  }
+  .gate.holo {
+    margin-block-end: 3rem;
+  }
+}

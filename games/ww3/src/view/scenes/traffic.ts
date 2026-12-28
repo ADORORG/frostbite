@@ -1,6 +1,5 @@
 import {
   CapsuleGeometry,
-  CylinderGeometry,
   Group,
   Mesh,
   SphereGeometry,
@@ -8,7 +7,7 @@ import {
   type Object3D,
 } from "three";
 
-import { plaza } from "../../world/town-map.ts";
+import { plaza, railAt } from "../../world/town-map.ts";
 import { glow, metal, ownClay } from "../clay.ts";
 
 // The traffic round the hometown, as in Degen Dungeon, every vehicle rounded and floating: hover cars in the sky lane over the hover
@@ -175,7 +174,7 @@ export function createTraffic(): Traffic {
       bob: 0.02,
       body: tram(),
       height: 10.2,
-      radius: 38,
+      radius: railAt,
       speed: 0.09,
       start: 0,
     },
@@ -205,23 +204,14 @@ export function createTraffic(): Traffic {
     },
   ];
   for (const mover of movers) group.add(mover.body);
-  // The sky tram's rail: a glowing ring on slim columns.
+  // The sky tram's rail: a glowing ring on the street's posts.
   const rail = new Mesh(
-    new TorusGeometry(38, 0.12, 6, 120),
+    new TorusGeometry(railAt, 0.12, 6, 120),
     glow("#7ff0e0", 1.4),
   );
   rail.rotation.x = Math.PI / 2;
   rail.position.y = 9.3;
   group.add(rail);
-  for (let post = 0; post < 16; post += 1) {
-    const angle = ((post + 0.5) / 16) * Math.PI * 2;
-    const column = new Mesh(
-      new CylinderGeometry(0.12, 0.18, 9.3, 8),
-      metal("#3a3f4a"),
-    );
-    column.position.set(Math.cos(angle) * 38, 4.65, Math.sin(angle) * 38);
-    group.add(column);
-  }
   return {
     group,
     update(time) {

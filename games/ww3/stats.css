@@ -18,6 +18,10 @@
     monospace;
   pointer-events: none;
 }
+.stats-panel.folded {
+  inline-size: auto;
+  padding: 0.3rem 0.6rem;
+}
 .stats-panel[hidden] {
   display: none;
 }

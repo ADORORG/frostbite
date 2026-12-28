@@ -4,6 +4,7 @@ import { doorAt } from "../world/street.ts";
 import { ringCentres } from "./arena/layout.ts";
 import type { Act } from "./body/animate.ts";
 import type { Shot } from "./camera.ts";
+import { chase, standsAt, tallOf } from "./chase.ts";
 import { danceAt } from "./dances.ts";
 import { climbing } from "./climbing.ts";
 import { ridingTheBowl } from "./bowl-ride.ts";
@@ -15,6 +16,7 @@ import type { Gym } from "./scenes/gym.ts";
 import { placeLocals, riderKey, type Local, type Solo } from "./locals.ts";
 import { openingShot } from "./opening.ts";
 import type { Stroll } from "./scene3.ts";
+import type { Credits } from "./scenes/credits.ts";
 import type { Gate } from "./scenes/gate.ts";
 import type { Home } from "./scenes/home.ts";
 import type { Stores } from "./scenes/stores.ts";
@@ -23,9 +25,10 @@ import { liftBottom, liftTop, liftZ } from "./scenes/penthouse.ts";
 
 // The scenes away from the matches, and where each puts the player's wrestler, the locals and the camera: the opening's flight; turning
 // in the main ring on the select screen; walking out of the Fate Gate's light once fate has chosen; walking their hometown street, a
-// store or their home (the camera following from overhead), or standing there for a card; or dancing a lesson.
+// store or their home (the camera following from overhead indoors, and close behind them outdoors: `chase.ts`), or standing there for a card; or dancing a lesson.
 
 export interface Sets {
+  readonly credits: Credits;
   readonly gate: Gate;
   readonly home: Home;
   readonly stores: Stores;
@@ -47,18 +50,18 @@ export type Place = (
   yaw?: number,
 ) => void;
 
-// Arriving in town: the camera drops from high over the whole town to the player's start pad, ending where the follow shot begins.
-const arrival = 3.6;
-function arrivalShot(walker: Stroll, since: number): Shot {
+// Arriving in town: the camera drops from high over the whole island to the player's start pad, ending where the follow shot begins.
+const arrival = 4.2;
+function arrivalShot(end: Shot, since: number): Shot {
+  if (end.kind !== "fly") return end;
   const k = 1 - (1 - Math.max(0, since) / arrival) ** 3;
-  const end = new Vector3(walker.x, 7.2, walker.z + 4.1);
   return {
-    from: new Vector3(walker.x * 0.4, 70, walker.z * 0.4 + 40).lerp(end, k),
-    kind: "fly",
-    look: new Vector3(0, 0, 0).lerp(
-      new Vector3(walker.x, 0.9, walker.z - 5.3),
-      Math.min(1, k * 1.3),
+    from: new Vector3(end.from.x * 0.4, 78, end.from.z * 0.4 + 70).lerp(
+      end.from,
+      k,
     ),
+    kind: "fly",
+    look: new Vector3(0, 0, 0).lerp(end.look, Math.min(1, k * 1.3)),
   };
 }
 
@@ -68,12 +71,14 @@ function strolling(
   place: Place,
   indoors: boolean,
   time: number,
+  tall = 1.75,
 ): Shot {
+  const ground = indoors ? 0 : standsAt(walker, tall);
   const dance =
     walker.dance === undefined
       ? null
       : danceAt(walker.dance.id, time - walker.dance.started);
-  place(
+  const act: Act =
     dance !== null
       ? dance.act
       : walker.sitting === true
@@ -83,7 +88,9 @@ function strolling(
             { gait: -1, lift: 0.24, pose: "ride", snap: 0.6 }
           : walker.moving
             ? { gait: 1, pose: "stand" }
-            : { pose: "stand" },
+            : { pose: "stand" };
+  place(
+    { ...act, ground },
     walker.x + (dance?.shift ?? 0),
     walker.z,
     dance?.turn ?? 0,
@@ -91,23 +98,18 @@ function strolling(
   );
   const lead = walker.moving ? 0.6 : 0.2;
   const sitting = walker.sitting === true;
-  // Outdoors the camera follows close, just behind and above the walker's head, and looks past the head along the way they are going,
-  // so they stand big in the picture with what is ahead of them beyond; on the board, going faster, it hangs a little further back.
-  const street = !sitting && !indoors;
-  const board = walker.board === true;
-  // The boom hangs `back` behind the point `ahead` of the walker, so it stands about four metres behind them (five on the board).
-  const ahead = street ? 2.4 : 0;
+  if (!indoors && !sitting) return chase(walker, tall);
   return {
-    at: new Vector3(walker.x, 0, walker.z),
-    back: sitting ? 3.4 : indoors ? 4.8 : board ? 7.6 : 6.6,
+    at: new Vector3(walker.x, ground, walker.z),
+    back: sitting ? 3.4 : 4.8,
     from: new Vector3(-Math.cos(walker.look), 0, -Math.sin(walker.look)),
     kind: "follow",
     lead: new Vector3(
-      Math.sin(walker.yaw) * lead + Math.cos(walker.look) * ahead,
-      street ? 0.6 : 0,
-      Math.cos(walker.yaw) * lead * 0.6 + Math.sin(walker.look) * ahead,
+      Math.sin(walker.yaw) * lead,
+      0,
+      Math.cos(walker.yaw) * lead * 0.6,
     ),
-    up: sitting ? 2.4 : indoors ? 4.4 : board ? 2 : 1.8,
+    up: sitting ? 2.4 : 4.4,
   };
 }
 
@@ -123,7 +125,7 @@ export function soloShot(
   placeLocals(now, local, time);
   switch (now.kind) {
     case "opening":
-      return openingShot(time - now.started, time, sets.town, sets.gate);
+      return openingShot(time - now.started, time, sets.credits, local);
     case "select":
       place(
         { carry: true, mix: breathe(0.8) * 0.5, next: "flex", pose: "stance" },
@@ -147,13 +149,12 @@ export function soloShot(
         yaw: 0,
         z: doorAt(0)[1],
       };
-      sets.town.near(walker.x, walker.z);
       sets.town.mountain.climb(-1, 0, 0);
-      const shot = strolling(walker, place, false, time);
+      const shot = strolling(walker, place, false, time, tallOf(now.fighter));
       const since = time - (now.arrived ?? -99);
       if (since < arrival) {
         resetTour();
-        return arrivalShot(walker, since);
+        return arrivalShot(shot, since);
       }
       return tourOf(walker.x, walker.z, time) ?? shot;
     }

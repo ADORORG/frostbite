@@ -33,7 +33,7 @@ export function stopCard(
   stay: () => void,
 ): HTMLElement {
   const made = el("div", "card low counter-card");
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   actions.append(
     button(`${metroWords.off} ${pick(courts, at).name}`, off, "primary"),
     button(`${metroWords.stay} ${pick(courts, nextStop(at)).name}`, stay),

@@ -1,0 +1,201 @@
+/* The opening's titles (`src/app-opening.ts`), cut like a spy film's: the picture opens through an eye of dark, a name slams in beside the
+   wrestler between two bars of their own colour, and the eye shuts again. One card at a time, each drawn fresh, so each plays from its
+   start; the timing goes with `cardFor` in `src/view/opening.ts`. */
+@property --eye {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+#ui > .opening {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  color: #fff3df;
+  text-align: center;
+  pointer-events: none;
+}
+.opening p {
+  margin: 0;
+}
+.opening .iris {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--at, 50%) 52%,
+    transparent calc(var(--eye) - 1.5%),
+    #000 var(--eye)
+  );
+  animation: eye 2.9s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+.opening.left .iris {
+  --at: 62%;
+}
+.opening.right .iris {
+  --at: 38%;
+}
+.opening.stage0 .iris {
+  animation: wake 3.4s ease both;
+}
+.opening.stage7 .iris {
+  animation: none;
+  background: #000;
+}
+.opening .by {
+  position: absolute;
+  inset-block-start: 38%;
+  inset-inline: 0;
+  font-family: Impact, "Arial Narrow Bold", sans-serif;
+  font-size: clamp(1.7rem, 7.4cqi, 5.4rem);
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 1.6rem rgb(0 0 0 / 90%);
+  animation: draw-in 3.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
+}
+.opening .presents {
+  position: absolute;
+  inset-block-start: calc(38% + clamp(2.4rem, 9.6cqi, 7rem));
+  inset-inline: 0;
+  font-size: clamp(0.8rem, 2.2cqi, 1.5rem);
+  font-style: italic;
+  letter-spacing: 0.5em;
+  animation: draw-in 2.4s ease 1s both;
+}
+.opening .credit {
+  position: absolute;
+  inset-block-start: 50%;
+  display: grid;
+  gap: 0.35em;
+  inline-size: 47%;
+  padding: 0.7em 0;
+  border-block: 0.22rem solid var(--own);
+  translate: 0 -50%;
+}
+.opening.left .credit {
+  inset-inline-start: 5%;
+  text-align: start;
+  animation: from-left 2.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.opening.right .credit {
+  inset-inline-end: 5%;
+  text-align: end;
+  animation: from-right 2.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.opening .billing {
+  font-size: clamp(0.75rem, 2cqi, 1.3rem);
+  font-style: italic;
+  letter-spacing: 0.3em;
+  opacity: 0.9;
+}
+.opening .name {
+  padding: 0;
+  overflow: visible;
+  background: none;
+  font-family: Impact, "Arial Narrow Bold", sans-serif;
+  font-size: clamp(1.7rem, 7.6cqi, 5.6rem);
+  line-height: 0.94;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow:
+    0.05em 0.05em 0 rgb(0 0 0 / 85%),
+    0 0 0.5em rgb(0 0 0 / 70%);
+}
+.opening .nick {
+  font-size: clamp(0.85rem, 2.6cqi, 1.8rem);
+  letter-spacing: 0.12em;
+  color: var(--own);
+  text-shadow:
+    0 0 0.5em #000,
+    0 0.06em 0.1em #000;
+}
+.opening .skip {
+  position: absolute;
+  inset-block-end: 0.8rem;
+  inset-inline: 0;
+  font-size: 0.75rem;
+  opacity: 0.55;
+}
+@keyframes eye {
+  0% {
+    --eye: 0%;
+  }
+  16%,
+  88% {
+    --eye: 110%;
+  }
+  100% {
+    --eye: 0%;
+  }
+}
+@keyframes wake {
+  0% {
+    --eye: 0%;
+  }
+  30%,
+  84% {
+    --eye: 120%;
+  }
+  100% {
+    --eye: 0%;
+  }
+}
+@keyframes draw-in {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.7em;
+    filter: blur(8px);
+  }
+  34%,
+  82% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes from-left {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateX(-60%) skewX(-14deg);
+  }
+  24% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  88% {
+    opacity: 1;
+    transform: translateX(3%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(30%);
+  }
+}
+@keyframes from-right {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateX(60%) skewX(14deg);
+  }
+  24% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  88% {
+    opacity: 1;
+    transform: translateX(-3%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening :is(.iris, .by, .presents, .credit) {
+    animation: none;
+  }
+  .opening .iris {
+    background: none;
+  }
+}

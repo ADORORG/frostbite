@@ -1,5 +1,6 @@
 import { CapsuleGeometry, Group, Mesh, TorusGeometry } from "three";
 
+import { standsAt } from "./chase.ts";
 import { clay, glow } from "./clay.ts";
 import type { Scene3 } from "./scene3.ts";
 
@@ -33,7 +34,12 @@ export function createBoard(): {
       const walker = now.kind === "town" ? now.walker : undefined;
       group.visible = walker?.board === true;
       if (walker === undefined) return;
-      group.position.set(walker.x, 0.16 + Math.sin(time * 4) * 0.03, walker.z);
+      const floor = standsAt(walker, 1.75);
+      group.position.set(
+        walker.x,
+        floor + 0.16 + Math.sin(time * 4) * 0.03,
+        walker.z,
+      );
       group.rotation.y = walker.yaw;
     },
   };

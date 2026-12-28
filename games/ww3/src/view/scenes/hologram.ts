@@ -1,28 +1,30 @@
 import {
   AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
-  ConeGeometry,
+  CylinderGeometry,
   DoubleSide,
   Group,
-  LineBasicMaterial,
-  LineSegments,
   Mesh,
-  MeshBasicMaterial,
-  PlaneGeometry,
-  TorusGeometry,
-  type CanvasTexture,
+  PointLight,
+  ShaderMaterial,
+  Vector3,
 } from "three";
 
-import { symbols } from "../../ui/feed-words.ts";
-import { paintedTexture } from "../canvas.ts";
-import { createSpring, domed } from "./bulge.ts";
+import { createAir } from "../air.ts";
+import { createSpring } from "./bulge.ts";
+import {
+  createBars,
+  createBody,
+  createLightning,
+  faceOf,
+  signWheel,
+} from "./holo-parts.ts";
 
-// The symbol the player is on, as a giant hologram over them before the Fate Gate: its glyph on three planes of light turning through
-// each other, inside a hypercube (a four-dimensional cube, turned in four dimensions and cast down into three, so its inner cube
-// swallows the outer and turns inside out), with two rings and a beam of light rising from the player beneath it. It opens out of the
-// spark from a point, overshooting and settling. Moving to another symbol glitches it over and bulges the glyph out like a lens on a
-// spring; when fate is asked it swells and bulges further, then bursts.
+// The symbol the player is on, over them before the Fate Gate, as big as a house and alive: a solid body of light with fire eating at its
+// edges, beating like a heart, inside a hypercube (a four-dimensional cube, turned in four dimensions and cast down into three, so its
+// inner cube swallows the outer and turns inside out); lightning crawls over it and strikes the floor, sparks stream up into it from a
+// wheel of signs round the player's feet, and its light falls on them. It opens out of the spark from a point, overshooting and settling.
+// Moving to another symbol tears it across, heaves it out on a spring and throws sparks; when fate is asked it goes from blue to fire,
+// swells, and bursts.
 
 const cyan = "#7ff0ff";
 // The hypercube's sixteen corners, and its thirty-two edges (corners that differ in one coordinate).
@@ -78,132 +80,191 @@ const outBack = (t: number): number => {
   const f = Math.max(0, Math.min(1, t)) - 1;
   return 1 + 2.7 * f ** 3 + 1.7 * f ** 2;
 };
+// A heart's beat: twice close together, then a rest.
+const beat = (time: number): number => {
+  const t = (time * 1.05) % 1;
+  return (
+    Math.exp(-((t - 0.1) ** 2) / 0.0022) +
+    0.6 * Math.exp(-((t - 0.3) ** 2) / 0.003)
+  );
+};
+
+const bolts = 9;
+
+interface Rays {
+  readonly shown: { value: number };
+  readonly time: { value: number };
+  readonly [name: string]: { value: number };
+}
+
+function beamOf(uniforms: Rays): Mesh<CylinderGeometry, ShaderMaterial> {
+  return new Mesh(
+    new CylinderGeometry(1, 0.42, 1, 40, 1, true).translate(0, 0.5, 0),
+    new ShaderMaterial({
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fragmentShader: /* glsl */ `
+        varying vec2 at; uniform float time; uniform float shown;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
+        float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+        void main() {
+          float streaks = pow(n(vec2(at.x * 60.0, at.y * 2.0 - time * 1.8)), 3.0) + 0.25 * n(vec2(at.x * 24.0, at.y * 5.0 - time * 3.0));
+          float fade = pow(max(0.0, 1.0 - at.y), 1.2) * smoothstep(0.0, 0.05, at.y) + 0.08;
+          gl_FragColor = vec4(vec3(0.35, 0.9, 1.0) * streaks * fade * shown * 0.85, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      side: DoubleSide,
+      transparent: true,
+      uniforms,
+      vertexShader:
+        "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    }),
+  );
+}
 
 export function createHologram(): Hologram {
   const group = new Group();
-  const light = (opacity: number): MeshBasicMaterial =>
-    new MeshBasicMaterial({
-      blending: AdditiveBlending,
-      color: cyan,
-      depthWrite: false,
-      fog: false,
-      opacity,
-      side: DoubleSide,
-      transparent: true,
-    });
-  const faces: CanvasTexture[] = [];
-  const faceOf = (symbol: number): CanvasTexture | null => {
-    const known = faces[symbol];
-    if (known !== undefined) return known;
-    const made = paintedTexture(384, 384, (ink, width, height) => {
-      ink.clearRect(0, 0, width, height);
-      ink.font = "270px sans-serif";
-      ink.textAlign = "center";
-      ink.textBaseline = "middle";
-      ink.shadowColor = cyan;
-      ink.shadowBlur = 36;
-      ink.fillStyle = "#e8ffff";
-      ink.fillText(symbols[symbol]?.[0] ?? "", width / 2, height / 2 + 12);
-    });
-    if (made !== null) faces[symbol] = made;
-    return made;
-  };
-  const glyphs = [0, 1, 2].map(() => {
-    const plane = new Mesh(new PlaneGeometry(6, 6), light(0.95));
-    group.add(plane);
-    return plane;
-  });
-  // The glyph again, square to the camera before the gate, domed so it swells out toward the player like a lens.
-  const front = new Mesh(
-    domed(new PlaneGeometry(6, 6, 18, 18), 3),
-    light(0.95),
+  const body = createBody();
+  const cube = createBars(edges.length, cyan);
+  const lightning = createLightning(bolts, "#c8f6ff");
+  const wheel = signWheel(cyan);
+  const rays = { shown: { value: 1 }, time: { value: 0 } };
+  const beam = beamOf(rays);
+  const air = createAir(260, true);
+  const glow = new PointLight(cyan, 0, 34, 1.4);
+  group.add(
+    body.mesh,
+    cube.mesh,
+    lightning.mesh,
+    wheel,
+    beam,
+    air.points,
+    glow,
   );
-  group.add(front);
-  const cube = new LineSegments(
-    new BufferGeometry(),
-    new LineBasicMaterial({
-      blending: AdditiveBlending,
-      color: cyan,
-      depthWrite: false,
-      fog: false,
-      transparent: true,
-    }),
-  );
-  const points = new Float32Array(edges.length * 6);
-  cube.geometry.setAttribute("position", new BufferAttribute(points, 3));
-  group.add(cube);
-  const rings = [3.4, 4].map((radius) => {
-    const ring = new Mesh(new TorusGeometry(radius, 0.04, 6, 64), light(0.7));
-    group.add(ring);
-    return ring;
-  });
-  // The beam rises from the player and spreads up into the hologram.
-  const beam = new Mesh(new ConeGeometry(3, 1, 32, 1, true), light(0.12));
-  beam.rotation.x = Math.PI;
-  group.add(beam);
   let last = -1;
   let changed = -9;
   let then = -1;
+  let owed = 0;
   const bulge = createSpring(120, 9);
+  const from = new Vector3();
+  const to = new Vector3();
+  const middle = new Vector3();
+  const spots = corners.map(() => new Vector3());
   return {
     group,
     update(time, { burst, shown, swell, symbol }, [x, y, z]) {
       group.visible = shown > 0;
-      const dt = then < 0 ? 0 : Math.max(0, time - then);
+      const dt = then < 0 ? 0 : Math.max(0, Math.min(0.1, time - then));
       then = time;
       if (!group.visible) return;
+      middle.set(x, y, z);
       if (symbol !== last) {
-        if (last >= 0) bulge.kick(14);
+        if (last >= 0) {
+          bulge.kick(17);
+          air.puff("spark", [x, y, z + 1], [0, 1.5, 2], 46, 6, "#9ff6ff");
+        }
         last = symbol;
         changed = time;
-        const face = faceOf(symbol);
-        for (const plane of [...glyphs, front]) {
-          plane.material.map = face;
-          plane.material.needsUpdate = true;
-        }
+        body.uniforms.uFace.value = faceOf(symbol);
       }
       const glitch = Math.max(0, 1 - (time - changed) / 0.35);
       const pop = bulge.to(0, dt);
+      const thump = beat(time) * 0.05 * (1 - swell);
       const size =
         (0.02 + 0.98 * outBack(shown)) *
-        (1 + 0.5 * pop + 0.45 * swell) *
+        (1 + 0.42 * pop + 0.45 * swell + thump) *
         (1 + burst * 1.5);
-      const lens = 0.35 + 1.6 * Math.max(-0.2, pop) + 1.4 * swell + 3 * burst;
-      const flicker = 1 - glitch * (Math.sin(time * 90) * 0.5 + 0.5) * 0.6;
-      glyphs.forEach((plane, at) => {
-        plane.position.set(x + glitch * Math.sin(time * 70 + at) * 0.3, y, z);
-        plane.rotation.set(0, time * 0.6 + (at * Math.PI) / 3, 0);
-        plane.scale.setScalar(size);
-        plane.material.opacity =
-          0.22 * Math.min(1, shown * 1.5) * flicker * (1 - burst);
+      const there = Math.min(1, shown * 1.5) * (1 - burst);
+      const { uniforms } = body;
+      uniforms.uTime.value = time;
+      uniforms.uGlitch.value = glitch;
+      uniforms.uHeat.value = Math.min(1, swell + Math.max(0, pop) * 0.35);
+      uniforms.uShown.value = there * (1 + thump * 6);
+      body.mesh.position.copy(middle);
+      body.mesh.rotation.set(
+        0.05 * Math.sin(time * 0.7),
+        0.3 * Math.sin(time * 0.55) + glitch * 0.4,
+        0,
+      );
+      body.mesh.scale.set(
+        7.4 * size,
+        7.4 * size,
+        7.4 * size * (1 + 1.4 * Math.max(-0.3, pop) + swell),
+      );
+      const turn = time * 0.55 + glitch * 3;
+      corners.forEach((corner, n) => {
+        const [cx, cy, cz] = cast(corner, turn);
+        spots[n]?.set(
+          x + cx * 5.4 * size,
+          y + cy * 5.4 * size,
+          z + cz * 5.4 * size,
+        );
       });
-      front.position.set(x, y, z + 0.4);
-      front.scale.set(size * 1.05, size * 1.05, size * lens);
-      front.material.opacity =
-        0.95 * Math.min(1, shown * 1.5) * flicker * (1 - burst * 0.6);
-      const turn = time * 0.8 + glitch * 3;
-      edges.forEach(([a, b], at) => {
-        for (const [end, corner] of [
-          [0, a],
-          [1, b],
-        ] as const) {
-          const [cx, cy, cz] = cast(corners[corner] ?? [], turn);
-          points.set(
-            [x + cx * 5 * size, y + cy * 5 * size, z + cz * 5 * size],
-            at * 6 + end * 3,
-          );
+      edges.forEach(([a, b], n) => {
+        cube.lay(
+          n,
+          spots[a] ?? middle,
+          spots[b] ?? middle,
+          0.028 + 0.02 * thump * 10,
+        );
+      });
+      cube.done();
+      cube.mesh.material.opacity = 0.75 * there * (1 - glitch * 0.5);
+      // Lightning: some of it over the body from corner to corner, some down to the wheel, each jumping fourteen times a second.
+      const jump = Math.floor(time * 14);
+      for (let n = 0; n < bolts; n += 1) {
+        const live =
+          Math.sin(jump * 1.7 + n * 2.9) > (n < 6 ? 0.1 : -0.2) - swell;
+        from.copy(spots[(jump + n * 5) % 16] ?? middle);
+        if (n < 6) to.copy(spots[(jump * 3 + n * 7 + 3) % 16] ?? middle);
+        else {
+          const a = jump * 0.9 + n * 2.1;
+          to.set(x + Math.cos(a) * 3.1, 0.2, z + Math.sin(a) * 3.1);
         }
-      });
-      cube.geometry.getAttribute("position").needsUpdate = true;
-      cube.material.opacity = shown * flicker * (1 - burst);
-      rings.forEach((ring, at) => {
-        ring.position.set(x, y, z);
-        ring.rotation.set(time * (0.5 + at * 0.3), time * 0.4, at);
-        ring.scale.setScalar(size);
-      });
-      beam.position.set(x, (y - 2) / 2, z);
-      beam.scale.set(0.6 * size, Math.max(0.1, y - 2), 0.6 * size);
-      beam.material.opacity = 0.14 * shown * (1 - burst);
+        lightning.strike(
+          n,
+          from,
+          live ? to : from,
+          1.7,
+          jump * 13 + n * 31,
+          live ? 0.07 : 0,
+        );
+      }
+      lightning.done();
+      lightning.mesh.material.opacity =
+        there * (0.65 + 0.35 * Math.sin(time * 90));
+      wheel.position.set(x, 0.16, z);
+      wheel.rotation.z = time * 0.22;
+      wheel.scale.setScalar(8.2 * Math.min(1, shown * 1.4) * (1 + thump));
+      wheel.material.opacity = 0.75 * there;
+      beam.position.set(x, 0.1, z);
+      beam.scale.set(3.4 * size, Math.max(0.1, y + 1.5), 3.4 * size);
+      rays.shown.value = there;
+      rays.time.value = time;
+      // Sparks stream up into it from the wheel.
+      owed += dt * 34 * there;
+      while (owed > 1) {
+        owed -= 1;
+        const a = time * 37 + owed * 11;
+        air.puff(
+          "ember",
+          [x + Math.cos(a) * 3.2, 0.3, z + Math.sin(a) * 3.2],
+          [-Math.cos(a) * 0.9, 3.4, -Math.sin(a) * 0.9],
+          1,
+          0.5,
+          swell > 0.2 ? "#ff9a3a" : cyan,
+        );
+      }
+      if (burst > 0 && burst < 0.12)
+        air.puff("spark", [x, y, z], [0, 2, 6], 40, 13, "#ffd28a");
+      air.update(dt);
+      glow.position.set(x, y - 2.4, z + 2.6);
+      glow.color.set(swell > 0.3 ? "#ffab5a" : cyan);
+      glow.intensity =
+        (46 + 160 * thump + 90 * swell) *
+        there *
+        (1 + 0.2 * Math.sin(time * 31) * glitch);
     },
   };
 }

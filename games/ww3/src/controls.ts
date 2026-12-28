@@ -1,3 +1,4 @@
+import { createLooking, type Looking } from "./looking.ts";
 import { noStick } from "./rules/constants.ts";
 
 // The player's hands: a keyboard, a gamepad, or a thumb on the screen, all turned into the same few things. A stick direction (one of
@@ -11,6 +12,10 @@ export interface Hands {
   poll(): void;
   // A touch pad in `container` (made visible while a match or drill is live).
   pad(container: HTMLElement): void;
+  // Drags over the picture turn the camera from here on.
+  lookOn(surface: HTMLElement): void;
+  // How far the camera has been turned since last asked: round to the right, and up (radians).
+  turned(): readonly [number, number];
 }
 
 export interface HandsOptions {
@@ -70,6 +75,7 @@ export function createHands(target: Window, options: HandsOptions): Hands {
   let pad = noStick;
   let gamepadStick = noStick;
   const pressedPad = new Set<number>();
+  let looking: Looking | null = null;
   const keyStick = (): number => {
     const x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
     const y = (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0);
@@ -90,6 +96,10 @@ export function createHands(target: Window, options: HandsOptions): Hands {
   });
   target.addEventListener("blur", () => held.clear());
   return {
+    lookOn(surface) {
+      looking = createLooking(surface);
+    },
+    turned: () => looking?.take() ?? [0, 0],
     pad(container) {
       const stickArea = document.createElement("div");
       stickArea.className = "pad-stick";
@@ -157,6 +167,7 @@ export function createHands(target: Window, options: HandsOptions): Hands {
         typeof navigator.getGamepads === "function"
           ? navigator.getGamepads()
           : [];
+      looking?.poll(pads);
       for (const gamepad of pads) {
         if (gamepad === null) continue;
         const x =

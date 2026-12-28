@@ -20,7 +20,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { court, frontAngle, fronts, frontSpan } from "../../world/town-map.ts";
 import { clay, glow, metal } from "../clay.ts";
 import { pick } from "../../world/pick.ts";
-import { curvedWall, neonSign, tower } from "./architecture.ts";
+import { curvedWall, neonSign } from "./architecture.ts";
 import { courtGroup } from "./fronts.ts";
 
 // The Dance Studio, for real. On the Strip, a glass front you can see straight through: a light-up floor changing colour to the beat,
@@ -84,34 +84,6 @@ function discoBall(radius: number): Mesh {
   return ball;
 }
 
-// A simple dancer: a body, a head and two arms, bobbing and twisting.
-function dancer(colour: string): { group: Group; dance(time: number): void } {
-  const group = new Group();
-  const body = new Mesh(new CapsuleGeometry(0.22, 0.75, 4, 10), clay(colour));
-  body.position.y = 0.85;
-  const head = new Mesh(new SphereGeometry(0.18, 12, 10), clay("#6a4030"));
-  head.position.y = 1.5;
-  const arms = [-1, 1].map((side) => {
-    const arm = new Mesh(new CapsuleGeometry(0.07, 0.5, 4, 8), clay(colour));
-    arm.position.set(side * 0.3, 1.15, 0);
-    group.add(arm);
-    return arm;
-  });
-  group.add(body, head);
-  return {
-    dance(time) {
-      group.position.y = Math.abs(Math.sin(time * 4.4)) * 0.18;
-      group.rotation.y = Math.sin(time * 2.2) * 0.8;
-      arms.forEach((arm, side) => {
-        arm.rotation.z =
-          (side === 0 ? 1 : -1) *
-          (1.2 + Math.sin(time * 4.4 + side * Math.PI) * 0.9);
-      });
-    },
-    group,
-  };
-}
-
 // The studio's front on its court: glass instead of a wall, the dance floor behind it.
 export function studioFront(
   at: number,
@@ -121,7 +93,7 @@ export function studioFront(
   const angle = frontAngle(at);
   const glass = new MeshBasicMaterial({
     color: "#ffb0d8",
-    opacity: 0.18,
+    opacity: 0.09,
     side: DoubleSide,
     transparent: true,
   });
@@ -138,12 +110,6 @@ export function studioFront(
   );
   cord.position.set(0, 5.4, 0);
   room.add(ball, cord);
-  const crew = ["#ff7ab0", "#7ff0e0", "#f2c74a"].map((colour, index) => {
-    const one = dancer(colour);
-    one.group.position.x = (index - 1) * 1.9;
-    room.add(one.group);
-    return one;
-  });
   place(room, angle, court.face + 2.6, 0);
   // The beacon that says where the studio is from anywhere in town: a great mirror ball turning high over it, in a cone of pink light.
   const beacon = discoBall(1.6);
@@ -158,22 +124,12 @@ export function studioFront(
     }),
   );
   place(beam, angle, court.face + 2.6, 8.4);
-  group.add(
-    tower(
-      Math.cos(angle) * (court.face + 9),
-      Math.sin(angle) * (court.face + 9),
-      14,
-      paint,
-      "#ff7ab0",
-    ),
-  );
   return {
     group,
     update(time) {
       tiles.update(time);
       ball.rotation.y = time * 0.8;
       beacon.rotation.y = -time * 0.5;
-      crew.forEach((one, index) => one.dance(time + index * 0.35));
     },
   };
 }

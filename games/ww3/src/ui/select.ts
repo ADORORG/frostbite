@@ -126,7 +126,7 @@ export function createPicker(options: PickerOptions): Picker {
         ),
       );
     } else detail.append(el("p", "bio", words.locked));
-    const actions = el("div", "actions");
+    const actions = el("div", "choices");
     const pick = button(
       words.choose,
       () => options.onPick(fighter.index),

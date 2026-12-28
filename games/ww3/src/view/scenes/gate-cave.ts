@@ -1,257 +1,257 @@
 import {
-  AdditiveBlending,
-  BackSide,
-  CatmullRomCurve3,
+  BufferAttribute,
+  BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
+  DoubleSide,
   Group,
   InstancedMesh,
   Mesh,
-  MeshBasicMaterial,
+  type MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
-  RingGeometry,
+  PointLight,
   SphereGeometry,
-  TubeGeometry,
   Vector3,
 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { clay, glow } from "../clay.ts";
-import { crystalField, scatter, type CrystalSpot } from "./crystals.ts";
+import { scatter } from "../../world/scatter.ts";
+import { metal } from "../clay.ts";
+import { createFlames, type Fire, flicker } from "../flames.ts";
+import { caveArt } from "./cave-art.ts";
+import { crystalField, type CrystalSpot } from "./crystals.ts";
+import { floorOf, hall, radius, tunnel } from "./cave-shape.ts";
+import { pools, shaft } from "./cave-water.ts";
+import { lumps, rockPaint, weather } from "./rock.ts";
 
-// The cyber cave the Fate Gate stands in, deep underground: a long tunnel of smooth dark rock, glowing veins running along it, and
-// clusters of crystals growing from its walls and the foot of its walls, lit from inside in cyan, magenta and violet; it opens into a
-// dome of the same rock, veined and hung with crystal clusters, with two lines of light on the floor leading up to the gate. Motes of
-// light drift through all of it.
+// The cave the Fate Gate stands in, as old as the island: a long winding-walled way through the rock, stone teeth hanging from its roof and
+// standing up to meet them, torches on its walls with what people painted by them long ago, black pools on its floor that hold the fire;
+// and at its end a hall as high as a church, a crack in its roof letting one shaft of daylight down on the gate. A few crystals grow in
+// the dark between.
 
-const radius = 48;
-// The gate's size against the cave (its parts are drawn at a fifth of a person's scale, then made this much bigger).
-export const gateScale = 3.2;
-// The tunnel: its radius, how high its middle runs, and where it starts and ends (the dome's mouth and the far end).
-export const tunnel = { far: 190, mouth: 30, radius: 9, y: 4 } as const;
-const hues = ["#7ff0ff", "#ff7ad8", "#b89cff"] as const;
+function wayWalls(paint: MeshStandardMaterial): Mesh {
+  const [round, long] = [56, 150];
+  const places = new Float32Array((round + 1) * (long + 1) * 3);
+  const order: number[] = [];
+  const from = tunnel.mouth + 4;
+  for (let j = 0; j <= long; j += 1)
+    for (let i = 0; i <= round; i += 1) {
+      const a = (i / round) * Math.PI * 2;
+      const z = from + (j / long) * (tunnel.far - from);
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      // Never the same shape twice: wider here, a shelf there, the roof up and down.
+      const base =
+        tunnel.radius *
+        (1.06 + 0.1 * Math.sin(z * 0.09 + 1) + 0.09 * s * Math.sin(z * 0.16));
+      const far = base + lumps(c * 9, s * 9 + 40, z) * 2.2;
+      const x = c * far;
+      const y = tunnel.y + s * far;
+      places.set([x, y, z], (j * (round + 1) + i) * 3);
+      if (i === round || j === long) continue;
+      const at = j * (round + 1) + i;
+      order.push(
+        at,
+        at + round + 1,
+        at + 1,
+        at + 1,
+        at + round + 1,
+        at + round + 2,
+      );
+    }
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new BufferAttribute(places, 3));
+  shape.setIndex(order);
+  shape.computeVertexNormals();
+  return new Mesh(shape, paint);
+}
 
-// A point on the dome's inside at `turn` round it (radians) and `rise` up it (0 at the floor, 1 at the top), and the way back in.
-const onDome = (turn: number, rise: number, inset = 0): Vector3 => {
-  const up = rise * (Math.PI / 2);
-  const r = radius - inset;
-  return new Vector3(
-    Math.cos(turn) * Math.cos(up) * r,
-    Math.sin(up) * r * 0.9,
-    Math.sin(turn) * Math.cos(up) * r - 10,
+function ground(): Mesh {
+  const shape = new PlaneGeometry(110, 260, 74, 170).rotateX(-Math.PI / 2);
+  shape.translate(0, 0, tunnel.far / 2 - 25);
+  const at = shape.getAttribute("position");
+  for (let n = 0; n < at.count; n += 1)
+    at.setY(n, floorOf(at.getX(n), at.getZ(n)) - 0.04);
+  shape.computeVertexNormals();
+  const made = new Mesh(
+    shape,
+    rockPaint({ bright: "#75675a", dark: "#2e2721" }),
   );
-};
-const inward = (spot: Vector3): Vector3 =>
-  new Vector3(-spot.x, -spot.y * 0.6, -(spot.z + 10)).normalize();
-// A point on the tunnel's wall at `angle` round it (0 the right-hand side, a half turn the left, a quarter the roof), `along` it.
-const onTunnel = (angle: number, along: number, inset = 0): Vector3 =>
-  new Vector3(
-    Math.cos(angle) * (tunnel.radius - inset),
-    tunnel.y + Math.sin(angle) * (tunnel.radius - inset),
-    along,
-  );
+  made.receiveShadow = true;
+  return made;
+}
 
-function rock(geometry: SphereGeometry | CylinderGeometry, by: number): void {
-  const points = geometry.getAttribute("position");
-  for (let n = 0; n < points.count; n += 1) {
-    const bump = 1 + (scatter(n * 0.37 + by) - 0.5) * 0.05;
-    points.setXYZ(
-      n,
-      points.getX(n) * bump,
-      points.getY(n),
-      points.getZ(n) * bump,
-    );
+// A tooth of stone, its foot on the origin and its point up.
+function tooth(): BufferGeometry {
+  const shape = new ConeGeometry(0.62, 4, 12, 9, true).translate(0, 2, 0);
+  const at = shape.getAttribute("position");
+  for (let n = 0; n < at.count; n += 1) {
+    const y = at.getY(n);
+    const much =
+      (1 - (y / 4) * 0.35) *
+      (1 + 0.2 * Math.sin(y * 5 + Math.atan2(at.getZ(n), at.getX(n)) * 2));
+    at.setXYZ(n, at.getX(n) * much, y, at.getZ(n) * much);
   }
-  geometry.computeVertexNormals();
+  shape.computeVertexNormals();
+  return shape;
 }
 
-function vein(points: readonly Vector3[], colour: string): Mesh {
-  return new Mesh(
-    new TubeGeometry(new CatmullRomCurve3([...points]), 64, 0.1, 5),
-    glow(colour, 1.3),
+function teeth(): InstancedMesh {
+  const many = 170;
+  const made = new InstancedMesh(
+    tooth(),
+    rockPaint({ bright: "#9a8a74", dark: "#40362c" }),
+    many,
   );
+  const place = new Object3D();
+  for (let n = 0; n < many; n += 1) {
+    const inWay = n < 104;
+    const hang = n % 3 !== 0;
+    const z = inWay
+      ? tunnel.mouth + 8 + scatter(n, 141) * (tunnel.far - tunnel.mouth - 14)
+      : hall.z + (scatter(n, 141) - 0.5) * 62;
+    const x = inWay
+      ? hang
+        ? (scatter(n, 142) - 0.5) * 13
+        : (n % 2 === 0 ? 1 : -1) * (5.4 + scatter(n, 142) * 2)
+      : (n % 2 === 0 ? 1 : -1) * (19 + scatter(n, 142) * 16);
+    const roof = inWay
+      ? tunnel.y + Math.sqrt(Math.max(4, tunnel.radius ** 2 - x * x)) + 0.9
+      : hall.high *
+          Math.sqrt(Math.max(9, radius ** 2 - x * x - (z - hall.z) ** 2)) -
+        0.5;
+    const big = (inWay ? 0.35 : 1) + scatter(n, 143) * (inWay ? 0.75 : 1.8);
+    place.position.set(x, hang ? roof : floorOf(x, z) - 0.2, z);
+    place.rotation.set(hang ? Math.PI : 0, n, (scatter(n, 144) - 0.5) * 0.14);
+    place.scale.set(
+      big,
+      big * (hang ? 0.7 + scatter(n, 145) : 0.5 + scatter(n, 145) * 0.5),
+      big,
+    );
+    place.updateMatrix();
+    made.setMatrixAt(n, place.matrix);
+  }
+  made.frustumCulled = false;
+  return made;
 }
 
-// Where crystals grow: along the foot of the tunnel's walls and up them, round the foot of the dome, and down from its roof.
-function crystalSpots(hue: number): CrystalSpot[] {
-  const spots: CrystalSpot[] = [];
-  for (let n = 0; n < 22; n += 1) {
+// The torches down the way: on the walls, turn and turn about.
+const torches: readonly Fire[] = Array.from({ length: 12 }, (_, n) => ({
+  high: 1.7,
+  wide: 0.95,
+  x: (n % 2 === 0 ? 1 : -1) * 6.5,
+  y: 4.5,
+  z: 42 + n * 12.4,
+}));
+
+function brackets(): Group {
+  const made = new Group();
+  const shaft = new CylinderGeometry(0.1, 0.06, 1.5, 8).translate(0, -0.7, 0);
+  const bowl = new CylinderGeometry(0.3, 0.14, 0.4, 10, 1, true).translate(
+    0,
+    0.05,
+    0,
+  );
+  const arm = new CylinderGeometry(0.05, 0.05, 1.9, 6)
+    .rotateZ(Math.PI / 2)
+    .translate(0.9, -0.75, 0);
+  const shape = mergeGeometries([shaft, bowl, arm]);
+  const iron = metal("#3a3432");
+  for (const { x, y, z } of torches) {
+    const one = new Mesh(shape, iron);
+    one.position.set(x, y, z);
+    one.rotation.y = x > 0 ? 0 : Math.PI;
+    made.add(one);
+  }
+  return made;
+}
+
+// Crystals, a few, where the torchlight does not reach.
+const hues = ["#7ff0ff", "#b89cff"] as const;
+const crystalSpots = (hue: number): readonly CrystalSpot[] =>
+  Array.from({ length: 9 }, (_, n) => {
     const seed = n * 7 + hue * 31;
-    const along =
-      tunnel.mouth + 3 + scatter(seed + 1) * (tunnel.far - tunnel.mouth - 6);
-    const side = scatter(seed + 2) > 0.5 ? 0 : Math.PI;
-    const up = 0.15 + scatter(seed + 3) * 0.75;
-    const angle = side === 0 ? -0.55 + up : Math.PI + 0.55 - up;
-    const at = onTunnel(angle, along, 0.3);
-    spots.push({
-      at,
-      out: new Vector3(-Math.cos(angle), -Math.sin(angle) + 0.4, 0),
-      size: 0.9 + scatter(seed) * 1.6,
-    });
-  }
-  for (let n = 0; n < 10; n += 1) {
-    const seed = n * 11 + hue * 17;
-    const at = onDome(
-      scatter(seed) * Math.PI * 2,
-      0.01,
-      2 + scatter(seed + 1) * 4,
-    );
-    at.y = 0;
-    spots.push({
-      at,
-      out: inward(at).setY(0.8),
-      size: 1.4 + scatter(seed + 2) * 2.2,
-    });
-  }
-  for (let n = 0; n < 6; n += 1) {
-    const seed = n * 13 + hue * 7;
-    const at = onDome(
-      scatter(seed) * Math.PI * 2,
-      0.55 + scatter(seed + 1) * 0.3,
-      1,
-    );
-    spots.push({
-      at,
-      out: new Vector3(0, -1, 0).add(inward(at).multiplyScalar(0.3)),
-      size: 1.2 + scatter(seed + 3) * 1.5,
-    });
-  }
-  return spots;
+    const side = n % 2 === 0 ? 1 : -1;
+    const z = 47 + n * 15 + hue * 6;
+    const x = side * (7.6 - scatter(seed, 161) * 0.8);
+    return {
+      at: new Vector3(x, 1.2 + scatter(seed, 162) * 1.4, z),
+      out: new Vector3(-side, 0.7, (scatter(seed, 163) - 0.5) * 0.6),
+      size: 0.8 + scatter(seed, 164) * 1.1,
+    };
+  });
+
+export interface Cave {
+  readonly group: Group;
+  // Moves the fires on, the light of the nearest falling on whatever is by the camera (at `z` down the way).
+  update(time: number, z: number): void;
 }
 
-export function createCave(): {
-  readonly group: Group;
-  update(time: number): void;
-} {
+export function createCave(): Cave {
   const group = new Group();
-  const stone = clay("#1a1424", { prints: 0.03, side: BackSide });
+  const art = caveArt();
+  const walls = rockPaint({
+    side: DoubleSide,
+    ...(art === null ? {} : { frieze: { high: 5.2, low: 1.9, map: art } }),
+  });
   const shell = new SphereGeometry(
     radius,
-    64,
-    24,
+    110,
+    46,
     0,
     Math.PI * 2,
     0,
     Math.PI / 2,
   );
-  rock(shell, 0);
-  const dome = new Mesh(shell, stone);
-  dome.position.z = -10;
-  dome.scale.y = 0.9;
-  const length = tunnel.far - tunnel.mouth;
-  const tube = new CylinderGeometry(
-    tunnel.radius,
-    tunnel.radius,
-    length,
-    40,
-    30,
-    true,
-  );
-  rock(tube, 9);
-  const way = new Mesh(tube, stone);
-  way.rotation.x = Math.PI / 2;
-  way.position.set(0, tunnel.y, (tunnel.mouth + tunnel.far) / 2);
-  const floor = new Mesh(
-    new PlaneGeometry(radius * 2.2, tunnel.far * 2.2),
-    clay("#120d1a", { prints: 0, rim: 0 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.02;
-  floor.receiveShadow = true;
-  const ring = new Mesh(new RingGeometry(7, 7.3, 64), glow("#3fe0ff", 1.4));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(0, 0.03, -4);
-  group.add(dome, way, floor, ring);
-  for (const side of [-1, 1]) {
-    const line = new Mesh(
-      new PlaneGeometry(0.2, tunnel.far),
-      glow("#3fe0ff", 1.2),
-    );
-    line.rotation.x = -Math.PI / 2;
-    line.position.set(side * 5, 0.02, tunnel.far / 2 - 4);
-    group.add(line);
-  }
-  // Veins: up the dome from its floor, and along the tunnel's walls.
-  for (let n = 0; n < 14; n += 1) {
-    const start = scatter(n + 3) * Math.PI * 2;
-    const points = Array.from({ length: 7 }, (_, step) =>
-      onDome(
-        start + (scatter(n * 7 + step) - 0.5) * 0.25 * step,
-        step / 8,
-        0.5,
-      ),
-    );
-    group.add(vein(points, hues[n % 3] ?? "#7ff0ff"));
-  }
-  for (let n = 0; n < 8; n += 1) {
-    const base = (n % 2 === 0 ? 0.3 : Math.PI - 0.3) + (scatter(n) - 0.5) * 0.6;
-    const points = Array.from({ length: 9 }, (_, step) =>
-      onTunnel(
-        base + Math.sin(step * 0.9 + n) * 0.25,
-        tunnel.mouth + (step / 8) * length,
-        0.15,
-      ),
-    );
-    group.add(vein(points, hues[n % 3] ?? "#7ff0ff"));
-  }
-  hues.forEach((hue, at) => group.add(crystalField(crystalSpots(at), hue)));
-  const place = new Object3D();
-  const drips = new InstancedMesh(
-    new ConeGeometry(0.6, 5, 10),
-    clay("#2c2438", { prints: 0.05 }),
-    30,
-  );
-  for (let n = 0; n < 30; n += 1) {
-    place.position.copy(
-      onDome(scatter(n * 5 + 1) * Math.PI * 2, 0.5 + scatter(n * 3) * 0.4, 1.5),
-    );
-    place.rotation.set(Math.PI, 0, 0);
-    place.scale.set(1, 0.6 + scatter(n * 11) * 0.9, 1);
-    place.updateMatrix();
-    drips.setMatrixAt(n, place.matrix);
-  }
-  group.add(drips);
-  // Motes of light, drifting.
-  const motes = new InstancedMesh(
-    new SphereGeometry(0.06, 6, 4),
-    new MeshBasicMaterial({
-      blending: AdditiveBlending,
-      color: "#c8fbff",
-      depthWrite: false,
-      fog: false,
-      transparent: true,
+  shell.scale(1, hall.high, 1);
+  weather(shell, 6.5, (at) => at.clone().normalize());
+  shell.translate(0, 0, hall.z);
+  const dome = new Mesh(
+    shell,
+    rockPaint({
+      bright: "#84735f",
+      hole: { from: 18, r: tunnel.radius + 0.6, y: tunnel.y },
+      side: DoubleSide,
     }),
-    140,
   );
-  const homes = Array.from({ length: 140 }, (_, n) =>
-    n < 80
-      ? onTunnel(
-          scatter(n * 3) * Math.PI * 2,
-          tunnel.mouth + scatter(n * 5) * length,
-          2 + scatter(n * 7) * 5,
-        )
-      : onDome(
-          scatter(n * 3) * Math.PI * 2,
-          scatter(n * 5) * 0.7,
-          6 + scatter(n * 7) * 30,
-        ),
+  const water = pools();
+  const fires = createFlames(torches);
+  const day = shaft();
+  day.position.set(3, 22, 2);
+  day.rotation.z = 0.12;
+  // The light of the torches nearest the camera, and one more for the crystals' own.
+  const near = [0, 1, 2].map(() => {
+    const light = new PointLight("#ff9a4a", 0, 26, 1.5);
+    group.add(light);
+    return light;
+  });
+  group.add(
+    dome,
+    wayWalls(walls),
+    ground(),
+    teeth(),
+    brackets(),
+    water.mesh,
+    fires.mesh,
+    day,
+    ...hues.map((hue, at) => crystalField(crystalSpots(at), hue, 0.22)),
   );
-  group.add(motes);
   return {
     group,
-    update(time) {
-      homes.forEach((home, n) => {
-        place.position.set(
-          home.x + Math.sin(time * 0.4 + n) * 0.8,
-          Math.max(0.3, home.y + Math.sin(time * 0.3 + n * 1.7) * 1.2),
-          home.z + Math.cos(time * 0.35 + n) * 0.8,
-        );
-        place.rotation.set(0, 0, 0);
-        place.scale.setScalar(0.6 + Math.sin(time * 2 + n) * 0.4);
-        place.updateMatrix();
-        motes.setMatrixAt(n, place.matrix);
+    update(time, z) {
+      water.time.value = time;
+      fires.update(time, 1.05);
+      const order = torches
+        .map((one, n) => ({ far: Math.abs(one.z - (z - 6)), n, one }))
+        .sort((a, b) => a.far - b.far);
+      near.forEach((light, at) => {
+        const lit = order[at];
+        if (lit === undefined) return;
+        light.position.set(lit.one.x * 0.82, lit.one.y + 0.9, lit.one.z);
+        // (Fading before it goes to the next, so no wall jumps.)
+        const fade = Math.max(0, Math.min(1, (26 - lit.far) / 12));
+        light.intensity = 62 * flicker(time, lit.n) * fade;
       });
-      motes.instanceMatrix.needsUpdate = true;
     },
   };
 }

@@ -14,7 +14,6 @@ export const plaza = { edge: 27.5, ring: 24, spire: 3 } as const;
 // How far out the courts' middles are, how far the walkable court goes, where doors are, and where the buildings' faces stand.
 export const court = { door: 11.2, face: 13.5, far: 50, walk: 12.6 } as const;
 export const avenueHalf = 3.4;
-export const townEdge = 84;
 
 export type District =
   "downtown" | "strip" | "waterfront" | "parkland" | "farmland" | "undercity";
@@ -177,18 +176,27 @@ export function aroundCourt(
 export const doorAt = (at: number): readonly [number, number] =>
   aroundCourt(pick(fronts, at).court, frontAngle(at), court.door);
 
-// Whether a point is somewhere a walker can stand: the plaza and the ring (not the spire), an avenue, or a court.
-export function walkable(x: number, z: number): boolean {
-  const radius = Math.hypot(x, z);
-  if (radius < plaza.spire) return false;
-  if (radius <= plaza.edge) return true;
-  return courts.some((one) => {
-    if (Math.hypot(x - one.x, z - one.z) <= court.walk) return true;
-    const along = x * Math.cos(one.angle) + z * Math.sin(one.angle);
-    const across = Math.abs(-x * Math.sin(one.angle) + z * Math.cos(one.angle));
-    return along >= plaza.ring && along <= court.far && across <= avenueHalf;
-  });
-}
+// The sky tram's rail goes round over the pavement outside the plaza on these posts, between the avenues.
+export const railAt = 30.6;
+export const railPosts: readonly (readonly [number, number])[] = Array.from(
+  { length: 12 },
+  (_, at) => {
+    const turn = (at * 30 + 15) * degrees;
+    return [Math.cos(turn) * railAt, Math.sin(turn) * railAt] as const;
+  },
+);
+// Each district's gate stands over its avenue where it comes to the court: a post each side.
+export const gateAlong = court.far - court.walk - 0.6;
+export const gatePosts: readonly (readonly [number, number])[] = courts.flatMap(
+  (one) =>
+    [-1, 1].map((side) => {
+      const off = side * (avenueHalf + 0.55);
+      return [
+        Math.cos(one.angle) * gateAlong - Math.sin(one.angle) * off,
+        Math.sin(one.angle) * gateAlong + Math.cos(one.angle) * off,
+      ] as const;
+    }),
+);
 
 // The district a point is in (null on the plaza and the avenues).
 export function districtAt(x: number, z: number): Court | null {

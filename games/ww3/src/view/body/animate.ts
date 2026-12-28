@@ -1,13 +1,16 @@
 import { Euler, Quaternion, Vector3 } from "three";
 
+import type { Moving } from "../people/mover.ts";
 import type { Body } from "./build.ts";
 import { at, clampJoint, joints } from "./joints.ts";
+import { createNatural } from "./natural.ts";
 import { poseOf, type Face, type Pose } from "./poses.ts";
 
 // A wrestler in motion. Each frame the match says what they are doing (an act: a pose, or two poses and how far from one to the other,
 // how fast they move, whether they lie on the ground or fly through the air) and the animator eases every joint toward it, quicker
 // for a strike than for a stance. Under that run the small motions of life: walking and running legs, breathing, a blink every few
-// seconds, a jaw that opens to yell, brows that knit, and fingers that close into fists.
+// seconds, a jaw that opens to yell, brows that knit, and fingers that close into fists. Wherever they simply stand, walk or run they move
+// as recorded people do (`natural.ts`), and in a fight their legs do.
 
 export interface Act {
   readonly pose: string;
@@ -26,6 +29,12 @@ export interface Act {
   // Whether what they carry is in their hand.
   readonly carry?: boolean;
   readonly face?: Face;
+  // How high the ground is under them (metres).
+  readonly ground?: number;
+  // A recorded movement (a wave, a cheer, a dance), played over standing or walking.
+  readonly moving?: Moving | null;
+  // How fast they really go (metres a second).
+  readonly speed?: number;
 }
 
 export interface Animator {
@@ -93,6 +102,18 @@ export function createAnimator(body: Body, seed: number): Animator {
   };
   const deg = Math.PI / 180;
   const height = body.build.height;
+  const natural = createNatural(frame, height, seed);
+  const own = { lower: 1, upper: 1 };
+  // How much of them moves as recorded people do: all of them when they stand about, less as they go into a pose; and their legs whenever
+  // they are on their feet and going somewhere.
+  const naturally = (act: Act, t: number): { lower: number; upper: number } => {
+    if (act.moving != null) return { lower: 1, upper: 1 };
+    const flat = (act.lie ?? 0) !== 0 || (act.spin ?? 0) !== 0;
+    if (flat || (act.gait ?? 0) < 0) return { lower: 0, upper: 0 };
+    const upper =
+      (act.pose === "stand" ? 1 - t : 0) + (act.next === "stand" ? t : 0);
+    return { lower: (act.gait ?? 0) > 0 ? 1 : upper, upper };
+  };
   return {
     update(dt, act, x, z, yaw, time) {
       const a = poseOf(act.pose);
@@ -102,6 +123,16 @@ export function createAnimator(body: Body, seed: number): Animator {
       // Walking and running: the stride swings hips, knees and arms against each other and lifts the body at each step.
       const gait = act.gait ?? 0;
       const stride = act.stride ?? 0;
+      const asked = naturally(act, t);
+      const eased = 1 - Math.exp(-dt * 10);
+      own.lower += (asked.lower - own.lower) * eased;
+      own.upper += (asked.upper - own.upper) * eased;
+      const going = act.speed ?? 0;
+      natural.update(
+        dt,
+        going > 0.4 ? going : gait > 1.5 ? 3.2 : gait > 0.5 ? 1.3 : 0,
+        act.moving ?? null,
+      );
       if (gait > 0) {
         const swing = Math.sin(stride);
         const lean = gait > 1.5 ? 14 : 4;
@@ -202,7 +233,14 @@ export function createAnimator(body: Body, seed: number): Animator {
         );
         turn.setFromEuler(euler);
         wanted.copy(rest).multiply(turn);
-        bone.quaternion.slerp(wanted, snap);
+        const recorded = natural.turns[index];
+        const much = natural.legs.has(index) ? own.lower : own.upper;
+        if (recorded != null && much > 0.001)
+          bone.quaternion.slerp(
+            wanted.slerp(recorded, much),
+            snap + (1 - snap) * much,
+          );
+        else bone.quaternion.slerp(wanted, snap);
       }
       // The whole body: dropped into the pose's crouch, laid down or flung, and turned to face its way.
       const settle = 1 - Math.exp(-dt * 8 * (act.snap ?? 1.4));
@@ -222,8 +260,10 @@ export function createAnimator(body: Body, seed: number): Animator {
         x,
         hips -
           pivot.y -
-          drop * height * (1 - flat) +
-          lift -
+          drop * height * (1 - flat) * (1 - own.lower) -
+          (own.lower > 0.01 ? natural.sink() * own.lower * (1 - flat) : 0) +
+          lift +
+          (act.ground ?? 0) -
           (hips - 0.14) * flat,
         z,
       );

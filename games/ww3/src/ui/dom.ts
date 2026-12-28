@@ -25,7 +25,7 @@ export function button(
 
 // A bar filled to `value` (0 to 1).
 export function bar(className: string, value: number): HTMLElement {
-  const outer = el("div", `meter ${className}`);
+  const outer = el("div", `gauge ${className}`);
   const fill = el("div", "fill");
   fill.style.width = `${String(Math.round(Math.max(0, Math.min(1, value)) * 100))}%`;
   outer.append(fill);
@@ -48,7 +48,7 @@ export function card(
   made.append(el("h2", "", title));
   for (const line of lines) made.append(el("p", "", line));
   if (actions.length > 0) {
-    const row = el("div", "actions");
+    const row = el("div", "choices");
     row.append(...actions);
     made.append(row);
   }

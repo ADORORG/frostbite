@@ -6,12 +6,13 @@ import { revealSeconds } from "../src/app.ts";
 import { noStick } from "../src/rules/constants.ts";
 import { phase } from "../src/rules/road/types.ts";
 import { gateWords } from "../src/ui/feed-words.ts";
-import { walkoutWords } from "../src/ui/town-words.ts";
+import { roster } from "../src/roster/index.ts";
+import { openingWords, walkoutWords } from "../src/ui/town-words.ts";
 import { words } from "../src/ui/words.ts";
-import { openingCut } from "../src/view/opening.ts";
+import { billed, cardFor, presentsFor } from "../src/view/opening.ts";
 import { driveApp, flush, walkOn, type Driven } from "./support/app-driver.ts";
 
-// The app's screens played in jsdom, as a player clicks and presses them: the opening's flight to the Fate Gate, the title, the select
+// The app's screens played in jsdom, as a player clicks and presses them: the opening's credits and the Fate Gate, the title, the select
 // screen, fate's reveal, an exhibition from setup to the card after it, and a Road played start to finish, walking the hometown to each
 // gym and clicking what each card offers.
 
@@ -52,13 +53,23 @@ async function playOut(driven: Driven, limit: number): Promise<number> {
 }
 
 describe("the app", () => {
-  it("opens with a flight over the hometown down to the Fate Gate, where a Road begins and only fate picks the wrestler", () => {
+  it("opens on the credits, each wrestler to their own music, then the Fate Gate, where a Road begins and only fate picks the wrestler", () => {
     const driven = driveApp(null);
     driven.run(1);
     expect(has(driven, ".opening.stage0")).toBe(true);
-    driven.run(Math.ceil(openingCut * 5) + 1);
-    expect(has(driven, ".opening.stage1")).toBe(true);
-    driven.run(Math.ceil((openingLength - openingCut) * 5) + 1);
+    expect(text(driven)).toContain(openingWords.presents);
+    driven.run(Math.ceil(presentsFor * 5) + 1);
+    billed.forEach((who, at) => {
+      expect(has(driven, `.opening.stage${String(at + 1)}`)).toBe(true);
+      expect(text(driven)).toContain(roster[who]?.name);
+      expect(driven.music.at(-1)).toBe(who);
+      expect(driven.sounds.at(-1)).toBe("slam");
+      driven.run(1, cardFor);
+    });
+    // Then the dark, with the music gone.
+    expect(has(driven, ".credit")).toBe(false);
+    expect(driven.music.at(-1)).toBeNull();
+    driven.run(Math.ceil(openingLength * 5) - 80);
     expect(has(driven, ".gate")).toBe(true);
     // The gate's way in plays the first time; Enter skips it without asking fate, and a return starts ready.
     const stage = () =>

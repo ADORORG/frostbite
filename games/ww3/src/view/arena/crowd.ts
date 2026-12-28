@@ -1,21 +1,18 @@
 import {
-  BufferGeometry,
-  CapsuleGeometry,
-  Color,
+  type Group,
   InstancedMesh,
   Matrix4,
   Object3D,
   SphereGeometry,
-  type Group,
 } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-import { clay, glow } from "../clay.ts";
+import { glow } from "../clay.ts";
+import { createEnsemble, type Standing } from "../people/crowd/ensemble.ts";
 import { aisleHalf, standsFrom } from "./hall.ts";
 
-// The crowd: rows of fans on raked stands round the ring, each a little clay figure in a bright shirt (one instanced mesh), who bob in
-// their seats, jump up on a big moment and hold up signs; and the flashes of their phones, which sparkle when something huge lands.
-// How many there are follows the quality step.
+// The crowd: rows of fans on raked stands round the ring, people like the town's (`people/crowd`) in every colour, who sit and chat, clap
+// along, wave, and are up on their feet cheering when it gets loud; and the flashes of their phones, which sparkle when something huge
+// lands. How many there are follows the quality step.
 
 export interface Crowd {
   // Moves the crowd on: `heat` 0 (quiet) to 1 (on their feet).
@@ -24,37 +21,12 @@ export interface Crowd {
   flash(strength: number): void;
 }
 
-const shirts = [
-  "#e0464a",
-  "#f2c74a",
-  "#3fb4e8",
-  "#7a5af5",
-  "#39c46a",
-  "#ff7ab0",
-  "#efe3c8",
-  "#ff9a3a",
-  "#2fd3c7",
-  "#ffffff",
-];
-const skins = [
-  "#f1cfb0",
-  "#e0b590",
-  "#c99a72",
-  "#b07b52",
-  "#8d5a3b",
-  "#4a2c1d",
-];
+// What they do as it warms up: sat and talking, then clapping along, then on their feet.
+const quiet = ["sit", "sit", "sit", "talkA", "standEasy", "clap"] as const;
+const warm = ["clap", "waveGlad", "groove", "clap", "sit", "cheer"] as const;
+const wild = ["cheer", "hop", "waveLight", "groove", "cheer", "clap"] as const;
 
-function fanShape(): BufferGeometry {
-  const torso = new CapsuleGeometry(0.17, 0.32, 4, 8);
-  torso.translate(0, 0.42, 0);
-  const head = new SphereGeometry(0.13, 10, 8);
-  head.translate(0, 0.86, 0);
-  const made = mergeGeometries([torso, head]) ?? torso;
-  torso.dispose();
-  head.dispose();
-  return made;
-}
+const plainFrom = 0.4;
 
 interface Seat {
   readonly x: number;
@@ -71,12 +43,12 @@ export function createCrowd(parent: Group, amount: number): Crowd {
     state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
     return state / 2_147_483_648;
   };
-  const rows = Math.max(3, Math.round(10 * amount));
+  const rows = Math.max(3, Math.round(7 * amount));
   for (let row = 0; row < rows; row += 1) {
     const radius = standsFrom + row * 1.05 + 0.5;
     const y = -1 + (row + 1) * 0.55;
     const count = Math.round(
-      ((radius * Math.PI * 2) / 0.62) * Math.min(1, 0.45 + amount * 0.55),
+      ((radius * Math.PI * 2) / 0.72) * Math.min(1, 0.4 + amount * 0.6),
     );
     for (let at = 0; at < count; at += 1) {
       const turn = (at / count) * Math.PI * 2;
@@ -93,24 +65,12 @@ export function createCrowd(parent: Group, amount: number): Crowd {
       });
     }
   }
-  const fans = new InstancedMesh(
-    fanShape(),
-    clay("#ffffff", { prints: 0.02, rim: 0.12 }),
-    Math.max(1, seats.length),
-  );
-  const colour = new Color();
-  seats.forEach((_, index) => {
-    fans.setColorAt(
-      index,
-      colour.set(
-        index % 7 === 0
-          ? (skins[index % skins.length] ?? "#c99a72")
-          : (shirts[index % shirts.length] ?? "#ffffff"),
-      ),
-    );
-  });
-  fans.frustumCulled = false;
-  parent.add(fans);
+  // The rows by the ring in full; those further up, plainer.
+  const split = seats.findIndex((seat) => seat.y > plainFrom);
+  const close = split < 0 ? seats.length : split;
+  const fans = createEnsemble(close + 6, 0.15);
+  const back = createEnsemble(seats.length - close + 6, 0.25);
+  parent.add(fans.group, back.group);
   const phones = new InstancedMesh(
     new SphereGeometry(0.05, 6, 4),
     glow("#fff6d8", 3),
@@ -131,24 +91,27 @@ export function createCrowd(parent: Group, amount: number): Crowd {
     },
     update(time, heat) {
       lastTime = time;
-      // A crowd moves at a fan's pace: fifteen times a second is plenty.
-      if (time - lastDrawn < 1 / 15) return;
+      // A crowd moves at a fan's pace: twenty times a second is plenty.
+      if (time - lastDrawn < 1 / 20) return;
       lastDrawn = time;
-      seats.forEach((seat, index) => {
-        const bob =
-          Math.max(0, Math.sin(time * (3 + heat * 5) + seat.beat)) *
-          (0.04 + heat * 0.2);
-        dummy.position.set(seat.x, seat.y + bob, seat.z);
-        dummy.rotation.set(
-          0,
-          seat.yaw,
-          Math.sin(time * 1.3 + seat.beat) * 0.06,
-        );
-        dummy.scale.setScalar(1);
-        dummy.updateMatrix();
-        fans.setMatrixAt(index, dummy.matrix);
+      const all = seats.map((seat, index): Standing => {
+        // Each takes up something else at their own time, louder things as it heats up.
+        const turn = Math.floor(time / 3.6 + seat.beat);
+        const loud =
+          heat * 1.25 + (((index * 13 + turn * 7) % 20) / 20 - 0.5) * 0.7;
+        const list = loud > 0.8 ? wild : loud > 0.4 ? warm : quiet;
+        return {
+          at: time * (0.9 + heat * 0.35) + seat.beat * 3,
+          dance: list[(index * 5 + turn) % list.length] ?? "clap",
+          id: 600 + index,
+          x: seat.x,
+          y: seat.y,
+          yaw: seat.yaw,
+          z: seat.z,
+        };
       });
-      fans.instanceMatrix.needsUpdate = true;
+      fans.show(all.slice(0, close), time);
+      back.show(all.slice(close), time);
       const flashing = time < flashUntil;
       for (let index = 0; index < phones.count; index += 1) {
         const seat =

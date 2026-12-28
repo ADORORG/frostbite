@@ -42,7 +42,7 @@ export interface StudioChoices {
 
 export function studioCard(road: RoadState, does: StudioChoices): HTMLElement {
   const made = el("div", "card low counter-card practice-card");
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   const next = nextOf(road.battles);
   actions.append(
     button(practiceWords.runway, does.runway, "primary"),
@@ -73,7 +73,7 @@ export function parkCard(
   back: () => void,
 ): HTMLElement {
   const made = el("div", "card low counter-card practice-card");
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   const next = nextOf(road.bowl);
   actions.append(
     next < 3
@@ -153,7 +153,7 @@ export function battleView(drill: Drill, fighter: number): HTMLElement {
     phrase,
     el(
       "p",
-      "score",
+      "tally",
       `${practiceWords.you} ${String(drill.score)} · ${String(rivalScores[drill.zone] ?? 0)}`,
     ),
   );
@@ -185,7 +185,7 @@ export function bowlView(drill: Drill, fighter: number): HTMLElement {
     box.append(
       el(
         "p",
-        "score",
+        "tally",
         drill.score >= letters ? practiceWords.won : practiceWords.lost,
       ),
     );

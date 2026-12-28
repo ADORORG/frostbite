@@ -128,32 +128,6 @@
 .explore.ordering .use {
   display: none;
 }
-#ui > .opening {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  pointer-events: none;
-  text-shadow:
-    0 3px 0 #2b1610,
-    0 0 30px rgb(0 0 0 / 80%);
-}
-.opening p {
-  margin: 0.2rem 0;
-}
-.opening .line {
-  margin-block-start: 1rem;
-  font-size: clamp(1rem, 2.8cqi, 1.6rem);
-  font-style: italic;
-}
-.opening .skip {
-  position: absolute;
-  inset-block-end: 0.8rem;
-  inset-inline: 0;
-  font-size: 0.75rem;
-  opacity: 0.7;
-}
 @media (prefers-reduced-motion: reduce) {
   .arrival {
     animation: none;

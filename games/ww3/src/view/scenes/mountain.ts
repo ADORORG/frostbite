@@ -1,9 +1,7 @@
 import {
   BoxGeometry,
   type BufferGeometry,
-  ConeGeometry,
   CylinderGeometry,
-  DodecahedronGeometry,
   Group,
   InstancedMesh,
   Matrix4,
@@ -16,12 +14,11 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { checkmarks, summit, trail } from "../../rules/road/climb.ts";
-import { clay, glow, metal } from "../clay.ts";
+import { glow, metal } from "../clay.ts";
 import {
   across,
   face,
   heightAt,
-  hillGround,
   onHill,
   trailPoint,
   trailStrip,
@@ -29,10 +26,10 @@ import {
 
 export { mountainAt, trailPoint } from "./mountain-terrain.ts";
 
-// Mt. WAGMI over the town: the hill (`mountain-terrain.ts`) with boulders and pines on its flanks, the trail up its face, and near the
-// top the huge WAGMI letters standing on the slope, facing the town, a row of lamps at their feet lighting them at night. The six
-// checkmarks stand along the trail. On a climb it carries the props: the gold block held over the climber's head, or the three great
-// chains hauled behind them with an iron weight on each; and the checkmarks swell as they are made.
+// Mt. WAGMI over the town: the trail up its face (`mountain-terrain.ts`), and near the top the huge WAGMI letters standing on the slope,
+// facing the town, a row of lamps at their feet. The six checkmarks stand along the trail. On a climb it carries the props: the gold block
+// held over the climber's head, or the three great chains hauled behind them with an iron weight on each; and the checkmarks swell as
+// they are made.
 
 const links = 9;
 const unit = 1.5;
@@ -102,66 +99,13 @@ function sign(group: Group): void {
     made.position.set(spot.x, spot.y - 0.6, spot.z);
     made.rotation.set(-0.14, Math.atan2(face.x, face.z), 0, "YXZ");
     const lamps = new Mesh(
-      new BoxGeometry(6.4, 0.25, 0.35),
-      glow("#f2c74a", 2),
+      new BoxGeometry(5.6, 0.12, 0.16),
+      glow("#f2c74a", 0.75),
     );
-    lamps.position
-      .copy(spot)
-      .addScaledVector(new Vector3(face.x, 0, face.z), 1.6);
+    lamps.position.copy(onHill(15.6, (at - 2) * 8.6, 0.05));
     lamps.rotation.y = made.rotation.y;
     group.add(made, lamps);
   });
-}
-
-// Boulders and pines dotted over the flanks, clear of the trail and the letters.
-function flanks(group: Group): void {
-  const scatter = (n: number): number => {
-    const v = Math.sin(n * 12.9898) * 43_758.5453;
-    return v - Math.floor(v);
-  };
-  const place = new Object3D();
-  const sets = [
-    {
-      count: 80,
-      lift: 0.3,
-      mesh: new InstancedMesh(
-        new DodecahedronGeometry(1, 0),
-        clay("#6e6258", { prints: 0.25 }),
-        80,
-      ),
-      salt: 0,
-    },
-    {
-      count: 90,
-      lift: 1.4,
-      mesh: new InstancedMesh(
-        new ConeGeometry(1, 3.4, 7),
-        clay("#2f5a44", { prints: 0.15 }),
-        90,
-      ),
-      salt: 100,
-    },
-  ];
-  for (const { count, lift, mesh, salt } of sets) {
-    for (let n = 0; n < count; n += 1) {
-      const u = -50 + scatter(n + salt) * 104;
-      const v = (scatter(n * 3 + salt + 1) - 0.5) * 100;
-      const onTrailSide = u > 10 && u < 58 && Math.abs(v) < 16;
-      const spot = onHill(onTrailSide ? u - 70 : u, v);
-      place.position.set(
-        spot.x,
-        Math.max(0, heightAt(spot.x, spot.z)) + lift,
-        spot.z,
-      );
-      place.rotation.set(0, n, salt > 0 ? 0 : scatter(n + 7));
-      place.scale.setScalar(
-        0.6 + scatter(n * 5 + salt) * (salt > 0 ? 0.8 : 1.5),
-      );
-      place.updateMatrix();
-      mesh.setMatrixAt(n, place.matrix);
-    }
-    group.add(mesh);
-  }
 }
 
 export interface Mountain {
@@ -173,8 +117,7 @@ export interface Mountain {
 export function createMountain(): Mountain {
   const group = new Group();
   const { lights, strip } = trailStrip();
-  group.add(hillGround(), strip, lights);
-  flanks(group);
+  group.add(strip, lights);
   sign(group);
   const marks = checkmarks.map((at) => {
     const point = trailPoint(at === trail ? trail - 1 : at, 0);

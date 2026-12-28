@@ -31,7 +31,7 @@ export function takingsCard(
   leave: () => void,
 ): HTMLElement {
   const made = el("div", "card low counter-card takings-card");
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   const price = homePrices[road.home];
   const next = homeTiers[road.home + 1];
   if (road.vault > 0)

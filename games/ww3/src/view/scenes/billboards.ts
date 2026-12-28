@@ -71,7 +71,7 @@ export function createBillboards(): Billboards {
   const wide = new PlaneGeometry(9, 4.5);
   const tall = new PlaneGeometry(1.3, 1.8);
   for (const angle of avenueAngles) {
-    const along = plaza.edge + 6;
+    const along = plaza.edge + 1.6;
     const x = Math.cos(angle) * along - Math.sin(angle) * 8;
     const z = Math.sin(angle) * along + Math.cos(angle) * 8;
     const face = new Mesh(wide, board);

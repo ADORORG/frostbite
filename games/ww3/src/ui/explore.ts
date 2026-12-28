@@ -117,7 +117,7 @@ export function counterCard(
 ): HTMLElement {
   const [name = "", shelves = ""] = storeWords[store] ?? [];
   const made = el("div", "card low counter-card");
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   actions.append(
     offer(road, store, choose),
     button(townWords.done, done, "primary"),

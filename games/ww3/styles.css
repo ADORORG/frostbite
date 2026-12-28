@@ -10,6 +10,8 @@
 @import "stats.css";
 @import "guide.css";
 @import "intro.css";
+@import "credits.css";
+@import "upright.css";
 
 /* WW3's page: the arena fills the frame, and every card, list and bar sits over it in the show's purple and gold. */
 :root {

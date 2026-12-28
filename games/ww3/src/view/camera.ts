@@ -42,6 +42,15 @@ export interface Rig {
   shake(amount: number): void;
 }
 
+// Shots are framed for a picture wider than it is tall. On a phone held upright the picture is square, so the lens opens until as much is
+// seen to the sides as before (or nearly), with more above and below.
+const framed = 1.6;
+export function lensFor(fov: number, aspect: number): number {
+  if (aspect >= framed) return fov;
+  const half = Math.tan((fov * Math.PI) / 360) * (framed / aspect) ** 0.9;
+  return Math.min(88, (Math.atan(half) * 360) / Math.PI);
+}
+
 export function createRig(camera: PerspectiveCamera): Rig {
   const position = new Vector3(0, 5, 11);
   const look = new Vector3(0, 1, 0);
@@ -149,8 +158,9 @@ export function createRig(camera: PerspectiveCamera): Rig {
         position.z + Math.sin(time * 53 + 2) * jolt * 0.5,
       );
       camera.lookAt(look);
-      if (Math.abs(camera.fov - fov) > 0.01) {
-        camera.fov = fov;
+      const lens = lensFor(fov, camera.aspect);
+      if (Math.abs(camera.fov - lens) > 0.01) {
+        camera.fov = lens;
         camera.updateProjectionMatrix();
       }
     },

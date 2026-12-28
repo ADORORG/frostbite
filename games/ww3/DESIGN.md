@@ -227,6 +227,18 @@ decided by the Road's state: CAT WALK (a walkout of 500 style), SHOWSTOPPER (all
 riders beaten at H.O.V.E.R.). Exhibition (4): first win, scramble
 survivor, cage escape, ladder climb. Each shows as a brilliant coin with confetti that flies into the counter (the flashy badges effect).
 
+## The open island (draft)
+
+- **Everything is walkable.** The town used to be avenues with edges; it is now an island 230 metres across. Its layout (Downtown north, the
+  Strip and the Waterfront east, the Parkland south, the Farmland and the Undercity west, Mt. WAGMI in the north-west, the pier in the
+  east), the twelve-minute day and the tide that turns a swimmer back are drafts for the owners. None of it is in the rules.
+- **The townsfolk** are figures from four modelled people in many colours, moved by motion capture recordings (credited in
+  `assets/third-party-notices.txt`). Nova, Cedric, Augusta and Dex, their places and their lines are new, and drafts for the owners.
+- **The opening credits** feature Freddy Frost, Lady Lightning, Hard-Cap Hank, Sia Stables, The Whale and Shhh-Toshi, in that order, after
+  "PHENOMENAL MARK presents": who is billed, and in what order, is for the owners.
+- **The cave and the gate** are an original design: a painted cave, stone towers, timber doors on iron bands. They take only the scale of
+  the grand park gates of the films, not any film's gate, lettering or mark.
+
 ## Look
 
 Peaceful Savage's canon, sculpted in clay: soft clay bodies with thumbprint texture, painted light in warm bands, a gold key light and

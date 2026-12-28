@@ -93,6 +93,24 @@
   border-color: #7ff0ff;
   box-shadow: 0 0 1.2rem rgb(127 240 255 / 35%);
 }
+/* Wherever the picture is wider than it is tall, a low strip, so the hologram has the room. */
+@media (min-aspect-ratio: 1/1) {
+  .gate.holo {
+    display: flex;
+    gap: 0.4rem 1rem;
+    align-items: center;
+    justify-content: center;
+    max-inline-size: 96%;
+    margin-block-end: 0.5rem;
+    padding: 0.35rem 0.9rem;
+  }
+  .gate.holo :is(h2, .gate-line) {
+    display: none;
+  }
+  .gate.holo .choices {
+    margin: 0;
+  }
+}
 .cycle {
   display: flex;
   gap: 0.8rem;
@@ -123,7 +141,7 @@
   font-size: 0.72rem;
 }
 /* Practice (`src/ui/practice.ts`): the Dance Studio's and Hover Park's cards, and the panel for a dance battle or a game of H.O.V.E.R. */
-.practice-card .actions {
+.practice-card .choices {
   display: grid;
   gap: 0.4rem;
 }
@@ -142,7 +160,7 @@
   font-size: 1.1rem;
   letter-spacing: 0.18em;
 }
-.practice-hud .score {
+.practice-hud .tally {
   margin: 0.2rem 0 0;
   color: var(--gold);
   font-weight: bold;

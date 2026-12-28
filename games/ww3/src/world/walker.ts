@@ -1,5 +1,7 @@
 import { step } from "../rules/geometry.ts";
-import { doorAt, rooms, walkable, type Where } from "./street.ts";
+import { depthAt, inlandAt, slopeAlong, tide } from "./land.ts";
+import { settle } from "./solids.ts";
+import { doorAt, rooms, type Where } from "./street.ts";
 import { aroundCourt, court, frontAngle, fronts } from "./town-map.ts";
 import { pick } from "./pick.ts";
 
@@ -12,8 +14,8 @@ export const aroundDoor = (
 
 // The player walking: where they are (the town, inside a store, at home), which way they face (a yaw, as the bodies turn), whether they
 // are moving, and whether they ride their hoverboard. The camera looks north from behind and above them everywhere, so up on the stick
-// walks north (-z) and right walks east (+x), as on the small map. In town they walk wherever the map lets them and slide along its
-// edges; indoors the room's walls hold them.
+// walks north (-z) and right walks east (+x), as on the small map. Outdoors the whole island is theirs, hills, beach and sea: only what is
+// solid stops them, and they slide round it (`solids.ts`); indoors the room's walls hold them.
 
 export interface Walker {
   where: Where;
@@ -38,7 +40,7 @@ export const riding = (walker: Walker): boolean =>
 const paceOf = (walker: Walker, dt: number): number =>
   (riding(walker) ? boardSpeed : walkSpeed) * Math.min(dt, 0.25);
 
-// Moves the walker by (dx, dz) as far as the place allows: in town, along whichever of the two directions stays on the map.
+// Moves the walker by (dx, dz) as far as the place allows.
 function stepBy(walker: Walker, dx: number, dz: number): void {
   if (walker.where !== "town") {
     const box = rooms[walker.where];
@@ -46,11 +48,27 @@ function stepBy(walker: Walker, dx: number, dz: number): void {
     walker.z = Math.max(box.minZ, Math.min(box.maxZ, walker.z + dz));
     return;
   }
-  if (walkable(walker.x + dx, walker.z + dz)) {
-    walker.x += dx;
-    walker.z += dz;
-  } else if (walkable(walker.x + dx, walker.z)) walker.x += dx;
-  else if (walkable(walker.x, walker.z + dz)) walker.z += dz;
+  const far = Math.hypot(dx, dz);
+  if (far < 1e-6) return;
+  const [ux, uz] = [dx / far, dz / far];
+  // Slower up a hill and quicker down it, and slower the deeper the water (the board skims over the top of it).
+  const steep = slopeAlong(walker.x, walker.z, ux, uz);
+  const hill = Math.max(0.45, Math.min(1.15, 1 - steep * 0.55));
+  const wade = riding(walker)
+    ? 1
+    : 1 - 0.5 * Math.min(1, depthAt(walker.x, walker.z) / 1.1);
+  // Far out the tide sets in, and past where it turns nobody gets any further from the shore.
+  const out = -inlandAt(walker.x, walker.z);
+  const seaward =
+    (walker.x * ux + walker.z * uz) / Math.hypot(walker.x, walker.z);
+  const swept =
+    out > tide.starts && seaward > 0
+      ? Math.max(0, 1 - (out - tide.starts) / (tide.turns - tide.starts))
+      : 1;
+  const pace = hill * wade * swept;
+  const [x, z] = settle(walker.x + dx * pace, walker.z + dz * pace);
+  walker.x = x;
+  walker.z = z;
 }
 
 export function createWalker(): Walker {

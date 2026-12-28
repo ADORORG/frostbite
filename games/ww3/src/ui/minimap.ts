@@ -1,6 +1,4 @@
 import {
-  court,
-  courts,
   doorAt,
   fronts,
   neighbourSpots,
@@ -9,12 +7,12 @@ import {
   type Front,
   type Where,
 } from "../world/street.ts";
-import { avenueHalf } from "../world/town-map.ts";
+import { layIsland } from "./isle-map.ts";
 
-// The small map in the corner, as in Degen Dungeon: the town round the player from above, north up (the plaza and its spire, the ring
-// road, the avenues, each district's court in its own colour with an icon at every door, the neighbours as dots), the doors to head for
-// ringed in pulsing gold (a gold mark on the rim when one is off the map), and the player as an arrow pointing the way they face; inside
-// a store or the home, the room's plan with its counter or bed and the way out.
+// The small map in the corner: the whole open island round the player from above (`isle-map.ts`), north up, following them wherever they
+// go; an icon at every door, the neighbours as dots, the doors to head for ringed in pulsing gold (a gold mark on the rim when one is off
+// the map), and the player as an arrow pointing the way they face; inside a store or the home, the room's plan with its counter or bed
+// and the way out.
 
 export interface Minimap {
   readonly root: HTMLCanvasElement;
@@ -67,15 +65,6 @@ const icons: Readonly<Record<Front["kind"], readonly string[]>> = {
   store: ["☕", "🕹", "💎", "📼", "🔑"],
   trail: ["⛰"],
 };
-// Downtown, the Strip, the Waterfront, the Parkland, the Farmland and the Undercity.
-const districtTints = [
-  "#4a3f6a",
-  "#6a2f5a",
-  "#2f5a6a",
-  "#2f6a3a",
-  "#6a5a2f",
-  "#2a2a40",
-];
 const tints: Readonly<Record<Front["kind"], string>> = {
   gym: "#8a3a3a",
   home: "#8a6a2a",
@@ -120,30 +109,9 @@ export function createMinimap(): Minimap {
         ink.beginPath();
         ink.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
         ink.clip();
-        ink.lineCap = "round";
-        ink.strokeStyle = "#3a3448";
-        ink.lineWidth = avenueHalf * 2 * scale;
-        for (const one of courts) {
-          ink.beginPath();
-          ink.moveTo(ax(0), az(0));
-          ink.lineTo(ax(one.x), az(one.z));
-          ink.stroke();
-        }
-        ink.fillStyle = "#3a3448";
-        ink.beginPath();
-        ink.arc(ax(0), az(0), plaza.edge * scale, 0, Math.PI * 2);
-        ink.fill();
-        ink.strokeStyle = "rgba(127, 240, 224, 0.55)";
-        ink.lineWidth = 1;
-        ink.beginPath();
-        ink.arc(ax(0), az(0), plaza.ring * scale, 0, Math.PI * 2);
-        ink.stroke();
-        courts.forEach((one, index) => {
-          ink.fillStyle = districtTints[index] ?? "#3a3448";
-          ink.beginPath();
-          ink.arc(ax(one.x), az(one.z), court.walk * scale, 0, Math.PI * 2);
-          ink.fill();
-        });
+        ink.fillStyle = "#1c5280";
+        ink.fillRect(0, 0, size, size);
+        layIsland(ink, size, scale, x, z);
         ink.fillStyle = "#f2c74a";
         ink.beginPath();
         ink.arc(ax(0), az(0), plaza.spire * scale, 0, Math.PI * 2);

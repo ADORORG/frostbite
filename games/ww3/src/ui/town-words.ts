@@ -117,10 +117,12 @@ export const tips: readonly [string, string, string] = [
 export const openingWords = {
   kicker: "WW3",
   title: "CRYPTO CHAMPIONSHIP WRESTLING",
-  street: "Every hometown has a hero nobody has met yet.",
-  gate: "Past the town stands the Fate Gate.",
+  // The opening's titles: who presents it, and how each of the six is billed.
+  by: "PHENOMENAL MARK",
+  presents: "presents",
+  billing: ["starring", "with", "also", "featuring", "and", "and somebody"],
   cookin: "COME SMELL WHAT THE BLOCK IS COOKIN",
-  skip: "Any key to skip",
+  skip: "Tap or press a key to skip",
 } as const;
 
 // The stat panel's own words.

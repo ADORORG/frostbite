@@ -1,6 +1,4 @@
 import {
-  Color,
-  FogExp2,
   Group,
   type PerspectiveCamera,
   type Scene,
@@ -23,19 +21,24 @@ import { addLights } from "./lights.ts";
 import { createMatchView, type MatchView } from "./match-view.ts";
 import type { Quality } from "./quality.ts";
 import type { Scene3 } from "./scene3.ts";
+import { createCredits } from "./scenes/credits.ts";
 import { createGate, type Gate } from "./scenes/gate.ts";
 import { createHome, type Home } from "./scenes/home.ts";
 import { createTown, type Town } from "./scenes/town.ts";
 import { createBoard } from "./board.ts";
-import { createBrawlSet, placeTown } from "./brawl-set.ts";
+import { createBrawlSet } from "./brawl-set.ts";
+import { commutersIn } from "./commuters.ts";
+import { gatheringAt } from "./gathering.ts";
+import { createEnsemble } from "./people/crowd/ensemble.ts";
+import { ringCentres } from "./arena/layout.ts";
+import { placeTown } from "./outside.ts";
 import { createStudioRoom } from "./scenes/dance-studio.ts";
 import { createUnderground } from "./scenes/underground.ts";
 import { createGym } from "./scenes/gym.ts";
-import { awayFromArena, castOf, keyOf, nobody } from "./cast-keys.ts";
+import { awayFromArena, castOf, keyOf } from "./cast-keys.ts";
 import { gateWhite } from "./gate-shots.ts";
 import { sparringAt } from "./scenes/sparring.ts";
 import { createStores, type Stores } from "./scenes/stores.ts";
-import { openingPlace } from "./opening.ts";
 import { localsOf, soloShot, type Sets } from "./solos.ts";
 import { createTape, type Tape } from "./vhs.ts";
 
@@ -63,16 +66,15 @@ export function createShow(
   camera: PerspectiveCamera,
   quality: Quality,
 ): Show {
-  scene.background = new Color("#120822");
-  scene.fog = new FogExp2("#1a0b2e", 0.012);
-  addLights(scene, quality);
+  const lights = addLights(scene, quality);
   const world = new Group();
   scene.add(world);
   const tapes: Tape[] = [0, 1, 2].map((which) => createTape(which));
   const arena: Arena = createArena(quality, tapes);
   const gate: Gate = createGate();
+  const credits = createCredits(quality);
   const home: Home = createHome(tapes);
-  const town: Town = createTown(tapes);
+  const town: Town = createTown(tapes, quality);
   const stores: Stores = createStores(tapes);
   const board = createBoard();
   const studio = createStudioRoom();
@@ -84,6 +86,7 @@ export function createShow(
     arena.props.group,
     arena.pickups.group,
     gate.group,
+    credits.group,
     home.group,
     town.group,
     stores.group,
@@ -94,7 +97,7 @@ export function createShow(
   );
   const effects: Effects = createEffects(world);
   const rig: Rig = createRig(camera);
-  const cast: Cast = createCast(world, quality);
+  const cast: Cast = createCast(world, quality, camera.position);
   const matchView: MatchView = createMatchView(world, cast);
   const entrance: EntranceView = createEntranceView(world, cast, effects);
   const mood: Mood = {
@@ -106,7 +109,7 @@ export function createShow(
     heat: 0.2,
   };
   const broadcast = createBroadcast(scene, arena.screens);
-  const sets: Sets = { gate, gym, home, stores, studio, town, under };
+  const sets: Sets = { credits, gate, gym, home, stores, studio, town, under };
   // A spar is wrestled in the Sparring Grounds: the town moves under the match so the grounds' rings sit where the arena's do.
   const [sparX, sparZ] = sparringAt();
   let showing: Scene3 = { kind: "empty" };
@@ -127,7 +130,10 @@ export function createShow(
     if (wrestler !== undefined)
       cast.place(key, wrestler, bling, act, x, z, dt, clock, turn, yaw);
   };
-  const brawlSet = createBrawlSet(world, under, stores, solo);
+  const brawlSet = createBrawlSet(world, under, stores);
+  // The people about indoors: commuters, and whoever gathers round a brawl.
+  const extras = createEnsemble(48, 0.045, quality.shadows > 0);
+  world.add(extras.group);
   let lastCast = "";
   let lastCard = "";
   return {
@@ -142,8 +148,7 @@ export function createShow(
       clock = time;
       let shot: Shot = { kind: "ring" };
       const now = showing;
-      const kind =
-        now.kind === "opening" ? openingPlace(time - now.started) : now.kind;
+      const { kind } = now;
       // A brawl is fought in the place it broke out (`brawl-set.ts`), not at the outdoor rings or in the arena.
       const brawl = now.kind === "match" && now.match.venue > 0;
       const outdoors =
@@ -152,18 +157,21 @@ export function createShow(
         !brawl;
       arena.group.visible = !outdoors && !brawl && !awayFromArena.has(kind);
       gate.group.visible = kind === "gate";
+      credits.group.visible = kind === "opening";
       home.group.visible = kind === "home";
       stores.group.visible = kind === "store";
       studio.group.visible = kind === "studio";
       under.group.visible = kind === "under";
       gym.group.visible = kind === "gym";
-      brawlSet.frame(
-        now.kind === "match" ? now.match : null,
+      brawlSet.frame(now.kind === "match" ? now.match : null, time);
+      extras.show(
+        now.kind === "match"
+          ? gatheringAt(now.match, ringCentres[0] ?? [0, 0], mood.heat, time)
+          : commutersIn(now, time),
         time,
-        mood.heat,
-        dt,
       );
-      placeTown(town, now, outdoors, [sparX, sparZ], time);
+      const spar = [sparX, sparZ] as const;
+      placeTown(town, lights, now, kind, outdoors, spar, camera, dt, time);
       board.update(now, time);
       for (const tape of tapes) tape.update(dt);
       if (kind !== "entrance") entrance.hide();
@@ -266,14 +274,13 @@ export function createShow(
         keys.add("referee");
         if (next.match.venue === 0)
           for (const key of ["announcer:0", "announcer:1"]) keys.add(key);
-        for (const [key] of brawlSet.people(next.match)) keys.add(key);
         if (before.kind !== "match") arena.screens.middle({ kind: "tape" });
         arena.props.set(next.match.stip);
       } else {
         arena.props.set(0);
         if (next.kind === "entrance")
           keys.add(`entrance:${String(next.fighter)}`);
-        else if (next.kind !== "empty" && !nobody(next)) {
+        else if (next.kind !== "empty") {
           keys.add(keyOf(next));
           for (const [key] of localsOf(next)) keys.add(key);
         }

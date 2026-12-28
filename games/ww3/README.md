@@ -7,26 +7,37 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 
 ## What a player does
 
-- **The Road to Genesis Mania** (the run that ranks). It opens on a night flight over the town; then a magical spark leads the camera
-  down a long tunnel lined with clusters of glowing crystals, out into the cave and round the **Fate Gate** to hang before its doors.
-  **WW3** slams in over the gate, with its line flashing in beneath it (COME SMELL WHAT THE BLOCK IS COOKIN); the gate's 21 symbols come
-  to life one after another round its arch and pillars; and the spark comes down over the small figure at the doors and opens out into
-  a giant hologram of the symbol you are on, turning through four dimensions (any key skips all this; Enter only skips). Cycle through
-  all 21 with the arrows, Tab or the buttons (each symbol swells and bulges out as you reach it, on the gate and in the hologram), and
-  let fate choose: the symbol swells bigger still and a ripple of bulges runs round the gate. There is no choosing your own wrestler on
+- **The opening.** Credits cut like a spy film's: searchlights hunt across an ancient painted cave wall, PHENOMENAL MARK presents, and six
+  of the top wrestlers come up one at a time in a spotlight, their shadow thrown huge on the rock behind them, a name slamming in beside
+  each and their own music under it. The last keeps their back turned. A tap or any key skips it.
+- **The Road to Genesis Mania** (the run that ranks). A magical spark leads the camera down a long torchlit cave, past hanging crystals,
+  dripstone, pools and hundreds of years of paintings, out before the **Fate Gate**: two stone towers and a great beam over timber doors
+  sixty feet high, bound in iron, fires burning on top. **WW3** slams in over the doors, with its line flashing in beneath it (COME SMELL
+  WHAT THE BLOCK IS COOKIN); the gate's 21 symbols, cut into the stone, heat up one after another until they glow like metal in a forge;
+  and the spark comes down over the small figure at the doors and opens out into a giant hologram of the symbol you are on, a body of
+  light inside a cube turning through four dimensions, with lightning running over it. Cycle through all 21 with the arrows, Tab or the
+  buttons (each symbol swells and bulges out as you reach it, on the gate and in the hologram), and let
+  fate choose: the symbol swells bigger still and a ripple of bulges runs round the gate. There is no choosing your own wrestler on
   the Road. The doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
   sky onto your hometown's start pad, and have five weeks to reach the Main Event: train in four gyms, get booked, bet on yourself, pass
   the Commissioner's inspection, take belts, call the undercard, and wrestle for the Genesis Block. The score is **Legacy**: Clout plus a
   tenth of the $DUN and property you finish with.
-- **The town.** One big place to walk, in the spirit of Degen Dungeon: the spire's plaza in the middle with a ring road going all the way
+- **The island.** All of it is open: the town, the grass and woods between its districts, the hills, Mt. WAGMI, the beaches, the pier and
+  the sea all round. Only what is solid stops you, and you slide round it; you wade, then swim, and the hoverboard skims over the water. A
+  day goes by in twelve minutes, from sunrise to lamplight. In the middle is the town: the spire's plaza in the middle with a ring road going all the way
   round it, and six avenues out to six districts, each a court of curved, glowing fronts. **Downtown** (the Exchange Tower's penthouse,
   the GM Café, the Drip Shop, Block Realty, the Contract Lab), **the Strip** (a motel, the Hype stoop, the Mempool Arcade, Tape Rental,
   the glass-fronted Dance Studio), **the Waterfront** (a houseboat, a beach hut, the Genesis Shuttle, the Hover Park), **the Parkland**
   (Hodl Park, the Sparring Grounds, the Social's bench, a cabin in the Wilds), **the Farmland** (a farm by Satoshi Falls, the Badlands
   ranch, a swamp shack) and **the Undercity** (the stairs down, the Foundry's container lofts, the Genesis Vault's bunker, the ZK Dojo,
   the POW Gym). Every one of the 13 hometowns is a start pad somewhere in town, and only your own lets you in (your bed and TV are there).
-  A small map in the corner shows the town round you; neighbours from home hang about and have tips; traffic, a sky tram, drones and a
+  A small map in the corner shows the island round you as it is from above; neighbours from home hang about and have tips; traffic, a sky tram, drones and a
   blimp go over.
+- **People who live there.** Up to 96 townsfolk, and always some of them near you. Each has wants (company, food, fun, peace, rest) that
+  grow, places they like and a walk of their own; they find their way round everything, sit, dance, stretch, drink coffee, watch the
+  riders, and stop to talk, one speaking and then the other, eye to eye. They notice you: a wave, a jump out of the way of your board, a
+  ring round your dancing, and, once you are famous, people running after you. Four of them, Nova (tickets on the plaza), Cedric (outside
+  the arcade), Augusta (at the café) and Dex (at the bowl), have a face that feels, hands that talk and something to say.
 - **The main event is earned.** From week five, Genesis Mania's main event stays off until you are a contender (power, outdoor-ring
   practice and badges make your rating, shown in the quest box). Then the top contender calls you out; accept, and the tickets sell for
   $DUN while billboards and flyers go up all over town. Every match before it is wrestled at the outdoor rings; the arena is for the main
@@ -107,12 +118,13 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 Move with the arrows or WASD. In town the camera swings round behind you as you go, so what is ahead of you is in the picture, and the
 stick is the camera's: up walks the way it looks (indoors, north is up). In town: **J** (or Space, Enter) uses what is in front of you,
 **K** steps on or off the hoverboard (it stays on once you ride, and is back under your feet when you step outside), **L** dances, **G**
-names the quest again, and tapping a spot on the small map walks you to the door nearest it. At the Fate Gate the arrows and Tab move along
+names the quest again, and tapping the small map walks you to the door you tapped, or to that spot anywhere on the island. Drag the picture (or use a gamepad's right
+stick) to look about. At the Fate Gate the arrows and Tab move along
 the symbols and Enter lets fate choose. On a walkout the stick walks and the three buttons strike poses on the beat; on a climb the stick
 goes up or down the trail and Grapple heaves the chains. In a match: **Strike** J (or Z, Space), **Grapple** K (or X), **Special** L (or
 C). Number keys 1 to 9 pick a card's answers. Enter skips an entrance or fate's reveal, Escape goes back, P pauses, M and N turn the music
 and effects off and on. A gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are
-on screen on every device.
+on screen on every device. On a phone the game is the whole frame: held upright, the picture has the top and the controls the room under it.
 
 ## Milestones (40, every one decided by replaying the run)
 
@@ -132,9 +144,11 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
   in the way in `match/props.ts`), the WAGMI climbs, the walkout, the contender and the main event's tickets, the nine Manias
   (`manias.ts`), fame and the takings (`fame.ts`), settling bets and milestones) and the exhibition.
   Both cabinets are combined behind one verifier (`index.ts`).
-- `src/world/`: the town as a map (`town-map.ts`: districts, fronts, start pads, where a walker can go), the way across it (`paths.ts`),
-  its spots and rooms (`street.ts`) and walking (`walker.ts`). None of it is in the rules: walking decides nothing; going through a door
-  makes the choice the Road records.
+- `src/world/`: the island as it is, for the view and the page alike: the ground's heights, the shore and the sea (`land.ts`), what is solid
+  (`solids.ts`, `front-solids.ts`), the city, trees and street things (`city.ts`, `greens.ts`, `street-things.ts`), the way anywhere
+  (`nav.ts`), the town as a map (`town-map.ts`: districts, fronts, start pads), its spots and rooms (`street.ts`) and walking
+  (`walker.ts`); and the townsfolk (`folk-*.ts`, `pastimes.ts`, `regulars.ts`): their wants, choices, manners and words. None of it is in the
+  rules: walking decides nothing; going through a door makes the choice the Road records.
 - `src/session.ts`, `src/record.ts`: one run as the player plays it, and the run record its inputs make (packed, a letter a press).
 - `src/app.ts`, `src/app-live.ts`, `src/app-cards.ts`, `src/app-scene.ts`, `src/app-opening.ts`: the screens and what moves between them;
   `src/app-explore.ts`, `src/app-route.ts`, `src/app-spots.ts`, `src/app-news.ts`, `src/app-doors.ts`, `src/app-goals.ts`,
@@ -143,13 +157,16 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/ui/`: the page's panels (the HUD and its grappling tips, the select screen, the Fate Gate's panel, the Road's cards, the town's
   overlay and small map, the stat bars, the stores, the receipts, the world feed, the badges). Every word the page says lives once in
   `words.ts`, `feed-words.ts`, `town-words.ts` and `move-words.ts`.
+- `src/view/people/`: people modelled whole and moved by recordings of real people (from the 3D people kit): bodies, faces, eyes, hair,
+  cloth, feet that stay where they are put, hands that hold; and `crowd/`, hundreds of them at once, for the townsfolk, the arena's crowd,
+  the metro and the gatherings.
 - `src/view/`: the Three.js show. `body/` builds every wrestler joint by joint (66 joints, each held inside its limits; fingers are rigid
   segments so a fist closes cleanly), dresses them (`styles.ts`, `style-tech.ts`, `style-wear.ts`) and animates them; `arena/` the rings,
-  fences, pit, crowd, props and screens; `scenes/` the Fate Gate, its cave and tunnel and the symbols' hologram, the town (its ground,
+  fences, pit, crowd, props and screens; `scenes/` the Fate Gate, its cave and tunnel and the symbols' hologram, the island (land, sea, sky, city, woods and grass,
   fronts, start pads, parks, the Dance Studio, traffic, the billboards, the spire's penthouse and elevator), Mt. WAGMI, the Underground and
   its carriage, the gym, the stores and the homes; `brawl-set.ts` a brawl's place, its things and the people gathered round;
   `commuters.ts` the metro's commuters;
-  `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` the flight;
+  `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` the credits; `daylight.ts` the hour of the day; `chase.ts` the camera behind the player; `townsfolk.ts` the island's people;
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer (smoothed edges, never fewer pixels than the screen's) and `finish.ts` its light grade and flash; `takedown.ts` the take-down view in close on a pin.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.

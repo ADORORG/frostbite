@@ -34,7 +34,7 @@ export function brawlCard(
   away: () => void,
 ): HTMLElement {
   const made = el("div", "card low counter-card brawl-card");
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   actions.append(
     button(brawlWords.brawl, brawl, "primary"),
     button(brawlWords.away, away),

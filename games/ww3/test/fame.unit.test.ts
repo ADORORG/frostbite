@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Group } from "three";
+import { PerspectiveCamera, Scene } from "three";
 import { describe, expect, it } from "vitest";
 
 import { homeOffer } from "../src/app-home.ts";
@@ -31,8 +31,11 @@ import type { RoadState } from "../src/rules/road/types.ts";
 import { createOverlay } from "../src/ui/explore.ts";
 import { fameWords, takingsCard } from "../src/ui/fame.ts";
 import { receipts } from "../src/ui/feed-words.ts";
-import { placeTown } from "../src/view/brawl-set.ts";
+import { placeTown } from "../src/view/outside.ts";
 import { ringCentres } from "../src/view/arena/layout.ts";
+import { addLights } from "../src/view/lights.ts";
+import { qualityAt } from "../src/view/quality.ts";
+import { createTown } from "../src/view/scenes/town.ts";
 import {
   createPenthouse,
   liftTop,
@@ -222,18 +225,23 @@ describe("the penthouse", () => {
     expect(
       choose({ ...now, match: null, phase: 1 }, brawlChoice.roof),
     ).toContain("brawled today");
-    const town = { group: new Group(), update: () => undefined };
+    const scene = new Scene();
+    const town = createTown([], qualityAt(0));
     const [ringX, ringZ] = ringCentres[0] ?? [0, 0];
     placeTown(
       town,
+      addLights(scene, qualityAt(0)),
       {
         blings: [0, 0],
         dances: [0, 0],
         kind: "match",
         match: now.match ?? brawlMatchless(),
       },
+      "match",
       false,
       [0, 0],
+      new PerspectiveCamera(),
+      1 / 30,
       1,
     );
     expect(town.group.position.toArray()).toEqual([ringX, -roofTop, ringZ]);

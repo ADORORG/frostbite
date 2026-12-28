@@ -1,6 +1,7 @@
 import { Group, Mesh, OctahedronGeometry, TorusGeometry } from "three";
 
 import { homes, type Home } from "../../rules/fighter-types.ts";
+import { pick } from "../../world/pick.ts";
 import {
   aroundCourt,
   court,
@@ -9,20 +10,26 @@ import {
   frontAngle,
   frontOf,
   fronts,
-  plaza,
+  gateAlong,
 } from "../../world/town-map.ts";
 import { glow, ownClay } from "../clay.ts";
-import { pick } from "../../world/pick.ts";
-import { createFolk, type Path } from "../folk.ts";
+import { hourAt, daylightAt, letIn, type Daylight } from "../daylight.ts";
+import type { Quality } from "../quality.ts";
+import { createTownsfolk, type Townsfolk } from "../townsfolk.ts";
+import { createTread, type Tread } from "../tread.ts";
 import type { Tape } from "../vhs.ts";
 import { createSpire, faceIn, neonSign } from "./architecture.ts";
-import { doorLamps, gateFront, shuttlePad, storeFront } from "./fronts.ts";
 import { createBillboards } from "./billboards.ts";
-import { createMountain, type Mountain } from "./mountain.ts";
+import { createCity } from "./city.ts";
 import { studioFront } from "./dance-studio.ts";
+import { gateFront, shuttlePad, tapeWall } from "./fronts.ts";
+import { createGrass } from "./grass.ts";
+import { createGreenery } from "./greenery.ts";
+import { createWatch, partsOf, type Eye } from "./herd.ts";
 import { createHoverPark } from "./hover-park.ts";
-import { createPark, createTrees, townTrees } from "./nature.ts";
-import { createSparring } from "./sparring.ts";
+import { createLand, landPicture } from "./land.ts";
+import { createMountain, type Mountain } from "./mountain.ts";
+import { createPark } from "./nature.ts";
 import {
   exchangeTower,
   foundryLofts,
@@ -40,26 +47,28 @@ import {
   wildsCabin,
 } from "./pads-land.ts";
 import { harborHouseboat, isleHut } from "./pads-water.ts";
-import { createGround, districtHues } from "./town-ground.ts";
+import { createSea } from "./sea.ts";
+import { createShops } from "./shops.ts";
+import { createSky } from "./sky.ts";
+import { createSparring } from "./sparring.ts";
+import { createStreetSet } from "./street-set.ts";
 import { createTraffic } from "./traffic.ts";
 
-// The town at night, one big place to explore: the plaza and its spire wound with light in the middle, the ring road round it with
-// traffic going over, and six avenues out to six districts, each a court of curved, glowing fronts with its own ground and its own
-// start pads: Downtown (the Exchange Tower's penthouse, the café, the Drip Shop, Block Realty, the Contract Lab), the Strip (the motel,
-// the Hype stoop, the arcade, the Tape Rental, the glass-fronted Dance Studio), the Waterfront (a houseboat, a beach hut, the Genesis
-// Shuttle, the Hover Park's bowl), the Parkland (Hodl Park, the Sparring Grounds' three practice rings, the Social's bench, the cabin
-// in the Wilds), the Farmland (the farm by the falls, the ranch, the swamp shack) and
-// the Undercity (the stairs down, the Foundry's lofts, the vault bunker, the ZK Dojo, the POW Gym). Trees, lamps and townsfolk
-// everywhere; a gold beacon over the doors that move the week on and a gold ring on the player's own start pad.
+// The island, all of it, as one place to explore at any hour: the land and the sea round it under a sky where the day goes by; the plaza
+// and its tower in the middle, six avenues out to six districts, each a court with its shops, gyms and homes round it, and the city's
+// streets, woods, beaches and fields between and beyond them (`src/world` says where everything is). A gold beacon stands over the doors
+// that move the week on, and a gold ring on the player's own start pad.
 
 export interface Town {
   readonly group: Group;
-  // Which hometown is the player's (the rules' home number): its pad gets the gold ring, and the fronts take its colours.
+  // Which hometown is the player's (the rules' home number): its pad gets the gold ring.
   set(home: number): void;
   // Which fronts (by number in `fronts`) carry a beacon.
   light(lit: readonly number[]): void;
-  // Where the player is, so the spire never stands between them and the camera.
+  // Where the player is: the grass grows round them, and the lamps near them light them.
   near(x: number, z: number): void;
+  // What the camera takes in now, so only that is drawn.
+  look(eye: Eye): void;
   // The penthouse elevator's cab, `rise` of the way up the spire.
   lift(rise: number): void;
   // The WAGMI mountain over the town, where the climbs happen.
@@ -67,6 +76,11 @@ export interface Town {
   // The main event's posters, once the fight is made (the player and the top contender), or none.
   fight(pair: readonly [number, number] | null): void;
   update(time: number): void;
+  // The light outdoors now, as last updated.
+  day(): Daylight;
+  // The people who live here (`townsfolk.ts`), and what the player's steps do to the ground.
+  readonly folk: Townsfolk;
+  readonly tread: Tread;
 }
 
 const pads: Readonly<Record<Home, () => Pad>> = {
@@ -84,88 +98,23 @@ const pads: Readonly<Record<Home, () => Pad>> = {
   undercity: undercityStairs,
   wilds: wildsCabin,
 };
-const tints = [
-  "#3a1f5a",
-  "#5a2a1f",
-  "#1f3a5a",
-  "#2a4a2a",
-  "#4a1f3a",
-  "#1f4a4a",
-  "#5a4a1f",
+export const districtHues = [
+  "#c9b6ff",
+  "#ff7ab0",
+  "#7ff0e0",
+  "#9fe870",
+  "#f2c74a",
+  "#3fb4e8",
 ] as const;
 
-// The townsfolk's walks: round the plaza's pavements, out and back along the avenues, and across each court.
-const walks: readonly Path[] = [
-  ...Array.from({ length: 16 }, (_, at): Path => {
-    const radius = at % 2 === 0 ? 18 : plaza.edge - 0.8;
-    const angle = at * 0.83;
-    return {
-      from: [Math.cos(angle) * radius, Math.sin(angle) * radius],
-      pause: at % 4 === 0 ? 4 : 1.2,
-      speed: 0.7 + (at % 5) * 0.16,
-      to: [Math.cos(angle + 0.5) * radius, Math.sin(angle + 0.5) * radius],
-    };
-  }),
-  ...courts.flatMap((one, at): Path[] => [
-    {
-      from: [Math.cos(one.angle) * 30, Math.sin(one.angle) * 30],
-      pause: 2,
-      speed: 0.9 + at * 0.05,
-      to: aroundCourt(at, one.angle + Math.PI, court.walk - 2),
-    },
-    {
-      from: aroundCourt(at, one.angle - 0.9, 8),
-      pause: 3,
-      speed: 0.8,
-      to: aroundCourt(at, one.angle + 2.2, 8),
-    },
-    {
-      from: aroundCourt(at, -1.2, 9.5),
-      pause: 5,
-      speed: 0.7,
-      to: aroundCourt(at, -2, 9.5),
-    },
-  ]),
-];
-
-export function createTown(tapes: readonly Tape[]): Town {
-  const group = new Group();
-  group.name = "town";
-  const ground = createGround();
-  const spire = createSpire();
-  const folk = createFolk(walks, 5);
-  const trees = createTrees(townTrees(), 2);
-  const traffic = createTraffic();
-  const mountain = createMountain();
-  const billboards = createBillboards();
-  group.add(
-    mountain.group,
-    billboards.group,
-    ground.group,
-    spire.group,
-    folk.mesh,
-    trees.group,
-    traffic.group,
-  );
-  const moving: { update(time: number): void }[] = [
-    ground,
-    spire,
-    trees,
-    traffic,
-  ];
-  const neons: Mesh[] = [];
-  const beacons: Mesh[] = [];
-  const paints = fronts.map((_, at) =>
-    ownClay(pick(tints, at % tints.length), { prints: 0.06 }),
-  );
+// Every front's own: its building or pad, its sign, and what moves in it.
+function dressFronts(
+  group: Group,
+  tapes: readonly Tape[],
+): { update(time: number): void }[] {
+  const moving: { update(time: number): void }[] = [];
   fronts.forEach((front, at) => {
     const angle = frontAngle(at);
-    const [bx, bz] = doorAt(at);
-    const beacon = new Mesh(new OctahedronGeometry(0.32), glow("#f2c74a", 3));
-    beacon.position.set(bx, 3.4, bz);
-    beacon.visible = false;
-    group.add(beacon);
-    beacons.push(beacon);
     if (front.kind === "home") {
       const pad = pads[pick(homes, front.which)]();
       const [px, pz] = aroundCourt(front.court, angle, court.face);
@@ -175,24 +124,25 @@ export function createTown(tapes: readonly Tape[]): Town {
       moving.push(pad);
       return;
     }
+    const shop = front.kind === "store" || front.kind === "gym";
     const sign = neonSign(
       front.sign,
       at % 2 === 0 ? "#ff7ab0" : "#7ff0e0",
-      4.2,
+      shop ? 5 : 4.2,
     );
-    const [sx, sz] = aroundCourt(front.court, angle, court.face - 0.1);
-    sign.position.set(sx, front.kind === "park" ? 2.6 : 3.75, sz);
+    const [sx, sz] = aroundCourt(front.court, angle, court.face - 0.12);
+    sign.position.set(sx, front.kind === "park" ? 2.6 : shop ? 4.9 : 3.75, sz);
     faceIn(sign, angle);
-    neons.push(sign);
     group.add(sign);
     if (front.kind === "park" && front.which === 1) group.add(createSparring());
-    else if (front.kind === "park") {
-      const park = front.which === 2 ? createHoverPark() : createPark(at);
+    else if (front.kind === "park" && front.which === 2) {
+      const park = createHoverPark();
       group.add(park.group);
       moving.push(park);
-    } else if (front.kind === "gym" && front.which === 3) {
-      const studio = studioFront(at, pick(paints, at));
-      group.add(studio.group, doorLamps(at));
+    } else if (front.kind === "park") group.add(createPark(at));
+    else if (front.kind === "gym" && front.which === 3) {
+      const studio = studioFront(at, ownClay("#4a1f3a", { prints: 0.06 }));
+      group.add(studio.group);
       moving.push(studio);
     } else if (front.kind === "trail" || front.kind === "metro") {
       const down = front.kind === "metro";
@@ -201,21 +151,73 @@ export function createTown(tapes: readonly Tape[]): Town {
       const pad = shuttlePad(at);
       group.add(pad.group);
       moving.push(pad);
-    } else {
-      group.add(storeFront(at, pick(paints, at), tapes), doorLamps(at));
+    } else if (front.kind === "store" && front.which === 3)
+      group.add(tapeWall(at, tapes));
+  });
+  // Each district's name, both ways on the gate over the way in.
+  courts.forEach((one, at) => {
+    for (const side of [-1, 1]) {
+      const name = neonSign(one.name, pick(districtHues, at), 5.6);
+      const along = gateAlong + side * 0.17;
+      name.position.set(
+        Math.cos(one.angle) * along,
+        5.22,
+        Math.sin(one.angle) * along,
+      );
+      faceIn(name, one.angle);
+      if (side > 0) name.rotation.y += Math.PI;
+      group.add(name);
     }
   });
-  // Each district's name, high over the way in from the plaza, facing the camera.
-  courts.forEach((one, at) => {
-    const name = neonSign(one.name, pick(districtHues, at), 6);
-    name.position.set(
-      Math.cos(one.angle) * (court.far - court.walk),
-      6.2,
-      Math.sin(one.angle) * (court.far - court.walk),
-    );
-    group.add(name);
+  return moving;
+}
+
+export function createTown(tapes: readonly Tape[], quality: Quality): Town {
+  const group = new Group();
+  group.name = "town";
+  const land = landPicture();
+  const sky = createSky();
+  const spire = createSpire();
+  const traffic = createTraffic();
+  const mountain = createMountain();
+  const billboards = createBillboards();
+  const folk = createTownsfolk(quality);
+  const tread = createTread();
+  const city = createCity();
+  const street = createStreetSet();
+  const greenery = createGreenery(quality.amount);
+  const grass = createGrass(land, Math.round(24_000 * quality.amount ** 1.5));
+  group.add(
+    sky,
+    createLand(),
+    createSea(land),
+    city.mesh,
+    createShops(city.paint),
+    street.group,
+    greenery.group,
+    grass.mesh,
+    mountain.group,
+    billboards.group,
+    folk.group,
+    tread.group,
+    spire.group,
+    traffic.group,
+  );
+  const standing = group.children.length;
+  const moving = [spire, traffic, ...dressFronts(group, tapes)];
+  const watch = createWatch([
+    ...greenery.herds,
+    ...street.herds,
+    partsOf(group.children.slice(standing)),
+  ]);
+  const beacons = fronts.map((_, at) => {
+    const [bx, bz] = doorAt(at);
+    const beacon = new Mesh(new OctahedronGeometry(0.32), glow("#f2c74a", 3));
+    beacon.position.set(bx, 3.4, bz);
+    beacon.visible = false;
+    group.add(beacon);
+    return beacon;
   });
-  // The gold ring on the player's own start pad.
   const mine = new Mesh(
     new TorusGeometry(1.3, 0.09, 8, 40),
     glow("#f2c74a", 2.4),
@@ -223,41 +225,42 @@ export function createTown(tapes: readonly Tape[]): Town {
   mine.rotation.x = -Math.PI / 2;
   mine.position.y = 0.12;
   group.add(mine);
+  const at = { x: 0, z: 0 };
+  let day = daylightAt(hourAt(0));
   return {
+    day: () => day,
+    fight: billboards.show,
+    folk,
     group,
+    lift: spire.lift,
+    look: watch.look,
     light(lit) {
-      beacons.forEach((beacon, at) => {
-        beacon.visible = lit.includes(at);
+      beacons.forEach((beacon, index) => {
+        beacon.visible = lit.includes(index);
       });
     },
-    fight: billboards.show,
-    lift: spire.lift,
     mountain,
     near(x, z) {
-      spire.group.visible = !(Math.abs(x) < 6 && z < 0 && z > -15);
+      at.x = x;
+      at.z = z;
+      grass.near(x, z);
     },
-    update(time) {
-      folk.update(time);
-      for (const part of moving) part.update(time);
-      beacons.forEach((beacon, at) => {
-        beacon.position.y = 3.4 + Math.sin(time * 3 + at) * 0.18;
-        beacon.rotation.y = time * 2;
-      });
-      mine.scale.setScalar(1 + Math.sin(time * 3) * 0.08);
-      // A sign now and then stutters, the way old neon does.
-      neons.forEach((sign, at) => {
-        sign.visible =
-          Math.sin(time * 13 + at * 7) > -0.97 ||
-          Math.floor(time * 3 + at) % 5 !== 0;
-      });
-    },
+    tread,
     set(home) {
       const [x, z] = doorAt(frontOf("home", home));
       mine.position.x = x;
       mine.position.z = z;
-      paints.forEach((paint, at) =>
-        paint.color.set(pick(tints, (home + at) % tints.length)),
-      );
+    },
+    update(time) {
+      day = daylightAt(hourAt(time));
+      letIn(day, time);
+      for (const part of moving) part.update(time);
+      street.update(time, at.x, at.z);
+      beacons.forEach((beacon, index) => {
+        beacon.position.y = 3.4 + Math.sin(time * 3 + index) * 0.18;
+        beacon.rotation.y = time * 2;
+      });
+      mine.scale.setScalar(1 + Math.sin(time * 3) * 0.08);
     },
   };
 }

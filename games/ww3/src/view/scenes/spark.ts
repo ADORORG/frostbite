@@ -11,6 +11,7 @@ import {
   SpriteMaterial,
 } from "three";
 
+import { createAir } from "../air.ts";
 import { paintedTexture } from "../canvas.ts";
 
 import type { Way } from "./gate-path.ts";
@@ -19,7 +20,6 @@ import type { Way } from "./gate-path.ts";
 // fading light behind it along its way, and a light of its own that washes the rock and crystals it passes. Waiting at the doors it
 // bobs with its trail drawn in; coming down to open into the hologram it swells and fades out into it.
 
-const trailLength = 28;
 const light = (colour: string, opacity: number): MeshBasicMaterial =>
   new MeshBasicMaterial({
     blending: AdditiveBlending,
@@ -77,8 +77,9 @@ export function createSpark(): Spark {
   const glow = new PointLight("#9ff6ff", 30, 26, 1.6);
   const dot = new SphereGeometry(0.07, 6, 4);
   const sparkles = new InstancedMesh(dot, light("#e8ffff", 0.9), 6);
-  const trail = new InstancedMesh(dot, light("#9ff6ff", 0.7), trailLength);
-  group.add(core, halo, glow, sparkles, trail);
+  const trail = createAir(420, true);
+  let then = -1;
+  group.add(core, halo, glow, sparkles, trail.points);
   const place = new Object3D();
   return {
     group,
@@ -109,16 +110,22 @@ export function createSpark(): Spark {
         sparkles.setMatrixAt(n, place.matrix);
       }
       sparkles.instanceMatrix.needsUpdate = true;
-      for (let n = 0; n < trailLength; n += 1) {
-        place.position.copy(way.at(u - (n + 1) * way.step * tail));
-        place.position.y += Math.sin(time * 6 + n) * 0.05;
-        place.scale.setScalar(
-          Math.max(0.05, 2.2 * (1 - n / trailLength)) * tail * shown,
+      // What it leaves hanging behind it, thickest just after it has gone by.
+      const dt = then < 0 ? 0 : Math.max(0, Math.min(0.1, time - then));
+      then = time;
+      const many = Math.round(dt * 130 * tail * shown);
+      for (let n = 0; n < many; n += 1) {
+        const back = way.at(u - (n / Math.max(1, many)) * way.step * 2);
+        trail.puff(
+          "mote",
+          [back.x, back.y, back.z],
+          [0, 0.25, 0],
+          1,
+          0.35,
+          n % 3 === 0 ? "#ffffff" : "#9ff6ff",
         );
-        place.updateMatrix();
-        trail.setMatrixAt(n, place.matrix);
       }
-      trail.instanceMatrix.needsUpdate = true;
+      trail.update(dt * 3);
     },
   };
 }

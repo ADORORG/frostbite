@@ -87,7 +87,7 @@ export function shopCard(
     el("p", "", shelves),
     el("p", "", `${shopWords.dun} ${road.dun.toLocaleString("en-US")}`),
   );
-  const actions = el("div", "actions");
+  const actions = el("div", "choices");
   actions.append(
     offer(road, store, choose),
     button(shopWords.leave, () => choose(shopping.leave), "primary"),

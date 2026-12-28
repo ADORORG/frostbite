@@ -1,24 +1,26 @@
 import {
   AdditiveBlending,
-  BoxGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
-  TorusGeometry,
+  PointLight,
 } from "three";
 
-import { clay, metal } from "../clay.ts";
-import { createCave, gateScale } from "./gate-cave.ts";
+import { createAir } from "../air.ts";
+import { lettering, paintedTexture } from "../canvas.ts";
+import { createFlames, flicker } from "../flames.ts";
+import { createCave } from "./gate-cave.ts";
+import { beamHigh, createDoors, doorHigh, gateAt, span } from "./gate-doors.ts";
 import { holoAt } from "./gate-path.ts";
-import { createSymbols, span, top } from "./gate-symbols.ts";
-import { createSpark, type SparkMoment } from "./spark.ts";
+import { createSymbols } from "./gate-symbols.ts";
 import { createHologram } from "./hologram.ts";
+import { createSpark, type SparkMoment } from "./spark.ts";
 
-// The Fate Gate: a huge arched gate of gold-banded stone in a cyber cave (`gate-cave.ts`), twenty-one symbols set round its arch and
-// down its pillars (`gate-symbols.ts`), so big a person walking up to it comes no higher than its lowest symbol. The symbols sleep dark
-// until the way in wakes them; the one the player is on bulges out; when fate is asked the doors swing open on a flood of light and the
-// wrestler fate has picked walks out of it.
+// The Fate Gate at the end of its cave (`gate-cave.ts`): the colossal doors between their towers (`gate-doors.ts`), fires roaring on top and
+// at their feet, the twenty-one symbols cut in the stone round them (`gate-symbols.ts`), so big a person walking up to it comes no higher
+// than its lowest hinge. When fate is asked the doors groan open on a flood of light, dust pouring off them, and the wrestler fate has
+// picked walks out of it.
 
 export interface GateMoment {
   // The symbol picked out (-1 for none), and how far open the doors are (0 to 1).
@@ -30,6 +32,8 @@ export interface GateMoment {
   // How far the symbols have come to life (0 to 1), and seconds since fate was asked (below 0 before).
   readonly wake: number;
   readonly picked: number;
+  // Where the camera is down the way (z), for the torches by it to light it.
+  readonly eye?: number;
 }
 
 export interface Gate {
@@ -37,33 +41,36 @@ export interface Gate {
   update(time: number, now: GateMoment): void;
 }
 
+const top = doorHigh + beamHigh + 3.6;
+const fires = [-1, 1].flatMap((side) => [
+  { high: 8.4, wide: 5, x: side * (span + 0.4), y: top, z: gateAt },
+  { high: 3.6, wide: 2.1, x: side * 9.4, y: 1.7, z: gateAt + 9.5 },
+]);
+
 export function createGate(): Gate {
-  const outer = new Group();
-  const hologram = createHologram();
-  const cave = createCave();
-  const spark = createSpark();
-  outer.add(cave.group, hologram.group, spark.group);
   const group = new Group();
-  group.scale.setScalar(gateScale);
-  outer.add(group);
-  const stone = clay("#4a3a5a", { prints: 0.08 });
-  const gold = metal("#f2c74a");
-  const symbols = createSymbols(group);
-  for (const side of [-1, 1]) {
-    const pillar = new Mesh(new BoxGeometry(1.7, top, 1.7), stone);
-    pillar.position.set(side * span, top / 2, -4);
-    pillar.castShadow = true;
-    group.add(pillar);
-  }
-  const arch = new Mesh(new TorusGeometry(span, 0.85, 10, 32, Math.PI), stone);
-  arch.position.set(0, top, -4);
-  group.add(arch);
-  const band = new Mesh(new TorusGeometry(span, 0.16, 8, 32, Math.PI), gold);
-  band.position.set(0, top, -3.15);
-  group.add(band);
-  // The light behind the doors.
+  const cave = createCave();
+  const doors = createDoors();
+  const hologram = createHologram();
+  const spark = createSpark();
+  const flames = createFlames(fires);
+  const embers = createAir(320, true);
+  const dust = createAir(260, false);
+  const heat = new PointLight("#ff5a1a", 0, 16, 1.4);
+  const symbols = createSymbols(group, heat);
+  // The fires' light on the stone and the wood, and the light behind the doors.
+  const lamps = [-1, 1].map((side) => {
+    const lamp = new PointLight("#ffa05a", 0, 60, 1.35);
+    lamp.position.set(side * 9.2, 5.5, gateAt + 10.5);
+    group.add(lamp);
+    return lamp;
+  });
+  const low = new PointLight("#ff9a4a", 0, 30, 1.4);
+  low.position.set(0, 4, gateAt + 11);
+  const beyond = new PointLight("#ffe2a8", 0, 80, 1);
+  beyond.position.set(0, 9, gateAt - 3);
   const light = new Mesh(
-    new PlaneGeometry(span * 1.7, top + span),
+    new PlaneGeometry(span * 2 - 4, doorHigh + 1),
     new MeshBasicMaterial({
       blending: AdditiveBlending,
       color: "#ffe9b0",
@@ -72,32 +79,59 @@ export function createGate(): Gate {
       transparent: true,
     }),
   );
-  light.position.set(0, (top + span) / 2, -4.6);
-  group.add(light);
-  const leaf = span - 0.85;
-  const doors = [-1, 1].map((side) => {
-    const hinge = new Group();
-    hinge.position.set(side * leaf, 0, -4);
-    const door = new Mesh(
-      new BoxGeometry(leaf, top + span * 0.8, 0.35),
-      metal("#5a4a2a"),
-    );
-    door.position.set((-side * leaf) / 2, (top + span * 0.8) / 2, 0);
-    door.castShadow = true;
-    hinge.add(door);
-    for (let stud = 0; stud < 4; stud += 1) {
-      const bar = new Mesh(new BoxGeometry(leaf * 0.9, 0.18, 0.1), gold);
-      bar.position.set((-side * leaf) / 2, 1.6 + stud * 2.4, 0.22);
-      hinge.add(bar);
-    }
-    group.add(hinge);
-    return { hinge, side };
+  light.position.set(0, doorHigh / 2, gateAt - 2.4);
+  // The show's mark, cut into the block over the beam.
+  const markPaint = new MeshBasicMaterial({
+    fog: false,
+    map: paintedTexture(512, 176, (ink, w, h) => {
+      ink.clearRect(0, 0, w, h);
+      lettering(
+        ink,
+        "WW3",
+        w / 2,
+        h / 2 + 4,
+        158,
+        "#ffb45a",
+        "Impact, 'Arial Black', sans-serif",
+      );
+    }),
+    transparent: true,
   });
+  const mark = new Mesh(new PlaneGeometry(10.6, 3.6), markPaint);
+  mark.position.set(0, doorHigh + beamHigh + 2.05, gateAt + 2.95);
+  group.add(
+    cave.group,
+    doors.group,
+    hologram.group,
+    spark.group,
+    flames.mesh,
+    embers.points,
+    dust.points,
+    heat,
+    low,
+    beyond,
+    light,
+    mark,
+  );
+  let then = -1;
+  let owed = 0;
+  let was = -1;
   return {
-    group: outer,
+    group,
     update(time, now) {
       const { holo, hover, open, picked, wake } = now;
-      cave.update(time);
+      const dt = then < 0 ? 0 : Math.max(0, Math.min(0.1, time - then));
+      then = time;
+      cave.update(time, now.eye ?? 20);
+      flames.update(time, 1.1);
+      lamps.forEach((lamp, n) => {
+        // (The doors fall back into the dark as the hologram comes up before them.)
+        lamp.intensity =
+          150 * flicker(time, n * 3) * (1 - 0.74 * holo * (1 - open));
+      });
+      // (Lit once the title over the doors has gone.)
+      markPaint.opacity = 0.1 + 0.9 * holo;
+      low.intensity = 26 * flicker(time, 7) * (1 - 0.8 * holo);
       spark.update(now.spark, time);
       hologram.update(
         time,
@@ -109,12 +143,40 @@ export function createGate(): Gate {
         },
         holoAt,
       );
-      for (const { hinge, side } of doors)
-        hinge.rotation.y = side * open * 1.35;
-      light.material.opacity = 0.15 + open * 0.85;
+      doors.open(open, time);
+      light.material.opacity = 0.06 + 0.7 * open ** 1.4;
+      beyond.intensity = open * 240;
+      mark.material.color.setScalar(
+        0.5 + wake * 1.2 + 0.12 * Math.sin(time * 9),
+      );
       symbols.update(time, { hover, picked, wake });
+      // Embers off the fires; fire spat from the symbol the player moves to; dust off the doors as they go.
+      owed += dt * 26;
+      while (owed > 1) {
+        owed -= 1;
+        const fire = fires[Math.floor(time * 31 + owed * 7) % fires.length];
+        if (fire !== undefined)
+          embers.puff(
+            "ember",
+            [fire.x, fire.y + fire.high * 0.4, fire.z],
+            [0.4, 2.2, 0.8],
+            1,
+            fire.wide * 0.7,
+          );
+      }
+      if (hover !== was && wake >= 1 && hover >= 0) {
+        const [x, y, z] = symbols.at(hover);
+        embers.puff("spark", [x, y, z + 0.6], [0, 1.4, 4], 36, 4.2, "#ff9a3a");
+        embers.puff("ember", [x, y, z + 0.6], [0, 0.8, 2.4], 16, 2);
+        dust.puff("dust", [x, y - 0.8, z], [0, -1.2, 1.6], 8, 1.2);
+      }
+      was = hover;
+      if (open > 0 && open < 0.95) {
+        dust.puff("dust", [0, 0.4, gateAt + 2.5], [0, 0.6, 5], 2, 9);
+        dust.puff("dust", [0, doorHigh, gateAt + 1.5], [0, -2.4, 1.4], 1, 11);
+      }
+      embers.update(dt);
+      dust.update(dt);
     },
   };
 }
-
-export { gateScale } from "./gate-cave.ts";

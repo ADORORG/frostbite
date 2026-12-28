@@ -1,5 +1,5 @@
-// The town as a place to walk (the map itself, its districts and their fronts, is `town-map.ts`; finding the way across it is
-// `paths.ts`): the rooms inside a store or the home, and every spot where something can be done: a door, a neighbour to talk to, the
+// The town as a place to walk (the map itself, its districts and their fronts, is `town-map.ts`; finding the way about it is
+// `nav.ts`): the rooms inside a store or the home, and every spot where something can be done: a door, a neighbour to talk to, the
 // counter, the TV, the bed, the way back out. The view builds the town from these, and the page walks it, so the two always agree. None
 // of it is in the rules: walking decides nothing; going through a door makes the choice the Road records.
 
@@ -18,7 +18,6 @@ export {
   padSigns,
   plaza,
   storeNames,
-  walkable,
   type Court,
   type District,
   type Front,
@@ -34,7 +33,7 @@ export interface Bounds {
   readonly maxZ: number;
 }
 
-// The rooms, as boxes (the town is wherever `walkable` says).
+// The rooms, as boxes (outdoors, the whole island is open: `land.ts`, `solids.ts`).
 export const rooms: Readonly<Record<Exclude<Where, "town">, Bounds>> = {
   home: { maxX: 5.8, maxZ: 4.4, minX: -5.8, minZ: -1.2 },
   store: { maxX: 5.6, maxZ: 4.4, minX: -5.6, minZ: -1.6 },

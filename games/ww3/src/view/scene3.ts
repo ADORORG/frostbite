@@ -7,6 +7,8 @@ export interface Stroll {
   readonly z: number;
   readonly yaw: number;
   readonly look: number;
+  // How far down the camera looks (radians).
+  readonly tilt?: number;
   readonly moving: boolean;
   // Sitting to meditate rather than standing or walking.
   readonly sitting?: boolean;
@@ -48,6 +50,8 @@ export type Scene3 =
       readonly arrived?: number;
       // Once the main event is made: the player and the top contender, on every billboard.
       readonly fight?: readonly [number, number];
+      // How well known the player is, 0 to 1, for the townsfolk to go by.
+      readonly fame?: number;
     }
   | {
       readonly kind: "store";

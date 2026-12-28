@@ -35,3 +35,18 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`,
 };
+
+// Put before the glow: a point that came out as no number at all, or endlessly bright, would be spread by it over the whole picture and
+// black it out, so each such point is put right first.
+export const mendShader = {
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tDiffuse;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      bvec4 whole = equal(c, c);
+      gl_FragColor = all(whole) ? vec4(clamp(c.rgb, 0.0, 60.0), 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+    }`,
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader:
+    "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+};

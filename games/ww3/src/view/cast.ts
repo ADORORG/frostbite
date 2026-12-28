@@ -1,4 +1,4 @@
-import type { Group } from "three";
+import type { Group, Vector3 } from "three";
 
 import type { Wrestler } from "../roster/index.ts";
 import { createAnimator, type Act, type Animator } from "./body/animate.ts";
@@ -8,6 +8,8 @@ import type { Quality } from "./quality.ts";
 
 // Everyone on screen: a body and its animator for each, made when first needed and let go when a scene no longer shows them, eased
 // toward where the rules (or a scene's choreography) put them each frame.
+
+const tooFar = 60;
 
 export interface Actor {
   readonly body: Body;
@@ -49,7 +51,8 @@ export interface Cast {
   ): void;
 }
 
-export function createCast(world: Group, quality: Quality): Cast {
+// `eye` is where the camera is: nobody so far from it that they are a speck is drawn.
+export function createCast(world: Group, quality: Quality, eye: Vector3): Cast {
   const detail =
     quality.amount >= 0.8 ? 1.5 : quality.amount >= 0.5 ? 1.9 : 2.5;
   const actors = new Map<string, Actor>();
@@ -67,12 +70,10 @@ export function createCast(world: Group, quality: Quality): Cast {
     actor(key, wrestler, bling) {
       const known = actors.get(key);
       if (known !== undefined) return known;
-      // A crowd's people (keys "crowd:…") are built coarser: many of them, and never the one the camera is on.
-      const lite = key.startsWith("crowd:");
       const body = createBody(wrestler, {
-        amount: lite ? Math.min(quality.amount, 0.4) : quality.amount,
+        amount: quality.amount,
         bling,
-        detail: lite ? 2.5 : detail,
+        detail,
       });
       world.add(body.group);
       const made = {
@@ -98,6 +99,7 @@ export function createCast(world: Group, quality: Quality): Cast {
       const speed = dt > 0 ? moved / dt : 0;
       actor.x = x;
       actor.z = z;
+      actor.body.group.visible = Math.hypot(x - eye.x, z - eye.z) < tooFar;
       if (face !== null) {
         let delta = yawOf(face) - actor.yaw;
         while (delta > Math.PI) delta -= Math.PI * 2;
@@ -110,7 +112,7 @@ export function createCast(world: Group, quality: Quality): Cast {
       const gait = walking ? (speed > 3.2 ? 2 : 1) : (act.gait ?? 0);
       actor.animator.update(
         dt,
-        { ...act, gait, stride: act.stride ?? actor.stride },
+        { ...act, gait, speed, stride: act.stride ?? actor.stride },
         x,
         z,
         actor.yaw + turn,

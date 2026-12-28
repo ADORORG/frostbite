@@ -62,9 +62,9 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
   const overlay = createOverlay(() => explorer.use());
   const news = createNews(overlay);
   const callOut = createCallOut(overlay, (choice) => choose(choice));
-  // Tapping the small map heads for the door nearest where it was tapped.
-  onMapTap(overlay.map.root, walker, (at) => {
-    if (road !== null) route.to(walker, at);
+  // Tapping the small map heads for the door tapped, or wherever else on the island it was.
+  onMapTap(overlay.map.root, walker, (point) => {
+    if (road !== null) route.to(walker, point);
   });
   const choose = (choice: number): boolean =>
     session?.choose(choice).ok === true;
@@ -127,6 +127,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
       ...(dancing === null ? {} : { dance: dancing }),
       look: view.now(),
       moving: walker.moving,
+      tilt: view.tilt(),
       sitting,
       x: walker.x,
       yaw: walker.yaw,
@@ -187,7 +188,7 @@ export function createExplorer(options: AppOptions, shared: Shared): Explorer {
         const stick = options.hands.stick();
         if (stick !== noStick || walker.where !== "town") route.stop();
         if (!route.step(walker, dt)) walk(walker, stick, dt, view.now());
-        view.follow(walker, dt);
+        view.follow(walker, dt, options.hands.turned());
         if (walker.moving) dancing = null;
         const room = walker.where === "town" ? null : rooms[walker.where];
         const out =

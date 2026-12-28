@@ -1,5 +1,4 @@
 import {
-  CapsuleGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
@@ -8,19 +7,16 @@ import {
   PlaneGeometry,
   Shape,
   ShapeGeometry,
-  SphereGeometry,
   TorusGeometry,
   type Material,
 } from "three";
 
 import { lettering, paintedTexture } from "../canvas.ts";
-import { clay, glow, ownClay } from "../clay.ts";
+import { glow } from "../clay.ts";
 import { createPenthouse } from "./penthouse.ts";
 
-// The hometown's architecture: futuristic and soft, with no hard corner anywhere. Each front is a sweep of curved wall following the
-// ring, with arched doors and round windows, and behind it towers like river stones stood on end, banded by glowing rings and capped
-// with domes; at the centre of the plaza rises the spire, a stack of swelling forms wound round with light. Everything faces the
-// centre: a part placed at an angle round the ring turns to look in.
+// Pieces of the town's building shared by its fronts: arches, curved walls, neon signs, and what turns round the tower on the plaza. A part
+// placed at an angle round a court turns to look in at its middle.
 
 // Turns an object placed at (cos a, sin a) on the ring to face the centre.
 export function faceIn(part: { rotation: { y: number } }, angle: number): void {
@@ -91,43 +87,8 @@ export function curvedWall(
   return made;
 }
 
-// A tower behind a front: a tall rounded stone with glowing rings round it and a dome on top, `tall` metres high.
-export function tower(
-  x: number,
-  z: number,
-  tall: number,
-  paint: Material,
-  ring: string,
-): Group {
-  const made = new Group();
-  const radius = 1.4 + (tall % 3) * 0.4;
-  const body = new Mesh(
-    new CapsuleGeometry(radius, Math.max(0.1, tall - radius * 2), 6, 20),
-    paint,
-  );
-  body.position.y = tall / 2;
-  body.castShadow = true;
-  made.add(body);
-  for (let band = 0; band < 3; band += 1) {
-    const glowRing = new Mesh(
-      new TorusGeometry(radius + 0.15, 0.08, 6, 32),
-      glow(ring, 1.6),
-    );
-    glowRing.rotation.x = Math.PI / 2;
-    glowRing.position.y = tall * (0.35 + band * 0.2);
-    made.add(glowRing);
-  }
-  const dome = new Mesh(
-    new SphereGeometry(radius * 0.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    glow(ring, 0.6),
-  );
-  dome.position.y = tall - 0.1;
-  made.add(dome);
-  made.position.set(x, 0, z);
-  return made;
-}
-
-// The plaza's spire: swelling forms stacked high, wound with rings of light, a crown that turns, and the town's name lit round it.
+// What goes round the tower on the plaza (its walls are drawn with the shops': `shops.ts`): rings of light rising and falling, a crown that
+// turns, the show's name going round it, the penthouse on top and the glass elevator up its face.
 export function createSpire(): {
   readonly group: Group;
   lift(rise: number): void;
@@ -137,26 +98,13 @@ export function createSpire(): {
   // On top, the penthouse and its roof deck; up the south face, its glass elevator (`penthouse.ts`).
   const penthouse = createPenthouse();
   group.add(penthouse.group);
-  const stone = ownClay("#3a2a5a", { prints: 0.08 });
-  const forms: readonly (readonly [number, number, number])[] = [
-    [3.2, 4, 2.2],
-    [2.4, 6, 7.6],
-    [1.7, 6, 13.4],
-    [1.1, 6, 18.8],
-  ];
-  for (const [radius, tall, y] of forms) {
-    const form = new Mesh(new CapsuleGeometry(radius, tall, 8, 24), stone);
-    form.position.y = y;
-    form.castShadow = true;
-    group.add(form);
-  }
   const rings: Mesh[] = [];
   for (let at = 0; at < 6; at += 1) {
     const lit = new Mesh(
-      new TorusGeometry(3.6 - at * 0.45, 0.12, 8, 48),
+      new TorusGeometry(3.5, 0.06, 8, 64),
       glow(at % 2 === 0 ? "#7ff0e0" : "#ff7ab0", 2),
     );
-    lit.position.y = 3 + at * 3.4;
+    lit.position.y = 5.4 + at * 2.9;
     lit.rotation.x = Math.PI / 2;
     group.add(lit);
     rings.push(lit);
@@ -173,7 +121,7 @@ export function createSpire(): {
     lettering(ink, "WW3 · GENESIS MANIA", w / 2, h / 2, 54, "#f2c74a");
   });
   const banner = new Mesh(
-    new CylinderGeometry(3.7, 3.7, 1.3, 48, 1, true),
+    new CylinderGeometry(3.62, 3.62, 1.3, 48, 1, true),
     new MeshBasicMaterial({
       color: "#ffffff",
       fog: false,
@@ -183,12 +131,6 @@ export function createSpire(): {
   );
   banner.position.y = 10.5;
   group.add(banner);
-  const base = new Mesh(
-    new CylinderGeometry(5.2, 5.8, 0.5, 48),
-    clay("#5a5468", { prints: 0.1 }),
-  );
-  base.position.y = 0.25;
-  group.add(base);
   return {
     group,
     lift: penthouse.lift,
@@ -196,7 +138,7 @@ export function createSpire(): {
       penthouse.update(time);
       rings.forEach((lit, at) => {
         lit.rotation.z = time * (0.3 + at * 0.1) * (at % 2 === 0 ? 1 : -1);
-        lit.position.y = 3 + at * 3.4 + Math.sin(time * 0.8 + at) * 0.25;
+        lit.position.y = 5.4 + at * 2.9 + Math.sin(time * 0.8 + at) * 0.25;
       });
       crown.rotation.x = Math.PI / 2 + Math.sin(time * 0.6) * 0.3;
       crown.rotation.z = time * 0.7;

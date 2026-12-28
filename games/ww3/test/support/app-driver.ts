@@ -1,3 +1,4 @@
+import { hiddenOnPhones } from "./phone-names.ts";
 import { createApp, type App } from "../../src/app.ts";
 import type { EffectName } from "../../src/audio.ts";
 import { noStick } from "../../src/rules/constants.ts";
@@ -23,6 +24,8 @@ export interface Driven {
   // The Road as it stood at the last frame.
   road: RoadState | null;
   stick: number;
+  // Turns of the camera to come, one for each frame it is asked for.
+  readonly turned: (readonly [number, number])[];
   paused: boolean;
   mode: string;
   time: number;
@@ -58,9 +61,11 @@ export function driveApp(show: Show | null, seed = 7, legends = false): Driven {
         return Promise.resolve();
       },
       hands: {
+        lookOn: () => undefined,
         pad: () => undefined,
         poll: () => undefined,
         stick: () => driven.stick,
+        turned: () => driven.turned.splice(0, 1)[0] ?? [0, 0],
       },
       hud,
       legends: () => legends,
@@ -122,10 +127,13 @@ export function driveApp(show: Show | null, seed = 7, legends = false): Driven {
         driven.time += dt;
         driven.app.frame(dt, driven.time);
       }
+      const lost = hiddenOnPhones(ui);
+      if (lost !== null) throw new Error(`Hidden on a phone: ${lost}`);
     },
     sounds: [],
     stick: noStick,
     time: 0,
+    turned: [],
     title() {
       driven.run(1);
       driven.app.key("enter");

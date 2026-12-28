@@ -6,6 +6,7 @@ import {
 import { homeOf } from "./app-spots.ts";
 import { venue } from "./rules/match/props.ts";
 import { brawledToday, challengerOf } from "./rules/road/brawl.ts";
+import { popularity } from "./rules/road/fame.ts";
 import type { RoadState } from "./rules/road/types.ts";
 import { blingOn } from "./ui/road.ts";
 import type { Scene3, Stroll } from "./view/scene3.ts";
@@ -92,6 +93,8 @@ export function walkScene(
     ...base,
     ...fightOf(now),
     arrived,
+    // The townsfolk know a face they have seen on the posters: well known at three hundred.
+    fame: Math.min(1, popularity(now) / 300),
     home: homeOf(now),
     kind: "town",
     lit,

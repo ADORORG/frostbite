@@ -23,7 +23,9 @@
 .card p {
   margin: 0.35rem 0;
 }
-.actions {
+/* (Not `actions`: the SDK's phone layout keeps that name for Start and Pause, and hides every other button in it on a touch screen.) */
+.actions,
+.choices {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -117,13 +119,13 @@
   align-items: center;
   gap: 0.4rem;
 }
-.meter {
+.gauge {
   block-size: 0.55rem;
   background: rgba(0, 0, 0, 0.45);
   border-radius: 999px;
   overflow: hidden;
 }
-.meter .fill {
+.gauge .fill {
   block-size: 100%;
   inline-size: 0;
   background: var(--gold);
@@ -137,13 +139,13 @@
   margin-block: 0.25rem;
 }
 /* Each answer on a card shows its number key. */
-.card .actions {
+.card .choices {
   counter-reset: answer;
 }
-.card .actions button {
+.card .choices button {
   counter-increment: answer;
 }
-.card .actions button::before {
+.card .choices button::before {
   content: counter(answer) " · ";
   opacity: 0.55;
 }

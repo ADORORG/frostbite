@@ -171,7 +171,8 @@ export function createRings(): Group {
     const length = Math.hypot(mx - ax, mz - az) * 2 - ropeRadius * 2 + 0.4;
     const bridge = new BoxGeometry(walkWidth, deck + 0.12, length);
     bridge.rotateY(Math.atan2(ux, uz));
-    bridge.translate(mx, -(deck + 0.12) / 2, mz);
+    // A hair under the mats it runs in over, so the two never flicker through each other.
+    bridge.translate(mx, -(deck + 0.12) / 2 - 0.02, mz);
     skirts.push(bridge);
     for (const side of [-1, 1])
       ropeHeights.forEach((y, level) => {

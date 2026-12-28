@@ -17,7 +17,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-import { finishShader } from "./finish.ts";
+import { finishShader, mendShader } from "./finish.ts";
 import type { Quality } from "./quality.ts";
 
 // The stage the arena is drawn on: a WebGL renderer on the page's world canvas, filmic tone mapping, soft shadows from the key light,
@@ -73,7 +73,9 @@ export function createStage(
   );
   const bloom = new UnrealBloomPass(new Vector2(640, 360), 0.32, 0.35, 1.05);
   const finish = new ShaderPass(finishShader);
+  const mend = new ShaderPass(mendShader);
   composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(mend);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   composer.addPass(finish);
@@ -96,6 +98,7 @@ export function createStage(
       }
     renderer.shadowMap.enabled = next.shadows > 0;
     bloom.enabled = next.bloom;
+    mend.enabled = next.bloom;
     resize(size[0], size[1]);
   };
   const resize = (width: number, height: number): void => {

@@ -1,4 +1,4 @@
-import { Group, PerspectiveCamera, Scene, SkinnedMesh } from "three";
+import { Group, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it } from "vitest";
 
 import { soundOf } from "../src/app-scene.ts";
@@ -14,7 +14,8 @@ import {
 } from "../src/rules/match/types.ts";
 import { ringCentres } from "../src/view/arena/layout.ts";
 import { createBrawlSet } from "../src/view/brawl-set.ts";
-import { commutersOf } from "../src/view/commuters.ts";
+import { commutersIn } from "../src/view/commuters.ts";
+import { gatheringAt } from "../src/view/gathering.ts";
 import { localsOf } from "../src/view/locals.ts";
 import { createStores } from "../src/view/scenes/stores.ts";
 import { qualityAt } from "../src/view/quality.ts";
@@ -37,21 +38,12 @@ const brawl = (where: number): MatchState =>
     },
     12,
   );
-// How many whole people the scene holds (each body has a skeleton).
-const bodiesIn = (scene: Scene): number => {
-  let found = 0;
-  scene.traverse((part) => {
-    if (part instanceof SkinnedMesh) found += 1;
-  });
-  return found;
-};
 
 describe("a brawl on the screen", () => {
   it("moves the place under the fight, rings it with onlookers and knocks its things about", () => {
     const scene = new Scene();
     const show = createShow(scene, new PerspectiveCamera(), qualityAt(1));
     const [ringX, ringZ] = ringCentres[0] ?? [0, 0];
-    let gathered = 0;
     for (const where of [venue.subway, venue.arcade]) {
       let match = brawl(where);
       for (let tick = 0; tick < 30; tick += 1) {
@@ -70,7 +62,6 @@ describe("a brawl on the screen", () => {
         show.land([event.crash * 16 + 1, event.smash * 16], match);
         show.frame(1 / 30, 1 + tick / 30, 0.5);
       }
-      gathered = bodiesIn(scene);
       const moved = scene.children
         .flatMap((child) => child.children)
         .some(
@@ -82,7 +73,7 @@ describe("a brawl on the screen", () => {
       expect(moved).toBe(true);
       expect(show.flash()[0]).toBeGreaterThan(0);
     }
-    // Back in the arena: no onlookers, and the places back where they belong.
+    // Back in the arena, the places go back where they belong.
     show.set({
       blings: [1, 2],
       dances: [0, 1],
@@ -90,40 +81,45 @@ describe("a brawl on the screen", () => {
       match: brawl(0),
     });
     show.frame(1 / 30, 3, 0.5);
-    // (The gathering goes home: a dozen fewer people.)
-    expect(bodiesIn(scene)).toBeLessThanOrEqual(gathered - 12);
     expect(soundOf(event.crash * 16)).toBe("slam");
     expect(soundOf(event.smash * 16)).toBe("slam");
   });
 
-  it("gathers a dozen of the town's own round a brawl, facing the fight, never either fighter", () => {
-    const placed: [string, number, number, number, number][] = [];
+  it("gathers a ring of people round a brawl, facing the fight, who roar when something is smashed; none on the roof or in the arena", () => {
     const set = createBrawlSet(
       new Group(),
       { group: new Group(), update: () => undefined },
       createStores([]),
-      (key, who, _bling, _act, x, z, _dt, _turn, yaw) =>
-        placed.push([key, who, x, z, yaw]),
     );
-    const match = brawl(venue.subway);
-    expect(set.people(brawl(0))).toEqual([]);
-    const people = set.people(match);
-    expect(people).toHaveLength(12);
-    const fighting = match.wrestlers.map(({ fighter: who }) => who);
-    for (const [, who] of people) expect(fighting).not.toContain(who);
-    expect(set.frame(match, 1, 0.9, 1 / 30)).toBe(true);
-    expect(placed).toHaveLength(12);
     const [ringX, ringZ] = ringCentres[0] ?? [0, 0];
-    for (const [, , x, z, yaw] of placed) {
-      expect(Math.hypot(x - ringX, z - ringZ)).toBeGreaterThan(3.3);
-      // Facing the middle: a step along the way they face brings them nearer.
-      const nearer = Math.hypot(
-        x + Math.sin(yaw) - ringX,
-        z + Math.cos(yaw) - ringZ,
-      );
-      expect(nearer).toBeLessThan(Math.hypot(x - ringX, z - ringZ));
+    const at = [ringX, ringZ] as const;
+    expect(gatheringAt(brawl(venue.ring), at, 1, 1)).toEqual([]);
+    expect(gatheringAt(brawl(venue.roof), at, 1, 1)).toEqual([]);
+    for (const where of [venue.subway, venue.arcade]) {
+      const match = brawl(where);
+      expect(set.frame(match, 1)).toBe(true);
+      const people = gatheringAt(match, at, 0.1, 1);
+      expect(people).toHaveLength(22);
+      for (const { x, yaw, z } of people) {
+        const far = Math.hypot(x - ringX, z - ringZ);
+        expect(far).toBeGreaterThan(3);
+        // Facing the middle: a step along the way they face brings them nearer.
+        expect(
+          Math.hypot(x + Math.sin(yaw) - ringX, z + Math.cos(yaw) - ringZ),
+        ).toBeLessThan(far);
+      }
+      const doing = (heat: number, smashed: boolean): Set<string> => {
+        const now = structuredClone(match);
+        now.tick = 500;
+        if (smashed) Object.assign(now.props[0] ?? {}, { at: 490 });
+        return new Set(gatheringAt(now, at, heat, 1).map((one) => one.dance));
+      };
+      expect(doing(0, false)).toContain("talkA");
+      expect(doing(1, false)).not.toContain("talkA");
+      expect(doing(0, true)).toContain("cheer");
+      expect(doing(0, true)).not.toContain("talkA");
     }
-    expect(set.frame(null, 1, 0, 1 / 30)).toBe(false);
+    expect(set.frame(null, 1)).toBe(false);
   });
 
   it("has a local waiting to square up on the platform and in the arcade, and nobody where there is none", () => {
@@ -139,15 +135,15 @@ describe("a brawl on the screen", () => {
     } as const;
     // On the platform: the challenger and the commuters; on a ride, a carriage of commuters and no challenger.
     expect(localsOf(under)[0]?.[1]).toBe(challenger);
-    const waiting = commutersOf(under);
-    expect(waiting.length).toBeGreaterThan(3);
-    expect(localsOf({ ...under, challenger: undefined })).toEqual(waiting);
-    const riding = commutersOf({ ...under, ride: 0.5 });
-    expect(localsOf({ ...under, ride: 0.5 })).toEqual(riding);
-    expect(riding[0]?.[0]).not.toBe(waiting[0]?.[0]);
-    expect(commutersOf({ bling: 1, fighter, kind: "home", tier: 1 })).toEqual(
-      [],
-    );
+    const waiting = commutersIn(under, 1);
+    expect(waiting.length).toBeGreaterThan(6);
+    expect(localsOf({ ...under, challenger: undefined })).toEqual([]);
+    const riding = commutersIn({ ...under, ride: 0.5 }, 1);
+    expect(localsOf({ ...under, ride: 0.5 })).toEqual([]);
+    expect(riding.map((one) => one.dance)).toContain("hold");
+    expect(
+      commutersIn({ bling: 1, fighter, kind: "home", tier: 1 }, 1),
+    ).toEqual([]);
     const store = {
       bling: 1,
       challenger,

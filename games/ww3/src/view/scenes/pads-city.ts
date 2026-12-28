@@ -23,20 +23,23 @@ import {
 // the Hype City stoop under its billboard, the Strip motel with its sign on a pole, the stairs down to the Cypherpunk Undercity under a
 // glass canopy with steam rising from the grates, the Foundry's lofts in stacked shipping containers, and the Genesis Vault's bunker.
 
+// (Its walls of glass are drawn with the shops': `shops.ts`.)
 export function exchangeTower(): Pad {
   const group = new Group();
   group.add(
-    part(new CylinderGeometry(3.2, 3.6, 28, 28), metal("#2a3a5a"), 0, 14, -4.2),
-    door("#9fd8ff", 2.2, -0.75),
-    sign("EXCHANGE TOWER", "#9fd8ff", 4, -0.7),
-    light(1.6, "#9fe870", 0, 28.4, -4.2, 0.8),
+    door("#9fd8ff", 2.2, -0.55),
+    sign("EXCHANGE TOWER", "#9fd8ff", 4.9, -0.45),
+    light(1.6, "#9fe870", 0, 28.6, -4.2, 0.8),
   );
-  for (let band = 0; band < 12; band += 1) {
+  for (const [y, hue] of [
+    [4.3, "#9fd8ff"],
+    [28.1, "#f2c74a"],
+  ] as const) {
     const ring = part(
-      new TorusGeometry(3.3 + band * 0.02, 0.07, 6, 40),
-      glow(band === 11 ? "#f2c74a" : "#9fd8ff", 1.4),
+      new TorusGeometry(3.62, 0.09, 6, 48),
+      glow(hue, 1.4),
       0,
-      5 + band * 2,
+      y,
       -4.2,
     );
     ring.rotation.x = Math.PI / 2;
