@@ -8,12 +8,12 @@ import { milestoneIds } from "../src/rules/milestones.ts";
 
 // Each milestone's drawing is a file named for it (`found-kai.svg` is the drawing of `found-kai`), so the staff page can define them all
 // from the folder at once ("Define many milestones" matches a file to a milestone by its name). Each is checked here by the platform's
-// own sanitiser, with the platform's limits (`drawingLimits` in configs/game-admin.ts) and the bytes held to half the ceiling
-// (`maxDrawingBytes` in configs/rewards-policy.ts), so none can be refused there, and each is already in the form the platform keeps.
+// own sanitiser, with the platform's limits (`drawingLimits` in configs/game-admin.ts) and its ceiling in bytes (`maxDrawingBytes` in
+// configs/rewards-policy.ts), so none can be refused there, and each is already in the form the platform keeps.
 const folder = join(import.meta.dirname, "../milestone-arts");
 const policy = {
   maxAttributeLength: 4096,
-  maxBytes: 8192,
+  maxBytes: 16_384,
   maxDepth: 8,
   maxElements: 200,
 };
