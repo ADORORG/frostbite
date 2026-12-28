@@ -11,6 +11,8 @@ export interface Picker {
   // Presses the one picked; false when none is.
   press(): boolean;
   drop(): void;
+  // The stick has gone to something else: on the page (choosing a dragon) what was picked is left, and over a card held up, which it turns, it is kept.
+  leave(): void;
 }
 
 const byId = (id: string): HTMLElement | null => document.getElementById(id);
@@ -53,6 +55,9 @@ export function createPicker(playing: () => boolean): Picker {
   });
   return {
     drop,
+    leave() {
+      if (openOver() === undefined) drop();
+    },
     packed,
     press() {
       const one = picked;

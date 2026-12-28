@@ -157,7 +157,10 @@ export function createController(
             : arrows.down;
     if (way !== arrow) {
       if (arrow !== null) send(arrow, false);
-      if (way !== null) send(way, true);
+      if (way !== null) {
+        to.picker.leave();
+        send(way, true);
+      }
       arrow = way;
       pressAt = time + againAfter;
     } else if (way !== null && time >= pressAt) {

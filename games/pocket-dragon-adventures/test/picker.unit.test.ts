@@ -91,6 +91,22 @@ describe("a card held up, with a controller", () => {
     expect(pressed).toEqual([]);
   });
 
+  it("keeps the highlight while the stick turns the card, and leaves it when the stick chooses a dragon", () => {
+    const { read, tap } = join();
+    const turn = (): void => {
+      read([pad([], [1, 0])], (time += 16));
+      read([pad()], (time += 16));
+    };
+    tap(on);
+    turn();
+    expect(picked()).toBe("examine-share");
+    byId("examine").hidden = true;
+    tap(on);
+    expect(picked()).toBeDefined();
+    turn();
+    expect(picked()).toBeUndefined();
+  });
+
   it("loses the highlight when the player goes over to the keys", () => {
     const { tap } = join();
     tap(on);
