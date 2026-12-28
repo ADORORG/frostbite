@@ -105,7 +105,7 @@ under the readouts, and only once taught; a narrow window also lists only what i
   parts, and the wiring between them.
 - `src/audio.ts`, `src/cues.ts`: sound as data, and which sound (and whether the orange flash) goes with each thing that happens.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays and the run it is published with; the manifest pins its digest.
-- `milestones/`: one drawing for each milestone, in the platform's strict SVG subset, written by `art/milestones.py`.
+- `milestones/`: one drawing for each milestone, in the platform's strict SVG subset, made by `art/drawings/`.
 - `assets/`: the cover (a frame of a run on the Crown, as the game draws it) and the notice for three.js.
 
 ## The art
@@ -119,9 +119,19 @@ two bones hold each point, and writes it all into `src/screen/body/data/cast.jso
     python3 art/sculpt/build.py src/screen/body/data/cast.json [name ...]
 
 The ice, stones, treasure, sea and sky are made in the browser (`src/screen/land/`, `src/screen/things/`) from the rules' own map, so what
-is seen is what is played on. The milestone drawings are made by `art/milestones.py` (plain Python 3) from the modules in
-`art/milestone_art/`; their test checks the drawings it wrote. The test suite has no Blender, so after changing a creature, build it again
-and look at it.
+is seen is what is played on.
+
+`art/drawings/` makes the milestone drawings from the same models, so they show the heroes as they are in the game. `shoot.mjs` stands each
+one up, posed by its own movement, and photographs it; `trace.py` turns a photograph into flat shapes; `scenes.py` says what is in each of
+the twenty-three, and `draw.py` adds the light, the metal frame, the effects and the eyes; `make.py` draws each as finely as fits in 15,400
+of the 16,384 bytes the chain takes:
+
+    pip install vtracer opencv-python-headless pillow numpy
+    node art/drawings/shoot.mjs raw
+    python3 art/drawings/make.py art/drawings/scenes.py milestones
+
+A test puts every drawing through the platform's own checker. A drawing is written to the chain once and cannot be changed, so look at them
+all before defining them. The test suite has no Blender, so after changing a creature, build it again and look at it.
 
 ## How runs are checked
 
