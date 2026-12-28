@@ -1,19 +1,26 @@
-import { Fog, Vector3 } from "three";
+import { Vector3 } from "three";
 
+import { perRound } from "../rules/constants.ts";
 import { leads } from "../rules/leads.ts";
+import { levelAt } from "../rules/levels.ts";
 import type { RunState } from "../rules/types.ts";
-import { ArenaView } from "./arena.ts";
 import { createCameraRig, type CameraRig, type Frame } from "./camera.ts";
 import { Effects } from "./fx.ts";
-import { fadeFlash, showHappening, type Moment } from "./happen.ts";
+import { answersOf, throwSpark } from "./answers.ts";
+import { fadeFlash, type Moment, showHappening } from "./happen.ts";
 import { HazardsView } from "./hazards.ts";
 import { HeroView } from "./hero.ts";
-import type { Models } from "./models/load.ts";
+import { World } from "./world.ts";
+import { footfalls, heroFrame, placeBetween, wasOf } from "./lead.ts";
+import { settle } from "./move/springs.ts";
+import { paintPortrait } from "./portrait.ts";
 import { PropsView } from "./props.ts";
-import { shaderTime, visionDepth } from "./shaders.ts";
+import { shaderTime, visionDepth, wake } from "./shaders.ts";
 import { Snowfall } from "./snow.ts";
-import { headingOfWay, mix, setScene } from "./space.ts";
+import { headingOfWay } from "./space.ts";
 import type { Stage } from "./stage.ts";
+import { Prints } from "./things/prints.ts";
+import { Rubble } from "./things/rubble.ts";
 import { Turntable } from "./turntable.ts";
 
 // The whole screen: the stage, the place of the round, what is in it, the hero, the effects and the camera, all drawn from the rules'
@@ -22,30 +29,19 @@ export interface Shown {
   readonly before: RunState;
   readonly now: RunState;
   readonly share: number;
+  // How plainly the treasure that is left should show itself, 0 to 1 (`ui/lost.ts` says).
+  readonly bright?: number;
 }
-
-const arenaOf = ["arena-floe", "arena-sound", "arena-crown"] as const;
-const heroModel = {
-  hrimm: "hero-hrimm",
-  lumen: "hero-lumen",
-  nib: "hero-nib",
-  pip: "hero-pip",
-  volt: "hero-volt",
-} as const;
-// Each place has its own air: the fog reaches further over the open sound, and the crown's sky is a little violet.
-const air = [
-  { far: 58, near: 20, sky: "#cfe8ff" },
-  { far: 66, near: 24, sky: "#c9e6ff" },
-  { far: 72, near: 24, sky: "#d9d2ff" },
-] as const;
 
 export class GameScreen {
   private readonly camera: CameraRig;
-  private readonly arenas: ArenaView[];
+  private readonly world: World;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
   private readonly fx: Effects;
   private readonly snow: Snowfall;
+  private readonly prints: Prints;
+  private readonly rubble: Rubble;
   private readonly turntable: Turntable;
   private hero: HeroView | null = null;
   private shownRound = -1;
@@ -53,43 +49,32 @@ export class GameScreen {
   private runs = 0;
   private shooting = 0;
   private slow = 1;
-  private ending = false;
+  private film = "";
   private readonly focus = new Vector3();
   private readonly velocity = new Vector3();
   private readonly place = new Vector3();
+  private readonly point = new Vector3();
 
   constructor(
     private readonly stage: Stage,
-    private readonly models: Models,
     private readonly moment: Moment,
     stillness: () => boolean,
   ) {
+    const { scene } = stage;
     this.camera = createCameraRig(stage.camera, stillness);
-    this.arenas = arenaOf.map((name) => {
-      const arena = new ArenaView(models(name));
-      stage.scene.add(arena.group);
-      return arena;
+    this.fx = new Effects(scene);
+    this.world = new World(stage, this.fx, moment.sfx);
+    this.props = new PropsView(scene);
+    this.prints = new Prints(scene);
+    this.hazards = new HazardsView(scene, (x, z, heading, wide) => {
+      if (this.world.ashore(x, z))
+        this.prints.mark(x, z, heading, wide * 1.1, wide * 1.5, 0.3);
     });
-    this.props = new PropsView(stage.scene, models);
-    this.hazards = new HazardsView(stage.scene, models);
-    this.fx = new Effects(stage.scene);
-    this.snow = new Snowfall(stage.scene, 1500);
-    this.turntable = new Turntable(stage.scene, models);
+    this.rubble = new Rubble(scene, (x, z) => this.world.splash(x, z, 0.4));
+    this.snow = new Snowfall(scene, 1500);
+    this.turntable = new Turntable(scene);
     stage.onQuality((quality) => this.snow.setCount(quality.snow));
-    this.showArena(0);
-  }
-
-  private showArena(round: number): void {
-    this.arenas.forEach(
-      (arena, index) => (arena.group.visible = index === round),
-    );
-    const look = air[round] ?? air[0];
-    const fog = this.stage.scene.fog;
-    if (fog instanceof Fog) {
-      fog.near = look.near;
-      fog.far = look.far;
-    }
-    this.stage.sky.color.set(look.sky);
+    this.world.show(0);
   }
 
   // The hero select, looking at hero `index`.
@@ -98,11 +83,17 @@ export class GameScreen {
     this.turntable.choose(index);
     this.hero?.dispose();
     this.hero = null;
-    this.hazards.clear();
+    this.clear();
     this.props.layOut(-1, [], [], []);
     this.shownRound = -1;
-    this.showArena(0);
+    this.world.show(0);
     this.camera.select(this.turntable.front());
+  }
+
+  private clear(): void {
+    this.hazards.clear();
+    this.prints.clear();
+    this.rubble.clear();
   }
 
   // Where on the screen the hero select's hero is to stand: the room its card leaves.
@@ -117,12 +108,12 @@ export class GameScreen {
     this.runs += 1;
     this.turntable.shown = false;
     this.hero?.dispose();
-    this.hero = new HeroView(this.models(heroModel[chosen.id]), chosen);
+    this.hero = new HeroView(chosen);
+    this.hero.land(Math.PI);
     this.stage.scene.add(this.hero.root, this.hero.blob);
     this.lastSeq = -1;
     this.shownRound = -1;
-    this.ending = false;
-    this.camera.chase();
+    this.film = "";
     this.camera.intro();
   }
 
@@ -137,93 +128,160 @@ export class GameScreen {
 
   private idle(dt: number): void {
     this.slow = 1;
-    visionDepth.value += (0 - visionDepth.value) * (1 - Math.exp(-4 * dt));
-    this.turntable.update(dt);
-    for (const arena of this.arenas) arena.update(dt, 1);
+    visionDepth.value += (0 - visionDepth.value) * settle(4, dt);
+    wake.value += (0.55 - wake.value) * settle(2, dt);
+    this.turntable.update(dt, this.stage.camera.position);
     this.focus.copy(this.turntable.front());
+    const eye = this.stage.camera.position;
+    this.world.update(dt, eye, this.focus, [1, 1, 1], false);
     this.camera.update(dt, this.focus, this.velocity.set(0, 0, 0), 0);
     this.stage.aim(this.focus);
     this.snow.update(dt, this.focus, 1);
   }
 
-  private play(
-    dt: number,
-    { before, now, share }: Shown,
-    hero: HeroView,
-  ): void {
+  private play(dt: number, shown: Shown, hero: HeroView): void {
+    const { now } = shown;
     if (now.round !== this.shownRound) {
       this.shownRound = now.round;
-      this.showArena(now.round);
-      this.hazards.clear();
+      this.world.show(now.round);
+      this.clear();
+      hero.land(Math.PI);
     }
-    this.props.layOut(
-      this.runs * 100_000 + now.phaseTick,
-      now.items,
-      now.crates,
-      now.cages,
-    );
-    const tick = now.tick;
-    const p = now.player;
+    const { cages, crates, items, player: p, tick } = now;
+    const laid = this.runs * 100_000 + now.phaseTick;
+    this.props.layOut(laid, items, crates, cages);
     const sees = tick < p.visionUntil;
-    visionDepth.value +=
-      ((sees ? 1 : 0) - visionDepth.value) * (1 - Math.exp(-5 * dt));
+    visionDepth.value += ((sees ? 1 : 0) - visionDepth.value) * settle(5, dt);
     this.slow = 1 - 0.62 * visionDepth.value;
+    const tally = now.tallies[now.round];
+    const shares = [
+      (tally?.crystal ?? 0) / perRound.crystal,
+      (tally?.egg ?? 0) / perRound.egg,
+      (tally?.key ?? 0) / perRound.key,
+    ];
+    const taken = shares.reduce((sum, share) => sum + share, 0) / 3;
+    wake.value += (taken - wake.value) * settle(1.6, dt);
 
+    this.happen(now, hero);
+    this.shooting = Math.max(0, this.shooting - dt);
+    this.move(dt, shown, hero);
+    this.tread(dt, now, hero);
+
+    const over = now.phase === "over";
+    const bright = shown.bright ?? 0;
+    const quick = dt * this.slow;
+    this.props.update(quick, items, crates, cages, sees, bright);
+    const hazardsBefore = shown.before.round === now.round ? shown.before : now;
+    this.hazards.update(dt, this.slow, shown.share, now, hazardsBefore);
+
+    this.shoot(now);
+    this.focus.copy(this.place);
+    const grown = tick < p.growUntil && !over ? 1 : 0;
+    this.camera.update(dt, this.focus, this.velocity, grown);
+    const eye = this.stage.camera.position;
+    this.world.update(dt * this.slow, eye, this.focus, shares, over && now.won);
+    this.stage.aim(this.focus);
+    this.snow.update(dt, this.focus, this.slow);
+  }
+
+  // The camera's films: one between rounds, with the whale in it if the round was won clean, and one at the end.
+  private shoot(now: RunState): void {
+    const film = now.phase === "play" ? "" : `${now.phase}${String(now.round)}`;
+    if (film === this.film) return;
+    this.film = film;
+    if (now.phase === "over") this.camera.finale();
+    if (now.phase !== "interlude") return;
+    this.camera.film(this.world.stageLeft(this.point));
+    this.world.breach(now.tallies[now.round]?.cleared === true ? 1.75 : 2.2);
+  }
+
+  private happen(now: RunState, hero: HeroView): void {
+    const { player } = now;
+    const answer = answersOf(this.world, this.rubble, this.place);
     for (const happening of now.happenings) {
       if (happening.seq <= this.lastSeq) continue;
       this.lastSeq = happening.seq;
-      showHappening(happening, p.z / 1000, this.fx, this.camera, this.stage, {
-        ...this.moment,
-        shot: () => (this.shooting = 0.32),
-      });
+      showHappening(
+        happening,
+        player.z / 1000,
+        this.fx,
+        this.camera,
+        this.stage,
+        {
+          ...this.moment,
+          shot: () => {
+            this.shooting = 0.32;
+            throwSpark(this.fx, hero.spot("head", this.point));
+          },
+        },
+        answer,
+      );
     }
-    this.shooting = Math.max(0, this.shooting - dt);
+  }
 
-    // The hero, between the last two ticks (unless it was carried somewhere new: a fall into the water, a new round).
-    const was = before.round === now.round ? before.player : p;
-    const jumped = Math.abs(was.x - p.x) + Math.abs(was.y - p.y) > 1500;
-    const from = jumped ? p : was;
-    setScene(
-      this.place,
-      mix(from.x, p.x, share),
-      mix(from.y, p.y, share),
-      mix(from.z, p.z, share),
+  private move(dt: number, shown: Shown, hero: HeroView): void {
+    const { jumped, was } = wasOf(shown);
+    if (jumped) hero.land(headingOfWay(shown.now.player.facing));
+    placeBetween(shown, was, this.place, this.velocity);
+    hero.update(
+      dt,
+      heroFrame(shown.now, {
+        eye: this.stage.camera.position,
+        eyesOn: this.point,
+        place: this.place,
+        shooting: this.shooting > 0,
+        velocity: this.velocity,
+      }),
     );
-    const over = now.phase === "over";
-    const resting = now.phase === "interlude";
-    const cleared = now.tallies[now.round]?.cleared === true;
-    hero.update(dt, {
-      airborne: p.airborne && !over,
-      ducking: p.ducking && !over,
-      facing: headingOfWay(p.facing),
-      grown: tick < p.growUntil && !over,
-      hovering: p.hovering,
-      lost: over && !now.won,
-      place: this.place,
-      rolling: tick < p.rollUntil && !over,
-      safe: tick < p.safeUntil && tick >= p.stunUntil && !over && !resting,
-      select: false,
-      shooting: this.shooting > 0,
-      speed: over || resting ? 0 : Math.hypot(p.vx, p.vy),
-      stunned: tick < p.stunUntil && !over,
-      won: (over && now.won) || (resting && cleared),
+  }
+
+  // The marks and the dust it leaves, and the broken ice it runs through.
+  private tread(dt: number, now: RunState, hero: HeroView): void {
+    footfalls(hero, this.velocity, {
+      ashore: (x, z) => this.world.ashore(x, z),
+      fx: this.fx,
+      prints: this.prints,
+      sfx: this.moment.sfx,
+      shake: (amount) => this.camera.shake(amount),
     });
+    this.prints.update(dt);
+    const knock = this.rubble.update(dt * this.slow, levelAt(now.round), {
+      height: this.place.y,
+      reach: (hero.lead.radius / 1000) * hero.grown,
+      vx: this.velocity.x,
+      vz: this.velocity.z,
+      x: this.place.x,
+      z: this.place.z,
+    });
+    if (knock > 0.25) this.moment.sfx("clink");
+  }
 
-    const arena = this.arenas[now.round];
-    arena?.update(dt, this.slow);
-    this.props.update(dt, this.slow, now.items, now.crates, now.cages, sees);
-    const hazardsBefore = before.round === now.round ? before : now;
-    this.hazards.update(dt, this.slow, share, now, hazardsBefore);
+  // A portrait of a hero on its stone, looking out of the picture with the night behind it: for its card, and its face for the speaking box.
+  portrait(lead: number): HTMLCanvasElement | null {
+    const { stage, turntable } = this;
+    const was = turntable.shown;
+    turntable.shown = true;
+    const drawn = paintPortrait(stage, turntable, lead);
+    turntable.shown = was;
+    return drawn;
+  }
 
-    this.focus.copy(this.place);
-    this.velocity.set(p.vx * 0.06, 0, p.vy * 0.06);
-    if (over && !this.ending) this.camera.finale();
-    this.ending = over;
-    const grown = tick < p.growUntil ? 1 : 0;
-    this.camera.update(dt, this.focus, this.velocity, grown);
-    arena?.clearView(dt, this.stage.camera.position, this.focus);
-    this.stage.aim(this.focus);
-    this.snow.update(dt, this.focus, this.slow);
+  // Draws everything there is once, so that nothing hitches the first time it is seen.
+  warm(): void {
+    this.world.all(true);
+    this.stage.warm();
+    this.world.all(false);
+    this.world.show(0);
+  }
+
+  // Where a point of the scene is on the picture, as shares of it, and whether it is in front of the camera at all.
+  onPicture(
+    x: number,
+    y: number,
+    z: number,
+  ): { x: number; y: number; ahead: boolean } {
+    const at = this.point.set(x, y, z).project(this.stage.camera);
+    return { ahead: at.z < 1, x: at.x / 2 + 0.5, y: 0.5 - at.y / 2 };
   }
 
   // A picture of the hero for the share card: the scene as it is now, drawn once into the canvas and read back.

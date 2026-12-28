@@ -150,7 +150,7 @@ main.running .hud {
 }
 .banner {
   position: absolute;
-  inset-block-start: 18%;
+  inset-block-start: 3.4rem;
   inset-inline: 0;
   display: grid;
   justify-items: center;
@@ -163,7 +163,7 @@ main.running .hud {
   animation: banner 2.8s ease both;
 }
 .banner .title {
-  font: 700 clamp(1.3rem, 4.2vw, 2.4rem) var(--display);
+  font: 700 clamp(1.2rem, 3vw, 1.9rem) var(--display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -176,6 +176,20 @@ main.running .hud {
   position: absolute;
   inset: 0 0 48% 0;
   pointer-events: none;
+}
+/* While a run goes it is out of the way of the banner, the hero that speaks and the thumbs. */
+main.running .badge-spot {
+  inset: 14% 0 40% 62%;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  main.running .badge-spot {
+    inset: 40% 0 40% 45%;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  main.running .badge-spot {
+    inset: 60% 62% 0 0;
+  }
 }
 
 @keyframes flash {

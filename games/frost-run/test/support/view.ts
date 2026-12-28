@@ -3,7 +3,6 @@ import { vi, type Mock } from "vitest";
 
 import { advanceTo, type RunState } from "../../src/rules/index.ts";
 import type { Moment } from "../../src/screen/happen.ts";
-import { loadModels, type Models } from "../../src/screen/models/load.ts";
 import {
   buildStage,
   type Stage,
@@ -57,10 +56,6 @@ export const fakeMoment = (): {
   sfx: vi.fn<Moment["sfx"]>(),
   shot: vi.fn<() => void>(),
 });
-
-let loaded: Promise<Models> | null = null;
-// The models, parsed once for a whole file of tests.
-export const models = (): Promise<Models> => (loaded ??= loadModels());
 
 // Every tick of a run, as the screen is shown it: the state a tick before and the state now.
 export function* frames(

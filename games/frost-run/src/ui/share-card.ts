@@ -53,7 +53,7 @@ function icon(
   context.restore();
 }
 
-function backdrop(
+export function backdrop(
   context: CanvasRenderingContext2D,
   width: number,
   height: number,

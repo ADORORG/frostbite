@@ -52,10 +52,13 @@ function fade(
   box: Area,
 ): void {
   const shade = context.createLinearGradient(from[0], from[1], to[0], to[1]);
-  shade.addColorStop(0, "rgba(11, 10, 8, 0.78)");
+  // (It comes in as softly as it goes, so it has no edge of its own.)
+  shade.addColorStop(0, "rgba(8, 16, 26, 0)");
+  shade.addColorStop(0.3, "rgba(8, 16, 26, 0.5)");
   shade.addColorStop(1, "rgba(11, 10, 8, 0)");
   context.fillStyle = shade;
-  context.fillRect(box.x, box.y, box.width, box.height);
+  // (On under the hero select, which stands over it.)
+  context.fillRect(box.x, box.y, box.width * 3, box.height);
 }
 
 // Draws the first-screen card into `area`. A card after a run is not drawn here: the game shows its own.

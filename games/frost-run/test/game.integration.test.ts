@@ -124,7 +124,22 @@ describe("Floe Run, bundled and run against a simulated platform", () => {
     expect(byId(window, "note")?.textContent).not.toMatch(
       /platform|claim|seed/iu,
     );
-    await until(() => recorded.submitted.length > 0, 100_000);
+    // Cards come up between the rounds and at the end, and the run waits for the player to be done with them.
+    let dealt = 0;
+    const onward = (): void => {
+      if (byId(window, "deal")?.hasAttribute("hidden") !== false) return;
+      dealt += 1;
+      window.document
+        .querySelector<HTMLElement>('#deal [data-part="later"]:not([hidden])')
+        ?.click();
+      window.document
+        .querySelector<HTMLElement>('#deal:not([hidden]) [data-part="next"]')
+        ?.click();
+    };
+    await until(() => {
+      onward();
+      return recorded.submitted.length > 0;
+    }, 100_000);
     expect(recorded.submitted).toHaveLength(1);
     expect(recorded.submitted[0]?.runId).toBe("run-1");
     const record = recorded.submitted[0]?.record;
@@ -142,7 +157,11 @@ describe("Floe Run, bundled and run against a simulated platform", () => {
       best: expect.any(Number),
       sound: defaultSound,
     });
-    await until(() => !byId(window, "result")?.hasAttribute("hidden"), 5000);
+    await until(() => {
+      onward();
+      return !byId(window, "result")?.hasAttribute("hidden");
+    }, 8000);
+    expect(dealt).toBeGreaterThan(0);
     expect(byId(window, "start")?.textContent).toBe(words.playAgain);
     expect(byId(window, "result")?.textContent).toContain(words.lose);
     window.dispatchEvent(

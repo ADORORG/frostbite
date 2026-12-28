@@ -639,21 +639,21 @@
       "name": "div.banner",
       "w": 1254,
       "x": 13,
-      "y": 158
+      "y": 94
     },
     {
       "h": 0,
       "name": "strong.title",
       "w": 0,
       "x": 640,
-      "y": 158
+      "y": 94
     },
     {
       "h": 0,
       "name": "span.line",
       "w": 0,
       "x": 640,
-      "y": 165
+      "y": 101
     },
     {
       "h": 26,
@@ -717,6 +717,90 @@
       "w": 133,
       "x": 992,
       "y": 50
+    },
+    {
+      "h": 0,
+      "name": "div#signs.signs",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-prompt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-danger",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-danger",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-danger",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-way",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#speech.speech",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.speech-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.speech-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.speech-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.speech-heard",
+      "w": 0,
+      "x": 0,
+      "y": 0
     },
     {
       "h": 341,
@@ -1015,6 +1099,48 @@
     {
       "h": 0,
       "name": "button.primary",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "section#deal.deal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deal-side",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.primary",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.row",
       "w": 0,
       "x": 0,
       "y": 0
@@ -3081,21 +3207,21 @@
       "name": "div.banner",
       "w": 1414,
       "x": 13,
-      "y": 176
+      "y": 94
     },
     {
       "h": 0,
       "name": "strong.title",
       "w": 0,
       "x": 720,
-      "y": 176
+      "y": 94
     },
     {
       "h": 0,
       "name": "span.line",
       "w": 0,
       "x": 720,
-      "y": 183
+      "y": 101
     },
     {
       "h": 26,
@@ -3159,6 +3285,90 @@
       "w": 133,
       "x": 1072,
       "y": 50
+    },
+    {
+      "h": 0,
+      "name": "div#signs.signs",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-prompt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-danger",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-danger",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-danger",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.sign-way",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#speech.speech",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.speech-face",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.speech-words",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong.speech-name",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.speech-line",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.speech-heard",
+      "w": 0,
+      "x": 0,
+      "y": 0
     },
     {
       "h": 393,
@@ -3457,6 +3667,48 @@
     {
       "h": 0,
       "name": "button.primary",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "section#deal.deal",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.deal-side",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.row",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.primary",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.hint",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.row",
       "w": 0,
       "x": 0,
       "y": 0

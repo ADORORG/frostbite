@@ -18,18 +18,16 @@ WebGL) play on it.
 
 ## 2. The size of the bundle (decided: accepted for now)
 
-| Bundle                         | Minified |   Gzip |
-| ------------------------------ | -------: | -----: |
-| `main.js`                      | 2,351 KB | 698 KB |
-| the models in it (`packed.ts`) | 1,161 KB | 401 KB |
+| Bundle                                 | Minified |   Gzip |
+| -------------------------------------- | -------: | -----: |
+| `main.js`                              | 1,847 KB | 654 KB |
+| the creatures in it (`data/cast.json`) |   657 KB | 348 KB |
 
-The frame allows no fetch, so the sixteen Blender models (five heroes, three arenas, the treasure, what is thrown, the props) ship inside
-the script as text, written by `art/blender/pack.py`: normals dropped (the loader shades flat without them), positions and animation
-quantised, still channels dropped. That took them from 2.6 MB of GLB to the figures above with no visible change. The verifier is the
-rules only and has none of this.
+The frame allows no fetch, so the seven creatures (five heroes, a penguin, a whale) ship inside the script as text, written by
+`art/sculpt/build.py`; everything else is made in code. That is less than the 698 KB the owners accepted for the first version, whose
+sixteen Blender models, arenas included, were 401 KB of it. The verifier is the rules only and has none of this.
 
-**What is wanted.** Whether about 700 KB gzipped is acceptable for a 3D game. If not, the next steps are fewer or lighter models (the
-arenas are the largest), or a platform route for a game's binary assets, which would be the owners' change to the frame, not this game's.
+**What was wanted.** Whether about 700 KB gzipped is acceptable for a 3D game: it is.
 
 ## 3. The title (decided: Floe Run; the id stays `frost-run`)
 
@@ -51,9 +49,9 @@ checks every drawing against the platform's sanitiser and size limit. In the gam
 
 ## 6. Sharing (a note)
 
-The frame allows no downloads and no share sheet, so the share card (square or story) is shown as a picture to save by a long press or a
-right click. A button would need `allow-downloads` on the game's frame (`features/games/src/ui/game-player.tsx` and
-`packages/game-sdk/src/frame-headers.ts`): the owners' change, not this game's.
+The frame allows no downloads and no share sheet, so the cards' Save and Share are refused inside it, and say how to keep the picture by
+hand instead. For the buttons to work, the frame would need `allow-downloads` in its sandbox and `web-share` in its permissions
+(`features/games/src/ui/game-player.tsx` and `packages/game-sdk/src/frame-headers.ts`): the owners' change, not this game's.
 
 ## 7. The first screen on a phone (a note)
 
@@ -61,3 +59,8 @@ The platform's phone layout check allows only its three icons to be pressed on a
 select has no buttons of its own: a swipe anywhere turns the ring and a tap plays, and the card says so. The four thumb buttons are there
 from the start, out of sight until a run begins, so nothing moves under a thumb when one does. Type is the system's monospace: the frame
 loads no outside fonts, and bundling one would add to item 2.
+
+## 8. The heroes' lines and the cards' boasts (a draft)
+
+Every line is in `src/script/lines.ts` and `src/script/cards.ts`, in the game's own words, for the owner to change. A card names the
+address people play at (`playAt`, now `https://signet.frostfun.app/games`), which should follow the platform when it moves.

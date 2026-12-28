@@ -98,6 +98,7 @@ describe("what the page watches each frame of a run", () => {
     };
     const controls = {
       buttons: () => 0,
+      hand: () => "keys" as const,
       forRound: vi.fn(),
       poll: vi.fn(),
       way: () => -1,

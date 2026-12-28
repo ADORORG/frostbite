@@ -10,7 +10,6 @@ import {
   type PlaneGeometry as Plane,
   type Scene,
 } from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import {
   dart as dartRule,
@@ -18,8 +17,13 @@ import {
 } from "../rules/constants.ts";
 import type { Bolt, Dart, Snowball } from "../rules/types.ts";
 import { makeBlob, placeBlob } from "./blob.ts";
-import type { Models } from "./models/load.ts";
 import { mix } from "./space.ts";
+import {
+  ballShape,
+  createMatter,
+  crystalShape,
+  dartShape,
+} from "./things/shapes.ts";
 
 // What is thrown at the hero: snowballs that drop in from the sky and roll (turning about the right axis for where they go), ice darts that
 // hang at the edge with a line showing their path before they fly, and the hero's own frost bolts. Each is drawn between the last two ticks,
@@ -28,6 +32,8 @@ interface Rolling {
   readonly root: Group;
   readonly ball: Object3D;
   readonly blob: Mesh<Plane, MeshBasicMaterial>;
+  // How far it has rolled since it last marked the snow.
+  gone: number;
   seen: number;
 }
 
@@ -52,9 +58,30 @@ export class HazardsView {
   private frame = 0;
   private clock = 0;
 
+  private readonly round = ballShape();
+  private readonly snow = createMatter({
+    colour: "#eaf3ff",
+    edge: "#a9c8ff",
+    grain: "crust",
+    rough: 0.92,
+  });
+  private readonly barb = dartShape();
+  private readonly ice = createMatter({
+    colour: "#8fe4ff",
+    glow: 0.7,
+    rough: 0.1,
+  });
+  private readonly spark = crystalShape();
+
   constructor(
     scene: Scene,
-    private readonly models: Models,
+    // A snowball has rolled on: where it is, which way it goes and how wide it is.
+    private readonly groove: (
+      x: number,
+      z: number,
+      heading: number,
+      wide: number,
+    ) => void = () => undefined,
   ) {
     scene.add(this.group);
   }
@@ -114,12 +141,13 @@ export class HazardsView {
   ): void {
     let view = this.balls.get(ball.id);
     if (view === undefined) {
-      const body = clone(this.models("snowball").scene);
+      const body = new Mesh(this.round, this.snow);
+      body.castShadow = true;
       const root = new Group();
       root.add(body);
       const blob = makeBlob(1, 0.6);
       this.group.add(root, blob);
-      view = { ball: body, blob, root, seen: 0 };
+      view = { ball: body, blob, gone: 0, root, seen: 0 };
       this.balls.set(ball.id, view);
     }
     view.seen = this.frame;
@@ -129,14 +157,19 @@ export class HazardsView {
     const falling = Math.max(0, Math.min(1, (ball.rollsAt - clock) / dropTime));
     const y = r + falling * falling * 11;
     view.root.position.set(x, y, z);
-    view.ball.scale.setScalar(ball.r / 500);
+    view.ball.scale.setScalar(r);
     if (falling <= 0) {
       const speed = Math.hypot(ball.vx, ball.vy) * 0.06;
       spinAxis.set(ball.vy, 0, -ball.vx).normalize();
       if (spinAxis.lengthSq() > 0)
         view.ball.quaternion.premultiply(
-          spinTurn.setFromAxisAngle(spinAxis, -(speed / r) * dt),
+          spinTurn.setFromAxisAngle(spinAxis, (speed / r) * dt),
         );
+      view.gone += speed * dt;
+      if (view.gone > r * 0.6) {
+        view.gone = 0;
+        this.groove(x, z, Math.atan2(ball.vx, ball.vy), r);
+      }
     }
     placeBlob(view.blob, x, z, y - r, r * 2.4);
   }
@@ -150,7 +183,9 @@ export class HazardsView {
     let view = this.darts.get(dart.id);
     if (view === undefined) {
       const root = new Group();
-      root.add(clone(this.models("dart").scene));
+      const barb = new Mesh(this.barb, this.ice);
+      barb.scale.setScalar(1.35);
+      root.add(barb);
       const line = new Mesh(
         lineGeometry,
         new MeshBasicMaterial({
@@ -191,7 +226,9 @@ export class HazardsView {
     let view = this.bolts.get(bolt.id);
     if (view === undefined) {
       view = new Group();
-      view.add(clone(this.models("bolt").scene));
+      const spark = new Mesh(this.spark, this.ice);
+      spark.scale.setScalar(0.62);
+      view.add(spark);
       this.group.add(view);
       this.bolts.set(bolt.id, view);
     }

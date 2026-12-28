@@ -1,3 +1,7 @@
+import { pauseCopy } from "@frostbite/game-sdk/pause";
+
+import { words } from "./words.ts";
+
 // The page's parts, found once by id and checked to be what the page says they are.
 function element<Tag extends keyof HTMLElementTagNameMap>(
   id: string,
@@ -11,6 +15,7 @@ function element<Tag extends keyof HTMLElementTagNameMap>(
 
 export const page = {
   best: element("best", "strong"),
+  deal: element("deal", "section"),
   earned: element("earned", "ul"),
   flash: element("flash", "div"),
   main: element("main", "main"),
@@ -21,7 +26,9 @@ export const page = {
   screen: element("screen", "canvas"),
   select: element("select", "section"),
   share: element("share", "section"),
+  signs: element("signs", "div"),
   sound: element("sound", "div"),
+  speech: element("speech", "div"),
   spot: element("badge-spot", "div"),
   stage: element("stage", "div"),
   start: element("start", "button"),
@@ -46,7 +53,38 @@ export function stopAtButtons(...panels: readonly HTMLElement[]): void {
       panel.addEventListener(type, stopAtButton);
 }
 
-export function keepTaps(panel: HTMLElement): void {
-  for (const type of ["pointerdown", "click"])
-    panel.addEventListener(type, stop);
+export function keepTaps(...panels: readonly HTMLElement[]): void {
+  for (const panel of panels)
+    for (const type of ["pointerdown", "click"])
+      panel.addEventListener(type, stop);
+}
+
+// The panel that is up over the stage, if one is: what a controller's highlight goes about on.
+export const panelUp = (): HTMLElement | null =>
+  [page.deal, page.share, page.result].find((panel) => !panel.hidden) ?? null;
+
+// What kind of thing the page is on, as a card's fine print says it: nothing nearer than that.
+export const deviceOf = (touch: boolean): "computer" | "phone" | "tablet" =>
+  !touch
+    ? "computer"
+    : Math.min(window.screen.width, window.screen.height) < 600
+      ? "phone"
+      : "tablet";
+
+// What the page shows of where it is: a run going or not, a run paused or not, or a hero to be chosen.
+export function showRunning(running: boolean): void {
+  page.start.hidden = running;
+  page.pause.disabled = !running;
+  page.main.classList.toggle("running", running);
+}
+export function showPaused(paused: boolean): void {
+  page.pause.textContent = paused ? pauseCopy.resume : pauseCopy.pause;
+  page.note.textContent = paused ? pauseCopy.paused : "";
+  page.stage.classList.toggle("paused", paused);
+}
+export function showSelect(): void {
+  page.start.hidden = false;
+  page.start.textContent = words.startRun;
+  page.stage.classList.remove("frosted");
+  page.main.classList.add("choosing");
 }

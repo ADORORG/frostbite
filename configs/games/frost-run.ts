@@ -5,8 +5,8 @@ import { targetChains } from "../chains.ts";
 const [betaTarget] = targetChains;
 if (betaTarget === undefined) throw new Error("No target chain is configured.");
 
-// FLOE RUN: a small 3D game over three rounds on the ice. The art is made in Blender and packed into the game's own script (the frame
-// may load no files); the rules are whole numbers only and draw nothing. Every milestone is decided by the rules alone
+// FLOE RUN: a small 3D game over three rounds on the ice. Its creatures are sculpted by scripts and packed into the game's own script (the
+// frame may load no files); the rules are whole numbers only and draw nothing. Every milestone is decided by the rules alone
 // (`games/frost-run/src/rules/milestones.ts`), so each can be replay-checked: the game publishes its rules as a verifier, the platform
 // replays a run it issued a seed for, and the milestone is then held as replay-verified. That shows the run followed the rules, not that
 // a person played it. The digest pins the built file: a change to the rules is a change here, and a test fails until it is. The
@@ -30,7 +30,7 @@ const once = (
 export const frostRunGame = defineGame({
   capabilities: ["milestone:claim", "run:submit"],
   cover: {
-    alt: "Volt, a neon ram of light, runs across the Aurora Crown at night: mint crystals, a frost egg and a key around it, snowballs rolling in between spires of ice, a green and violet aurora overhead.",
+    alt: "Volt, a neon ram grown giant, gallops across the Aurora Crown past a mint crystal and an egg caged in ice, while penguins watch from the next peak.",
     image: "cover.webp",
     video: null,
   },
