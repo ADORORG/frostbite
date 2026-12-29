@@ -1,6 +1,6 @@
 # WW3: Crypto Championship Wrestling — one-page design (draft for the owners)
 
-Everything here (names, stats, lines, milestones) is a draft for the owners to approve. The source is Hattah's _WW3 Official
+Everything here (names, stats, lines, milestones) is a draft for the owners to approve. The source is Phenomenal Mark's _WW3 Official
 Compendium_; where the platform's rules (family friendly, original words and pictures, no real brands, people or quotes) and the
 compendium disagree, the rules win and the change is listed at the end.
 
