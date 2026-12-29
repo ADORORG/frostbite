@@ -13,9 +13,12 @@ import {
   WebGLRenderer,
 } from "three";
 
-// The stage every scene is played on: the renderer, a cold night (the page's own near-black, with a light fog), a sky-and-snow fill, a
-// moon that casts the shadows, a cool rim from behind, and one warm light that waits for the crystal flash. It sizes itself to its box and
-// steps its quality down (and back up) by how long frames really take, so a phone stays smooth.
+import type { Place } from "./land/places.ts";
+
+// The stage every scene is played on: the renderer, the haze, a fill of sky and snow, one great light low behind the scene that casts the
+// shadows and edges everything with light, a soft one from the front so that no face is dark, and one warm light that waits for the crystal
+// flash; all of them in the colours of the round's place. It sizes itself to its box and steps its quality down (and back up) by how long
+// frames really take, so a phone stays smooth.
 export const night = new Color("#0B0A08");
 
 export interface Quality {
@@ -48,7 +51,8 @@ export type StageRenderer = Pick<
   | "shadowMap"
   | "toneMapping"
   | "toneMappingExposure"
->;
+> &
+  Partial<Pick<WebGLRenderer, "compile">>;
 
 export interface Stage {
   readonly camera: PerspectiveCamera;
@@ -58,11 +62,15 @@ export interface Stage {
   readonly renderer: StageRenderer;
   readonly scene: Scene;
   readonly sky: HemisphereLight;
+  // The light of a round's place.
+  readonly show: (place: Place) => void;
   // Follows the moon's shadow to a point on the floor, so the shadows near the player stay sharp.
   readonly aim: (at: Vector3) => void;
   readonly frameTook: (ms: number) => void;
   readonly onQuality: (listener: (quality: Quality) => void) => void;
   readonly render: () => void;
+  // Makes every shader the scene has, before anybody is waiting for one.
+  readonly warm: () => void;
   readonly resize: () => void;
 }
 
@@ -134,14 +142,15 @@ export function buildStage(
   renderer.setClearColor(night);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
   scene.background = night;
-  scene.fog = new Fog(night, 22, 58);
-  const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 200);
+  const haze = new Fog(night.getHex(), 22, 58);
+  scene.fog = haze;
+  const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 220);
 
   const sky = new HemisphereLight("#cfe8ff", "#1b2633", 1.25);
   scene.add(sky);
@@ -156,9 +165,11 @@ export function buildStage(
   moon.shadow.bias = -0.0008;
   moon.shadow.normalBias = 0.03;
   scene.add(moon, moon.target);
-  const rim = new DirectionalLight("#7fd8ff", 0.55);
-  rim.position.set(5, 6, -12);
-  scene.add(rim);
+  // From the camera's side, with no shadow: a face is never dark.
+  const front = new DirectionalLight("#ffffff", 0.9);
+  front.position.set(3, 5, 10);
+  scene.add(front);
+  const towards = new Vector3(-7, 15, 9);
   const flash = new PointLight("#F7931A", 0, 7, 1.6);
   scene.add(flash);
 
@@ -209,7 +220,7 @@ export function buildStage(
 
   return {
     aim(at) {
-      moon.position.set(at.x - 7, 15, at.z + 9);
+      moon.position.copy(at).add(towards);
       moon.target.position.copy(at);
     },
     camera,
@@ -241,6 +252,18 @@ export function buildStage(
     renderer,
     resize,
     scene,
+    show(place) {
+      towards.copy(place.sun).setLength(20);
+      moon.color.copy(place.key);
+      moon.intensity = place.bright;
+      sky.color.copy(place.above);
+      sky.groundColor.copy(place.below);
+      sky.intensity = place.fill;
+      front.color.copy(place.key).lerp(place.above, 0.4);
+      haze.color.copy(place.horizon);
+      [haze.near, haze.far] = place.fog;
+    },
     sky,
+    warm: () => void renderer.compile?.(scene, camera),
   };
 }

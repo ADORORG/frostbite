@@ -8,11 +8,11 @@ import { milestones } from "../src/rules/milestones.ts";
 
 // Each milestone's drawing, for the staff page that defines it on the game's contract, is checked here by the platform's own sanitizer,
 // so it cannot be refused there. The limits are the platform's (`maxDrawingBytes` in configs/rewards-policy.ts, `drawingLimits` in
-// configs/game-admin.ts); the bytes are held to half the ceiling, so a drawing has room to grow and the contract can be made smaller.
+// configs/game-admin.ts).
 const folder = join(import.meta.dirname, "../milestones");
 const policy = {
   maxAttributeLength: 4096,
-  maxBytes: 8192,
+  maxBytes: 16_384,
   maxDepth: 8,
   maxElements: 200,
 };

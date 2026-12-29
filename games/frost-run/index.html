@@ -80,6 +80,8 @@
           </div>
         </div>
         <ul class="keys" aria-label="Controls"></ul>
+        <div class="signs" id="signs" aria-hidden="true"></div>
+        <div class="speech" id="speech" hidden></div>
         <div class="badge-spot" id="badge-spot" aria-hidden="true"></div>
 
         <section class="panel select" id="select" aria-label="Choose your hero">
@@ -130,6 +132,39 @@
             <button type="button" class="primary" data-part="again"></button>
             <button type="button" data-part="share"></button>
             <button type="button" data-part="change"></button>
+          </div>
+        </section>
+
+        <section
+          class="deal"
+          id="deal"
+          aria-label="A card for what you won"
+          hidden
+        >
+          <img data-part="card" alt="" />
+          <div class="deal-side">
+            <div class="row">
+              <button type="button" data-part="share"></button>
+              <button type="button" data-part="save"></button>
+              <button type="button" class="primary" data-part="next"></button>
+              <button type="button" data-part="later"></button>
+            </div>
+            <p class="hint" data-part="hint" aria-live="polite"></p>
+            <div class="row fine">
+              <label
+                ><input type="checkbox" data-part="wanted" checked /><span
+                  data-part="wanted-words"
+                ></span
+              ></label>
+              <button type="button" data-part="ask"></button>
+              <input
+                type="file"
+                accept="image/*"
+                data-part="file"
+                aria-label="A saved card to check"
+                hidden
+              />
+            </div>
           </div>
         </section>
 

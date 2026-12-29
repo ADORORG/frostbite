@@ -1,0 +1,253 @@
+/* What keeps the player company over the screen: the hero that speaks, the buttons drawn on things, the marks for what is coming and what is
+   lost, and the cards. None of it but the cards takes a touch, so a finger on it is a finger on the screen. */
+.speech {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 0.9rem;
+  inset-inline-start: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  inline-size: min(27rem, calc(100% - 30rem));
+  min-block-size: 4.4rem;
+  box-sizing: border-box;
+  padding: 0.5rem 0.9rem 0.5rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--glass-strong);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.speech[hidden],
+.speech-face[hidden],
+.dealing .speech,
+.dealing .hud,
+.dealing .keys,
+.dealing .signs {
+  display: none;
+}
+body:has(.dealing) .badge-reveal {
+  clip-path: circle(0) !important;
+}
+main:has(.dealing) > .touch-buttons,
+main:has(.dealing) #note {
+  visibility: hidden !important;
+}
+.speech[data-mood="urgent"] {
+  border-color: var(--danger);
+}
+.speech-face,
+.speech-face canvas {
+  flex: none;
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  border-radius: 0.7rem;
+}
+.speech-words {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+.speech-name {
+  color: var(--mint);
+  font: 700 0.68rem var(--display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.speech-line {
+  min-block-size: 2.7em;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.speech-heard {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.speech kbd,
+.sign-prompt kbd {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--ice);
+  border-block-end-width: 3px;
+  border-radius: 0.35rem;
+  background: rgb(234 246 255 / 14%);
+  color: var(--ice);
+  font: 700 0.78rem var(--display);
+}
+
+.signs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+main:not(.running) .signs {
+  display: none;
+}
+.signs > * {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.signs > [hidden] {
+  display: none;
+}
+.sign-prompt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.3rem;
+  border-radius: 0.6rem;
+  background: var(--glass-strong);
+  font: 700 0.78rem var(--mono);
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+}
+/* A snowball out of sight: a red ball with a point toward it. The way to a treasure: a mint arrow. */
+.sign-danger,
+.sign-way {
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+}
+.sign-danger b,
+.sign-way b {
+  position: absolute;
+  inset: 0.45rem;
+  border-radius: 50%;
+}
+.sign-danger b {
+  border: 2px solid #fff;
+  background: radial-gradient(circle at 35% 30%, #fff, #ff6b81 70%);
+}
+.sign-way b {
+  border: 3px solid var(--mint);
+  background: rgb(9 18 26 / 70%);
+}
+.sign-danger i,
+.sign-way i {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--turn, 0deg));
+}
+.sign-danger i::before,
+.sign-way i::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.35rem;
+  inset-inline-start: calc(50% - 0.5rem);
+  border-inline: 0.5rem solid transparent;
+  border-block-end: 0.75rem solid var(--danger);
+}
+.sign-way i::before {
+  border-block-end-color: var(--mint);
+}
+
+/* No room beside the meters: the hero speaks above them. */
+@media (max-width: 62rem) {
+  .speech {
+    inset-block-end: 7rem;
+    inline-size: min(27rem, calc(100% - 1.5rem));
+  }
+}
+@media (pointer: coarse) {
+  .speech {
+    inset-block: var(--top) auto;
+    inline-size: min(22rem, calc(100% - 25rem));
+    min-block-size: 0;
+    padding: 0.35rem 0.6rem 0.35rem 0.35rem;
+    border-radius: 0.8rem;
+  }
+  .speech-face,
+  .speech-face canvas {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+  .speech-line {
+    font-size: 0.8rem;
+  }
+  .deal {
+    padding-block-start: calc(var(--top) + 0.3rem);
+  }
+  main:has(.dealing) #readouts {
+    visibility: hidden;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .speech {
+    inset-block-start: calc(var(--top) + 8rem);
+    inline-size: calc(100% - 1rem);
+  }
+}
+@media (orientation: portrait) {
+  .deal {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 0.6rem;
+  }
+  .deal-side {
+    inline-size: 100%;
+    gap: 0.35rem;
+  }
+  .deal .row {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .deal .hint {
+    text-align: center;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 26.25rem) {
+  .deal {
+    padding-block-end: 0.4rem;
+  }
+  .deal-side,
+  .deal .row {
+    gap: 0.35rem;
+  }
+  .deal .row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+/* A phone on its side inside the platform's page: the hero says less and smaller, and the card stands beside its buttons. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 16.25rem) {
+  .speech {
+    inline-size: min(20rem, calc(100% - 26rem));
+    padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+  }
+  .speech-face,
+  .speech-face canvas {
+    inline-size: 1.9rem;
+    block-size: 1.9rem;
+  }
+  .speech-name {
+    display: none;
+  }
+  .speech-line {
+    font-size: 0.7rem;
+  }
+  .deal {
+    inset: 0;
+    padding: 0.3rem 3.5rem;
+  }
+  .deal-side,
+  .deal .row {
+    gap: 0.25rem;
+  }
+  .deal .row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .deal .hint {
+    min-block-size: 0;
+    font-size: 0.68rem;
+  }
+  .deal .fine button {
+    min-block-size: 2.75rem;
+  }
+}

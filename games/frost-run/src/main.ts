@@ -1,26 +1,28 @@
 import { setUpSound } from "@frostbite/game-sdk/audio/setup";
-import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
+import { createPause } from "@frostbite/game-sdk/pause";
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { isTouchScreen } from "@frostbite/game-sdk/touch";
-import { attachTapToStart } from "@frostbite/game-sdk/touch-start";
 
 import { effects, track, type EffectName } from "./audio.ts";
 import { createFrameClock } from "./frame-clock.ts";
-import { keepTaps, page, stopAtButtons } from "./page.ts";
+import { keepCompany, openView, wirePage } from "./opening.ts";
+import { page, panelUp, showPaused, showRunning, showSelect } from "./page.ts";
 import { createPlatform } from "./platform.ts";
-import { ticksPerSecond } from "./rules/constants.ts";
+import { button, ticksPerSecond } from "./rules/constants.ts";
 import { leads } from "./rules/leads.ts";
 import type { RunState } from "./rules/types.ts";
+import { cardWords } from "./script/cards.ts";
 import { createRunSession, type RunSession } from "./session.ts";
-import { attachControls } from "./ui/controls.ts";
+import { attachControls, powersReady } from "./ui/controls.ts";
 import { createEarned } from "./ui/earned.ts";
-import { createFirstCard, guide, heroFrame } from "./ui/guide-card.ts";
+import { createFirstCard, guide } from "./ui/guide-card.ts";
 import { createHud } from "./ui/hud.ts";
+import { stepMenu } from "./ui/pad.ts";
 import { createResult } from "./ui/result.ts";
 import { createSelect } from "./ui/select.ts";
 import { createShare } from "./ui/share.ts";
 import { createWatch } from "./ui/watch.ts";
-import { createView, flatView, type GameView } from "./view.ts";
+import type { GameView } from "./view.ts";
 import { words } from "./words.ts";
 
 // The page of the game: it draws, it plays, and it asks the platform to remember. It saves nothing itself and asks nothing of the network.
@@ -38,6 +40,7 @@ let chosen = 0;
 let session: RunSession | null = null;
 let before: RunState | null = null;
 let view: GameView | null = null;
+let portrait: HTMLCanvasElement | null = null;
 // A start asked for while the screen was still being made, kept until it is.
 let queued = false;
 let pendingTick: ((time: number) => void) | null = null;
@@ -86,18 +89,11 @@ const result = createResult(page.result, {
 });
 
 const controls = attachControls(page.stage, page.main, {
+  menu: (step) => stepMenu(panelUp(), step),
   mode: () =>
     phase === "running" ? "play" : phase === "select" ? "select" : "wait",
   pause: () => void (loop.running() && pause.toggle()),
-  ready: () => {
-    const state = session?.state();
-    return state === undefined
-      ? { grow: false, vision: false }
-      : {
-          grow: state.tick >= state.player.growReady,
-          vision: state.tick >= state.player.visionReady,
-        };
-  },
+  ready: () => powersReady(session?.state()),
   start: () => void begin(),
   turn,
 });
@@ -108,13 +104,25 @@ const watch = createWatch({
   stage: page.stage,
 });
 
+const { deal, living } = keepCompany(
+  (name) => sound.sfx(name),
+  () => portrait,
+  controls.hand,
+  touch,
+);
+
 // The run's ticks come from the SDK's loop, asked for from inside this page's own frame (below), so the hands are read before the ticks
 // that use them and the picture is drawn after.
 const loop = createRunLoop({
   frame(ticks) {
     const running = session;
     if (running === null) return false;
-    for (let at = 0; at < ticks && !running.state().ended; at += 1) {
+    // A film goes by quicker while hop is held, and the run stands still while cards are up.
+    const film = running.state().phase === "interlude";
+    const many =
+      film && (controls.buttons() & button.hop) !== 0 ? ticks * 5 : ticks;
+    for (let at = 0; at < many && !running.state().ended; at += 1) {
+      if (living.holds(running.state())) return true;
       before = running.state();
       running.tick();
       ticked += 1;
@@ -133,23 +141,21 @@ const loop = createRunLoop({
 });
 
 function setRunning(running: boolean): void {
-  page.start.hidden = running;
-  page.pause.disabled = !running;
-  page.main.classList.toggle("running", running);
+  showRunning(running);
   earned.playing(running);
 }
 
 pause.subscribe((paused) => {
-  page.pause.textContent = paused ? pauseCopy.resume : pauseCopy.pause;
-  page.note.textContent = paused ? pauseCopy.paused : "";
-  page.stage.classList.toggle("paused", paused);
+  showPaused(paused);
   clock.restart();
 });
 
 function onEarned(id: string): void {
   sound.sfx("milestone");
   platform.report(id);
-  earned.earn(id, platform.titleOf(id));
+  const title = platform.titleOf(id);
+  earned.earn(id, title);
+  if (session !== null) living.earn(id, title, session.state());
 }
 
 async function begin(): Promise<void> {
@@ -158,11 +164,14 @@ async function begin(): Promise<void> {
   queued = screen === null;
   if (screen === null) return;
   await loop.launch(async () => {
-    const next = createRunSession({ onEarned, seed: await platform.start() });
+    const seed = await platform.start();
+    const next = createRunSession({ onEarned, seed });
     next.choose(chosen);
     session = next;
     before = next.state();
     earned.reset();
+    portrait = screen.portrait(chosen);
+    living.begin(chosen, seed, portrait);
     screen.begin(chosen);
     phase = "running";
     window.clearTimeout(resultTimer);
@@ -191,20 +200,19 @@ async function finish(finished: RunSession): Promise<void> {
   const state = finished.state();
   sound.sfx(state.won ? "win" : "lose");
   const newBest = platform.settle(state.score);
-  page.best.textContent = String(platform.best());
-  const shown = {
-    best: platform.best(),
-    earned: earned.titles(),
-    newBest,
-    state,
-  };
+  const best = platform.best();
+  page.best.textContent = String(best);
+  const shown = { best, earned: earned.titles(), newBest, state };
   // The result waits a moment, so the hero's win or slump is seen first, and only then is a new run on offer.
   resultTimer = window.setTimeout(() => {
     page.start.textContent = words.playAgain;
     page.start.hidden = false;
-    earned.playing(false);
-    result.show(shown);
-  }, 1400);
+    living.end();
+    deal.open(() => {
+      earned.playing(false);
+      result.show(shown);
+    }, cardWords.finish);
+  }, 2600);
   await platform.send(finished.record());
 }
 
@@ -214,12 +222,11 @@ function toSelect(): void {
   session = null;
   before = null;
   window.clearTimeout(resultTimer);
-  page.start.hidden = false;
-  page.start.textContent = words.startRun;
   result.show(null);
   shareWindow.close();
-  page.stage.classList.remove("frosted");
-  page.main.classList.add("choosing");
+  deal.reset();
+  living.end();
+  showSelect();
   guideLayer.show(guide);
   showChosen();
 }
@@ -239,13 +246,18 @@ function animate(real: number): void {
     clock.ticked(ticked, time);
   }
   const now = session?.state();
-  if (now !== undefined && phase !== "select") watch(now, phase === "running");
+  let bright = 0;
+  if (now !== undefined && phase !== "select") {
+    watch(now, phase === "running");
+    if (view !== null && !pause.paused())
+      bright = living.frame(now, dt, view.where);
+  }
   if (clock.fixed) document.body.dataset.tick = String(now?.tick ?? -1);
   view?.show(
     dt,
     now === undefined || phase === "select"
       ? null
-      : { before: before ?? now, now, share: clock.share() },
+      : { before: before ?? now, bright, now, share: clock.share() },
   );
 }
 
@@ -258,37 +270,24 @@ async function connect(): Promise<void> {
 }
 
 async function boot(): Promise<void> {
-  page.start.addEventListener("click", () => void begin());
-  page.pause.addEventListener(
-    "click",
+  wirePage(
+    () => void begin(),
     () => void (loop.running() && pause.toggle()),
   );
-  // On a touch screen a tap on the screen starts a run; a tap on a panel's buttons is the button's own.
-  attachTapToStart(page.stage, page.start);
-  stopAtButtons(page.select, page.result);
-  keepTaps(page.share);
   setRunning(false);
   page.start.disabled = true;
   page.main.classList.add("choosing");
   showChosen();
   guideLayer.show(guide);
   const connecting = connect();
-  const parts = {
-    canvas: page.screen,
-    moment: {
+  view = await openView(
+    {
       flash: hud.crystalFlash,
       sfx: (name: EffectName) => sound.sfx(name),
       shot: () => undefined,
     },
-    ratio: () => Math.min(2, window.devicePixelRatio || 1),
-    room: () => heroFrame(page.screen, page.select, touch),
     touch,
-  };
-  const made = await createView(parts).catch(() => flatView(parts));
-  view = made;
-  if (typeof ResizeObserver === "function")
-    new ResizeObserver(() => made.resize()).observe(page.stage);
-  if (!made.depth) page.note.textContent = words.flat;
+  );
   phase = "select";
   showChosen();
   page.stage.classList.add("ready");

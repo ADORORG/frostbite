@@ -87,7 +87,7 @@
     inset-block-start: calc(var(--top) + 2.9rem);
   }
   .banner {
-    inset-block-start: 30%;
+    inset-block-start: calc(var(--top) + 8rem);
   }
 }
 @media (pointer: coarse) and (orientation: portrait) and (min-height: 40rem) {
@@ -96,6 +96,22 @@
   }
   .select .stats {
     display: grid;
+  }
+}
+/* Held upright inside the platform's page: the card after a run says the badges in one line, so its buttons are in sight. */
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 40rem) {
+  .result {
+    gap: 0.5rem;
+    max-block-size: calc(98% - var(--top));
+    inset-block-start: calc(50% + var(--top) / 2);
+    padding: 0.7rem 0.9rem;
+  }
+  .result .chips {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .result .chip {
+    white-space: nowrap;
   }
 }
 /* A narrow phone: the signature runs to a third line (the readouts tighten in `readouts.css`). */

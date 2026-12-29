@@ -14,6 +14,15 @@ export interface Moment {
   readonly shot: () => void;
 }
 
+// What the place itself does about it: the screen has the land, the sea, the crowd and the broken ice, and is told here what became of them.
+export interface Answer {
+  readonly took: (kind: number, at: Vector3) => void;
+  readonly broke: (what: "cage" | "crate", at: Vector3) => void;
+  readonly ring: (at: Vector3, hard: number) => void;
+  readonly cheer: (at: Vector3, hard: number) => void;
+  readonly wince: () => void;
+}
+
 const at = new Vector3();
 let flashLeft = 0;
 
@@ -24,6 +33,7 @@ export function showHappening(
   camera: CameraRig,
   stage: Stage,
   moment: Moment,
+  answer: Answer,
 ): void {
   at.set(happening.x / 1000, 0.1, happening.y / 1000);
   const cue = cueOf(happening);
@@ -32,6 +42,8 @@ export function showHappening(
   switch (happening.kind) {
     case "take": {
       at.y = 0.5 + playerHeight;
+      answer.took(happening.detail, at);
+      answer.cheer(at, happening.detail === 0 ? 0.4 : 0.7);
       if (happening.detail === 0) {
         fx.burst({
           at,
@@ -72,6 +84,7 @@ export function showHappening(
     }
     case "hit":
       at.y = 0.6;
+      answer.wince();
       fx.burst({
         at,
         colour: "#f4f8ff",
@@ -80,7 +93,7 @@ export function showHappening(
         size: 0.12,
         speed: 3.6,
       });
-      camera.shake(0.9);
+      camera.shake(0.8);
       return;
     case "free-hit":
       at.y = 0.7;
@@ -106,7 +119,7 @@ export function showHappening(
     case "splash":
     case "plunge":
       at.y = happening.kind === "splash" ? -0.25 : -1;
-      fx.ring(at, "#9fe8ff", 2.4, 0.8);
+      answer.ring(at, 1);
       fx.burst({
         at,
         colour: "#bfe9ff",
@@ -139,11 +152,14 @@ export function showHappening(
         speed: 4,
       });
       fx.ring(at.setY(0.05), "#e6f6ff", 1.6, 0.4);
+      answer.cheer(at, 0.6);
       if (happening.kind === "crush") camera.shake(0.25);
       return;
     case "crate":
     case "cage":
       at.y = 0.6;
+      answer.broke(happening.kind, at);
+      answer.cheer(at, 1);
       fx.burst({
         at,
         colour: "#a9ddf4",
@@ -199,6 +215,7 @@ export function showHappening(
       return;
     case "round-clear":
       at.y = 1.2;
+      answer.cheer(at, 1);
       fx.burst({
         at,
         colour: "#e8fbff",

@@ -159,7 +159,7 @@ export class Effects {
     420,
   );
   private readonly sparks = new Pool(
-    new OctahedronGeometry(1, 0),
+    new OctahedronGeometry(1, 0).scale(0.38, 1.05, 0.38),
     new MeshBasicMaterial({
       blending: AdditiveBlending,
       depthWrite: false,
@@ -173,7 +173,7 @@ export class Effects {
 
   constructor(scene: Scene) {
     scene.add(this.chunks.mesh, this.sparks.mesh);
-    const geometry = new RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2);
+    const geometry = new RingGeometry(0.9, 1, 56).rotateX(-Math.PI / 2);
     for (let at = 0; at < 10; at += 1) {
       const material = new MeshBasicMaterial({
         blending: AdditiveBlending,
@@ -220,7 +220,7 @@ export class Effects {
       ring.mesh.scale.setScalar(
         0.2 + ring.reach * (1 - (1 - share) * (1 - share)),
       );
-      ring.mesh.material.opacity = 0.85 * (1 - share);
+      ring.mesh.material.opacity = 0.6 * (1 - share) ** 1.5;
     }
   }
 }

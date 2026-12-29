@@ -28,6 +28,7 @@ const pointer = (
 
 const setUp = (mode: Mode, ready = { grow: true, vision: false }) => {
   const events = {
+    menu: vi.fn(() => false),
     mode: vi.fn(() => mode),
     pause: vi.fn(),
     ready: vi.fn(() => ready),
@@ -147,6 +148,7 @@ describe("the hands", () => {
   it("read a gamepad: the stick and buttons in a run, turning and choosing on the select, Start to pause", () => {
     const mode = { now: "play" as Mode };
     const events = {
+      menu: () => false,
       mode: () => mode.now,
       pause: vi.fn(),
       start: vi.fn(),

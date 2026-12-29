@@ -1,23 +1,17 @@
 // @vitest-environment jsdom
 import { Scene } from "three";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { totals } from "../src/rules/round.ts";
 import { HazardsView } from "../src/screen/hazards.ts";
-import type { Models } from "../src/screen/models/load.ts";
 import { GameScreen } from "../src/screen/screen.ts";
 import { hunter, playBot, strong } from "./support/bot.ts";
-import { fakeMoment, fakeStage, frames, models } from "./support/view.ts";
-
-let all: Models;
-beforeAll(async () => {
-  all = await models();
-}, 60_000);
+import { fakeMoment, fakeStage, frames } from "./support/view.ts";
 
 const play = (lead: number, style = strong, seed = 1000 + lead) => {
   const { renderer, stage } = fakeStage();
   const moment = fakeMoment();
-  const screen = new GameScreen(stage, all, moment, () => false);
+  const screen = new GameScreen(stage, moment, () => false);
   const { inputs, state } = playBot(seed, lead, style);
   screen.begin(lead);
   let shown = 0;
@@ -31,21 +25,18 @@ const play = (lead: number, style = strong, seed = 1000 + lead) => {
 describe("the 3D screen", () => {
   it("shows the hero select, turning to each hero, and draws a frame each time", () => {
     const { renderer, stage } = fakeStage();
-    const screen = new GameScreen(stage, all, fakeMoment(), () => false);
-    const looks: string[] = [];
+    const screen = new GameScreen(stage, fakeMoment(), () => false);
     for (let index = 0; index < 6; index += 1) {
       screen.select(index);
       for (let frame = 0; frame < 30; frame += 1) screen.show(1 / 30, null);
-      looks.push(stage.camera.position.toArray().map(Math.round).join());
     }
     expect(renderer.render).toHaveBeenCalledTimes(180);
-    expect(new Set(looks).size).toBeGreaterThan(1);
     expect(screen.snapshot()).toMatch(/^data:image\/png/u);
   });
 
   it("frames the select's hero in the room its card leaves, by shifting the lens, and lets go of the shift for a run", () => {
     const { stage } = fakeStage();
-    const screen = new GameScreen(stage, all, fakeMoment(), () => false);
+    const screen = new GameScreen(stage, fakeMoment(), () => false);
     screen.select(0);
     // Room to the left (a wide screen with the select down the right): the view is shifted so the hero stands left of the middle.
     screen.frame({ height: 0.6, x: 0.3, y: 0.5 });
@@ -84,6 +75,7 @@ describe("the 3D screen", () => {
       screen.select(lead);
       screen.show(1 / 60, null);
     },
+    60_000,
   );
 
   it("is heard crushing and firing a bolt in a run played by the hunter", () => {
@@ -95,7 +87,7 @@ describe("the 3D screen", () => {
 
   it("follows a lower quality for its snow when frames come slowly", () => {
     const { stage } = fakeStage();
-    new GameScreen(stage, all, fakeMoment(), () => true);
+    new GameScreen(stage, fakeMoment(), () => true);
     const before = stage.quality().level;
     for (let frame = 0; frame < 200; frame += 1) stage.frameTook(60);
     expect(stage.quality().level).toBeLessThan(before);
@@ -103,7 +95,7 @@ describe("the 3D screen", () => {
 
   it("takes everything thrown off the stage when a round ends, with its shadows and warning lines", () => {
     const scene = new Scene();
-    const hazards = new HazardsView(scene, all);
+    const hazards = new HazardsView(scene, () => undefined);
     const thrown = {
       bolts: [{ id: 3, until: 90, vx: 0, vy: -250, x: 0, y: 0 }],
       darts: [

@@ -5,8 +5,9 @@ snowballs roll in faster every fifteen seconds. Hold nine in ten of every treasu
 network, nothing stored by the game itself (the platform keeps the best score, the sound settings and the milestones). Nobody is hurt: a hit
 knocks the hero back and costs five seconds, and a fall into the water puts the hero back on the ice.
 
-The art is low-poly and flat-shaded with no textures, made in Blender by the scripts in `art/blender/` and drawn with three.js. The titles,
-the heroes' names and numbers, the words and the milestones are a draft for the owner (see `DECISIONS.md`).
+The creatures are sculpted by the scripts in `art/sculpt/`; everything else on the screen is made in code and drawn with three.js. There are
+no picture files. The titles, the heroes' names, numbers and lines, the words, the cards and the milestones are a draft for the owner (see
+`DECISIONS.md`).
 
 ## The run
 
@@ -61,6 +62,24 @@ dimmed until its round comes (then lit with a glow), and each power shaded while
 it lists only what the thumb buttons do not say (a drag to move, a held HOP to hover, DUCK on the move to roll), one a line on the right
 under the readouts, and only once taught; a narrow window also lists only what is taught.
 
+### The company it keeps
+
+- **The place answers.** Penguins watch from the ice round about, cheer a catch and wince at a hit. Three lanterns to the north fill with
+  light as each kind of treasure is gathered and throw a beam into the sky when the last of it is taken; the aurora wakes with them. Broken
+  ice stays where it fell and is kicked about, feet and snowballs leave marks, and a whale comes up between the rounds.
+- **The heroes talk.** Each has a voice and lines of its own (`src/script/lines.ts`), one at a time, in a box with its face. A move in a
+  line is drawn as the button that makes it: a key, a thumb button, or the button of the controller in hand (letters, or the shapes of a
+  PlayStation one).
+- **Help comes by itself.** A crate, a cage or a ghost key in reach shows the button that opens it. A red mark at the edge points to a
+  snowball coming from out of sight. After five and a half seconds with nothing taken the hero says what would help; after eleven an arrow
+  points the way; after sixteen a beam stands on everything that is left. The last four of a round show themselves at once.
+- **Cards.** Every milestone is also a card with the hero's portrait and its own boast. While a round goes only the medallion flies; the
+  cards are dealt between rounds and at the end, with the run standing still, and with Share, Save, the next card, and a way to go on (the
+  rest keep until the next time). A switch turns them off. In the fine print of every copy is a seal: which card, hero, round and score,
+  when, in which run, on what kind of device, and which copy. **Check a card** reads it back off a saved picture. It is about nobody, and
+  it spots a changed card; it is not a lock, and nothing of worth may hang on it.
+- Holding hop hurries the film between rounds along.
+
 ## Layout
 
 - `src/rules/`: the rules, a pure seeded state machine in whole numbers (millimetres and ticks, sixty a second): the same seed and inputs
@@ -68,42 +87,51 @@ under the readouts, and only once taught; a narrow window also lists only what i
   `player.ts` the hero, `round.ts` the treasure and the clock, `milestones.ts` the milestones, `index.ts` the verifier.
 - `src/session.ts`: one run as the player plays it, and the run record its hands make (a change of the hands is recorded only when it
   changes, at least three ticks apart, so the busiest run stays inside what a record may hold).
-- `src/screen/`: the 3D screen (three.js): the stage and its quality ladder, the three arenas, the heroes and their clips, what is thrown,
-  the treasure, the effects, the snow and the camera. The ladder steps down after two seconds of slow frames and back up after eight
-  quick ones, counted in time; where the browser draws in software (SwiftShader, llvmpipe), the stage starts at its lowest step with no
-  edge smoothing, and draws at most 120,000 pixels however big the page. `flat.ts` draws the same run from above with a 2D canvas where there is no WebGL 2. `models/packed.ts` is the models as
-  text, written by `art/blender/pack.py`.
+- `src/screen/`: the 3D screen (three.js). `stage.ts` is the renderer, the light and the quality ladder, which steps down after two seconds
+  of slow frames and back up after eight quick ones, counted in time; where the browser draws in software (SwiftShader, llvmpipe) it
+  starts at its lowest step with no edge smoothing, and draws at most 120,000 pixels however big the page. `screen.ts` puts a run on it
+  through `lead.ts` (the hero), `world.ts` (the place), `props.ts`, `hazards.ts`, `fx.ts` and `camera.ts`. `flat.ts` draws the same run
+  from above with a 2D canvas where there is no WebGL 2.
+  - `body/`: the creatures' shapes (`data/cast.json`), skin and eyes. `move/`: how they move, all worked out as it happens and none of it
+    recorded: a stride by distance with feet that stay where they come down (`gait.ts`, `legs.ts`), poses, springs for whatever hangs, and
+    habits for a hero left alone.
+  - `land/`: the ice, sea, sky, crowd, lanterns and whale. `things/`: the treasure and what is thrown, broken ice, marks and lights.
 - `src/ui/`: the hero select, the readouts and the strip of controls (`keys.ts`), the badges (`earned.ts`, struck as `badge-marks.ts`
-  says), the first-screen card (on the SDK's guide layer), the card after a run, the share card, and the hands (keys, drag, thumb
-  buttons, gamepad).
-- `src/platform.ts`, `src/view.ts`, `src/page.ts`, `src/main.ts`: what the page asks of the platform, which screen draws, the page's
+  says), the first-screen card (on the SDK's guide layer), the card after a run, the share card, and the hands (keys, drag, thumb buttons,
+  gamepad). `living.ts` joins up the company: `speech.ts` and `telling.ts` (who says what, when), `signs.ts`, `lost.ts` (the help), and
+  `deal.ts`, `milestone-card.ts`, `check.ts` and `seal/` (the cards).
+- `src/script/`: every line the heroes say, and the cards' words.
+- `src/platform.ts`, `src/view.ts`, `src/page.ts`, `src/opening.ts`, `src/main.ts`: what the page asks of the platform, which screen draws, the page's
   parts, and the wiring between them.
 - `src/audio.ts`, `src/cues.ts`: sound as data, and which sound (and whether the orange flash) goes with each thing that happens.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays and the run it is published with; the manifest pins its digest.
-- `milestones/`: one drawing for each milestone, in the platform's strict SVG subset, written by `art/milestones.py`.
-- `assets/`: the cover (a still staged with the game's own models and screen code) and the notice for three.js.
+- `milestones/`: one drawing for each milestone, in the platform's strict SVG subset, made by `art/drawings/`.
+- `assets/`: the cover (a frame of a run on the Crown, as the game draws it) and the notice for three.js.
 
 ## The art
 
-`art/blender/build_all.py` builds every model in Blender, each in a scene of its own (five rigged and animated heroes, the three arenas,
-the crystal, egg, key, crate, cage, snowball, dart and bolt), exports each as a `.glb` to `art/out/` and saves `frost-run.blend` there.
-`art/blender/pack.py` then packs them into `src/screen/models/packed.ts`, because the frame a game runs in may load no files: normals are
-dropped (every face is flat), equal corners are welded, colours and weights become bytes, still meshes are stored as 16-bit numbers in
-their own box, and animation keys a straight line already gives are dropped. `art/out/` is not committed; run the script to make it again:
+`art/sculpt/` makes the seven creatures (five heroes, a penguin and a whale). `cast.py` says what each is made of, as soft shapes that melt
+into one another (`solid.py`), each with its paint and the bone that carries it. `build.py` finds the skin of that, lightens it with
+Blender's own decimation (more is kept at the face and where two colours meet), paints it with its own shade in the hollows, works out which
+two bones hold each point, and writes it all into `src/screen/body/data/cast.json`, because the frame a game runs in may load no files:
 
-    blender --background --python art/blender/build_all.py
+    pip install bpy numpy scikit-image
+    python3 art/sculpt/build.py src/screen/body/data/cast.json [name ...]
 
-No script is over 300 lines. In `art/blender/`: `lib_scene.py`, `lib_mesh.py`, `lib_rig.py`, `lib_export.py` and `lib_preview.py` are the
-shared helpers (scenes, materials and meshes, rigs and actions, glTF export, preview renders); `anim_layers.py` and `anim_clips.py` are the
-building blocks and the eleven clips every hero plays, put together by `anim.py`; `hero_*.py` and `props.py` build the models; `arena_shapes.py`,
-`arena_aurora.py` and `arenas.py` build the three rounds; `pack_glb.py`, `pack_meshes.py` and `pack_clips.py` are the parts of `pack.py`.
-`build_all.py` lists every module in `MODULES`, so a rebuild in an open Blender reloads them all; a new module goes in that list. The
-milestone drawings are made by `art/milestones.py` (plain Python 3) from the modules in `art/milestone_art/`; their test checks the
-drawings it wrote. The Blender scripts need Blender and numpy, which the test suite does not have, so after changing one, build the art
-again and look at it.
+The ice, stones, treasure, sea and sky are made in the browser (`src/screen/land/`, `src/screen/things/`) from the rules' own map, so what
+is seen is what is played on.
 
-A test (`test/models.unit.test.ts`) checks that every packed mesh keeps bounds that hold all of its points, so three.js never leaves out
-ground that is still in the picture.
+`art/drawings/` makes the milestone drawings from the same models, so they show the heroes as they are in the game. `shoot.mjs` stands each
+one up, posed by its own movement, and photographs it; `trace.py` turns a photograph into flat shapes; `scenes.py` says what is in each of
+the twenty-three, and `draw.py` adds the light, the metal frame, the effects and the eyes; `make.py` draws each as finely as fits in 15,400
+of the 16,384 bytes the chain takes:
+
+    pip install vtracer opencv-python-headless pillow numpy
+    node art/drawings/shoot.mjs raw
+    python3 art/drawings/make.py art/drawings/scenes.py milestones
+
+A test puts every drawing through the platform's own checker. A drawing is written to the chain once and cannot be changed, so look at them
+all before defining them. The test suite has no Blender, so after changing a creature, build it again and look at it.
 
 ## How runs are checked
 
@@ -129,8 +157,9 @@ motion shows them without the movement.
 
 ## What the frame forbids
 
-The platform's frame allows no downloads and no share sheet, so the share card (square or story) is shown as a picture to save by a long
-press or a right click. `DECISIONS.md` names the platform change that would allow a button.
+The platform's frame allows no downloads and no share sheet, so Save and Share on a card try, and say how to keep the picture by hand (a
+long press or a right click) where they are refused; the run's own share card (square or story) is a picture to save the same way.
+`DECISIONS.md` names the platform change that would let the buttons work.
 
 ## Test commands
 
@@ -138,8 +167,9 @@ press or a right click. `DECISIONS.md` names the platform change that would allo
 
 - Rules, session and milestones: positive, negative and boundary cases; the same seed and inputs give the same run; bots earn every
   milestone and weak play still finishes.
+- The creatures' shapes and their feet on the ground; every shader given each number it asks for; the seal of a card, bit by bit.
 - The 3D screen with a renderer that draws nothing (a test has no WebGL), the flat screen and the cards on a recording canvas, and the
-  panels, hands, strip of controls and badges in jsdom.
+  panels, hands, strip of controls, badges, speaking box, signs, help and cards in jsdom.
 - The bundled page against a simulated platform (`test/*.integration.test.ts`): it connects before it lets a run start, plays a run on
   the platform's seed, sends it once and saves the best once, and counts the badges the player already has.
 

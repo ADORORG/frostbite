@@ -6,6 +6,8 @@ import { wayOfStick } from "./steer.ts";
 export type Mode = "play" | "select" | "wait";
 
 export interface PadEvents {
+  // Hands a controller's step (-1 or 1) or press (0) to whatever panel is up; says whether there was one.
+  readonly menu: (step: number) => boolean;
   readonly mode: () => Mode;
   readonly pause: () => void;
   readonly start: () => void;
@@ -21,6 +23,26 @@ interface PadLike {
   readonly axes: readonly number[];
   readonly buttons: readonly { readonly pressed: boolean }[];
   readonly connected: boolean;
+  readonly id?: string;
+}
+
+// Whether a controller's buttons are named by their shapes and not by letters.
+export const hasShapes = (id: string): boolean =>
+  /054c|sony|playstation|dualshock|dualsense/iu.test(id);
+
+// Carries a controller's highlight from button to button of a panel, and presses the one it is on.
+export function stepMenu(panel: HTMLElement | null, step: number): boolean {
+  if (panel === null) return false;
+  const all = [
+    ...panel.querySelectorAll<HTMLElement>("button:not(:disabled)"),
+  ].filter((each) => getComputedStyle(each).display !== "none");
+  const at = all.findIndex((each) => each === document.activeElement);
+  if (step === 0) (all[at] ?? all[0])?.click();
+  else
+    all[at < 0 ? 0 : (at + step + all.length) % all.length]?.focus({
+      preventScroll: true,
+    });
+  return all.length > 0;
 }
 
 const startButton = 9;
@@ -61,11 +83,18 @@ export function createPadReader(
     } else {
       way = -1;
       const turn = dx > 0.6 ? 1 : dx < -0.6 ? -1 : 0;
-      if (mode === "select" && turn !== 0 && turn !== turnBefore)
+      if (
+        turn !== 0 &&
+        turn !== turnBefore &&
+        !events.menu(turn) &&
+        mode === "select"
+      )
         events.turn(turn);
       turnBefore = turn;
       const go = (bits & button.hop) | startNow;
-      if (go !== 0 && (before & (button.hop | startBit)) === 0) events.start();
+      if (go !== 0 && (before & (button.hop | startBit)) === 0) {
+        if (!events.menu(0)) events.start();
+      }
     }
     before = (bits & button.hop) | startNow;
     return { buttons: held, way };

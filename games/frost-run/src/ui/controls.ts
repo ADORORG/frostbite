@@ -5,8 +5,15 @@ import {
 } from "@frostbite/game-sdk/touch-buttons";
 
 import { button } from "../rules/constants.ts";
+import type { RunState } from "../rules/types.ts";
 import { touchLabels } from "../words.ts";
-import { createPadReader, type Mode, type PadEvents } from "./pad.ts";
+import {
+  createPadReader,
+  hasShapes,
+  type Mode,
+  type PadEvents,
+} from "./pad.ts";
+import type { Hand } from "./speech.ts";
 import { wayOf, wayOfStick } from "./steer.ts";
 
 // Every way the player's hands reach the game: the keys, a drag anywhere on the screen to steer (a stick appears where the finger lands),
@@ -20,6 +27,8 @@ export interface ControlEvents extends PadEvents {
 }
 
 export interface Controls {
+  // What the player last played with, so that a move is called by the button that makes it.
+  readonly hand: () => Hand;
   readonly buttons: () => number;
   readonly way: () => number;
   // Reads the gamepad and keeps the power button's label true. Called once a frame.
@@ -62,6 +71,12 @@ const bitOf: Partial<Record<Action, number>> = {
 // The round from which each thumb button is taught: hop, duck, shoot, power.
 const taughtFrom = [0, 0, 1, 2] as const;
 
+// Which of the powers a run could use this very tick.
+export const powersReady = (state: RunState | undefined) => ({
+  grow: state !== undefined && state.tick >= state.player.growReady,
+  vision: state !== undefined && state.tick >= state.player.visionReady,
+});
+
 export function attachControls(
   stage: HTMLElement,
   main: HTMLElement,
@@ -73,11 +88,17 @@ export function attachControls(
   let touchBits = 0;
   let pad = { buttons: 0, way: -1 };
   let armed: "grow" | "vision" = "grow";
+  let hand: Hand = main.ownerDocument.defaultView?.matchMedia?.(
+    "(pointer: coarse)",
+  ).matches
+    ? "thumbs"
+    : "keys";
   const readPad = createPadReader(events);
 
   attachKeys(window, keys, (action, phase) => {
     const mode: Mode = events.mode();
     if (phase === "down") {
+      hand = "keys";
       if (action === "start" || (mode !== "play" && action === "hop"))
         return events.start();
       if (action === "pause") return events.pause();
@@ -108,6 +129,7 @@ export function attachControls(
   stage.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "touch" || finger !== null) return;
     swiped = false;
+    hand = "thumbs";
     finger = {
       id: event.pointerId,
       moved: false,
@@ -148,6 +170,14 @@ export function attachControls(
   };
   window.addEventListener("pointerup", lift);
   window.addEventListener("pointercancel", lift);
+  // What is let go of in another window is let go of here.
+  window.addEventListener("blur", () => {
+    held.clear();
+    keyWay = touchWay = -1;
+    touchBits = 0;
+    finger = null;
+    stick?.classList.remove("on");
+  });
 
   const hold = (bit: number, label: string): TouchButton => ({
     label,
@@ -173,6 +203,7 @@ export function attachControls(
   ];
 
   return {
+    hand: () => hand,
     buttons: () => {
       let bits = touchBits | pad.buttons;
       for (const action of held) bits |= bitOf[action] ?? 0;
@@ -197,11 +228,15 @@ export function attachControls(
         powerButton.textContent = label;
         powerButton.setAttribute("aria-label", label);
       }
-      pad = readPad(
+      const pads =
         typeof navigator.getGamepads === "function"
           ? [...navigator.getGamepads()]
-          : [],
-      );
+          : [];
+      pad = readPad(pads);
+      if (pad.way >= 0 || pad.buttons !== 0)
+        hand = hasShapes(pads.find((each) => each !== null)?.id ?? "")
+          ? "shapes"
+          : "pad";
     },
     way: () => (touchWay >= 0 ? touchWay : pad.way >= 0 ? pad.way : keyWay),
   };

@@ -1,81 +1,116 @@
 import {
   AdditiveBlending,
+  type BufferGeometry,
   CanvasTexture,
+  CylinderGeometry,
+  DoubleSide,
   Group,
-  Material,
   Mesh,
-  Sprite,
-  SpriteMaterial,
-  SRGBColorSpace,
-  type Object3D,
+  MeshBasicMaterial,
+  type MeshStandardMaterial,
+  PlaneGeometry,
   type Scene,
+  SRGBColorSpace,
 } from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
+import { cageRing } from "../rules/levels.ts";
 import type { Breakable, Item, ItemKind } from "../rules/types.ts";
-import type { Models } from "./models/load.ts";
-import { toScene } from "./space.ts";
+import { beamCode, kindLight } from "./land/lanterns.ts";
+import { setScene } from "./space.ts";
+import {
+  blockShape,
+  createMatter,
+  crystalShape,
+  eggShape,
+  keyShape,
+  nestShape,
+  spikeShape,
+} from "./things/shapes.ts";
 
-// The treasure of a round and what it waits in: crystals that turn and glow, eggs in snow nests, keys that hang in the air (the ghost keys of
-// the crown only half there until frost vision shows them), and the ice crates and cages that must break first. A taken thing pops and is
-// gone; a broken crate or cage is gone in a burst the effects draw.
-const glowColour: Record<ItemKind, string> = {
-  crystal: "#3FE0A0",
-  egg: "#c9bdea",
-  key: "#bfeaff",
-};
-
-function halo(colour: string): SpriteMaterial {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const context = canvas.getContext("2d");
-  if (context !== null) {
-    const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 31);
-    gradient.addColorStop(0, `${colour}cc`);
-    gradient.addColorStop(0.35, `${colour}44`);
-    gradient.addColorStop(1, `${colour}00`);
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 64, 64);
-  }
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  return new SpriteMaterial({
-    blending: AdditiveBlending,
-    depthWrite: false,
-    map,
-    toneMapped: false,
-    transparent: true,
-  });
-}
-
+// The treasure of a round and what it waits in: crystals that turn and light the snow under them, eggs that rock in their nests, keys that
+// hang in the air (the ghost keys of the Crown only half there until frost vision shows them), and the blocks and cages of ice that must
+// break first. When only a few are left, or the player is lost, a beam stands on each.
 interface ItemView {
   readonly item: Item;
   readonly root: Group;
-  readonly body: Object3D;
-  readonly glow: Sprite;
-  readonly ghostly: Material[];
+  readonly body: Mesh;
+  readonly pool: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  readonly beam: Mesh<CylinderGeometry, MeshBasicMaterial>;
+  readonly own: MeshStandardMaterial | null;
   popped: number;
 }
 
+function glowPicture(): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const pen = canvas.getContext("2d");
+  if (pen !== null) {
+    const light = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+    light.addColorStop(0, "rgba(255,255,255,0.95)");
+    light.addColorStop(0.3, "rgba(255,255,255,0.42)");
+    light.addColorStop(1, "rgba(255,255,255,0)");
+    pen.fillStyle = light;
+    pen.fillRect(0, 0, 64, 64);
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  return map;
+}
+
+const matter: Readonly<Record<ItemKind, Parameters<typeof createMatter>[0]>> = {
+  crystal: { colour: "#00c878", edge: "#7dffd0", glow: 0.7, rough: 0.12 },
+  egg: {
+    colour: "#cfa9ff",
+    edge: "#f0ddff",
+    glow: 0.2,
+    grain: "speckle",
+    rough: 0.45,
+  },
+  key: { colour: "#1f8dff", edge: "#9fe0ff", glow: 0.6, rough: 0.2 },
+};
+
 export class PropsView {
   readonly group = new Group();
-  private items = new Map<number, ItemView>();
-  private crates: Object3D[] = [];
-  private cages: Object3D[] = [];
-  private readonly halos: Record<ItemKind, SpriteMaterial>;
-  private clock = 0;
+  private readonly items = new Map<number, ItemView>();
+  private crates: Group[] = [];
+  private cages: Group[] = [];
+  private readonly shapes: Readonly<Record<ItemKind, BufferGeometry>>;
+  private readonly solid: Readonly<Record<ItemKind, MeshStandardMaterial>>;
+  private readonly glow = glowPicture();
+  private readonly flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  private readonly shaft = new CylinderGeometry(
+    0.2,
+    0.2,
+    9,
+    12,
+    1,
+    true,
+  ).translate(0, 4.5, 0);
+  private readonly nest = nestShape();
+  private readonly straw = createMatter({ colour: "#dcebff", rough: 0.9 });
+  private readonly block = blockShape();
+  private readonly spikes = [spikeShape(1), spikeShape(2), spikeShape(3)];
+  private readonly clear = createMatter({
+    clear: 0.36,
+    colour: "#7fd0ff",
+    glow: 0.1,
+    rough: 0.08,
+  });
+  private readonly frost = createMatter({
+    colour: "#7cc4f5",
+    glow: 0.22,
+    rough: 0.18,
+  });
+  private time = 0;
   private laidFor = -1;
 
-  constructor(
-    scene: Scene,
-    private readonly models: Models,
-  ) {
+  constructor(scene: Scene) {
     scene.add(this.group);
-    this.halos = {
-      crystal: halo(glowColour.crystal),
-      egg: halo(glowColour.egg),
-      key: halo(glowColour.key),
+    this.shapes = { crystal: crystalShape(), egg: eggShape(), key: keyShape() };
+    this.solid = {
+      crystal: createMatter(matter.crystal),
+      egg: createMatter(matter.egg),
+      key: createMatter(matter.key),
     };
   }
 
@@ -88,112 +123,148 @@ export class PropsView {
   ): void {
     if (stamp === this.laidFor) return;
     this.laidFor = stamp;
-    this.group.clear();
-    this.items = new Map();
-    this.crates = crates.map((crate, index) =>
-      this.place("crate", crate.x, crate.y, index * 0.9),
-    );
-    this.cages = cages.map((cage, index) =>
-      this.place("cage", cage.x, cage.y, index * 0.4),
-    );
-    for (const item of items) this.items.set(item.id, this.makeItem(item));
-  }
-
-  private place(
-    name: "cage" | "crate",
-    x: number,
-    y: number,
-    turn: number,
-  ): Object3D {
-    const part = clone(this.models(name).scene);
-    part.position.copy(toScene(x, y, 0));
-    part.rotation.y = turn;
-    this.group.add(part);
-    return part;
-  }
-
-  private makeItem(item: Item): ItemView {
-    const body = clone(this.models(item.kind).scene);
-    const root = new Group();
-    root.position.copy(toScene(item.x, item.y, item.z));
-    const ghostly: Material[] = [];
-    if (item.ghost) {
-      body.traverse((part) => {
-        if (!(part instanceof Mesh)) return;
-        const own = Array.isArray(part.material)
-          ? part.material.map((each) => each.clone())
-          : part.material.clone();
-        part.material = own;
-        for (const each of Array.isArray(own) ? own : [own]) {
-          each.transparent = true;
-          ghostly.push(each);
-        }
-      });
+    for (const view of this.items.values()) {
+      view.pool.material.dispose();
+      view.beam.material.dispose();
+      view.own?.dispose();
     }
-    const glow = new Sprite(this.halos[item.kind]);
-    const size = item.kind === "egg" ? 0.9 : 1.1;
-    glow.scale.set(size, size, 1);
-    glow.position.y = item.kind === "egg" ? 0.28 : 0.15;
-    root.add(body, glow);
-    root.rotation.y = item.id * 0.77;
-    this.group.add(root);
-    return { body, ghostly, glow, item, popped: -1, root };
+    this.group.clear();
+    this.items.clear();
+    this.crates = crates.map((crate, k) => {
+      const root = new Group();
+      const block = new Mesh(this.block, this.clear);
+      block.castShadow = true;
+      block.renderOrder = 2;
+      root.add(block);
+      root.rotation.y = k * 0.9;
+      return this.stand(root, crate);
+    });
+    this.cages = cages.map((cage) => {
+      const root = new Group();
+      cageRing.forEach(([x, y], k) => {
+        const spike = new Mesh(this.spikes[k % 3], this.frost);
+        spike.position.set(x / 1000, -0.05, y / 1000);
+        spike.rotation.y = k * 2.3;
+        spike.castShadow = true;
+        root.add(spike);
+      });
+      return this.stand(root, cage);
+    });
+    for (const item of items) this.items.set(item.id, this.make(item));
   }
 
+  private stand(root: Group, { x, y }: Breakable): Group {
+    setScene(root.position, x, y, 0);
+    this.group.add(root);
+    return root;
+  }
+
+  private light(kind: ItemKind, opacity: number): MeshBasicMaterial {
+    return new MeshBasicMaterial({
+      blending: AdditiveBlending,
+      color: kindLight[kind],
+      depthWrite: false,
+      opacity,
+      side: DoubleSide,
+      transparent: true,
+    });
+  }
+
+  private make(item: Item): ItemView {
+    const root = new Group();
+    setScene(root.position, item.x, item.y, 0);
+    const own = item.ghost
+      ? createMatter({ ...matter[item.kind], clear: 0.99 })
+      : null;
+    const body = new Mesh(this.shapes[item.kind], own ?? this.solid[item.kind]);
+    body.castShadow = !item.ghost;
+    const pool = new Mesh(this.flat, this.light(item.kind, 0.5));
+    pool.material.map = this.glow;
+    pool.position.y = 0.03;
+    const beam = new Mesh(this.shaft, this.light(item.kind, 0));
+    beamCode(beam.material);
+    beam.visible = false;
+    root.add(body, pool, beam);
+    if (item.kind === "egg" && item.crate < 0) {
+      const nest = new Mesh(this.nest, this.straw);
+      nest.receiveShadow = true;
+      root.add(nest);
+    }
+    this.group.add(root);
+    return { beam, body, item, own, pool, popped: -1, root };
+  }
+
+  // `bright`: 0 to 1, how plainly whatever is left should show itself.
   update(
     dt: number,
-    slow: number,
     items: readonly Item[],
     crates: readonly Breakable[],
     cages: readonly Breakable[],
     sees: boolean,
+    bright: number,
   ): void {
-    this.clock += dt * slow;
-    crates.forEach((crate, index) => {
-      const view = this.crates[index];
-      if (view !== undefined) view.visible = crate.brokenAt < 0;
+    this.time += dt;
+    crates.forEach(({ brokenAt }, k) => {
+      const view = this.crates[k];
+      if (view !== undefined) view.visible = brokenAt < 0;
     });
-    cages.forEach((cage, index) => {
-      const view = this.cages[index];
-      if (view !== undefined) view.visible = cage.brokenAt < 0;
+    cages.forEach(({ brokenAt }, k) => {
+      const view = this.cages[k];
+      if (view !== undefined) view.visible = brokenAt < 0;
     });
     for (const item of items) {
       const view = this.items.get(item.id);
       if (view === undefined) continue;
-      if (item.takenAt >= 0) {
-        this.pop(view, dt);
-        continue;
-      }
-      const lift =
-        item.kind === "egg" ? 0 : Math.sin(this.clock * 2.1 + item.id) * 0.07;
-      view.root.position.y = item.z / 1000 + lift;
-      view.body.rotation.y =
-        item.kind === "egg"
-          ? Math.sin(this.clock * 1.4 + item.id) * 0.12
-          : this.clock * (item.kind === "key" ? 1.1 : 1.6);
-      if (item.kind === "egg")
-        view.body.rotation.z = Math.sin(this.clock * 3.1 + item.id * 2) * 0.05;
-      const shown = !item.ghost || sees;
-      const shimmer = 0.12 + 0.08 * Math.sin(this.clock * 5 + item.id);
-      for (const material of view.ghostly)
-        material.opacity = shown ? 1 : shimmer;
-      view.glow.visible = shown;
-      const breath = 1 + 0.12 * Math.sin(this.clock * 3 + item.id);
-      view.glow.scale.setScalar((item.kind === "egg" ? 0.9 : 1.1) * breath);
+      if (item.takenAt >= 0) this.pop(view, dt);
+      else this.wait(view, item, sees, bright);
     }
   }
 
-  private pop(view: ItemView, dt: number): void {
-    if (view.popped < 0) view.popped = 0;
-    view.popped += dt;
-    const share = view.popped / 0.24;
-    if (share >= 1) {
-      view.root.visible = false;
-      return;
+  private wait(
+    view: ItemView,
+    item: Item,
+    sees: boolean,
+    bright: number,
+  ): void {
+    const { beam, body, own, pool } = view;
+    const beat = this.time + item.id * 1.7;
+    if (item.kind === "egg") {
+      // Something in there is nearly ready.
+      const rock = Math.max(0, Math.sin(beat * 0.9)) ** 8;
+      body.position.y = item.crate >= 0 ? 0.2 : 0.07;
+      body.rotation.set(0, item.id, Math.sin(beat * 24) * 0.1 * rock);
+    } else {
+      const size = item.kind === "key" ? 1.35 : 1.25;
+      body.scale.setScalar(size);
+      body.position.y = item.z / 1000 + 0.12 + Math.sin(beat * 2.1) * 0.08;
+      body.rotation.set(0, beat * (item.kind === "key" ? 1.2 : 1.5), 0.08);
     }
-    const swell =
-      share < 0.35 ? 1 + share * 1.6 : 1.56 * (1 - (share - 0.35) / 0.65);
-    view.root.scale.setScalar(Math.max(0.01, swell));
-    view.root.position.y += dt * 2.2;
+    const shown = !item.ghost || sees;
+    if (own !== null)
+      own.opacity = shown ? 0.95 : 0.1 + 0.07 * Math.sin(beat * 3);
+    const high = item.kind === "egg" ? 0 : item.z / 1000;
+    pool.scale.setScalar(1.9 + high * 0.5);
+    pool.material.opacity = shown
+      ? (0.42 + 0.1 * Math.sin(beat * 2.6)) / (1 + high * 0.5)
+      : 0.08;
+    beam.material.opacity +=
+      ((shown ? bright : bright * 0.5) * 0.3 - beam.material.opacity) * 0.08;
+    beam.visible = beam.material.opacity > 0.01;
+  }
+
+  private pop(view: ItemView, dt: number): void {
+    if (!view.root.visible) return;
+    view.popped = Math.max(0, view.popped) + dt;
+    const share = view.popped / 0.22;
+    view.beam.visible = false;
+    view.body.scale.setScalar(
+      Math.max(0.01, share < 0.35 ? 1.3 + share * 1.8 : 1.93 * (1 - share)),
+    );
+    view.body.position.y += dt * 2.4;
+    view.pool.material.opacity *= Math.exp(-12 * dt);
+    // The nest an egg lay in stays.
+    if (share < 1) return;
+    view.body.visible = view.pool.visible = false;
+    if (view.item.kind !== "egg") view.root.visible = false;
   }
 }
