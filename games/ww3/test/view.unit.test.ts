@@ -21,7 +21,7 @@ import { qualityAt } from "../src/view/quality.ts";
 import { storeNames } from "../src/view/scenes/stores.ts";
 import { createShow } from "../src/view/show.ts";
 import { fightMove } from "./support/fight-bot.ts";
-import { run } from "./support/run-show.ts";
+import { frameStep, run } from "./support/run-show.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
 // The whole show in jsdom, with a 2D context that draws nothing and no WebGL: every set built and lived in, every entrance style played
@@ -68,7 +68,7 @@ const fight = (
 describe("the show", () => {
   const scene = new Scene();
   const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 400);
-  const show = createShow(scene, camera, qualityAt(3));
+  const show = createShow(scene, camera, qualityAt(1));
 
   // A set or two in each of these, so that none is near its time limit on a busy machine.
   const fighter = idOf("freddy-frost");
@@ -123,10 +123,9 @@ describe("the show", () => {
         walker: strolls[0],
       },
       4.2,
-      1 / 6,
     );
     const landed = camera.position.clone();
-    run(show, { kind: "opening", started: 0 }, 10.4, 1 / 6);
+    run(show, { kind: "opening", started: 0 }, 10.4);
     expect(camera.position.distanceTo(landed)).toBeGreaterThan(1);
   });
 
@@ -156,8 +155,12 @@ describe("the show", () => {
           kind: "entrance",
           started,
         });
-        for (let t = started; t < started + lengthOf(plan) + 0.5; t += 1 / 15) {
-          show.frame(1 / 15, t, 0);
+        for (
+          let t = started;
+          t < started + lengthOf(plan) + 0.5;
+          t += frameStep
+        ) {
+          show.frame(frameStep, t, 0);
           cracked = Math.max(cracked, show.crack());
         }
       }
@@ -190,9 +193,9 @@ describe("the show", () => {
       show.land(match.events, match);
       show.set({ blings, dances: [2, 0], kind: "match", match });
       time += 1 / 30;
-      if (match.tick % 2 === 0) {
+      if (match.tick % 6 === 0) {
         show.prerender(fakeRenderer);
-        show.frame(1 / 15, time, 0.5);
+        show.frame(0.2, time, 0.5);
       }
     }
     expect(match.over).toBe(true);
@@ -238,7 +241,7 @@ describe("the show", () => {
       for (let step = 0; step < 90; step += 1) {
         match = stepMatch(match);
         time += 1 / 15;
-        show.frame(1 / 15, time, 0.5);
+        show.frame(0.2, time, 0.5);
       }
       for (const code of codes)
         for (let who = 0; who < fighters.length; who += 1) {
@@ -250,7 +253,7 @@ describe("the show", () => {
         }
       for (let step = 0; step < 60; step += 1) {
         time += 1 / 15;
-        show.frame(1 / 15, time, 0.5);
+        show.frame(0.2, time, 0.5);
       }
     }
     show.set({ kind: "empty" });

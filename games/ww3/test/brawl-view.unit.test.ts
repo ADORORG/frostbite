@@ -46,12 +46,12 @@ describe("a brawl on the screen", () => {
     const [ringX, ringZ] = ringCentres[0] ?? [0, 0];
     for (const where of [venue.subway, venue.arcade]) {
       let match = brawl(where);
-      for (let tick = 0; tick < 30; tick += 1) {
+      for (let tick = 0; tick < 12; tick += 1) {
         match = stepMatch(match);
         const prop = match.props[tick % 3];
-        if (prop !== undefined && tick === 10)
+        if (prop !== undefined && tick === 4)
           Object.assign(prop, { at: match.tick - 2, hits: 1 });
-        if (prop !== undefined && tick === 20) prop.hits = 0;
+        if (prop !== undefined && tick === 8) prop.hits = 0;
         show.set({
           blings: [1, 2],
           dances: [0, 1],

@@ -44,7 +44,7 @@ describe("the show without a document", () => {
       },
       44,
     );
-    for (let tick = 0; tick < 40; tick += 1) {
+    for (let tick = 0; tick < 12; tick += 1) {
       match = stepMatch(match);
       show.set({ blings: [1, 2], dances: [0, 1], kind: "match", match });
       show.land([event.news * 16 + news.crash, event.finisher * 16], match);

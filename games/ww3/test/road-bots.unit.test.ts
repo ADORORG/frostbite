@@ -92,14 +92,28 @@ const nineManias: RoadPlan = {
   stopAt: 400_000,
 };
 const nineSeed = 9211;
+// (Seed, then plan, the last being the nine Manias.) Put here by hand from the runs below that earned something new.
+const knownRuns: readonly (readonly [number, number])[] = [
+  [nineSeed, plans.length],
+  [1, 0],
+  [2, 0],
+  [6, 0],
+  [101, 1],
+  [201, 2],
+  [301, 3],
+  [401, 4],
+  [502, 5],
+  [506, 5],
+];
 
 describe("the Road, played through by bots", () => {
   it("earns every Road milestone between the plans, each run replaying to the same claims", () => {
     const earned = new Set<string>();
     const log: string[] = [];
-    // Each plan with a few seeds of its own, until every milestone has been earned.
+    // The runs known to earn them all between them; then, should a change in the rules spoil one, each plan with a few seeds of its own,
+    // until every milestone has been earned.
     const runs = [
-      [nineSeed, plans.length] as const,
+      ...knownRuns,
       ...plans.flatMap((_, at) =>
         Array.from(
           { length: 16 },

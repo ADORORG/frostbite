@@ -9,6 +9,7 @@ import {
   settle,
   type GameWindow,
 } from "./support/page.ts";
+import { quicken } from "./support/quick-clock.ts";
 import { mapScale, mapSize } from "../src/ui/minimap.ts";
 import { openingWords } from "../src/ui/town-words.ts";
 import { doorAt } from "../src/world/town-map.ts";
@@ -73,6 +74,7 @@ describe("WW3, bundled and run against a simulated platform", () => {
     const recorded = recordingRuns();
     const { window } = await play({ best: 0 }, {}, { runs: recorded.runs });
     installFakeAudio(window);
+    quicken(window);
     await settle(200);
     const enter = (): boolean =>
       window.dispatchEvent(

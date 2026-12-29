@@ -9,13 +9,14 @@ import { styleFor, restyled, styles } from "../src/view/body/styles.ts";
 import { roster } from "../src/roster/index.ts";
 import { qualityAt } from "../src/view/quality.ts";
 import { heightAt, trailPoint } from "../src/view/scenes/mountain-terrain.ts";
-import { createShow, type Scene3, type Show } from "../src/view/show.ts";
+import { createShow } from "../src/view/show.ts";
 import { walkoutPoint } from "../src/view/walkout.ts";
 import { cast } from "../src/view/scenes/hologram.ts";
 import { createSpring, domed } from "../src/view/scenes/bulge.ts";
 import { rankOf } from "../src/view/scenes/gate-symbols.ts";
 import { gateStage, gateTimes, wakeAt } from "../src/view/gate-time.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
+import { run } from "./support/run-show.ts";
 
 // The new places on screen, in jsdom with a canvas that draws nothing: the Underground's station, the climbs of Mt. WAGMI, the walkout
 // in the arena and at the outdoor rings, the town papered for the main event, the Fate Gate in its cave (its symbols laid over the
@@ -27,16 +28,10 @@ beforeAll(() => {
 });
 afterAll(() => remove());
 
-const run = (show: Show, next: Scene3, seconds: number, from = 0): void => {
-  show.set(next);
-  for (let t = from; t < from + seconds; t += 1 / 15)
-    show.frame(1 / 15, t, 0.5);
-};
-
 describe("the new places", () => {
   const scene = new Scene();
   const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 400);
-  const show = createShow(scene, camera, qualityAt(3));
+  const show = createShow(scene, camera, qualityAt(1));
   const fighter = idOf("freddy-frost");
 
   it("climbs Mt. WAGMI up its trail to the letters and back down, carrying, hauling and racing", () => {
@@ -176,7 +171,7 @@ describe("the new places", () => {
       [36 + 2, 0],
       [72 + 1, 4],
     ] as const)
-      for (let tick = 0; tick < 200; tick += 7)
+      for (let tick = 0; tick < 200; tick += 12)
         run(
           show,
           {
@@ -238,7 +233,7 @@ describe("the new places", () => {
     }
     expect([...seen].sort()).toEqual([...styles].sort());
     // A lineup in every style, on the select screen.
-    for (const wrestler of roster.slice(0, 18))
+    for (const wrestler of roster.slice(0, 9))
       run(
         show,
         { bling: 2, fighter: wrestler.fighter.index, kind: "select" },

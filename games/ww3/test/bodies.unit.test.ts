@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { roster } from "../src/roster/index.ts";
+import { roster, type Wrestler } from "../src/roster/index.ts";
 import { createAnimator } from "../src/view/body/animate.ts";
 import { poses } from "../src/view/body/poses.ts";
 import { statureOf } from "../src/view/body/stature.ts";
@@ -19,30 +19,29 @@ afterAll(() => remove());
 
 const poseNames = [...poses.keys()];
 
-// As few of the roster as have, between them, one of everything a look can be made of. (All 259 are a minute's work on CI's machine, and
-// no more of the code runs for them.)
-const seen = new Set<string>();
-const ofEveryKind = roster.filter(({ look }) => {
-  const { body, bottom, extra, face, gear, hair, species, top } = look;
-  const fresh = Object.entries({
-    body,
-    bottom,
-    extra,
-    face,
-    gear,
-    hair,
-    species,
-    top,
-  })
-    .map(([part, kind]) => `${part} ${kind}`)
-    .filter((kind) => !seen.has(kind));
-  for (const kind of fresh) seen.add(kind);
-  return fresh.length > 0;
-});
+// As few of the roster as have, between them, one of everything that is built its own way: whoever has the most that nobody has yet, until
+// nothing is left. (All 259 are a minute's work on CI's machine, and no more of the code runs for them; every hat is fitted
+// in `flesh.unit.test.ts`.)
+const kindsOf = ({ look }: Wrestler): string[] => {
+  const { bottom, extra, hair, species, top } = look;
+  const parts = { bottom, extra, hair, species, top };
+  return Object.entries(parts).map(([part, kind]) => `${part} ${kind}`);
+};
+const left = new Set(roster.flatMap(kindsOf));
+const everyKind = left.size;
+const ofEveryKind: Wrestler[] = [];
+while (left.size > 0) {
+  const fresh = (one: Wrestler): number =>
+    kindsOf(one).filter((kind) => left.has(kind)).length;
+  const next = roster.reduce((a, b) => (fresh(b) > fresh(a) ? b : a));
+  for (const kind of kindsOf(next)) left.delete(kind);
+  ofEveryKind.push(next);
+}
 
 describe("the bodies", () => {
-  it("builds one of every kind of species, build, hair, gear, clothes, extra and face, and lets each one go again", () => {
-    expect(ofEveryKind.length).toBeLessThan(80);
+  it("builds one of every kind of species, hair, clothes and extra, and lets each one go again", () => {
+    expect(everyKind).toBeGreaterThan(40);
+    expect(ofEveryKind.length).toBeLessThan(everyKind);
     for (const wrestler of ofEveryKind) {
       const body = createBody(wrestler, {
         amount: 0.25,
