@@ -7,7 +7,7 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 
 ## What a player does
 
-- **The opening.** Credits cut like a spy film's: searchlights hunt across an ancient painted cave wall, PHENOMENAL MARK presents, and six
+- **The opening.** Credits cut like a spy film's: searchlights hunt across an ancient painted cave wall, ADOR presents, and six
   of the top wrestlers come up one at a time in a spotlight, their shadow thrown huge on the rock behind them, a name slamming in beside
   each and their own music under it. The last keeps their back turned. A tap or any key skips it.
 - **The Road to Genesis Mania** (the run that ranks). A magical spark leads the camera down a long torchlit cave, past hanging crystals,

@@ -36,6 +36,7 @@ import {
 import { createShow, type Show } from "./view/show.ts";
 import { createStage } from "./view/stage.ts";
 import { sparkleTime } from "./view/clay.ts";
+import { frameSeconds } from "./pace.ts";
 
 // The page of the game: it draws, it plays, and it asks the platform to remember. It saves nothing itself and asks nothing of the
 // network. The rules, the session, the screens and the 3D show are in their own modules; this only joins them to the page and the
@@ -241,7 +242,7 @@ function frame(now: number): void {
 }
 
 function draw(now: number): void {
-  const dt = Math.min(0.05, (now - last) / 1_000);
+  const dt = frameSeconds(now, last);
   last = now;
   const time = now / 1_000;
   if (stage !== null) {

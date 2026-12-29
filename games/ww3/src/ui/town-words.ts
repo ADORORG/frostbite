@@ -118,7 +118,7 @@ export const openingWords = {
   kicker: "WW3",
   title: "CRYPTO CHAMPIONSHIP WRESTLING",
   // The opening's titles: who presents it, and how each of the six is billed.
-  by: "PHENOMENAL MARK",
+  by: "ADOR",
   presents: "presents",
   billing: ["starring", "with", "also", "featuring", "and", "and somebody"],
   cookin: "COME SMELL WHAT THE BLOCK IS COOKIN",

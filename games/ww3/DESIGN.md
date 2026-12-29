@@ -235,7 +235,7 @@ survivor, cage escape, ladder climb. Each shows as a brilliant coin with confett
 - **The townsfolk** are figures from four modelled people in many colours, moved by motion capture recordings (credited in
   `assets/third-party-notices.txt`). Nova, Cedric, Augusta and Dex, their places and their lines are new, and drafts for the owners.
 - **The opening credits** feature Freddy Frost, Lady Lightning, Hard-Cap Hank, Sia Stables, The Whale and Shhh-Toshi, in that order, after
-  "PHENOMENAL MARK presents": who is billed, and in what order, is for the owners.
+  "ADOR presents": who is billed, and in what order, is for the owners.
 - **The cave and the gate** are an original design: a painted cave, stone towers, timber doors on iron bands. They take only the scale of
   the grand park gates of the films, not any film's gate, lettering or mark.
 

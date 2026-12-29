@@ -61,6 +61,7 @@ export function createRig(camera: PerspectiveCamera): Rig {
   let shaking = 0;
   return {
     frame(dt, shot, around, time) {
+      const passed = dt > 0 ? dt : 0;
       let wantFov: number;
       let rate = 3;
       if (shot.kind === "ring") {
@@ -146,11 +147,17 @@ export function createRig(camera: PerspectiveCamera): Rig {
         wantFov = 32;
         rate = 5;
       }
-      const ease = 1 - Math.exp(-dt * rate);
+      const ease = 1 - Math.exp(-passed * rate);
       position.lerp(wantPosition, ease);
       look.lerp(wantLook, ease);
       fov += (wantFov - fov) * ease;
-      shaking = Math.max(0, shaking - dt * 2.2);
+      // Whatever goes wrong with a frame, the camera is never lost: it goes straight to where it is wanted.
+      if (!Number.isFinite(position.length() + look.length() + fov)) {
+        position.copy(wantPosition);
+        look.copy(wantLook);
+        fov = wantFov;
+      }
+      shaking = Math.max(0, shaking - passed * 2.2);
       const jolt = shaking * shaking * 0.16;
       camera.position.set(
         position.x + Math.sin(time * 61) * jolt,
