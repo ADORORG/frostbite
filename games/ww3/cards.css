@@ -1,0 +1,151 @@
+/* The cards over the arena: titles, the Road's screens and the select screen. */
+.card {
+  max-inline-size: min(34rem, 92%);
+  max-block-size: 92%;
+  overflow: auto;
+  background: var(--plum);
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  padding: 1rem 1.3rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+.card h2 {
+  margin: 0 0 0.4rem;
+  color: var(--gold);
+  font-size: 1.5rem;
+}
+.card.title h2 {
+  font-size: 3.6rem;
+  letter-spacing: 0.08em;
+  text-shadow: 0 4px 0 #2b1610;
+}
+.card p {
+  margin: 0.35rem 0;
+}
+/* (Not `actions`: the SDK's phone layout keeps that name for Start and Pause, and hides every other button in it on a touch screen.) */
+.actions,
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-block-start: 0.7rem;
+}
+.small,
+.standing {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.banner {
+  font-size: 2.6rem;
+  color: var(--gold);
+  text-shadow:
+    0 4px 0 #2b1610,
+    0 0 30px rgba(242, 199, 74, 0.6);
+  align-self: flex-end;
+  margin-block-end: 8%;
+}
+/* The select screen: homes and names down the left, the wrestler's card down the right, the wrestler turning in the middle. */
+.picker {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(9rem, 22%) 1fr minmax(13rem, 30%);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0.4rem;
+  padding: 0.6rem;
+  pointer-events: none;
+}
+.picker > * {
+  pointer-events: auto;
+}
+.picker h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #2b1610;
+}
+.tabs {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+}
+.tab,
+.name {
+  font-size: 0.72rem;
+  padding: 0.25rem 0.6rem;
+  white-space: nowrap;
+  background: rgba(239, 227, 200, 0.85);
+}
+.tab.on,
+.name.on {
+  background: var(--gold);
+}
+.name.locked {
+  opacity: 0.5;
+}
+.names {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+  min-block-size: 0;
+}
+.detail {
+  grid-column: 3;
+  background: var(--plum);
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 0.6rem 0.8rem;
+  overflow-y: auto;
+  min-block-size: 0;
+  font-size: 0.82rem;
+}
+.detail h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.3rem;
+}
+.nick {
+  font-style: italic;
+  margin: 0.1rem 0 0.3rem;
+}
+.stat {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: center;
+  gap: 0.4rem;
+}
+.gauge {
+  block-size: 0.55rem;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.gauge .fill {
+  block-size: 100%;
+  inline-size: 0;
+  background: var(--gold);
+}
+.card.low {
+  align-self: end;
+  margin-block-end: 0.8rem;
+  padding-block: 0.6rem;
+}
+.card.low p {
+  margin-block: 0.25rem;
+}
+/* Each answer on a card shows its number key. */
+.card .choices {
+  counter-reset: answer;
+}
+.card .choices button {
+  counter-increment: answer;
+}
+.card .choices button::before {
+  content: counter(answer) " · ";
+  opacity: 0.55;
+}

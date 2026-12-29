@@ -2441,6 +2441,365 @@
       "y": 756
     }
   ],
+  "ww3@1280x800": [
+    {
+      "h": 90,
+      "name": "div.bar",
+      "w": 1261,
+      "x": 10,
+      "y": 6
+    },
+    {
+      "h": 15,
+      "name": "p#status",
+      "w": 757,
+      "x": 10,
+      "y": 54
+    },
+    {
+      "h": 90,
+      "name": "div#sound",
+      "w": 288,
+      "x": 782,
+      "y": 6
+    },
+    {
+      "h": 90,
+      "name": "div.sound-panel",
+      "w": 288,
+      "x": 782,
+      "y": 6
+    },
+    {
+      "h": 36,
+      "name": "span.sound-panel__hint",
+      "w": 288,
+      "x": 782,
+      "y": 60
+    },
+    {
+      "h": 18,
+      "name": "p#money.money",
+      "w": 184,
+      "x": 1086,
+      "y": 42
+    },
+    {
+      "h": 18,
+      "name": "button.fold",
+      "w": 55,
+      "x": 1168,
+      "y": 42
+    },
+    {
+      "h": 18,
+      "name": "span.money-amount",
+      "w": 0,
+      "x": 1229,
+      "y": 42
+    },
+    {
+      "h": 18,
+      "name": "button.tx-open",
+      "w": 35,
+      "x": 1235,
+      "y": 42
+    },
+    {
+      "h": 0,
+      "name": "aside#receipt.receipt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ol#history.history",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 585,
+      "name": "div#arena.arena",
+      "w": 1261,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 585,
+      "name": "canvas#screen",
+      "w": 1261,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 585,
+      "name": "div#ui",
+      "w": 1261,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 585,
+      "name": "div.hud",
+      "w": 1261,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 16,
+      "name": "div.plates",
+      "w": 1261,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 0,
+      "name": "p.clock",
+      "w": 1261,
+      "x": 10,
+      "y": 111
+    },
+    {
+      "h": 0,
+      "name": "p.callout",
+      "w": 1261,
+      "x": 10,
+      "y": 325
+    },
+    {
+      "h": 0,
+      "name": "div.drill",
+      "w": 1009,
+      "x": 136,
+      "y": 672
+    },
+    {
+      "h": 0,
+      "name": "p.holding",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.grapple-tip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#moves.moves",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pad-stick",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.knob",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.way",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pad-buttons",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.pad-button",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.pad-button",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.pad-button",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#crack.crack",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "aside#world.world",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.fold",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.world-track",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.world-strip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#badges.badges",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.badges-coin",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong.badges-count",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.badges-of",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "section.stats-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.fold",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 48,
+      "name": "div.foot",
+      "w": 1261,
+      "x": 10,
+      "y": 694
+    },
+    {
+      "h": 15,
+      "name": "p#note",
+      "w": 1097,
+      "x": 10,
+      "y": 711
+    },
+    {
+      "h": 36,
+      "name": "div.actions",
+      "w": 148,
+      "x": 1123,
+      "y": 705
+    },
+    {
+      "h": 36,
+      "name": "button#start",
+      "w": 66,
+      "x": 1123,
+      "y": 705
+    },
+    {
+      "h": 36,
+      "name": "button#pause",
+      "w": 73,
+      "x": 1197,
+      "y": 705
+    },
+    {
+      "h": 15,
+      "name": "h2#earned-title",
+      "w": 1261,
+      "x": 10,
+      "y": 748
+    },
+    {
+      "h": 27,
+      "name": "ul#earned",
+      "w": 1261,
+      "x": 10,
+      "y": 766
+    }
+  ],
   "aurora-pulse@1440x900": [
     {
       "h": 33,
@@ -4881,6 +5240,365 @@
       "w": 1416,
       "x": 12,
       "y": 856
+    }
+  ],
+  "ww3@1440x900": [
+    {
+      "h": 90,
+      "name": "div.bar",
+      "w": 1421,
+      "x": 10,
+      "y": 6
+    },
+    {
+      "h": 15,
+      "name": "p#status",
+      "w": 917,
+      "x": 10,
+      "y": 54
+    },
+    {
+      "h": 90,
+      "name": "div#sound",
+      "w": 288,
+      "x": 942,
+      "y": 6
+    },
+    {
+      "h": 90,
+      "name": "div.sound-panel",
+      "w": 288,
+      "x": 942,
+      "y": 6
+    },
+    {
+      "h": 36,
+      "name": "span.sound-panel__hint",
+      "w": 288,
+      "x": 942,
+      "y": 60
+    },
+    {
+      "h": 18,
+      "name": "p#money.money",
+      "w": 184,
+      "x": 1246,
+      "y": 42
+    },
+    {
+      "h": 18,
+      "name": "button.fold",
+      "w": 55,
+      "x": 1328,
+      "y": 42
+    },
+    {
+      "h": 18,
+      "name": "span.money-amount",
+      "w": 0,
+      "x": 1389,
+      "y": 42
+    },
+    {
+      "h": 18,
+      "name": "button.tx-open",
+      "w": 35,
+      "x": 1395,
+      "y": 42
+    },
+    {
+      "h": 0,
+      "name": "aside#receipt.receipt",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "ol#history.history",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 685,
+      "name": "div#arena.arena",
+      "w": 1421,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 685,
+      "name": "canvas#screen",
+      "w": 1421,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 685,
+      "name": "div#ui",
+      "w": 1421,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 685,
+      "name": "div.hud",
+      "w": 1421,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 16,
+      "name": "div.plates",
+      "w": 1421,
+      "x": 10,
+      "y": 103
+    },
+    {
+      "h": 0,
+      "name": "p.clock",
+      "w": 1421,
+      "x": 10,
+      "y": 111
+    },
+    {
+      "h": 0,
+      "name": "p.callout",
+      "w": 1421,
+      "x": 10,
+      "y": 363
+    },
+    {
+      "h": 0,
+      "name": "div.drill",
+      "w": 1137,
+      "x": 152,
+      "y": 772
+    },
+    {
+      "h": 0,
+      "name": "p.holding",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.grapple-tip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#moves.moves",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pad-stick",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.knob",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.way",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.pad-buttons",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.pad-button",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.pad-button",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.pad-button",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.word",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div#crack.crack",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "aside#world.world",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.fold",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "div.world-track",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p.world-strip",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "p#badges.badges",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.badges-coin",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "strong.badges-count",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "span.badges-of",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "section.stats-panel",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 0,
+      "name": "button.fold",
+      "w": 0,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "h": 48,
+      "name": "div.foot",
+      "w": 1421,
+      "x": 10,
+      "y": 794
+    },
+    {
+      "h": 15,
+      "name": "p#note",
+      "w": 1257,
+      "x": 10,
+      "y": 811
+    },
+    {
+      "h": 36,
+      "name": "div.actions",
+      "w": 148,
+      "x": 1283,
+      "y": 805
+    },
+    {
+      "h": 36,
+      "name": "button#start",
+      "w": 66,
+      "x": 1283,
+      "y": 805
+    },
+    {
+      "h": 36,
+      "name": "button#pause",
+      "w": 73,
+      "x": 1357,
+      "y": 805
+    },
+    {
+      "h": 15,
+      "name": "h2#earned-title",
+      "w": 1421,
+      "x": 10,
+      "y": 848
+    },
+    {
+      "h": 27,
+      "name": "ul#earned",
+      "w": 1421,
+      "x": 10,
+      "y": 866
     }
   ],
   "permafrost@1280x800": [

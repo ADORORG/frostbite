@@ -1,0 +1,104 @@
+/* The on-screen controls (`src/controls.ts` builds them), on every device: a stick on the left and the buttons on the right, over the
+   picture while there is something to do with them. Fighting: Strike, Grapple and Special. Walking the town: the stick and one button,
+   Use. Each button shows its key (J, K, L) for anyone at a keyboard, and what it does right now (`talk.css`). Bigger for a thumb, smaller for a mouse. The SDK's phone layout
+   hides an element called `#pad`, so this one is `#moves`. */
+.moves {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0.6rem;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 0.8rem;
+  pointer-events: none;
+  z-index: 4;
+}
+.moves.fight,
+.moves.walk {
+  display: flex;
+}
+.pad-stick {
+  inline-size: 6rem;
+  block-size: 6rem;
+  border-radius: 50%;
+  background: rgb(42 18 72 / 55%);
+  border: 2px solid var(--gold);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.knob {
+  inline-size: 2.3rem;
+  block-size: 2.3rem;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 12px rgb(242 199 74 / 60%);
+}
+.pad-buttons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+.pad-button {
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.1rem;
+  font-size: 0.66rem;
+  font-weight: bold;
+  touch-action: none;
+  user-select: none;
+}
+.pad-button.b0 {
+  background: #ff7ab0;
+}
+.pad-button.b1 {
+  background: var(--gold);
+  inline-size: 4.2rem;
+  block-size: 4.2rem;
+}
+.pad-button.b2 {
+  background: #7ff0e0;
+}
+@media (pointer: coarse) {
+  .pad-stick {
+    inline-size: 7.5rem;
+    block-size: 7.5rem;
+  }
+  .pad-button {
+    inline-size: 4.4rem;
+    block-size: 4.4rem;
+  }
+  .pad-button.b1 {
+    inline-size: 5rem;
+    block-size: 5rem;
+  }
+  .pad-button kbd {
+    display: none;
+  }
+}
+/* The clinch's compass and the hold's name, under the clock, clear of the controls. */
+.grapple-tip {
+  position: absolute;
+  inset-block-start: 3.6rem;
+  inset-inline: 0;
+  margin: 0 auto;
+  inline-size: fit-content;
+  max-inline-size: 94%;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(18 8 43 / 85%);
+  border: 1px solid var(--gold);
+  color: var(--cream);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.grapple-tip:empty {
+  display: none;
+}

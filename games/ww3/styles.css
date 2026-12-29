@@ -1,0 +1,137 @@
+@import "@frostbite/game-sdk/audio/panel.css";
+@import "@frostbite/game-sdk/phone.css";
+@import "cards.css";
+@import "hud.css";
+@import "chaos.css";
+@import "badges.css";
+@import "medal.css";
+@import "controls.css";
+@import "explore.css";
+@import "stats.css";
+@import "guide.css";
+@import "talk.css";
+@import "intro.css";
+@import "credits.css";
+@import "upright.css";
+
+/* WW3's page: the arena fills the frame, and every card, list and bar sits over it in the show's purple and gold. */
+:root {
+  color-scheme: dark;
+  --gold: #f2c74a;
+  --cream: #efe3c8;
+  --night: #120822;
+  --plum: rgba(42, 18, 72, 0.9);
+}
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--cream);
+  font-family: Georgia, "Times New Roman", serif;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 0.4rem;
+  block-size: 100dvh;
+  box-sizing: border-box;
+  padding: 0.4rem 0.6rem;
+}
+.bar,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+#status,
+#note {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+/* (The title and the note take room of their own size, not their words', so nothing beside them moves with what they say or in what font.) */
+.bar header {
+  flex: 1 1 15rem;
+}
+#note {
+  flex: 1;
+}
+.arena {
+  position: relative;
+  min-block-size: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b0418;
+}
+#screen {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+#ui {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+#ui > * {
+  pointer-events: auto;
+}
+/* What is put away is away, however its own rules lay it out. (`.money` keeps its place: `chaos.css`.) */
+main [hidden]:not(.money) {
+  display: none !important;
+}
+/* Before the first press, and through the opening, only the picture: no panel comes or goes as a run starts. */
+.arena.quiet > :is(.world, .badges, .stats-panel) {
+  display: none;
+}
+button {
+  font: inherit;
+  color: var(--night);
+  background: var(--cream);
+  border: 2px solid #2b1610;
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2b1610;
+}
+button.primary {
+  background: var(--gold);
+  font-weight: bold;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid #7ff0e0;
+  outline-offset: 2px;
+}
+#earned {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  /* (Room for a line of them from the start, or the picture would shrink as the first was earned.) */
+  min-block-size: 1.7rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+#earned li {
+  background: var(--plum);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  white-space: nowrap;
+}

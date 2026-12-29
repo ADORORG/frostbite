@@ -1,0 +1,198 @@
+/* The walkable hometown's overlay (`src/ui/explore.ts`) and the opening's titles (`src/app-opening.ts`). The overlay leaves the picture
+   clear: what to do in the top corner, a banner on arrival, a neighbour's words and the door's button near the foot, a store's counter
+   in the middle when ordering. */
+#ui > .explore {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.quest {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline: 0;
+  margin: 0 auto;
+  inline-size: fit-content;
+  max-inline-size: min(26rem, 42%);
+  padding: 0.5rem 0.8rem;
+  border-radius: 10px;
+  background: rgb(18 8 43 / 82%);
+  border: 1px solid rgb(242 199 74 / 60%);
+  font-size: 0.82rem;
+}
+.quest p {
+  margin: 0.15rem 0 0;
+}
+.quest > .fold {
+  color: var(--gold);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  pointer-events: auto;
+}
+.quest.folded > :not(.fold, .next-quest) {
+  display: none;
+}
+.quest.folded {
+  padding: 0.3rem 0.6rem;
+}
+.quest-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.rank {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--night);
+  font-weight: bold;
+  letter-spacing: 0.06em;
+}
+.week {
+  color: var(--gold);
+}
+.goal {
+  font-size: 0.9rem;
+}
+.how {
+  opacity: 0.7;
+  font-size: 0.72rem;
+}
+.arrival {
+  position: absolute;
+  inset-block-start: 26%;
+  inset-inline: 0;
+  text-align: center;
+  text-shadow:
+    0 3px 0 #2b1610,
+    0 0 24px rgb(242 199 74 / 70%);
+  animation: arrive 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.arrival .big {
+  margin: 0;
+  font-size: clamp(2.4rem, 9cqi, 5.5rem);
+  font-weight: bold;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+.arrival .small {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1rem, 2.6cqi, 1.5rem);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.explore .use {
+  position: absolute;
+  inset-block-end: 1.2rem;
+  inset-inline: 0;
+  margin: 0 auto;
+  inline-size: fit-content;
+  max-inline-size: 46%;
+  background: var(--gold);
+  font-weight: bold;
+  pointer-events: auto;
+}
+.explore .counter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.explore .counter > * {
+  pointer-events: auto;
+}
+.explore.ordering .speech,
+.explore.ordering .use {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrival {
+    animation: none;
+  }
+}
+/* The small map, top right under the milestone counter. */
+.explore .minimap {
+  position: absolute;
+  inset-block-start: 3.2rem;
+  inset-inline-end: 0.6rem;
+  inline-size: 8.25rem;
+  block-size: 8.25rem;
+  border-radius: 50%;
+  border: 2px solid rgb(242 199 74 / 60%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.days {
+  color: #7ff0e0;
+  font-size: 0.78rem;
+}
+/* With nothing in reach: which way to go next. */
+.explore .next {
+  position: absolute;
+  inset-block-end: 1.3rem;
+  inset-inline: 0;
+  margin: 0 auto;
+  inline-size: fit-content;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(18 8 43 / 80%);
+  border: 1px dashed var(--gold);
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.explore .next[hidden] {
+  display: none;
+}
+/* The meditation: a breathing circle that swells and settles, gold as the breath turns. */
+.breath {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+}
+.lung {
+  inline-size: 7rem;
+  block-size: 7rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(127 240 224 / 70%),
+    rgb(127 240 224 / 10%)
+  );
+  transition: transform 0.1s linear;
+}
+.lung.turn {
+  background: radial-gradient(
+    circle,
+    rgb(242 199 74 / 90%),
+    rgb(242 199 74 / 15%)
+  );
+  box-shadow: 0 0 30px rgb(242 199 74 / 70%);
+}
+.breath .cue {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--cream);
+}
+.beads span {
+  margin: 0 0.15rem;
+  opacity: 0.35;
+}
+.beads .caught {
+  color: var(--gold);
+  opacity: 1;
+}
+.beads .missed {
+  color: #ff7ab0;
+  opacity: 0.8;
+}
+.plate.flowing {
+  box-shadow: 0 0 16px #7ff0e0;
+  outline: 2px solid #7ff0e0;
+}

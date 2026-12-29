@@ -1,0 +1,73 @@
+import { startState } from "@frostbite/game-sdk/seeded";
+
+import { noStick } from "../constants.ts";
+import { pay, reason, startDun } from "./shop.ts";
+import { booking, phase, type RoadState } from "./types.ts";
+
+// A new Road, on the select screen, with the signing money in hand.
+export function startRoad(seed: number): RoadState {
+  const road: RoadState = {
+    battles: 0,
+    belts: 0,
+    bet: -1,
+    bowl: 0,
+    booking: booking.none,
+    boost: [0, 0, 0, 0, 0],
+    calm: 0,
+    catwalk: 0,
+    classes: 0,
+    clout: 0,
+    contender: 0,
+    day: 1,
+    drill: null,
+    dun: 0,
+    ended: false,
+    errands: 0,
+    fated: false,
+    fighter: -1,
+    flags: 0,
+    flow: 0,
+    fought: 0,
+    gear: 0,
+    gyms: 0,
+    home: 0,
+    last: null,
+    ledger: [],
+    match: null,
+    momentum: 0,
+    moves: [],
+    partner: -1,
+    passed: false,
+    phase: phase.select,
+    practice: 0,
+    picks: -1,
+    played: 0,
+    resume: phase.story,
+    sparred: 0,
+    brawled: 0,
+    mania: 0,
+    roofed: 0,
+    vault: 0,
+    ninth: false,
+    brawling: 0,
+    brawls: 0,
+    sparring: false,
+    summit: 0,
+    surge: 0,
+    tickets: 0,
+    climbed: 0,
+    rng: startState(seed),
+    score: 0,
+    stars: 0,
+    stick: noStick,
+    streak: 0,
+    street: false,
+    tick: 0,
+    undercard: [],
+    walks: 0,
+    week: 0,
+    xp: 0,
+  };
+  pay(road, reason.start, startDun);
+  return road;
+}

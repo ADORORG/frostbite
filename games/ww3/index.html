@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WW3: Crypto Championship Wrestling</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <div class="bar">
+        <header>
+          <h1>WW3: Crypto Championship Wrestling</h1>
+          <p id="status">Connecting to the platform…</p>
+        </header>
+        <div id="sound"></div>
+        <p id="money" class="money" aria-live="polite"></p>
+        <aside id="receipt" class="receipt" hidden></aside>
+        <ol
+          id="history"
+          class="history"
+          aria-label="$DUN transactions"
+          hidden
+        ></ol>
+      </div>
+      <div id="arena" class="arena stage">
+        <canvas
+          id="screen"
+          width="1280"
+          height="720"
+          role="img"
+          aria-label="The arena: the ring, the crowd and the wrestlers in it"
+        ></canvas>
+        <div id="ui" aria-live="polite"></div>
+        <div id="moves" class="moves" aria-hidden="true"></div>
+        <div id="crack" class="crack" aria-hidden="true" hidden></div>
+        <aside id="world" class="world" aria-label="Around WW3"></aside>
+      </div>
+      <div class="foot">
+        <p id="note" aria-live="polite"></p>
+        <div class="actions">
+          <button id="start" type="button" disabled>Start</button>
+          <button id="pause" type="button" disabled>Pause</button>
+        </div>
+      </div>
+      <section aria-labelledby="earned-title">
+        <h2 id="earned-title">Earned this run</h2>
+        <ul id="earned" aria-label="Milestones earned this run"></ul>
+      </section>
+    </main>
+    <script src="main.js"></script>
+  </body>
+</html>

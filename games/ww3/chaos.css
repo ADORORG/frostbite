@@ -1,0 +1,281 @@
+/* The arena's chaos on the page: $DUN on the move (the readout, the coin floating up and the digital receipt, as in Degen Dungeon),
+   the power-up in hand, the Fate Gate's symbols, and the fourth wall cracking when a wrestler grabs the camera. */
+.bar {
+  position: relative;
+}
+.money {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--gold);
+  font:
+    700 0.95rem/1.2 ui-monospace,
+    monospace;
+}
+/* (Out of sight until there is money, but its place is kept, and it is as wide folded as open, so nothing beside it moves.) */
+@media not (pointer: coarse) {
+  .money {
+    box-sizing: border-box;
+    inline-size: 11.5rem;
+    justify-content: end;
+  }
+}
+.money[hidden] {
+  visibility: hidden;
+}
+.money .fold {
+  color: inherit;
+}
+@media (pointer: coarse) {
+  .money .fold {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+}
+.money.folded .money-amount {
+  display: none;
+}
+.coin-pop {
+  position: absolute;
+  right: 3rem;
+  top: 1.6rem;
+  font:
+    800 0.9rem ui-monospace,
+    monospace;
+  pointer-events: none;
+  animation: coin-rise 1.4s ease-out forwards;
+}
+.coin-pop.gain,
+.receipt .gain {
+  color: #3fff8b;
+}
+.coin-pop.loss,
+.receipt .loss {
+  color: #ff4d6d;
+}
+.receipt {
+  position: absolute;
+  right: 0.75rem;
+  top: 3.2rem;
+  z-index: 9;
+  min-width: 13rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed #38e8ff;
+  border-radius: 0.6rem;
+  background: rgb(10 8 30 / 90%);
+  color: #e8e2ff;
+  font:
+    600 0.78rem/1.35 ui-monospace,
+    monospace;
+  pointer-events: none;
+}
+.receipt p {
+  margin: 0;
+}
+.receipt .head {
+  color: #38e8ff;
+  letter-spacing: 0.12em;
+}
+.receipt .small {
+  color: #9b90c9;
+  font-size: 0.68rem;
+}
+@keyframes coin-rise {
+  to {
+    opacity: 0;
+    transform: translateY(-2.2rem);
+  }
+}
+.holding {
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(18 8 43 / 85%);
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+.holding:empty {
+  display: none;
+}
+.gate {
+  max-inline-size: min(30rem, 94%);
+  align-self: end;
+  margin-block-end: 1rem;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  background: var(--plum);
+  text-align: center;
+}
+.gate h2,
+.gate p {
+  margin: 0.2rem 0;
+}
+.symbol-name {
+  color: var(--gold);
+}
+@media (max-height: 640px) {
+  .gate-line {
+    display: none;
+  }
+}
+.crack {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 52% 44%,
+      rgb(255 255 255 / 0.6) 0 1.2%,
+      transparent 1.6%
+    ),
+    repeating-conic-gradient(
+      from 7deg at 52% 44%,
+      transparent 0deg 11deg,
+      rgb(255 255 255 / 0.7) 11deg 11.5deg,
+      transparent 11.5deg 23deg
+    ),
+    radial-gradient(
+      circle at 52% 44%,
+      transparent 0 9%,
+      rgb(255 255 255 / 0.3) 9.3% 9.8%,
+      transparent 10.2% 21%,
+      rgb(255 255 255 / 0.22) 21.3% 21.7%,
+      transparent 22%
+    );
+  mix-blend-mode: screen;
+  animation: crack-hit 0.3s ease-out;
+}
+@keyframes crack-hit {
+  from {
+    transform: scale(1.15);
+  }
+}
+.world {
+  position: absolute;
+  inset-inline: 0.6rem 34%;
+  top: 0.6rem;
+  z-index: 4;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-left: 3px solid #ff4b6e;
+  border-radius: 0.4rem;
+  background: rgb(10 6 24 / 72%);
+  font:
+    0.72rem/1.35 ui-monospace,
+    monospace;
+  pointer-events: none;
+}
+.world.folded {
+  inset-inline-end: auto;
+}
+.world-title {
+  flex: none;
+  margin: 0;
+  color: #ff4b6e;
+  letter-spacing: 0.1em;
+}
+.world-track {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.world-strip {
+  display: inline-block;
+  margin: 0;
+  padding-inline-start: 100%;
+  color: #e8e2ff;
+  will-change: transform;
+}
+.world-item + .world-item::before {
+  content: "  ◆  ";
+  color: #ff4b6e;
+  white-space: pre;
+}
+@media (pointer: coarse) {
+  .world {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crack,
+  .coin-pop {
+    animation: none;
+  }
+}
+/* A panel's title folds it away (`src/ui/fold.ts`). */
+.fold {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.fold::after {
+  content: " ▾";
+  opacity: 0.7;
+}
+.folded .fold::after {
+  content: " ▸";
+}
+.world.folded .world-track,
+.stats-panel.folded .stat-row {
+  display: none;
+}
+/* The $DUN history (`src/ui/receipts.ts`), opened from the readout's TXS button: every payment, newest first. */
+.tx-open {
+  padding: 0 0.4rem;
+  border: 1px solid currentcolor;
+  border-radius: 0.4rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.7rem;
+}
+.money.folded .tx-open {
+  display: none;
+}
+.history {
+  position: absolute;
+  right: 0.75rem;
+  top: 2.6rem;
+  z-index: 8;
+  min-width: 15rem;
+  max-height: 45vh;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid rgb(242 199 74 / 55%);
+  border-radius: 0.6rem;
+  background: rgb(10 8 30 / 90%);
+  font:
+    600 0.75rem/1.3 ui-monospace,
+    monospace;
+}
+.history li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0;
+  border-bottom: 1px dotted rgb(255 255 255 / 15%);
+}
+.history .gain {
+  color: #3fff8b;
+}
+.history .loss {
+  color: #ff4d6d;
+}
+.history small {
+  color: #b9b3d9;
+  font-weight: 400;
+}

@@ -1,0 +1,150 @@
+/* The stat panel (`src/ui/stats.ts`): neon rows at the right of the picture, under the town map. Each stat is twelve cells (born with
+   dim, earned in gold); the level and momentum are glowing bars. A rise lights the new cells one by one and floats a "+1" up. */
+.stats-panel {
+  position: absolute;
+  inset-block-start: 12rem;
+  inset-inline-end: 0.6rem;
+  z-index: 4;
+  display: grid;
+  gap: 0.2rem;
+  inline-size: min(15rem, 40%);
+  padding: 0.4rem 0.55rem;
+  border: 1px solid rgb(56 232 255 / 35%);
+  border-radius: 0.6rem;
+  background: rgb(10 6 28 / 70%);
+  box-shadow: 0 0 0.8rem rgb(56 232 255 / 15%);
+  font:
+    0.66rem/1.1 ui-monospace,
+    monospace;
+  pointer-events: none;
+}
+.stats-panel.folded {
+  inline-size: auto;
+  padding: 0.3rem 0.6rem;
+}
+.stats-panel[hidden] {
+  display: none;
+}
+.stats-title {
+  margin: 0;
+  color: #38e8ff;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 0.35rem #38e8ff;
+}
+.stat-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) 2.6rem;
+  align-items: center;
+  gap: 0.35rem;
+  color: #ece8ff;
+}
+.stat-name {
+  overflow: hidden;
+  color: var(--hue);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 0.35rem var(--hue);
+  white-space: nowrap;
+}
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.stat-cells {
+  display: flex;
+  gap: 1px;
+}
+.stat-cells i {
+  flex: 1 1 0;
+  block-size: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--hue) 45%, transparent);
+  border-radius: 0.12rem;
+  background: rgb(255 255 255 / 6%);
+}
+.stat-cells i.born {
+  background: color-mix(in srgb, var(--hue) 70%, #000000);
+}
+.stat-cells i.gain {
+  background: var(--gold);
+  box-shadow: 0 0 0.4rem var(--gold);
+}
+.stat-cells i.new {
+  animation: cell-light 0.7s ease-out both;
+}
+@keyframes cell-light {
+  from {
+    background: rgb(255 255 255 / 6%);
+    box-shadow: none;
+    transform: scaleY(1);
+  }
+  45% {
+    background: #ffffff;
+    box-shadow: 0 0 0.9rem #ffffff;
+    transform: scaleY(1.9);
+  }
+}
+.stat-track {
+  display: block;
+  block-size: 0.55rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--hue) 55%, transparent);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 7%);
+}
+.stat-track i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--hue) 55%, #ffffff),
+    var(--hue)
+  );
+  box-shadow: 0 0 0.45rem var(--hue);
+  transition: inline-size 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stat-rise {
+  position: absolute;
+  inset-inline-end: calc(100% + 0.9rem);
+  inset-block-start: -0.25rem;
+  color: var(--gold);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 0 0.5rem var(--gold);
+  animation: stat-rise 2.6s ease-out both;
+}
+@keyframes stat-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-0.2rem) scale(1.35);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-1.4rem) scale(1);
+  }
+}
+@media (pointer: coarse) {
+  .stats-panel {
+    inset-block-start: 9.5rem;
+    inline-size: min(11rem, 38%);
+    font-size: 0.56rem;
+  }
+  .stat-row {
+    grid-template-columns: 3.4rem minmax(0, 1fr) 1.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-cells i.new,
+  .stat-rise {
+    animation: none;
+  }
+  .stat-track i {
+    transition: none;
+  }
+}

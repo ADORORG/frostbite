@@ -1,0 +1,207 @@
+/* The quest (`src/ui/explore.ts`): the one quest showing now, glowing in the quest box. The call-out card
+   (`src/ui/contender.ts`). The walkout's HUD (`src/ui/walkout-view.ts`). */
+.next-quest {
+  margin: 0.3rem 0 0;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.4rem;
+  color: var(--gold);
+  font-size: 0.78rem;
+  box-shadow: 0 0 0.6rem rgb(242 199 74 / 45%);
+  animation: next-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes next-glow {
+  to {
+    box-shadow: 0 0 1.2rem rgb(242 199 74 / 75%);
+  }
+}
+.challenge-card .eyebrow {
+  margin: 0;
+  color: #ff5d73;
+  font-weight: bold;
+  letter-spacing: 0.18em;
+}
+.challenge-card .tickets {
+  color: var(--gold);
+  font-weight: bold;
+}
+.walkout-view {
+  display: grid;
+  gap: 0.3rem;
+  inline-size: min(24rem, 84%);
+  margin-inline: auto;
+  color: #efe3c8;
+  text-align: center;
+}
+.beats {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0;
+}
+.beat {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+}
+.beat.on {
+  background: #ff7ab0;
+  box-shadow: 0 0 0.8rem #ff7ab0;
+}
+.style-meter,
+.way-down {
+  position: relative;
+  block-size: 0.6rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+}
+.way-down {
+  block-size: 0.3rem;
+}
+.style-meter i,
+.way-down i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: #7ff0e0;
+}
+.style-meter .cool {
+  background: var(--gold);
+  box-shadow: 0 0 0.6rem var(--gold);
+}
+.cool-mark {
+  position: absolute;
+  inset-block: -0.25rem;
+  inline-size: 0.15rem;
+  background: #ffffff;
+}
+.walkout-hint,
+.cool-line {
+  margin: 0;
+  font-size: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .next-quest {
+    animation: none;
+  }
+}
+/* The Fate Gate's panel (`src/ui/gate.ts`): the symbol's name between the arrows, who it calls to, and fate's button. Wherever the picture
+   is wider than it is tall it stands to the right of the hologram; on a phone held up, under it. */
+.gate.holo {
+  max-inline-size: min(24rem, 94%);
+  background: rgb(6 10 28 / 78%);
+  border-color: #7ff0ff;
+  box-shadow:
+    0 0 1.2rem rgb(127 240 255 / 35%),
+    inset 0 0 2rem rgb(127 240 255 / 8%);
+}
+@media (min-aspect-ratio: 1/1) {
+  #ui .gate.holo {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 1.2%;
+    align-self: center;
+    block-size: fit-content;
+    inline-size: min(19rem, 36%);
+    margin: auto 0;
+  }
+}
+.gate.holo h2 {
+  font-size: 0.8rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.calling .calls {
+  color: #ffe9b0;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+.calling .stats {
+  display: grid;
+  gap: 0.22rem;
+  margin-block: 0.4rem;
+}
+.calling .stat {
+  display: grid;
+  grid-template-columns: 5.4rem 1fr 2rem;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.74rem;
+  text-align: start;
+}
+.calling .stat b {
+  color: #9fb6c8;
+  text-align: end;
+}
+.calling .stat.wanted :is(span, b) {
+  color: #7ff0ff;
+  font-weight: bold;
+}
+.calling .stat.wanted .fill {
+  background: linear-gradient(90deg, #3fb4e8, #7ff0ff);
+  box-shadow: 0 0 0.6rem #7ff0ff;
+}
+.calling .answers {
+  font-size: 0.74rem;
+  opacity: 0.85;
+}
+@media (max-height: 560px) {
+  .gate.holo :is(h2, .gate-line) {
+    display: none;
+  }
+}
+.cycle {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  margin-block: 0.4rem;
+}
+.cycle .symbol-name {
+  flex: 1;
+  margin: 0;
+  color: #7ff0ff;
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 0.6rem #7ff0ff;
+}
+.turn {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  padding: 0;
+  border-color: #7ff0ff;
+  border-radius: 50%;
+  background: rgb(18 8 31 / 60%);
+  color: #7ff0ff;
+}
+.symbol-count {
+  margin: 0;
+  opacity: 0.7;
+  font-size: 0.72rem;
+}
+/* Practice (`src/ui/practice.ts`): the Dance Studio's and Hover Park's cards, and the panel for a dance battle or a game of H.O.V.E.R. */
+.practice-card .choices {
+  display: grid;
+  gap: 0.4rem;
+}
+.practice-hud {
+  text-align: center;
+}
+.practice-hud .eyebrow {
+  margin: 0;
+  color: var(--gold);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+}
+.practice-hud .letters {
+  margin: 0.1rem 0;
+  font-family: ui-monospace, monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.18em;
+}
+.practice-hud .tally {
+  margin: 0.2rem 0 0;
+  color: var(--gold);
+  font-weight: bold;
+}

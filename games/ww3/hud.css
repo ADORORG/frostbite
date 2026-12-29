@@ -1,0 +1,174 @@
+/* The heads-up display over a live match or drill, and the touch pad. */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.plates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+.plate {
+  inline-size: min(15rem, 30%);
+  background: var(--plum);
+  border: 2px solid #7a5af5;
+  border-radius: 10px;
+  padding: 0.3rem 0.5rem;
+}
+.plate.you {
+  border-color: var(--gold);
+}
+.plate.ready {
+  box-shadow: 0 0 18px var(--gold);
+}
+.plate.out {
+  opacity: 0.4;
+}
+.plate .name {
+  margin: 0 0 0.2rem;
+  font-weight: bold;
+  font-size: 0.78rem;
+  background: none;
+  padding: 0;
+}
+.plate .gauge {
+  margin-block: 0.12rem;
+}
+.gauge.health .fill {
+  background: #e0464a;
+}
+.gauge.stamina .fill {
+  background: #7ff0e0;
+}
+.gauge.momentum .fill {
+  background: var(--gold);
+}
+.clock {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 1.1rem;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #2b1610;
+}
+.callout {
+  position: absolute;
+  inset-block-start: 38%;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 2.4rem;
+  font-weight: bold;
+  color: var(--cream);
+  text-shadow: 0 4px 0 #2b1610;
+}
+.callout.hot {
+  color: var(--gold);
+  font-size: 3rem;
+}
+.drill {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline: 10%;
+  text-align: center;
+}
+.lane {
+  position: relative;
+  block-size: 1.6rem;
+  background: var(--plum);
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+}
+.zone {
+  position: absolute;
+  inset-block: 0;
+  background: rgba(242, 199, 74, 0.6);
+}
+.marker {
+  position: absolute;
+  inset-block: -0.3rem;
+  inline-size: 0.5rem;
+  background: var(--cream);
+  border-radius: 4px;
+}
+.cue {
+  font-size: 3rem;
+  margin: 0;
+  color: var(--cream);
+}
+.cue.on {
+  color: var(--gold);
+}
+.code span {
+  display: inline-block;
+  margin: 0 0.2rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 8px;
+  background: var(--plum);
+}
+.code .done {
+  background: #39c46a;
+}
+.code .now {
+  background: var(--gold);
+  color: var(--night);
+}
+section h2 {
+  margin: 0;
+  font-size: 0.8rem;
+}
+/* A WAGMI climb (`src/ui/climb-view.ts`). */
+.climb-view {
+  display: grid;
+  gap: 0.3rem;
+  inline-size: min(22rem, 80%);
+  margin-inline: auto;
+  color: #efe3c8;
+  text-align: center;
+}
+.climb-bar {
+  position: relative;
+  block-size: 0.7rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5a5048, #f2c74a 50%, #5a5048);
+}
+.climb-bar i {
+  position: absolute;
+  inset-block: -0.3rem;
+  inline-size: 0.5rem;
+  margin-inline-start: -0.25rem;
+  border-radius: 999px;
+}
+.climb-bar .climber {
+  background: #7ff0e0;
+  box-shadow: 0 0 0.6rem #7ff0e0;
+}
+.climb-bar .summit-mark {
+  inline-size: 0.2rem;
+  background: #ffffff;
+}
+.heave {
+  block-size: 0.4rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+}
+.heave i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: #ff9a3a;
+}
+.checkmarks span {
+  margin-inline: 0.25rem;
+}
+.checkmarks .made {
+  color: #9fe870;
+}
+.checkmarks .miss {
+  color: #ff5d73;
+}
