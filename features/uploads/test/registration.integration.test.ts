@@ -14,7 +14,10 @@ describe("uploads feature registration", () => {
       const feature = createUploadsFeature(createProviderRegistry([]));
       expect(feature.manifest).toMatchObject({
         id: "uploads",
-        requiredProviderCapabilities: ["object-storage:s3-compatible"],
+        requiredProviderCapabilities: [
+          "object-storage:s3-compatible",
+          "workflow-orchestration:job-producer",
+        ],
         routes: [
           {
             method: "GET",

@@ -6,10 +6,14 @@ services and seeded users.
 ## Browser tests
 
 `pnpm test:e2e` (from the repository root) builds the app, starts a disposable PostgreSQL, local S3
-(SeaweedFS), the worker, and a self-hosted Inngest, seeds the fixture users, and runs Playwright on four
+(SeaweedFS) and the worker, runs the release step (migrations and job queue), seeds the fixture users, and runs Playwright on four
 viewport projects (mobile, tablet, desktop, wide). Real-service flows (uploads, collections, review)
 run on desktop only (`desktopOnlySpecs` in `playwright.config.ts`); the experience-quality matrices
 (axe, keyboard, reduced motion, layout) run on every viewport.
+
+**The tests have their own build.** `pnpm --filter @repo/e2e build:app` is a production build with stand-in analytics and error-reporting
+providers (`src/build-settings.ts`); those settings are baked into the browser code, so after a plain `pnpm build` the telemetry specs fail.
+The root `test:e2e` and `test:visual` commands and both workflows build this way. The `--filter @repo/e2e` test commands do not build.
 
 **What a project skips is printed.** `src/skip-reporter.ts` lists, after a run, every test a project skipped and the reason given to
 `test.skip(condition, "reason")`, so a spec that does not run on a phone shows in the log instead of hiding behind a green total. A test that
@@ -47,7 +51,7 @@ In CI the run uses `E2E_WORKERS` browsers (default 3, for the 4-vCPU runner), on
 ## Manual test stack
 
 `pnpm stack` runs the whole product locally for a person to drive by hand: the same disposable
-PostgreSQL, S3, worker, Inngest, and web server as the browser tests, with the same users, kept running
+PostgreSQL, S3, worker, and web server as the browser tests, with the same users, kept running
 until Ctrl+C. It builds the web app first (every start; Next reuses its cache, `--no-build` skips it), then
 prints the address, the pages worth visiting, and which rewards chain it is on.
 

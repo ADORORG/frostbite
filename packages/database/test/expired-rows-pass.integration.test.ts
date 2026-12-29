@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  outboxEvents,
   removeExpiredRows,
   contactCodes,
   walletChallenges,
@@ -14,39 +13,11 @@ import {
   limits,
   minute,
   now,
-  outbox,
-  day,
   useExpiredRowsWorld,
   wallet,
 } from "./support/expired-rows-world.ts";
 
 useExpiredRowsWorld();
-
-describe("delivered outbox events", () => {
-  it("removes a delivered event older than its retention and keeps a younger one", async () => {
-    await database
-      .insert(outboxEvents)
-      .values([outbox("delivered", 8 * day), outbox("delivered", day)]);
-    expect(
-      (await removeExpiredRows(database, now, limits)).deliveredOutboxEvents,
-    ).toBe(1);
-    expect(await database.select().from(outboxEvents)).toHaveLength(1);
-  });
-
-  it("never removes an event that is waiting or failed, however old", async () => {
-    await database
-      .insert(outboxEvents)
-      .values([outbox("pending", null), outbox("failed", null)]);
-    expect(
-      (await removeExpiredRows(database, now, limits)).deliveredOutboxEvents,
-    ).toBe(0);
-    expect(
-      (await database.select().from(outboxEvents))
-        .map(({ status }) => status)
-        .sort(),
-    ).toEqual(["failed", "pending"]);
-  });
-});
 
 describe("a pass", () => {
   it("removes at most a batch from each table, and the next pass takes the rest", async () => {
@@ -65,7 +36,6 @@ describe("a pass", () => {
     expect([last.walletChallenges, last.contactCodes]).toEqual([1, 1]);
     expect(await removeExpiredRows(database, now, small)).toEqual({
       contactCodes: 0,
-      deliveredOutboxEvents: 0,
       passkeyChallenges: 0,
       passkeySignInChallenges: 0,
       walletChallenges: 0,
@@ -105,7 +75,6 @@ describe("a pass", () => {
     [{ ...limits, batchSize: 0 }],
     [{ ...limits, batchSize: 1.5 }],
     [{ ...limits, contactCodeRetentionMs: 0 }],
-    [{ ...limits, deliveredOutboxRetentionMs: -1 }],
     // A limit it does not know (a misspelt name, a policy's version) is refused, not ignored.
     [{ ...limits, version: 1 }],
   ])(

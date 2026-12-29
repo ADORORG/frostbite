@@ -51,7 +51,7 @@ describe("Pocket Dragon played with thumbs on a touch screen", () => {
     await settle(100);
     expect(game.running()).toBe(true);
     expect(game.text("note")).toBe(
-      "Three levels on one clock: your hearts and your backpack carry on.",
+      "Three levels on one clock: your hearts and backpack carry on, and every 50 eggs is a heart.",
     );
     const middle = stickMiddle(390, 470);
     finger("pointerdown", 2, middle.x + 60, middle.y);

@@ -51,14 +51,22 @@ describe("what a claim is called", () => {
 
 describe("a claim that is taking long", () => {
   it("says so for the two states that wait on the network, and says it has not failed", () => {
-    expect(claimCopy({ delayed: true, state: "pending" })).toMatchObject({
+    expect(
+      claimCopy({ delayed: true, unconfirmedSend: false, state: "pending" }),
+    ).toMatchObject({
       label: "Sent, delayed",
     });
-    expect(claimCopy({ delayed: true, state: "claimed" })).toMatchObject({
+    expect(
+      claimCopy({ delayed: true, unconfirmedSend: false, state: "claimed" }),
+    ).toMatchObject({
       label: "Confirmed, delayed",
     });
     for (const state of ["pending", "claimed"] as const) {
-      const said = claimCopy({ delayed: true, state }).detail;
+      const said = claimCopy({
+        delayed: true,
+        unconfirmedSend: false,
+        state,
+      }).detail;
       expect(said).toContain("not failed");
       expect(said).not.toContain("Failed");
     }
@@ -66,18 +74,24 @@ describe("a claim that is taking long", () => {
 
   it("keeps the ordinary words unless it is delayed, and never calls a claim that is not waiting delayed", () => {
     for (const state of gameClaimStates) {
-      expect(claimCopy({ delayed: false, state })).toBe(claimStateCopy[state]);
+      expect(claimCopy({ delayed: false, unconfirmedSend: false, state })).toBe(
+        claimStateCopy[state],
+      );
       expect(showsDelayed({ delayed: true, state })).toBe(
         state === "pending" || state === "claimed",
       );
       if (state !== "pending" && state !== "claimed")
-        expect(claimCopy({ delayed: true, state })).toBe(claimStateCopy[state]);
+        expect(
+          claimCopy({ delayed: true, unconfirmedSend: false, state }),
+        ).toBe(claimStateCopy[state]);
     }
   });
 
   it("never says minted", () => {
     expect(
-      Object.values(claimCopy({ delayed: true, state: "pending" })).join(" "),
+      Object.values(
+        claimCopy({ delayed: true, unconfirmedSend: false, state: "pending" }),
+      ).join(" "),
     ).not.toMatch(/mint/iu);
   });
 });
@@ -110,5 +124,19 @@ describe("why the platform turned down what the wallet signed", () => {
       signatureMismatchWords,
     );
     expect(claimUnavailableCopy.unavailable).toBe(chainUnreachableWords);
+  });
+});
+
+describe("a claim the network has not been seen to hold", () => {
+  it("is not called sent, and a confirmed claim is told at the confirmed stage with the player's words", () => {
+    expect(
+      claimCopy({ delayed: true, state: "pending", unconfirmedSend: true })
+        .label,
+    ).toBe("Not confirmed sent");
+    expect(
+      claimCopy({ delayed: false, state: "claimed", unconfirmedSend: false }),
+    ).toEqual(claimStateCopy.claimed);
+    expect(showsDelayed({ delayed: true, state: "claimed" })).toBe(true);
+    expect(showsDelayed({ delayed: true, state: "complete" })).toBe(false);
   });
 });

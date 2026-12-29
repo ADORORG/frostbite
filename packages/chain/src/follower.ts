@@ -6,6 +6,7 @@ import {
   signedOf,
   type ChainRef,
   type DelayPolicy,
+  type Observation,
   type SignedTransaction,
   type TrackedState,
   type UnsignedTransaction,
@@ -23,6 +24,8 @@ export interface FollowedRecord {
   readonly chain: ChainRef;
   readonly expiresAt: Date;
   readonly id: string;
+  // When a look first found that the network did not hold it; none before.
+  readonly missingSince: Date | null;
   readonly signedPayload: string | null;
   readonly state: TrackedState;
   readonly transactionId: string | null;
@@ -31,7 +34,8 @@ export interface FollowedRecord {
 
 // What a move writes to a record: the state it goes to and what goes with it.
 export interface FollowChange {
-  readonly failureReason?: string | null;
+  readonly failureReason?: string;
+  readonly missingSince?: Date;
   readonly signedPayload?: string;
   readonly state: TrackedState;
   readonly submittedBy?: string;
@@ -44,17 +48,28 @@ export interface FollowedPorts {
   readonly observer: Pick<ChainObserver, "observe">;
 }
 
-export interface FollowerDependencies<Record extends FollowedRecord> {
+// A change to a record decided while its row is held.
+export type Decide<Record, Change> = (held: Record) => Change | null;
+
+export interface FollowerDependencies<
+  Record extends FollowedRecord,
+  Change extends object,
+  Ports extends FollowedPorts,
+> {
   readonly clock: () => Date;
   readonly delay: Pick<DelayPolicy, "maxUnsettledMs">;
   readonly get: (id: string) => Promise<Record | null>;
   // The chain's ports, or none for a chain the platform does not serve.
-  readonly ports: (chain: ChainRef) => FollowedPorts | null;
+  readonly ports: (chain: ChainRef) => Ports | null;
+  // What a record given up as never received says; `neverReceivedReason` unless the follower says what to do next as well.
+  readonly neverReceived?: string;
+  // What an observation that moves a record also tells of it (what the transaction created, say), written in the same moment.
+  readonly observed?: (observation: Observation) => Partial<Change>;
   // Holds the record's row while `decide` runs and writes what it answers, so two moves on one transaction never overwrite each other; the
   // record as it is after, or null when there is none.
   readonly update: (
     id: string,
-    decide: (record: Record) => FollowChange | null,
+    decide: Decide<Record, Change | FollowChange>,
   ) => Promise<Record | null>;
 }
 
@@ -64,11 +79,14 @@ export type SubmitResult<Record> =
       readonly code:
         | "chain-unavailable"
         | "expired"
-        | "invalid-signature"
         | "not-awaiting-signature"
         | "not-found";
       readonly ok: false;
-      readonly reason?: string;
+    }
+  | {
+      readonly code: "invalid-signature";
+      readonly ok: false;
+      readonly reason: string;
     };
 
 export type RefreshResult<Record> =
@@ -85,26 +103,45 @@ export const neverReceivedReason =
 // Taking a built transaction from a signature to the chain: what was signed is checked against what was built and sent once (asking again
 // sends the same bytes and the network gives the same id), and the record is followed until the network confirms or refuses it. Whatever the
 // record is for (a game's step, a batch of payouts) is told of how it ended by the one that follows it.
-export function createFollower<Record extends FollowedRecord>(
-  dependencies: FollowerDependencies<Record>,
-) {
-  const { clock, delay, get, ports, update } = dependencies;
+export function createFollower<
+  Record extends FollowedRecord,
+  Change extends object = FollowChange,
+  Ports extends FollowedPorts = FollowedPorts,
+>(dependencies: FollowerDependencies<Record, Change, Ports>) {
+  const { clock, delay, get, observed, ports, update } = dependencies;
+  const neverReceived = dependencies.neverReceived ?? neverReceivedReason;
 
   // Sends a signed record to the network. `from` is where it stands: signed, or sent without the network being seen to hold it.
   async function broadcast(
     record: Record,
-    chain: FollowedPorts,
+    chain: Ports,
     from: "broadcast_unknown" | "signed" = "signed",
   ): Promise<Record | null> {
     const signed = signedOf(record);
     if (signed === null) return record;
-    const change = afterBroadcast(await chain.broadcaster.broadcast(signed));
+    const outcome = await chain.broadcaster.broadcast(signed);
+    // Sent before, and refused now only because what it spends is spent: perhaps by this very transaction, so it is not called refused.
+    if (
+      from === "broadcast_unknown" &&
+      outcome.kind === "rejected" &&
+      outcome.mayBeSent === true
+    )
+      return record;
+    const change = afterBroadcast(outcome);
     return change === null ? record : update(record.id, moveTo(from, change));
   }
 
-  // A record the network has not been seen to hold, after the time any wait is called delayed, is over.
+  // Notes the first look that did not find the transaction.
+  const missed = (id: string) =>
+    update(id, (held) =>
+      held.state === "broadcast_unknown" && held.missingSince === null
+        ? { missingSince: clock(), state: "broadcast_unknown" }
+        : null,
+    );
+
+  // A record the network still has not been seen to hold, the time any wait is called delayed after a look first missed it, is over.
   async function givenUp(record: Record): Promise<Record | null> {
-    const since = record.broadcastAt;
+    const since = record.missingSince;
     if (
       since === null ||
       clock().getTime() - since.getTime() <= delay.maxUnsettledMs
@@ -113,7 +150,7 @@ export function createFollower<Record extends FollowedRecord>(
     return update(
       record.id,
       moveTo("broadcast_unknown", {
-        failureReason: neverReceivedReason,
+        failureReason: neverReceived,
         state: "broadcast_rejected",
       }),
     );
@@ -125,7 +162,8 @@ export function createFollower<Record extends FollowedRecord>(
     async submit(input: {
       readonly id: string;
       readonly signed: SignedTransaction;
-      readonly submittedBy: string;
+      // Who sent it, where the record keeps that apart from whose it is.
+      readonly submittedBy?: string;
     }): Promise<SubmitResult<Record>> {
       const { id, signed, submittedBy } = input;
       const outcome: { refusal: SubmitResult<Record> | null } = {
@@ -157,7 +195,11 @@ export function createFollower<Record extends FollowedRecord>(
           };
           return null;
         }
-        return { signedPayload: signed.payload, state: "signed", submittedBy };
+        return {
+          signedPayload: signed.payload,
+          state: "signed",
+          ...(submittedBy === undefined ? {} : { submittedBy }),
+        };
       });
       if (accepted === null) return { code: "not-found", ok: false };
       if (outcome.refusal !== null) return outcome.refusal;
@@ -174,11 +216,15 @@ export function createFollower<Record extends FollowedRecord>(
       }
     },
 
-    // Looks at the chain once and moves the record as far as the evidence allows; safe to call as often as wanted. `confirmed` says what a
-    // record that the network confirms becomes (complete, or failed to be recognised); it is asked only of a confirmed record.
+    // Looks at the chain once and moves the record as far as the evidence allows; safe to call as often as wanted. `confirmed` is asked only
+    // of a confirmed record: it looks up whatever it must, then says what the held record becomes (complete, failed to be recognised, or
+    // nothing yet).
     async refresh(
       id: string,
-      confirmed: (record: Record) => FollowChange | null,
+      confirmed: (
+        record: Record,
+        chain: Ports,
+      ) => Promise<Decide<Record, Change | FollowChange>>,
     ): Promise<RefreshResult<Record>> {
       const record = await get(id);
       if (record === null) return { code: "not-found", ok: false };
@@ -200,7 +246,7 @@ export function createFollower<Record extends FollowedRecord>(
             ),
           );
         if (record.state === "confirmed")
-          return view(await update(id, confirmed));
+          return view(await update(id, await confirmed(record, chain)));
         if (record.transactionId === null || !isObservable(record.state))
           return view(record);
         const from = record.state;
@@ -214,13 +260,21 @@ export function createFollower<Record extends FollowedRecord>(
           from === "broadcast_unknown" &&
           observation.status === "not-found"
         ) {
-          const sent = (await broadcast(record, chain, from)) ?? record;
+          const noted = (await missed(record.id)) ?? record;
+          const sent = (await broadcast(noted, chain, from)) ?? noted;
           return view(sent.state === from ? await givenUp(sent) : sent);
         }
         const next = afterObservation(from, observation);
-        return next === null
-          ? view(record)
-          : view(await update(id, moveTo(from, next)));
+        if (next === null) return view(record);
+        const move = moveTo(from, next);
+        return view(
+          await update(id, (held) => {
+            const change = move(held);
+            return change === null
+              ? null
+              : { ...change, ...observed?.(observation) };
+          }),
+        );
       } catch {
         return { code: "chain-unavailable", ok: false };
       }

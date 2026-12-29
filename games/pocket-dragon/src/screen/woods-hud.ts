@@ -9,10 +9,11 @@ import {
   open,
   size,
 } from "../rules/woods/constants.ts";
-import { cluesRead } from "../rules/woods/tick.ts";
+import { cluesRead, eggsFound } from "../rules/woods/tick.ts";
 import { gateOpen } from "../rules/woods/walk.ts";
 import { cosOf, sinOf, unit } from "../rules/woods/trig.ts";
 import type { Place, WoodsState } from "../rules/woods/types.ts";
+import { eggHeartNote } from "./egg-heart.ts";
 import { colour } from "./palette.ts";
 import { write } from "./text.ts";
 import { doneWords } from "./woods-base-hud.ts";
@@ -164,6 +165,13 @@ export function woodsWords(
           : doneWords[found.kind];
     write(context, words, 128, 40, 10, colour.gold);
   }
+  eggHeartNote(
+    context,
+    state.tick,
+    state.eggHeart,
+    state.eggsBefore + eggsFound(state),
+    54,
+  );
   const powers = charmNames.filter((_, at) => state.charms[at] === true);
   if (powers.length > 0)
     write(context, powers.join("  "), 4, 24, 6, colour.mint, "left");

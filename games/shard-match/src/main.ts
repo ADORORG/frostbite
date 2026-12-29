@@ -25,6 +25,7 @@ import {
   withSound,
   type Progress,
 } from "@frostbite/game-sdk/best-progress";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 import { arrow, tapped, toggled, type Next } from "./picking.ts";
 import { type Direction } from "./rules/constants.ts";
 import { neighbour } from "./rules/board.ts";
@@ -262,9 +263,13 @@ const togglePause = (): void => void (going() && pause.toggle());
 async function connect(): Promise<void> {
   try {
     await client.ready();
-    progress = restore(await client.progress.load());
-    sound.apply(progress.sound);
-    view = { ...view, best: progress.best };
+    // The progress of the player the game has now, and again of each new player.
+    await trackProgress(client, restore, (next) => {
+      progress = next;
+      sound.apply(next.sound);
+      view = { ...view, best: next.best };
+      show();
+    });
     play = await connectToPlatform(client);
     titles = await loadTitles(client);
     setText(status, "Connected.");

@@ -4,6 +4,7 @@ import {
   defaultCoverageThreshold,
   packageVitestConfig,
   domTestTimeoutMs,
+  testWorkerShare,
   unitTestTimeoutMs,
 } from "../src/package-config.ts";
 
@@ -23,6 +24,15 @@ function build(options: Parameters<typeof packageVitestConfig>[0]) {
 }
 
 describe("packageVitestConfig", () => {
+  it("limits the workers of one run to a share of the cores, because the root scripts run two at once", () => {
+    const { test } = build({ coverage: { include } });
+    expect(test.maxWorkers).toBe(testWorkerShare);
+    // Two runs each at the share must not ask for more than the machine has.
+    expect(
+      2 * (Number.parseInt(testWorkerShare, 10) / 100),
+    ).toBeLessThanOrEqual(1);
+  });
+
   it("makes a unit and an integration project selected by file name", () => {
     const { projects } = build({ coverage: { include } });
     expect(projects.map(({ name, include: files }) => [name, files])).toEqual([

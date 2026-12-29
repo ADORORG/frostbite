@@ -1,9 +1,12 @@
+import { WalletLibraryUnavailableError } from "./connection-errors.ts";
+
 // Wallet extensions reject with either Error instances or JSON-RPC objects. Unknown is confined
 // to this vendor boundary and narrowed before returning curated, concrete user-facing copy.
 export interface WalletConnectionFailure {
   readonly kind:
     | "account-setup-required"
     | "provider-unavailable"
+    | "library-unavailable"
     | "cancelled"
     | "integration-failure";
   readonly message: string;
@@ -12,6 +15,13 @@ export interface WalletConnectionFailure {
 export function classifyWalletConnectionError(
   error: unknown,
 ): WalletConnectionFailure {
+  if (error instanceof WalletLibraryUnavailableError) {
+    return {
+      kind: "library-unavailable",
+      message:
+        "The wallet tools could not be loaded. Check your connection, then select the wallet to try again.",
+    };
+  }
   const message =
     error instanceof Error
       ? error.message

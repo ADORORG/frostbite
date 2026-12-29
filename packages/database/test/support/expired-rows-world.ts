@@ -8,7 +8,6 @@ import {
   contactCodes,
   createDatabaseClient,
   createDatabasePool,
-  outboxEvents,
   parseDatabaseEnvironment,
   passkeyChallenges,
   passkeySignInChallenges,
@@ -30,7 +29,6 @@ export const day = 24 * hour;
 export const limits: ExpiredRowLimits = {
   batchSize: 500,
   contactCodeRetentionMs: hour,
-  deliveredOutboxRetentionMs: 7 * day,
 };
 export const ago = (ms: number) => new Date(now.getTime() - ms);
 
@@ -43,7 +41,6 @@ export function useExpiredRowsWorld() {
       walletChallenges,
       passkeyChallenges,
       passkeySignInChallenges,
-      outboxEvents,
       authSessions,
       authUsers,
     ])
@@ -75,21 +72,6 @@ export const wallet = (issuedAgo: number, expiresAgo: number) =>
   walletChallengeRow(now, issuedAgo, expiresAgo);
 export const code = (issuedAgo: number, expiresAgo: number) =>
   contactCodeRow(now, issuedAgo, expiresAgo);
-export const outbox = (
-  status: "delivered" | "failed" | "pending",
-  deliveredAgo: number | null,
-) => ({
-  availableAt: ago(30 * day),
-  correlationId: randomUUID(),
-  deliveredAt: deliveredAgo === null ? null : ago(deliveredAgo),
-  eventId: randomUUID(),
-  eventName: "platform.fixture.created.v1",
-  failureReason: status === "failed" ? "gave up" : null,
-  occurredAt: ago(30 * day),
-  payload: {},
-  schemaVersion: 1,
-  status,
-});
 export const left = async (
   table: typeof walletChallenges | typeof contactCodes,
 ) => (await database.select({ id: table.id }).from(table)).length;

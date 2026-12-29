@@ -1,0 +1,78 @@
+Pocket Dragon Adventures: Dungeon Quest bundles three.js (https://threejs.org), version 0.187.0, for its world in 3D.
+Its licence:
+
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Defu's body, skin map and rig are made from the base mesh, targets, skins and rig of the MakeHuman community
+(https://static.makehumancommunity.org, MPFB2 and the MakeHuman system assets), as packed by humanforge 0.9.0. They are given to the
+public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); no permission or notice is needed, and this one is thanks.
+
+The Pocket Dragons in this game are Pocket Dragons' own characters and 3D models.
+
+Pocket Dragons community project. Not an official Pocket Dragons product.
+Pocket Dragons artwork, used under the Pocket Dragons Community Noncommercial Asset Licence.
+Creator Kit and terms: https://pocketdragons.io/creator-kit
+Blinky and Pinky are by Godwin (@plooshGWIN, https://x.com/plooshGWIN).
+
+(c) 2026 Pocket Dragons. All rights reserved. Use under the Pocket Dragons Creator Kit license: https://pocketdragons.io/creator-kit/terms
+Issuer: Pocket Dragons FZE LLC. Permission requests: hello@pocketdragons.io.
+
+The models, their look, names and marks are not covered by this repository's software licence. Do not take them out of the game to use
+or pass on by themselves: get them from the kit, under its terms. For this game they were converted, their polygons reduced and their
+textures made smaller; their shapes, markings and colours were kept. They came from these files of the Creator Kit's 3D models
+("Pocket Dragons Creator Kit 3D v1"), given here with their size in bytes and their SHA-256:
+
+PocketDragons_Dragon_2Face.glb  17446708
+  7a37511065f1f8390c7bd10262de3ac185096a5e025050d5ee5399a8ce3f543f
+PocketDragons_Dragon_Acid.glb  17532512
+  b09c6066a2c127982bdd48b2d7d554da285fbbc121b80e52d1f1a77231531bc5
+PocketDragons_Dragon_Blinky.glb  20850152
+  5469cd3bc1d67e72b54ea25a15338af09776380b5e70ae57e263924c9617d761
+PocketDragons_Dragon_Ghost.glb  14351436
+  d316fdb6912ec1ed486ba3fcf9e14f194018d952d2891057f5369b74015d29ff
+PocketDragons_Dragon_Ice.glb  17337964
+  211668984d157c97010b0365e44e0cc74007b9fe83eebd52837248a8c46008e2
+PocketDragons_Dragon_Jelly.glb  13249340
+  8a08d677b0348d72d244af59ce9499766d7593a4a1a9de3f622b841819139944
+PocketDragons_Dragon_Lava.glb  28207728
+  1313e5391f36c4819fd05a8bd4b6afb66fdb056c1e52f772ea1db84cddf07efc
+PocketDragons_Dragon_Light.glb  18982648
+  2451a2ee2dc4763838d59c8e8d63249e5e8e54438a5c8ee7eaa04ccfa115311b
+PocketDragons_Dragon_Lightning.glb  20918604
+  e4910330b63f2c004a3b866b33705d58fc5f2ce363c18dace6a7a55a6e314edf
+PocketDragons_Dragon_Panda.glb  15471288
+  040c1f5106367eb6e68811083b814b5112d849f36698161c7f83bb9d5cb7a4fc
+PocketDragons_Dragon_Pink.glb  16935728
+  1a3016a2998444116daa1e1a2e1fc7d97e12d214e81709ac62ef0db912db6568
+PocketDragons_Dragon_Shadow.glb  17120024
+  467f8a524025ad09088ebb1e5dc3a2d448f29b1e1ac8f9e9fdb7a5d07ade10f8
+PocketDragons_Dragon_Space.glb  20451596
+  191d6a42cb2054cc32046186058b1afed2e521b553ad185659e2319f58be6f10
+PocketDragons_Dragon_Speed.glb  23637552
+  ef3fbf57146dcdd6b2d74237b544b66862e0980cadb4e17c2260798b024d6636
+PocketDragons_Dragon_Tiger.glb  19666636
+  d059d3a494f5a04f533594ae81936eb854c0260ba155d90e097eab311582d71f
+PocketDragons_Dragon_Tree.glb  26925300
+  f0e2b97aa2851b0baaaa39333d95fc5f97d1f30df9ac1bab310dce9fc130ffc5
+PocketDragons_Dragon_Water.glb  21519136
+  a93e08a60b4042e2ba673914d12ce7fa6e51044a20dd361a6eb5237ab051bfc0

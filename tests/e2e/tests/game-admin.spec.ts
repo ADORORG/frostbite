@@ -70,6 +70,13 @@ test("a game's page has no contract to administer yet, and says what comes first
   await expect(
     page.getByRole("heading", { level: 1, name: "SDK Explorer" }),
   ).toBeVisible();
+  // The chain's identifier is one long word, which has to break rather than run past the edge of the page's heading block on a phone.
+  const lead = page.locator(".arcade-section__intro");
+  await expect(lead).toContainText("Rewards on bip122:");
+  await expect(lead).toHaveJSProperty(
+    "scrollWidth",
+    await lead.evaluate((element) => element.clientWidth),
+  );
   await expect(page.getByText("has no rewards contract yet")).toBeVisible();
   await expect(page.getByText("not both published yet")).toBeVisible();
   await expect(

@@ -66,13 +66,15 @@ export const pageContributionSchema = z
   .readonly();
 
 // Where a link is shown. `main` is the public bar, `studio` and `admin` are work areas (each becomes one
-// entry in the bar and a sidebar inside), `account` is the account menu, `footer` is the quiet links.
+// entry in the bar and a sidebar inside), `account` is the account menu, `footer` is the quiet links, `credit` sits in the footer beside
+// who built the platform.
 export const navigationAreaSchema = z.enum([
   "main",
   "studio",
   "admin",
   "account",
   "footer",
+  "credit",
 ]);
 
 // Links in an area are shown in ascending order; a link that gives none sits at this position.

@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { instructions } from "../src/guide.ts";
 import { pocketDragonRules } from "../src/rules/index.ts";
 import { createQuestSession } from "../src/quest-session.ts";
+import { verifierVersion } from "../src/rules/constants.ts";
 import { sampleRun } from "../src/sample-run.ts";
 import { playCastle } from "./support/castle-bot.ts";
 import { closeGame, play, settle, whileRunning } from "./support/page.ts";
@@ -17,11 +18,20 @@ afterEach(closeGame);
 
 // A seed on which a dragon that only runs right loses its three hearts in under seven seconds of play, so a run ends quickly.
 const quickLoss = 6;
+// A badge the player collected on an earlier day, as the platform lists it.
+const collectedBefore = {
+  count: 1,
+  unlockedAt: "2026-10-01T00:00:00.000Z",
+  verification: "self-reported" as const,
+};
 
 describe("the verifier the game publishes", () => {
   it("is one script with the three levels' rules and the quest's, which replays the sample, a run of the castle and a quest as the source does", async () => {
     const built = await bundleVerifier(join(import.meta.dirname, ".."));
-    expect(built).toMatchObject({ id: "pocket-dragon", version: 2 });
+    expect(built).toMatchObject({
+      id: "pocket-dragon",
+      version: verifierVersion,
+    });
     expect(built?.bytes ?? 0).toBeLessThan(200_000);
     const scope: Record<string, unknown> = {};
     runInNewContext(built?.code ?? "", scope);
@@ -85,12 +95,26 @@ describe("Pocket Dragon, bundled and run against a simulated platform", () => {
   });
 
   it("starts on the quest, with its best and Hall of Fame, and offers every level reached for practice", async () => {
-    const game = await play({
-      best: { castle: 4_200, hills: 9, quest: 31_000, woods: 0 },
-      fame: [{ eggs: 70, hearts: 2, score: 31_000, secrets: 3, ticks: 40_000 }],
-      unlocked: 3,
-    });
+    const game = await play(
+      {
+        best: { castle: 4_200, hills: 9, quest: 31_000, woods: 0 },
+        fame: [
+          { eggs: 70, hearts: 2, score: 31_000, secrets: 3, ticks: 40_000 },
+        ],
+        unlocked: 3,
+      },
+      {
+        milestones: async () => ({
+          "first-egg": collectedBefore,
+          "hills-clear": collectedBefore,
+        }),
+      },
+    );
     await settle();
+    // The badge counter starts at the badges collected before.
+    expect(game.window.document.querySelector(".badge-tray")?.textContent).toBe(
+      "2/40",
+    );
     const pressed = () =>
       game.window.document
         .querySelector('[aria-pressed="true"]')
@@ -151,6 +175,14 @@ describe("Pocket Dragon, bundled and run against a simulated platform", () => {
     expect(game.text("stat-1")).toBe("0");
     expect(game.byId("start")?.textContent).toBe("Play again");
     expect(game.stored.progress).toMatchObject({ unlocked: 1 });
+    // Every badge the run earned was shown and flew into the counter.
+    const earned = Object.keys(game.stored.unlocked);
+    const counted = () =>
+      game.window.document.querySelector(".badge-count")?.textContent;
+    expect(earned.length).toBeGreaterThan(0);
+    for (let at = 0; at < 80 && counted() !== String(earned.length); at += 1)
+      await settle(100);
+    expect(counted()).toBe(String(earned.length));
   }, 40_000);
 
   it("plays on a seed of its own when the platform offers no runs, with the Bag of the level it is in", async () => {

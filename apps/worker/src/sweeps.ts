@@ -8,7 +8,7 @@ export interface RowSweepDependencies {
   readonly remove: (now: Date) => Promise<ExpiredRowCounts>;
 }
 
-// One housekeeping pass for the drain loop: expired challenges, expired contact codes and delivered outbox rows. Progress is the number
+// One housekeeping pass for the drain loop: expired challenges and expired contact codes. Progress is the number
 // of rows removed: while a pass removes anything the loop goes again at once (a backlog drains a batch at a time), and when nothing is
 // left it waits the idle delay.
 export function createRowSweepPass(
@@ -18,7 +18,6 @@ export function createRowSweepPass(
     const counts = await dependencies.remove(dependencies.clock());
     const removed =
       counts.contactCodes +
-      counts.deliveredOutboxEvents +
       counts.passkeyChallenges +
       counts.passkeySignInChallenges +
       counts.walletChallenges;

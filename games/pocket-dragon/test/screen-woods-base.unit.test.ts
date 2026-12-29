@@ -4,6 +4,7 @@ import { sceneTicks } from "../src/rules/woods/scenes.ts";
 
 import { bubbleSpot, defu, heartSpot } from "../src/rules/woods/base-map.ts";
 import {
+  countdownTicks,
   laserEvery,
   laserOn,
   laserWarn,
@@ -172,9 +173,12 @@ describe("what is written over the woods outside the maze", () => {
       { tick: 600 },
     );
     expect(drawnWith(hud, lair).texts()).toEqual(
-      expect.arrayContaining(["PANELS 1/3", "VALVES 2/3", "ROCKET 1:50"]),
+      expect.arrayContaining(["PANELS 1/3", "VALVES 2/3", "ROCKET 2:50"]),
     );
-    const late = drawnWith(hud, inLair({}, { tick: 7_200 - 600 })).written;
+    const late = drawnWith(
+      hud,
+      inLair({}, { tick: countdownTicks - 600 }),
+    ).written;
     expect(
       late
         .filter((line) => line.text === "ROCKET 0:10")

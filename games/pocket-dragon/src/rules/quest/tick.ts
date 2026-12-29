@@ -8,16 +8,19 @@ import type { QuestControl } from "./keys.ts";
 import {
   changeLeg,
   legCleared,
+  legEggCount,
   legHearts,
   legKit,
   legLost,
+  legOvertime,
   startLeg,
   tickLeg,
 } from "./legs.ts";
 import type { QuestState } from "./types.ts";
 
 // The quest begins in Egg Hills with three hearts. Clearing a level shifts Glitchy into the next dimension, where the next level begins
-// with the hearts (and the backpack) the last one ended with; clearing the last wins the quest, and losing any level loses it.
+// with the hearts (and the backpack, and the count of eggs toward the next heart) the last one ended with; clearing the last wins the
+// quest, and losing any level loses it. The quest's clock stops when the last level is won, before its ending plays.
 export const startQuest = (seed: number): QuestState => ({
   ended: false,
   finishTick: null,
@@ -49,6 +52,7 @@ export function tickQuest(state: QuestState): QuestState {
             state.seed,
             legHearts(state.leg),
             legKit(state.leg),
+            legEggCount(state.leg),
           ),
           past: [...state.past, state.leg],
           shift: null,
@@ -58,7 +62,7 @@ export function tickQuest(state: QuestState): QuestState {
   if (!legCleared(leg)) return { ...state, leg, lost: legLost(leg), tick };
   const to = chapterIds[chapterIds.indexOf(leg.id) + 1];
   return to === undefined
-    ? { ...state, finishTick: tick, leg, tick }
+    ? { ...state, finishTick: tick - legOvertime(leg), leg, tick }
     : { ...state, leg, shift: { left: shiftTicks, to }, tick };
 }
 

@@ -5,6 +5,11 @@ html {
   background: var(--arcade-canvas);
   scroll-behavior: smooth;
 }
+/* The scrollbar's room is kept on every page, so the header does not jump between a long page and a short one. A game takes the
+   whole window and keeps none. */
+html:not(:has(.app-shell[data-immersive])) {
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
   min-width: 20rem;

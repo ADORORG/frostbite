@@ -14,11 +14,13 @@ import { baseStep } from "../rules/woods/constants.ts";
 import { laserPhase, waveAt } from "../rules/woods/lair.ts";
 import type { Base, WoodsState } from "../rules/woods/types.ts";
 import { defuKey, defuRows, guardKey, guardRows } from "./defu.ts";
+import { finaleShare, hopShare } from "./finale.ts";
 import { flatFutures } from "./frost-look.ts";
 import { egg } from "./hills-things.ts";
 import { flatSparky } from "./sparky-look.ts";
 import { spriteScaled } from "./kit-sprites.ts";
 import { colour } from "./palette.ts";
+import { rocketOnBase } from "./rocket.ts";
 import {
   friendKey,
   glitchyBack,
@@ -30,7 +32,7 @@ import { drawTiles, tileSize } from "./woods-base-tiles.ts";
 import { baseKitLook } from "./woods-base-kit.ts";
 
 // The woods outside the maze seen from above, flat: the picture when the screen cannot show them in three dimensions, following Glitchy.
-// Over the ground: the backpack's foods and a glitch blast, the forcefield bubble and the heart, DeFu on her platform, her guards and
+// Over the ground: DeFu's rocket and the tube that loads it with eggs, the backpack's foods and a glitch blast, the forcefield bubble and the heart, DeFu on her platform, her guards and
 // shadow dragons, the dragons freed from their cages following Glitchy in a line, an egg in flight, Glitchy (blinking after a bump,
 // ringed while the forcefield lasts, twice as big while a pineapple lasts, drawn up over its shadow while it flies), frost vision's
 // futures, and DeFu's laser and shockwave. The counts over it are in `woods-base-hud.ts`.
@@ -133,6 +135,7 @@ function actors(
   tick: number,
   camera: Spot,
   scale: number,
+  defuHere: boolean,
 ): void {
   const at = (spot: Spot, dx = 0, dy = 0) =>
     [
@@ -143,7 +146,7 @@ function actors(
     block(context, colour.cyan, ...at(bubbleSpot, 4, 4), 8, 8);
   if (!base.heartTaken)
     block(context, colour.berry, ...at(heartSpot, 4, 5), 8, 6);
-  if (base.lairStart >= 0 || base.y <= lairRow + 6)
+  if (defuHere && (base.lairStart >= 0 || base.y <= lairRow + 6))
     sprite(
       context,
       defuRows,
@@ -203,8 +206,17 @@ export function drawBase(
   camera: Spot = baseCamera(base, state.tick),
 ): void {
   drawTiles(context, base, camera, width, height);
+  rocketOnBase(context, state, base, camera);
   baseKitLook(context, base, state.tick, camera);
   flatFutures(context, state, camera);
-  actors(context, base, state.tick, camera, state.powers.big ? 2 : 1);
-  weapons(context, base, state.tick, camera);
+  const end = finaleShare(state);
+  actors(
+    context,
+    base,
+    state.tick,
+    camera,
+    state.powers.big ? 2 : 1,
+    end === null || end < hopShare,
+  );
+  if (state.outcome === null) weapons(context, base, state.tick, camera);
 }

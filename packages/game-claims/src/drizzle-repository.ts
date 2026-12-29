@@ -6,7 +6,7 @@ import {
 import {
   addressSchema,
   readTracked,
-  sentAtAfter,
+  sendAfter,
   trackedValues,
 } from "@frostbite/shared/chain";
 import { and, desc, eq, inArray, lte, notInArray, sql } from "drizzle-orm";
@@ -28,6 +28,7 @@ function toClaim(row: Row): StoredClaim {
   return {
     ...tracked,
     broadcastAt: row.broadcastAt,
+    missingSince: row.missingSince,
     collectibleId: row.collectibleId,
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
@@ -100,6 +101,7 @@ export function createDrizzleGameClaimRepository(
         const stored: StoredClaim = {
           ...claim,
           broadcastAt: null,
+          missingSince: null,
           collectibleId: null,
           expectedClaims,
           failureReason: null,
@@ -197,26 +199,33 @@ export function createDrizzleGameClaimRepository(
         const change = decide(claim);
         if (change === null) return claim;
         const updatedAt = options.clock();
-        const broadcastAt = sentAtAfter(claim.broadcastAt, change, updatedAt);
+        const { broadcastAt, transactionId } = sendAfter(
+          claim,
+          change,
+          updatedAt,
+        );
+        const missingSince = change.missingSince ?? claim.missingSince;
         await transaction
           .update(gameMilestoneClaims)
           .set({
             broadcastAt,
+            missingSince,
             collectibleId: change.collectibleId ?? row.collectibleId,
             failureReason: change.failureReason ?? row.failureReason,
             signedPayload: change.signedPayload ?? row.signedPayload,
             state: change.state,
-            transactionId: change.transactionId ?? row.transactionId,
+            transactionId,
             updatedAt,
           })
           .where(eq(gameMilestoneClaims.id, claimId));
         return {
           ...claim,
           broadcastAt,
+          missingSince,
           failureReason: change.failureReason ?? claim.failureReason,
           signedPayload: change.signedPayload ?? claim.signedPayload,
           state: change.state,
-          transactionId: change.transactionId ?? claim.transactionId,
+          transactionId,
           updatedAt,
         };
       }),

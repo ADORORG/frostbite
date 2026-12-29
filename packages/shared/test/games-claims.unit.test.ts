@@ -41,6 +41,7 @@ const claim = {
   },
   toSign: transaction,
   transactionId: null,
+  unconfirmedSend: false,
 };
 const accepts = (
   schema: { safeParse: (v: unknown) => { success: boolean } },

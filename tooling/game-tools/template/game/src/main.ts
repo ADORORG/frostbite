@@ -18,6 +18,7 @@ import {
 import { createRunLoop } from "@frostbite/game-sdk/run-loop";
 import { byInput } from "@frostbite/game-sdk/touch";
 import { attachTapToStart } from "@frostbite/game-sdk/touch-start";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 
 import { effects, track } from "./audio.ts";
 import { tapSound, tempoScale } from "./feedback.ts";
@@ -195,9 +196,13 @@ function enter(): void {
 async function connect(): Promise<void> {
   try {
     await client.ready();
-    progress = restore(await client.progress.load());
-    view = { ...view, best: progress.best };
-    sound.apply(progress.sound);
+    // What the game saved is the player's: a new player's replaces the last one's, with their sound.
+    await trackProgress(client, restore, (next) => {
+      progress = next;
+      view = { ...view, best: next.best };
+      sound.apply(next.sound);
+      show();
+    });
     play = await connectToPlatform(client);
     titles = new Map(
       (await client.milestones.list().catch(() => [])).map(({ id, title }) => [

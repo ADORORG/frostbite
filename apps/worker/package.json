@@ -27,7 +27,7 @@
   "devDependencies": {
     "@frostbite/events": "workspace:*",
     "@frostbite/media": "workspace:*",
-    "@frostbite/provider-workflows-inngest": "workspace:*",
+    "@frostbite/provider-workflows-pg-boss": "workspace:*",
     "@frostbite/test-kit": "workspace:*",
     "@frostbite/uploads": "workspace:*",
     "@repo/eslint-config": "workspace:*",

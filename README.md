@@ -18,13 +18,9 @@ gated until their product decisions and end-to-end verification are complete.
 - `packages/ui` — reusable arcade components and design tokens.
 - `tests/e2e` — Playwright browser coverage.
 - `tooling/repository-policy` — executable workspace, boundary, file-size, and coverage gates.
-- `packages/jobs` — provider-neutral outbox relay policy and workflow publication port.
-- `apps/worker` — standalone service: signed workflow endpoint and outbox relay.
-
-The signed Inngest adapter is registered under the exception in ADR-014 (see
-[`references/workflow-adapter-gate.md`](references/workflow-adapter-gate.md) and
-[`references/workflow-adapter-task-record.md`](references/workflow-adapter-task-record.md)). It runs in
-`apps/worker`, which hosts the signed workflow endpoint and the outbox relay; nothing is deployed.
+- `packages/jobs` — the background work and the queue ports, independent of any queue product.
+- `providers/workflows/pg-boss` — the job queue, on the application's PostgreSQL (ADR-022).
+- `apps/worker` — standalone service: runs queued jobs and the clean-up loops.
 
 ## Requirements
 
@@ -55,12 +51,13 @@ pnpm repository:check
 ```
 
 The web container applies pending database migrations when it starts, before it serves (the image's default command), under a database
-lock so containers starting together migrate once. The worker never migrates. Locally, run `pnpm --filter @frostbite/database migration:apply`.
+lock so containers starting together migrate once. The same step installs the job queue. The worker never migrates. Locally, run
+`pnpm db:migrate`.
 
 `pnpm stack` starts the whole product locally (database, storage, worker, web) with seeded users, keeping its data between runs, for
 manual testing in a browser; see [`tests/e2e/README.md`](tests/e2e/README.md).
 
-Setting up preview or production (Postgres, R2, Inngest, worker, web): see
+Setting up preview or production (Postgres, R2, worker, web): see
 [`docs/operations/preview-environment-checklist.md`](docs/operations/preview-environment-checklist.md).
 
 ## Architecture rules

@@ -3,7 +3,6 @@ import {
   authUsers,
   createDatabaseClient,
   createDatabasePool,
-  outboxEvents,
   parseDatabaseEnvironment,
   runMigrations,
   uploadIntents,
@@ -19,17 +18,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createDrizzleUploadIntentRepository } from "../src/adapters/drizzle-repository.ts";
 import type { UploadIntentView } from "../src/application/repository.ts";
+import { jobRecorder } from "./support/job-recorder.ts";
 
 const environment = parseDatabaseEnvironment(process.env);
 const pool = createDatabasePool(environment);
 const database = createDatabaseClient(pool);
-const repository = createDrizzleUploadIntentRepository(database);
+const queued = jobRecorder();
+const repository = createDrizzleUploadIntentRepository(database, queued.jobs);
 const now = new Date("2026-09-13T12:00:00.000Z");
 
 beforeAll(async () => runMigrations(environment));
 beforeEach(async () => {
   await database.delete(assets);
-  await database.delete(outboxEvents);
+  queued.clear();
   await database.delete(uploadIntents);
   await database.delete(authUsers);
 });
@@ -104,6 +105,13 @@ describe("upload completion persistence", () => {
   it("atomically creates one pending asset, completes its intent, and enqueues IDs", async () => {
     const { intent, userId } = await reserve();
     const input = completion(intent.id, userId);
+    const seen: number[] = [];
+    queued.onSend(async (transaction) => {
+      seen.push(
+        (await transaction.select().from(assets)).length,
+        (await database.select().from(assets)).length,
+      );
+    });
     await expect(repository.complete(input)).resolves.toMatchObject({
       asset: { id: input.assetId, processingState: "pending-validation" },
       kind: "completed",
@@ -120,20 +128,36 @@ describe("upload completion persistence", () => {
     });
     const [storedIntent] = await database.select().from(uploadIntents);
     const [storedAsset] = await database.select().from(assets);
-    const [event] = await database.select().from(outboxEvents);
     expect(storedIntent?.state).toBe("completed");
     expect(storedAsset).toMatchObject({
       id: input.assetId,
       observedByteLength: 100,
       storageProviderId: "test-object-storage",
     });
-    expect(event).toMatchObject({
-      eventName: "uploads.assetprocessing.requested.v1",
-      payload: { assetId: input.assetId, uploadIntentId: intent.id },
-    });
+    // Sent inside the completing transaction: it sees the new asset, which nothing outside can yet.
+    expect(seen).toEqual([1, 0]);
+    expect(queued.sent).toEqual([
+      {
+        job: { data: input.event, id: input.event.eventId, key: input.assetId },
+        queue: expect.objectContaining({ name: "asset-pipeline" }),
+      },
+    ]);
   });
 
-  it("serializes concurrent completion into one asset and one event", async () => {
+  it("completes nothing when the job cannot be queued", async () => {
+    const { intent, userId } = await reserve();
+    queued.onSend(async () => {
+      throw new Error("queue not installed");
+    });
+    await expect(
+      repository.complete(completion(intent.id, userId)),
+    ).rejects.toThrow("queue not installed");
+    const [storedIntent] = await database.select().from(uploadIntents);
+    expect(storedIntent?.state).toBe("reserved");
+    await expect(database.select().from(assets)).resolves.toHaveLength(0);
+  });
+
+  it("serializes concurrent completion into one asset and one job", async () => {
     const { intent, userId } = await reserve();
     const results = await Promise.all([
       repository.complete(completion(intent.id, userId)),
@@ -151,7 +175,7 @@ describe("upload completion persistence", () => {
       ),
     ).toHaveProperty("size", 1);
     await expect(database.select().from(assets)).resolves.toHaveLength(1);
-    await expect(database.select().from(outboxEvents)).resolves.toHaveLength(1);
+    expect(queued.sent).toHaveLength(1);
   });
 
   it("hides another user's and expired intents", async () => {
@@ -190,7 +214,7 @@ describe("upload completion persistence", () => {
       repository.complete(completion(live.intent.id, otherUserId)),
     ).resolves.toEqual({ kind: "unavailable" });
     await expect(database.select().from(assets)).resolves.toHaveLength(0);
-    await expect(database.select().from(outboxEvents)).resolves.toHaveLength(0);
+    expect(queued.sent).toHaveLength(0);
     await expect(
       repository.complete(completion(live.intent.id, live.userId)),
     ).resolves.toMatchObject({ kind: "completed" });
@@ -211,7 +235,7 @@ describe("upload completion persistence", () => {
     await expect(database.select().from(assets)).resolves.toHaveLength(0);
   });
 
-  it("rolls back asset and intent when the outbox event is invalid", async () => {
+  it("rolls back asset and intent when the processing event is invalid", async () => {
     const { intent, userId } = await reserve();
     const input = completion(intent.id, userId);
     await expect(
@@ -219,7 +243,7 @@ describe("upload completion persistence", () => {
         ...input,
         event: { ...input.event, occurredAt: "invalid" },
       }),
-    ).rejects.toThrow("Invalid ISO datetime");
+    ).rejects.toThrow("not a processing request");
     const [storedIntent] = await database.select().from(uploadIntents);
     expect(storedIntent?.state).toBe("reserved");
     await expect(database.select().from(assets)).resolves.toHaveLength(0);

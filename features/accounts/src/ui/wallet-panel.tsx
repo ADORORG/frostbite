@@ -33,6 +33,9 @@ export function WalletPanel({
   const chooser = useWalletChooser();
   const { actions, busy, failure, methods, view } = useWalletSession(wallet);
   const working = busy !== null;
+  // Reading the account does not stop a wallet being chosen: the panel reads it as soon as the page is live, and a button
+  // that greys out just then loses the click already on its way to it.
+  const stepping = working && busy !== "refresh";
   const wallets = methods?.wallets ?? [];
   const removable = wallets.length + otherWays > 1;
   const waiting = "Waiting for your wallet…";
@@ -120,7 +123,7 @@ export function WalletPanel({
           </ArcadeActionButton>
         ) : null}
         <ArcadeActionButton
-          disabled={working}
+          disabled={stepping}
           onClick={chooser.request}
           tone={view.kind === "not-linked" ? "pink" : "cyan"}
         >

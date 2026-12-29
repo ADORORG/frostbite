@@ -78,6 +78,18 @@ describe("a claim as the page is told of it", () => {
     });
   });
 
+  it("passes on that a sent claim is not yet seen by the network", () => {
+    const told = toWireClaim(
+      view({
+        state: "broadcast_unknown",
+        toSign: null,
+        transactionId: "abc",
+        unconfirmedSend: true,
+      }),
+    );
+    expect(told).toMatchObject({ state: "pending", unconfirmedSend: true });
+  });
+
   it("passes on how the fee came about when the builder said, and says nothing of it when it did not", () => {
     const detail = {
       approxMinutes: 60,

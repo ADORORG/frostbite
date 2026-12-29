@@ -1,30 +1,36 @@
 # `@frostbite/jobs`
 
-Provider-neutral asynchronous job contracts and relay policies.
+What background work there is and how it runs, independent of any queue product.
 
-## Public API and invariants
+## Public API
 
-`relayOutboxBatch` claims a bounded PostgreSQL-backed lease through an injected store, publishes
-identifier-only domain events through an injected provider, and persists delivery, retry, or
-terminal failure. Provider errors are reduced to non-sensitive operational reasons. Exponential
-backoff is bounded and jitter is injected for deterministic testing. An acknowledgement records
-transport delivery only; it never represents business completion.
+- `@frostbite/jobs/queue` — the ports a queue provider implements (`JobProducer`, `JobConsumerFactory`, `JobInstaller`) and the
+  `QueueDefinition` every queue is described by.
+- `@frostbite/jobs/provider-service` — the capability names those ports are registered under.
+- `@frostbite/jobs/asset-pipeline-queue` — the one queue so far: its definition, the job for a "process this asset" request, and the
+  handler a worker runs.
+- `@frostbite/jobs/install-queues` — `installQueues(providers)` installs every queue the application has. Add a new queue here.
+- `@frostbite/jobs/consumer-loop` — keeps a consumer running until stopped, trying again when it cannot start.
+- `@frostbite/jobs/asset-pipeline` — the work itself, `runAssetPipeline`; `@frostbite/jobs/activities` is what it calls.
+- `@frostbite/jobs/drain-loop` — runs a bounded pass until stopped (again at once after work, idle delay after none, backoff after a
+  failure), for the worker's sweeps.
+- `@frostbite/jobs/policy` — the typed, overridable numbers: each queue's concurrency, retries, timeouts and retention, the shutdown grace,
+  and the slow maintenance loop.
+
+## Invariants
+
+- A job carries identifiers only, never file content or a secret.
+- A job is added in the same transaction as the change that asks for it.
+- A handler is safe to run again. A failure retrying cannot fix completes the job and is reported; anything else is retried.
+
+## Adding a queue
+
+Add its policy to `workflow-policy.ts`, a module like `asset-pipeline-queue.ts` (definition, job, handler), its name to `applicationQueues`
+in `install-queues.ts`, and take it in `apps/worker`. No provider changes.
 
 ## Verification
 
-Run `typecheck`, `test:unit`, `test:integration`, and `test:coverage` in this workspace. Integration
-tests exercise the relay contract with an in-memory conformance store; the database package owns
-real-PostgreSQL adapter tests.
-
-## Workflow ports and policy
-
-`@frostbite/jobs/activities` is the provider-neutral activity contract (small statuses only).
-`@frostbite/jobs/asset-pipeline` is the workflow itself, `runAssetPipeline`, parameterized over a durable
-`step` so any provider can run it: permanent file outcomes end the run, and only faults throw and are
-retried. `@frostbite/jobs/provider-service` defines the typed workflow capabilities a provider supplies, and
-`@frostbite/jobs/drain-loop` runs any bounded pass until stopped (immediately again after work, an idle delay
-after none, a backoff after a failure) and `@frostbite/jobs/relay-loop` applies it to the relay. `@frostbite/jobs/policy` holds the typed, overridable
-defaults for retries, media concurrency, relay batching, polling, and the slow maintenance loop.
+`typecheck`, `test:unit`, `test:integration`, `test:coverage`. The queue itself is tested in its provider against real PostgreSQL.
 
 ## Ownership
 

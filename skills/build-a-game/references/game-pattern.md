@@ -14,7 +14,9 @@ Every game on the platform behaves the same way. Use the SDK's pieces; do not wr
    the effect names to play.
 5. **Progress** (`<sdk>/best-progress`, not a file of the game): the shape of what is saved (`best`, `sound`), with `restore(unknown)`
    that validates anything the platform hands back and falls back to a fresh game, `withBest`, `withSound`, and `finishRun(progress, score)`,
-   which keeps the best and says whether this run beat it (`newBest`). A game that saves more than that keeps its own module.
+   which keeps the best and says whether this run beat it (`newBest`). A game that saves more than that keeps its own module. At connect the
+   game calls `trackProgress(client, restore, adopt)` (`<sdk>/track-progress`), not `client.progress.load()` once: it loads again when the player
+   changes (sign-out, another account), so one player's best and sound are never shown or saved as another's.
 6. **Page** (`src/main.ts`): joins the above to the DOM and the platform. It saves nothing itself.
 7. **Verifier** (`src/replay.ts`): a default export of the rules and a named export `sample()` returning one legal run.
 

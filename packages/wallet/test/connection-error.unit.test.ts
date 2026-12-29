@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { classifyWalletConnectionError } from "../src/client/connection-error.ts";
+import { WalletLibraryUnavailableError } from "../src/client/connection-errors.ts";
 
 it.each([
   new Error("Wallet not initialized"),
@@ -40,4 +41,18 @@ it.each([
     message:
       "Wallet connection failed. The wallet integration could not complete the request. Retry; if this persists, try another wallet.",
   });
+});
+
+it("tells a wallet library that could not be loaded from a wallet that is missing, by what failed and not by its words", () => {
+  const failure = classifyWalletConnectionError(
+    new WalletLibraryUnavailableError(),
+  );
+  expect(failure.kind).toBe("library-unavailable");
+  expect(failure.message).toContain("could not be loaded");
+  // Words alone do not make it one: a wallet that says it is not installed is still a missing wallet.
+  expect(
+    classifyWalletConnectionError(
+      new Error("The wallet library could not be loaded."),
+    ).kind,
+  ).toBe("integration-failure");
 });

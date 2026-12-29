@@ -24,7 +24,7 @@ export function createUploadsEntrypoint(
   providers: ProviderRegistry,
 ): FeatureEntrypoint {
   const context = createUploadsContextResolver(providers);
-  const resolveService = createUploadServiceResolver(context);
+  const resolveService = createUploadServiceResolver(context, providers);
   const resolveLibrary = createLibraryServiceResolver(context);
   return {
     capabilities: [

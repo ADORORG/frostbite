@@ -3,7 +3,6 @@ import {
   authUsers,
   createDatabaseClient,
   createDatabasePool,
-  outboxEvents,
   parseDatabaseEnvironment,
   runMigrations,
   uploadIntents,
@@ -15,13 +14,17 @@ import { providerIdSchema } from "@frostbite/shared/providers";
 import { eq } from "drizzle-orm";
 
 import { createDrizzleUploadIntentRepository } from "../../src/adapters/drizzle-repository.ts";
+import { jobRecorder } from "./job-recorder.ts";
 import { createDrizzleUploadCleanupRepository } from "../../src/adapters/drizzle-cleanup-repository.ts";
 
 export const environment = parseDatabaseEnvironment(process.env);
 export const pool = createDatabasePool(environment);
 export const database = createDatabaseClient(pool);
 export const cleanupRepository = createDrizzleUploadCleanupRepository(database);
-export const intentRepository = createDrizzleUploadIntentRepository(database);
+export const intentRepository = createDrizzleUploadIntentRepository(
+  database,
+  jobRecorder().jobs,
+);
 export const now = new Date("2026-09-20T12:00:00.000Z");
 export const providerId = providerIdSchema.parse("test-object-storage");
 const day = 86_400_000;
@@ -29,7 +32,6 @@ const day = 86_400_000;
 export const migrate = () => runMigrations(environment);
 export async function resetTables(): Promise<void> {
   await database.delete(assets);
-  await database.delete(outboxEvents);
   await database.delete(uploadIntents);
   await database.delete(authUsers);
 }
@@ -77,7 +79,7 @@ export async function seedIntent(
   return { id, objectKey, userId };
 }
 
-// Completes a live intent for real, so an asset (and its outbox event) exists for it.
+// Completes a live intent for real, so an asset exists for it.
 export async function completeWithAsset(userId: UuidV7) {
   const intent = await seedIntent(userId, { cleanupDueInMs: day });
   // The seeded window must still be open at completion time for the repository to accept it.

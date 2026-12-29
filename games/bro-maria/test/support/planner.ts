@@ -25,11 +25,29 @@ const progress = 700;
 
 // How far the hero gets, with what it takes on the way, over the horizon, or null if it is hurt, falls or is held up.
 function tryHold(state: State, ticks: number): number | null {
-  let now = ticks > 0 ? hold(state, "jump", true) : state;
+  let now = hold(state, "jump", true);
   for (let at = 0; at < horizon; at += 1) {
-    if (ticks > 0 && at === ticks && now.controls.jump)
-      now = hold(now, "jump", false);
+    if (at === ticks && now.controls.jump) now = hold(now, "jump", false);
     now = tickOnce(now);
+    if (now.stage > state.stage || now.finishTick !== null) return 1_000_000;
+    if (now.lives < state.lives || now.over) return null;
+  }
+  return now.hero.x - state.hero.x < progress
+    ? null
+    : now.hero.x + 300 * (now.stomps - state.stomps);
+}
+
+// The same for pressing nothing, read from `ahead`: the states that follow one another from the first (the one asked about) when nothing is
+// pressed. It is asked again every tick, one tick further on, and the states are the same ones with one more at the end, so they are kept
+// and extended by a tick rather than played again from the start (seventy ticks each time): about 2,100 ticks played for a stage, not 150,000.
+function tryStay(ahead: State[]): number | null {
+  const [state] = ahead;
+  if (state === undefined) throw new Error("nothing to look ahead from");
+  let now = state;
+  for (let at = 1; at <= horizon; at += 1) {
+    const known = ahead[at];
+    now = known ?? tickOnce(now);
+    if (known === undefined) ahead.push(now);
     if (now.stage > state.stage || now.finishTick !== null) return 1_000_000;
     if (now.lives < state.lives || now.over) return null;
   }
@@ -59,10 +77,13 @@ export function plan(
 ): Played {
   let state = from;
   const inputs: RunInput[] = [];
+  // The states ahead if nothing is pressed (see `tryStay`): known only until something is pressed, which changes what follows.
+  let ahead: State[] = [];
   const press = (key: "jump" | "right", on: boolean): void => {
     const data = { on: on ? 1 : 0, tick: state.tick };
     state = hold(state, key, on);
     inputs.push({ data, type: key });
+    ahead = [];
   };
   let releaseAt = -1;
   if (!state.controls.right) press("right", true);
@@ -77,7 +98,9 @@ export function plan(
       (state.hero.grounded || state.hero.coyote > 0) &&
       !state.controls.jump
     ) {
-      const stay = tryHold(state, 0);
+      const used = state.tick - (ahead[0]?.tick ?? state.tick);
+      ahead = used < ahead.length ? ahead.slice(used) : [state];
+      const stay = tryStay(ahead);
       if (stay === null) {
         let best: { score: number; ticks: number } | null = null;
         for (const ticks of holds) {

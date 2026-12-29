@@ -1,0 +1,293 @@
+/* What sits over the picture, laid out as the reference game lays it: the round map and the quest tracker in the top left corner, a
+   toast and a rune stone's clue in the middle, the prompt above the bottom, the dragon's portrait and bars in the bottom left, its
+   potions in the bottom right. None of it takes a touch: a finger on any of it is a finger on the screen. */
+.overlay {
+  grid-area: 1 / 1;
+  position: relative;
+  pointer-events: none;
+  font-size: clamp(0.62rem, 1.6vw, 0.95rem);
+  text-shadow: 0 0.0625rem 0.25rem rgb(0 0 0 / 0.9);
+}
+.overlay [hidden] {
+  display: none;
+}
+.overlay .portrait > canvas[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.corner {
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-start: 2%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  max-inline-size: 46%;
+}
+.minimap {
+  inline-size: clamp(2.8rem, 6.5vw, 4.6rem);
+  block-size: auto;
+  aspect-ratio: 1;
+}
+.quest-title {
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.quest-title::before {
+  content: "◆ ";
+  color: var(--orange);
+}
+.quest-steps {
+  margin: 0.2em 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cream);
+}
+.quest-steps li::before {
+  content: "• ";
+  color: var(--mist);
+}
+.quest-steps li.done {
+  color: var(--mist);
+  text-decoration: line-through;
+}
+.danger {
+  position: absolute;
+  inset-block-start: 4%;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: max-content;
+  max-inline-size: 60%;
+  padding: 0.3em 0.9em;
+  border: 0.125rem solid #ff5a3c;
+  border-radius: 0.4em;
+  background: rgb(60 8 4 / 0.7);
+  color: #ffd2c4;
+  font-weight: 700;
+  animation: throb 0.6s ease-in-out infinite alternate;
+}
+.toast,
+.clue {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: max-content;
+  max-inline-size: 70%;
+  padding: 0.45em 1.1em;
+  border-radius: 0.5em;
+  text-align: center;
+}
+.toast {
+  inset-block-start: 22%;
+  background: rgb(6 18 20 / 0.72);
+  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.clue {
+  inset-block-start: 34%;
+  border: 0.125rem solid #46e6ff;
+  background: rgb(4 24 30 / 0.85);
+  color: #c8f6ff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  line-height: 1.35;
+}
+.prompt {
+  position: absolute;
+  inset-block-end: 18%;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: max-content;
+  padding: 0.35em 1em;
+  border: 0.125rem solid var(--gold);
+  border-radius: 999px;
+  background: rgb(6 18 20 / 0.78);
+  color: var(--cream);
+}
+.vitals {
+  position: absolute;
+  inset-block-end: 4%;
+  inset-inline-start: 2%;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+/* The portrait: the dragon's own face, painted from its model (a tiger-striped disc with two big gold eyes until then). */
+.portrait {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  inline-size: 4.4em;
+  block-size: 4.4em;
+  border: 0.15em solid var(--gold);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 34% 44%,
+      #1a0e06 0.18em,
+      #f7bd2a 0.2em,
+      #f7bd2a 0.42em,
+      transparent 0.44em
+    ),
+    radial-gradient(
+      circle at 66% 44%,
+      #1a0e06 0.18em,
+      #f7bd2a 0.2em,
+      #f7bd2a 0.42em,
+      transparent 0.44em
+    ),
+    linear-gradient(
+      100deg,
+      transparent 18%,
+      #1d1410 19% 24%,
+      transparent 25% 75%,
+      #1d1410 76% 81%,
+      transparent 82%
+    ),
+    radial-gradient(circle at 50% 62%, #ef8233 30%, #e9782a 31%, #b5541a 100%);
+}
+.portrait canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  inline-size: clamp(7rem, 32vw, 16rem);
+}
+/* Three bars: health with the nova's charge running on from it, fire with the charged blast's, and stamina with dragon vision's eye. */
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+}
+.bar-row > .meter:first-child {
+  flex: 3;
+}
+.bar-row > .ext {
+  flex: 1.2;
+  pointer-events: auto;
+}
+.meter {
+  block-size: 0.5em;
+  overflow: hidden;
+  border: 0.0625rem solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+}
+.meter span {
+  display: block;
+  block-size: 100%;
+  inline-size: 100%;
+  transition: inline-size 120ms linear;
+}
+.health span {
+  background: linear-gradient(90deg, #a3121c, #ff4a3c);
+}
+.fire span {
+  background: linear-gradient(90deg, #1a5cff, #46c8ff);
+}
+.stamina span {
+  background: linear-gradient(90deg, #b07a12, #ffd24a);
+}
+.blast span {
+  inline-size: 0;
+  background: linear-gradient(90deg, #ff6a14, #fff0a0);
+}
+.blast.full {
+  box-shadow: 0 0 0.6em #ffb04a;
+}
+.vision-eye {
+  flex: none;
+  inline-size: 1.1em;
+  block-size: 0.7em;
+  border: 0.0625rem solid #9fd8ff;
+  border-radius: 50% / 70%;
+  background: radial-gradient(
+    circle,
+    #e6f6ff 0 22%,
+    #3a8fd8 24% 48%,
+    transparent 50%
+  );
+  pointer-events: auto;
+}
+.vision-eye[data-state="resting"] {
+  opacity: 0.35;
+}
+.vision-eye[data-state="active"] {
+  box-shadow: 0 0 0.6em #9fd8ff;
+}
+.plasma span {
+  inline-size: 0;
+  background: linear-gradient(90deg, #0a8fa8, #7ff4ff);
+}
+.plasma.ready {
+  border-color: #b8fbff;
+  box-shadow: 0 0 0.6em #7ff4ff;
+  animation: charged 900ms ease-in-out infinite alternate;
+}
+.plasma.ready span {
+  background: linear-gradient(90deg, #7ff4ff, #ffffff, #7ff4ff);
+}
+@keyframes charged {
+  from {
+    box-shadow: 0 0 0.25em #7ff4ff;
+  }
+  to {
+    box-shadow: 0 0 0.9em #c6fdff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plasma.ready {
+    animation: none;
+  }
+}
+.potion {
+  position: absolute;
+  inset-block-end: 4%;
+  inset-inline-end: 2%;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.3em 0.6em;
+  border: 0.125rem solid rgb(255 255 255 / 0.25);
+  border-radius: 0.4em;
+  background: rgb(0 0 0 / 0.5);
+}
+/* On a touch screen the thumb buttons take the bottom right corner, so the potions sit above the portrait, and a tap on them drinks one. */
+@media (pointer: coarse) {
+  .potion {
+    inset-block-end: calc(4% + 4em);
+    inset-inline: 2% auto;
+    padding: 0.5em 0.8em;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+}
+.flask {
+  inline-size: 1em;
+  block-size: 1.3em;
+  border-radius: 40% 40% 45% 45% / 30% 30% 60% 60%;
+  background: radial-gradient(circle at 40% 60%, #ff8a9a, #ff1030 60%, #7a0010);
+}
+@keyframes throb {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .danger {
+    animation: none;
+  }
+  .meter span {
+    transition: none;
+  }
+}

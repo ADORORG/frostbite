@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { referralProgramKey } from "../src/kind.ts";
 import {
@@ -10,7 +10,13 @@ import {
   start,
   stateOf,
 } from "./support/batch-flow.ts";
-import { addressOf, batches, sim, waitingPayout } from "./support/batches.ts";
+import {
+  addressOf,
+  batches,
+  ports,
+  sim,
+  waitingPayout,
+} from "./support/batches.ts";
 import {
   chain,
   clock,
@@ -193,5 +199,39 @@ describe("paying referrers in a batch", () => {
     clock.now = new Date(clock.now.getTime() + 1_000);
     const next = await need(start());
     expect(next.batch.payoutIds).toEqual([a.payout.id]);
+  });
+
+  it("keeps when a look first missed a sent batch, from which the wait for it is counted", async () => {
+    await clearQueue();
+    await waitingPayout(10_000n, addressOf("0a0b0c"));
+    const { batch } = await need(start());
+    sim.controls.failNext(chain, "ambiguous");
+    await batches.submit({
+      batchId: batch.id,
+      signed: sign(batch),
+      staffId: staff.id,
+    });
+    const observe = vi.spyOn(ports.observer, "observe").mockResolvedValue({
+      confirmations: 0,
+      observedAt: clock.now.toISOString(),
+      provider: "simulated",
+      ref: { chain, id: "lost" },
+      status: "not-found",
+    });
+    const send = vi
+      .spyOn(ports.broadcaster, "broadcast")
+      .mockResolvedValue({ kind: "unavailable" });
+    await batches.refresh(batch.id);
+    expect(await batches.get(batch.id)).toMatchObject({
+      missingSince: clock.now,
+      state: "broadcast_unknown",
+    });
+    observe.mockRestore();
+    send.mockRestore();
+    // Ends the batch: one in progress would be handed back to the next test that asks for a batch.
+    sim.controls.advance(chain, 3);
+    await batches.refresh(batch.id);
+    await batches.refresh(batch.id);
+    expect((await batches.get(batch.id))?.state).toBe("complete");
   });
 });

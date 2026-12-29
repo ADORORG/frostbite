@@ -12,6 +12,7 @@ import {
   tile,
 } from "../rules/hills/constants.ts";
 import { solidAt } from "../rules/hills/collide.ts";
+import { eggsCaught } from "../rules/hills/milestones.ts";
 import { sectionOf, sectionSpan } from "../rules/hills/secrets.ts";
 import type { HillsState } from "../rules/hills/types.ts";
 import {
@@ -37,6 +38,7 @@ import {
 } from "./hills-secrets.ts";
 import { hillsHero, kitThings } from "./hills-kit.ts";
 import { hillsHud, plasma, secretCharm, weather } from "./hills-sky.ts";
+import { eggHeartNote } from "./egg-heart.ts";
 import { drawPack } from "./pack-hud.ts";
 import { write } from "./text.ts";
 
@@ -241,6 +243,7 @@ function banner(context: CanvasRenderingContext2D, state: HillsState): void {
       colour.white,
     );
   }
+  eggHeartNote(context, state.tick, state.eggHeart, eggsCaught(state));
   // Cleared, the level says so while the quest shifts to the next one; a lost run is told by the card over the screen once it is over.
   if (state.finishTick !== null)
     write(context, "EGG HILLS CLEARED!", width / 2, 50, 14, colour.gold);

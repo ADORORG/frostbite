@@ -12,6 +12,10 @@ Neutral surface, safe for features, workers, and apps:
   `TransactionBuilder`, `Broadcaster`, `ChainObserver`) and `InvalidAddressError`. Data types and
   schemas live in `@frostbite/shared/chain`.
 - `@frostbite/chain/adapter` — `ChainAdapter`, `portCapabilities`, and `portNames`.
+- `@frostbite/chain/follower` — `createFollower`: takes a built transaction from signature to the chain (check what was signed, send it
+  once, resend the same bytes while the network does not have it, give up once it is still missing `maxUnsettledMs` after a look first missed it; a resend refused only because what it
+  spends is spent is not a refusal). Staff steps, player claims and referral
+  batches all follow their records with it; each supplies its storage and what a confirmed record becomes.
 - `@frostbite/chain/registry` — `createChainRegistry`, which checks the configured chains against the
   registered adapters once at boot and then resolves a chain's config, adapter, ports, and
   capabilities.
@@ -38,6 +42,7 @@ bridge, `providers/chain/`, conformance tests, and the recorded `packages/auth/`
   `fixed.ts`, taken only where the explorer cannot be read) and `index.ts` (`createFeeSource`, `probeFeeSource`), because the hosted nodes'
   own estimates are not usable on the test networks and are never fallen back to. To add an explorer: a parser if its answer is new, its
   name in `feeApiFormats` (`@frostbite/shared/chain`), and an entry in `adapters.ts` with its address for each network;
+  `node/fee-reuse.ts` reuses the rate a transaction is priced by for `feeReuseMs` (the settings' value), since one claim prices twice;
   `admin/free-address.ts` chooses a new template's address at random from widening ranges (`templateSequence`: `first`, `window`,
   `attempts`), not by counting up, so low crowded numbers and a predictable sequence are both avoided; `tx/` builds a claim (the
   protostone and runestone encoding ported from the indexer, fee and coin selection, the PSBT); `builder.ts`, `verify.ts`,

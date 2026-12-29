@@ -13,6 +13,7 @@ import {
   startLeg,
 } from "../src/rules/quest/legs.ts";
 import type { QuestState } from "../src/rules/quest/types.ts";
+import { countdownTicks } from "../src/rules/woods/constants.ts";
 import { countdownLeft } from "../src/rules/woods/lair.ts";
 import { startWoods } from "../src/rules/woods/index.ts";
 import type { WoodsState } from "../src/rules/woods/types.ts";
@@ -69,7 +70,7 @@ describe("test runs", () => {
   it("wind DeFu's countdown back by whole rounds of her weapons before it runs out, and leave the woods alone otherwise", () => {
     expect(rewind % 300).toBe(0);
     expect(rewind % 420).toBe(0);
-    const late = inLair({}, { tick: 7_200 - lastTicks });
+    const late = inLair({}, { tick: countdownTicks - lastTicks });
     const wound = keepCountdown(late);
     expect(baseOf(wound).lairStart).toBe(rewind);
     expect(countdownLeft(baseOf(wound), wound.tick)).toBe(lastTicks + rewind);
@@ -116,7 +117,7 @@ describe("test runs", () => {
   it("keep every level of the quest going: the castle's hearts, and the woods' hearts and countdown", () => {
     const castle = keepLeg(startLeg("castle", 3, 1), 4);
     expect(legHearts(castle)).toBe(4);
-    const late = inLair({}, { hearts: 1, tick: 7_200 - lastTicks });
+    const late = inLair({}, { hearts: 1, tick: countdownTicks - lastTicks });
     const woods = keepLeg(legRun(legKinds.woods, late), 2);
     const shown = legShown(woods);
     expect(legHearts(woods)).toBe(2);

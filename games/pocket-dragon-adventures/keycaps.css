@@ -1,0 +1,51 @@
+/* A key or a button named in the dragon's words, or in the prompt: a round gold button, lit from above, that gives a little push now and
+   then so the eye goes to it. */
+.keycap {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: 1.75em;
+  block-size: 1.75em;
+  margin-inline: 0.12em;
+  padding-inline: 0.3em;
+  border: 0.1em solid #fff3cf;
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      ellipse at 50% 12%,
+      rgb(255 255 255 / 0.85),
+      transparent 55%
+    ),
+    linear-gradient(#ffd873, #f29a1f 62%, #c96a0c);
+  box-shadow:
+    0 0.14em 0 #7a3c04,
+    0 0 0.7em rgb(255 180 60 / 0.75);
+  color: #2a1204;
+  font:
+    800 0.92em / 1 system-ui,
+    sans-serif;
+  text-shadow: 0 1px 0 rgb(255 240 200 / 0.7);
+  vertical-align: -0.42em;
+  animation: keycap-push 1.5s ease-in-out infinite;
+}
+.keycap.wide {
+  padding-inline: 0.75em;
+}
+@keyframes keycap-push {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(0.12em) scale(0.94);
+    box-shadow:
+      0 0.02em 0 #7a3c04,
+      0 0 1.1em rgb(255 200 90 / 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keycap {
+    animation: none;
+  }
+}

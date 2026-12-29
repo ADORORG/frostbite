@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 
-import { waitFor } from "./inngest-runtime.ts";
+import { waitFor } from "./wait-for.ts";
 
 export interface ServiceProcess {
   // Everything the service has written to stderr, one entry per line.

@@ -26,6 +26,9 @@ export interface AccountPort {
 export type SyncStatus = "account" | "local" | "pending";
 
 export interface SyncedBackend extends GameHostBackend {
+  // Asks the account again who is signed in, for the page to call when the session may have changed (the player signed out in the header,
+  // or came back to the tab): a sign-out is told to the game now, a sign-in is picked up, and nothing is told when nothing changed. Resolves when done.
+  readonly recheck: () => Promise<void>;
   readonly status: () => SyncStatus;
 }
 
@@ -35,9 +38,14 @@ export interface SyncedBackend extends GameHostBackend {
 // sync is repaired by the next one, and the merge makes any replay harmless.
 export function createSyncedBackend(options: {
   readonly local: LocalBackend;
-  // Called when the player's id changes from this browser's to the account's, which happens once, when a sync
-  // first succeeds for a signed-in player. Not called for a player who stays signed out.
+  // Called when the player's id changes: from this browser's to the account's when a sync first succeeds for a signed-in player, to another
+  // account's when the account changes, and back to this browser's when the account says nobody is signed in any more. Not called for a
+  // player who stays signed out.
   readonly onIdentity?: (identity: PlayerIdentity) => void;
+  // Called when records the game may have read are dropped because their account was left (signed out, or another signed in), before anything
+  // of the next player's is written. A page that can restart the game does so here, so that nothing the game holds in memory (a run under way)
+  // is saved for someone else. Not called at the first reconcile, when the game has read nothing yet.
+  readonly onLeft?: () => void;
   readonly onStatus?: (status: SyncStatus) => void;
   readonly remote: AccountPort;
 }): SyncedBackend {
@@ -47,6 +55,16 @@ export function createSyncedBackend(options: {
   let accountId: string | null = null;
   let sending: Promise<void> | null = null;
   let dirty = false;
+  // Set by `recheck`: the next send forgets that nobody was signed in, so it asks the account again.
+  let recheckWanted = false;
+  // True once the first reconcile is over: from then on the game may hold what the browser's records say.
+  let readable = false;
+
+  // Drops the records of an account that was left.
+  function leave(): void {
+    local.forget();
+    if (readable) options.onLeft?.();
+  }
 
   function setStatus(next: SyncStatus) {
     if (next === status) return;
@@ -54,19 +72,22 @@ export function createSyncedBackend(options: {
     options.onStatus?.(next);
   }
 
-  // What a sync does with the merged state it gets back: `all` replaces the browser's copy (only the first, before the game
-  // reads), `verified` takes only the milestones the account has replay-verified, `none` leaves the copy alone.
+  // What a sync does with the merged state it gets back: `all` replaces the browser's copy (while its records belong to no account: before the game
+  // first reads, and after another account's were forgotten), `verified` takes only the milestones the account has replay-verified, `none` leaves the copy alone.
   type Apply = "all" | "none" | "verified";
   let verifiedWanted = false;
 
   // Whether the records in this browser were synced with an account other than the one signed in now. Asked of the account with nothing
   // to merge, so that nothing of the other account's is ever sent to this one. "unknown" when the account cannot be reached: nothing is sent
-  // then either, and the next change tries again. While signed out there is no other account to protect, so the sync below says so.
-  async function whoseRecords(): Promise<"another" | "unknown" | "yours"> {
+  // then either, and the next change tries again. While signed out there is no other account to protect: that is `signed-out`, and the records are forgotten.
+  async function whoseRecords(): Promise<
+    "another" | "signed-out" | "unknown" | "yours"
+  > {
     const owner = local.owner();
     try {
       const probe = await remote.sync(nothing);
       if (probe.kind === "failed") return "unknown";
+      if (probe.kind === "signed-out") return "signed-out";
       return probe.kind === "synced" && probe.playerId !== owner
         ? "another"
         : "yours";
@@ -75,20 +96,31 @@ export function createSyncedBackend(options: {
     }
   }
 
-  async function exchange(apply: Apply): Promise<void> {
+  async function exchange(requested: Apply): Promise<void> {
     if (signedOut) return;
+    // Records that belong to no account yet (nobody was signed in, or the last account's were forgotten) take the account's merged state as it
+    // comes, whichever send is the first to succeed: it holds everything that was sent, so nothing is lost by replacing.
+    let apply: Apply = local.owner() === null ? "all" : requested;
+    let probedSignedOut = false;
     let result: AccountSyncResult;
     try {
-      // Records made while nobody was signed in belong to no one yet, and there is nothing to ask.
-      if (apply === "all" && local.owner() !== null) {
+      // Records made while nobody was signed in belong to no one yet, and there is nothing to ask. Otherwise it is asked every time, not only
+      // at the start: the account signed in can change while the game runs (in another tab), and the records of the one before must not reach it.
+      if (local.owner() !== null) {
         const whose = await whoseRecords();
         if (whose === "unknown") {
           setStatus("pending");
           return;
         }
-        if (whose === "another") local.forget();
+        if (whose === "another") {
+          leave();
+          apply = "all";
+        }
+        probedSignedOut = whose === "signed-out";
       }
-      result = await remote.sync(local.snapshot());
+      result = probedSignedOut
+        ? { kind: "signed-out" }
+        : await remote.sync(local.snapshot());
       // Storage that refuses the merged state (full, or blocked) is a failed sync like any other.
       if (result.kind === "synced" && apply === "all")
         local.replace(result.state);
@@ -106,13 +138,21 @@ export function createSyncedBackend(options: {
     if (result.kind === "signed-out") {
       signedOut = true;
       // Records that belong to an account are not left for whoever uses the browser next: the account has them.
-      if (local.owner() !== null) local.forget();
+      if (local.owner() !== null) leave();
+      // A player who was signed in is the browser's again, and the game is told so it drops what it showed of the account's.
+      // Storage that cannot make the browser's id leaves the game untold, not the sync broken.
+      if (accountId !== null) {
+        accountId = null;
+        await local.identity().then(options.onIdentity, () => undefined);
+      }
       setStatus("local");
     } else setStatus(result.kind === "failed" ? "pending" : "account");
   }
 
   // The first read waits for one reconcile, so the game starts from the merged state.
-  const reconciled = exchange("all");
+  const reconciled = exchange("all").finally(() => {
+    readable = true;
+  });
 
   // Sends the latest state; changes made while a send is under way are covered by one more send afterwards,
   // so the account is never sent more than one request at a time and ends with the latest state.
@@ -123,6 +163,8 @@ export function createSyncedBackend(options: {
       await reconciled;
       while (dirty) {
         dirty = false;
+        if (recheckWanted) signedOut = false;
+        recheckWanted = false;
         const apply = verifiedWanted ? "verified" : "none";
         verifiedWanted = false;
         await exchange(apply);
@@ -138,6 +180,13 @@ export function createSyncedBackend(options: {
     refreshVerified: async () => {
       await reconciled;
       verifiedWanted = true;
+      push();
+      while (sending !== null) await sending;
+    },
+    // One more send through the same queue, so it never overlaps another, that asks the account again even when it last said nobody was signed in.
+    recheck: async () => {
+      await reconciled;
+      recheckWanted = true;
       push();
       while (sending !== null) await sending;
     },

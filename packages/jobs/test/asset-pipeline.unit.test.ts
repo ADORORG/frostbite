@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  assetPipelineSteps,
   PermanentWorkflowError,
   runAssetPipeline,
   WorkflowFaultError,
-  type DurableStep,
 } from "../src/asset-pipeline.ts";
 import type {
   AssetPipelineActivities,
@@ -18,7 +16,6 @@ function setup(
   processing: AssetProcessingStatus,
 ) {
   const calls: string[] = [];
-  const steps: string[] = [];
   const activities: AssetPipelineActivities = {
     processAsset: async ({ assetId }) => {
       calls.push(`process:${assetId}`);
@@ -29,40 +26,23 @@ function setup(
       return validation;
     },
   };
-  const step: DurableStep = async (id, run) => {
-    steps.push(id);
-    return run();
-  };
   return {
     activities,
     calls,
-    run: () => runAssetPipeline({ activities, assetId: "a-1", step }),
-    steps,
+    run: () => runAssetPipeline({ activities, assetId: "a-1" }),
   };
 }
 
 describe("asset pipeline", () => {
-  it("keeps its step ids stable, because renaming one affects in-flight runs", () => {
-    expect(assetPipelineSteps).toEqual({
-      process: "process-asset",
-      validate: "validate-asset",
-    });
-  });
-
-  it("validates then processes, each as a named durable step", async () => {
-    const { calls, run, steps } = setup("validated", "processed");
+  it("validates then processes", async () => {
+    const { calls, run } = setup("validated", "processed");
     expect(await run()).toEqual({ outcome: "processed" });
-    expect(steps).toEqual([
-      assetPipelineSteps.validate,
-      assetPipelineSteps.process,
-    ]);
     expect(calls).toEqual(["validate:a-1", "process:a-1"]);
   });
 
   it("ends without processing when validation rejects the file", async () => {
-    const { calls, run, steps } = setup("rejected", "processed");
+    const { calls, run } = setup("rejected", "processed");
     expect(await run()).toEqual({ outcome: "rejected" });
-    expect(steps).toEqual([assetPipelineSteps.validate]);
     expect(calls).toEqual(["validate:a-1"]);
   });
 
@@ -102,8 +82,7 @@ describe("asset pipeline", () => {
     );
   });
 
-  it("propagates an activity failure so the provider can retry the step", async () => {
-    const step: DurableStep = (_id, run) => run();
+  it("propagates an activity failure so the queue can retry the job", async () => {
     await expect(
       runAssetPipeline({
         activities: {
@@ -113,7 +92,6 @@ describe("asset pipeline", () => {
           },
         },
         assetId: "a-1",
-        step,
       }),
     ).rejects.toThrow("storage down");
   });

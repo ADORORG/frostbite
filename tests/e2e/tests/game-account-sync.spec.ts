@@ -55,20 +55,24 @@ test("progress and milestones follow a signed-in player to another browser", asy
   await saveProgress(game, 5);
   await game.locator("#milestones-unlock").click();
   await expect(first.page.getByText("saved to your account")).toBeVisible();
-  // The account has the save once the platform's sync lands.
+  // The account has the save and the milestone once the platform's syncs land. Both are waited for: they are sent apart, and closing this
+  // browser before the second one leaves would keep the milestone in it.
   await expect
-    .poll(
-      async () =>
-        syncGameStateResponseSchema.parse(
-          await (
-            await first.page.request.post(syncPath, {
-              data: { gameId: "sdk-explorer", state: empty },
-              headers: { origin: new URL(baseURL ?? "").origin },
-            })
-          ).json(),
-        ).progress?.state,
-    )
-    .toEqual({ calls: 5 });
+    .poll(async () => {
+      const held = syncGameStateResponseSchema.parse(
+        await (
+          await first.page.request.post(syncPath, {
+            data: { gameId: "sdk-explorer", state: empty },
+            headers: { origin: new URL(baseURL ?? "").origin },
+          })
+        ).json(),
+      );
+      return {
+        milestones: held.milestones.map(({ id }) => id),
+        progress: held.progress?.state,
+      };
+    })
+    .toEqual({ milestones: ["first-call"], progress: { calls: 5 } });
   await first.context.close();
 
   // Another browser: no local storage at all, the same account.

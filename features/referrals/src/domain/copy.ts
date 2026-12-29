@@ -45,6 +45,7 @@ export const mineWords = {
     count === 1 ? "1 person signed up" : `${String(count)} people signed up`,
   copied: "Copied",
   copy: "Copy link",
+  failed: "Could not copy. Select the link and copy it by hand.",
   linkLabel: "Your referral link",
   minted: (count: number) =>
     count === 1 ? "1 has minted" : `${String(count)} have minted`,

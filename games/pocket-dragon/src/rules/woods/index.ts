@@ -37,6 +37,7 @@ export function startWoods(
   seed: number,
   hearts: number = startHearts,
   kit: Kit = noKit,
+  eggsBefore = 0,
 ): WoodsState {
   const level = generateWoods(seed);
   return {
@@ -62,7 +63,10 @@ export function startWoods(
       up: false,
       vision: false,
     },
+    eggHeart: -1,
+    eggHearts: 0,
     eggs: Array.from({ length: eggCount }, () => false),
+    eggsBefore,
     ended: false,
     escapeTick: null,
     escaped: false,

@@ -25,6 +25,9 @@ import {
 // and database. Each test has wallets of its own, because accounts persist for the whole run.
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "Desktop only.");
+  // These load the app (and the wallet library) several times over and sign in up to twice: the longest take about twenty of the usual
+  // thirty seconds with the machine to themselves.
+  test.slow();
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 

@@ -6,6 +6,7 @@ import { buildGames } from "@frostbite/game-sdk/build";
 import { chromium, devices, type Browser } from "@playwright/test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { asCiMachine } from "../src/ci-machine.ts";
 import { serveGame } from "../src/game-hosting.ts";
 import { gamesDirectory, notPlayedOnAScreen } from "../src/player-games.ts";
 import { controlProblems, measureControls } from "../src/game-controls.ts";
@@ -72,6 +73,7 @@ async function layoutOf(
     touch ? { ...devices["iPhone 13"], viewport: size } : { viewport: size },
   );
   try {
+    await asCiMachine(context);
     const page = await context.newPage();
     await page.goto(hosted.url, { waitUntil: "load" });
     await page.waitForTimeout(800);

@@ -1,0 +1,231 @@
+/* The opening's title: a flash of white as the last dragon goes through the portal, then the name slamming in, bold, in fire and portal
+   light, a ring of light bursting out behind it; a bolt of lightning strikes it with a thunderclap of white and the screen shakes; a shine
+   sweeps across it, and the quest's name burns in under it, its edge glowing like an ember, and smoulders. The HUD stays away meanwhile. */
+main[data-opening] .overlay {
+  visibility: hidden;
+}
+.opening {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6em;
+  overflow: hidden;
+  pointer-events: none;
+  text-align: center;
+}
+/* Over, it keeps its place unseen, as everything that lies on the screen does. */
+.opening[hidden] {
+  visibility: hidden;
+}
+.opening[data-stage="out"] {
+  animation: opening-out 550ms ease-in forwards;
+}
+/* Until it begins, its first picture: close on the tiger's sleeping eyes, filling the screen from its middle, with the firelight moving over
+   it. The opening itself starts from the very same view. */
+.opening-still {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.opening[data-stage="wait"] {
+  background: #1c0b06;
+}
+.opening[data-stage="wait"] .opening-still {
+  visibility: visible;
+}
+.opening[data-stage="wait"] .opening-flash {
+  background:
+    radial-gradient(circle at 0% 20%, #ff9a3a, transparent 45%),
+    radial-gradient(circle at 100% 30%, #ff7a1a, transparent 50%);
+  mix-blend-mode: soft-light;
+  animation: opening-firelight 2.3s ease-in-out infinite;
+}
+.opening[data-stage="wait"] .opening-skip {
+  animation: opening-breath 1.6s ease-in-out infinite alternate;
+}
+.opening-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 55%,
+    #ffffff 0%,
+    #c9fbff 35%,
+    rgb(127 244 255 / 0) 80%
+  );
+  opacity: 0;
+}
+.opening-thunder {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 58% 20%,
+    #ffffff,
+    #dff6ff 40%,
+    rgb(170 220 255 / 0.4) 75%
+  );
+  opacity: 0;
+}
+.opening-storm {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.opening-title {
+  position: relative;
+  display: grid;
+  margin: 0;
+  font-family: "Arial Black", "Helvetica Neue", Impact, system-ui, sans-serif;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0;
+}
+.opening-title::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 190 80 / 0.55),
+    rgb(255 120 30 / 0.15) 60%,
+    transparent
+  );
+  opacity: 0;
+}
+.opening-pocket,
+.opening-adventures {
+  display: block;
+  background-repeat: no-repeat;
+  background-size:
+    260% 100%,
+    100% 100%;
+  background-position:
+    160% 0,
+    0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.035em #2a0c04;
+}
+/* As wide as its own letters' size makes it, not as the font there happens to be. */
+.opening .opening-pocket {
+  inline-size: 10em;
+}
+.opening .opening-title {
+  text-align: center;
+  white-space: nowrap;
+}
+.opening-pocket {
+  font-size: clamp(1.2rem, 7.4cqi, 5.6rem);
+  background-image:
+    linear-gradient(
+      105deg,
+      transparent 42%,
+      rgb(255 255 255 / 0.95) 50%,
+      transparent 58%
+    ),
+    linear-gradient(180deg, #fff7d6 0%, #ffd24a 36%, #ff8a1a 62%, #c2380a 100%);
+  filter: drop-shadow(0 0.06em 0 #2a0c04)
+    drop-shadow(0 0 0.3em rgb(255 140 40 / 0.85));
+}
+.opening-adventures {
+  font-size: clamp(0.95rem, 5.3cqi, 4rem);
+  background-image:
+    linear-gradient(
+      105deg,
+      transparent 42%,
+      rgb(255 255 255 / 0.95) 50%,
+      transparent 58%
+    ),
+    linear-gradient(180deg, #ffffff 0%, #b8fbff 38%, #2ad8ff 68%, #0a5f9a 100%);
+  filter: drop-shadow(0 0.06em 0 #04202c)
+    drop-shadow(0 0 0.3em rgb(70 220 255 / 0.85));
+}
+.opening-quest {
+  background: linear-gradient(
+      90deg,
+      #ffe7a8 0 44%,
+      #ffffff 47%,
+      #ff7a1a 50%,
+      rgb(255 90 20 / 0) 56%
+    )
+    no-repeat;
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-transform: uppercase;
+  font-size: clamp(0.7rem, 2.3cqi, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 0.45em;
+  opacity: 0;
+}
+.opening-skip {
+  position: absolute;
+  inset-block-end: 4%;
+  inset-inline-end: 3%;
+  color: rgb(246 236 216 / 0.75);
+  font-size: clamp(0.65rem, 1.4cqi, 0.85rem);
+}
+.opening[data-stage="title"] .opening-flash {
+  animation: opening-flash 900ms ease-out forwards;
+}
+.opening[data-stage="title"] {
+  animation: opening-shake 520ms linear 1100ms;
+}
+.opening[data-stage="title"] .opening-title {
+  animation: opening-slam 950ms cubic-bezier(0.18, 1.5, 0.4, 1) 120ms forwards;
+}
+.opening[data-stage="title"] .opening-thunder {
+  animation: opening-thunder 700ms ease-out 1080ms forwards;
+}
+.opening[data-stage="title"] .opening-title::before {
+  animation: opening-burst 1100ms ease-out 250ms forwards;
+}
+.opening[data-stage="title"] .opening-pocket,
+.opening[data-stage="title"] .opening-adventures {
+  animation: opening-shine 1400ms ease-in-out 900ms forwards;
+}
+.opening[data-stage="title"] .opening-quest {
+  animation:
+    opening-burn 1300ms ease-out 1500ms forwards,
+    opening-smoulder 1800ms ease-in-out 2800ms infinite alternate;
+}
+/* Blinky hits it: it rocks on its nail, and rocks back the other way the second time. Then it goes up out of his way. */
+.opening[data-stage="title"][data-act^="swat"] .opening-title {
+  --hit: 1;
+  animation:
+    opening-slam 950ms cubic-bezier(0.18, 1.5, 0.4, 1) 120ms forwards,
+    opening-swat 620ms ease-out;
+}
+.opening[data-stage="title"][data-act="swat-2"] .opening-title {
+  --hit: -1.3;
+  animation:
+    opening-slam 950ms cubic-bezier(0.18, 1.5, 0.4, 1) 120ms forwards,
+    opening-swat-back 760ms ease-out;
+}
+.opening-title,
+.opening-quest {
+  transition:
+    translate 620ms cubic-bezier(0.3, 1.4, 0.5, 1),
+    scale 620ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.opening[data-act="glass"] .opening-title {
+  scale: 0.7;
+  translate: 0 -31cqh;
+}
+.opening[data-act="glass"] .opening-quest {
+  scale: 0.8;
+  translate: 0 calc(-31cqh - 1.1em);
+}

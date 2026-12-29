@@ -66,14 +66,30 @@ export function useClaims(options: {
   // otherwise close with no word said where the player is looking.
   const [refusal, setRefusal] = useState<ClaimRefusal | null>(null);
   const [working, setWorking] = useState(false);
+  const known = useRef(new Map<string, GameClaimState>());
+  // Counts the players whose claims were dropped (`forget`): an answer asked for on behalf of an earlier one is not shown.
+  const era = useRef(0);
+  const askedIn = useRef(0);
+  const [forgotten, setForgotten] = useState(0);
+  // The player left the account these claims are of: they are dropped, and the claims of whoever is here now are asked for.
+  const forget = useCallback(() => {
+    era.current += 1;
+    known.current.clear();
+    setClaims([]);
+    setActiveId(null);
+    setMessage(null);
+    setRefusal(null);
+    setForgotten(era.current);
+  }, []);
+
   // The milestone whose claim is being made ready: the platform builds the transaction, which takes a moment, and only one is made at a time.
   const [preparing, setPreparing] = useState<string | null>(null);
   const preparingNow = useRef<string | null>(null);
   const prepare = useCallback((milestoneId: string | null) => {
+    if (milestoneId !== null) askedIn.current = era.current;
     preparingNow.current = milestoneId;
     setPreparing(milestoneId);
   }, []);
-  const known = useRef(new Map<string, GameClaimState>());
   const changed = useRef(onChange);
   useEffect(() => {
     changed.current = onChange;
@@ -109,7 +125,7 @@ export function useClaims(options: {
     return () => {
       current = false;
     };
-  }, [api, enabled, gameId, upsert]);
+  }, [api, enabled, forgotten, gameId, upsert]);
 
   // Every claim that is not over is looked at until it is.
   const unsettled = useMemo(
@@ -120,20 +136,25 @@ export function useClaims(options: {
   const watching = unsettled.join(",");
   useEffect(() => {
     if (watching === "") return;
+    // Taken when the watching starts: a last tick of it, after the player left, still asks on their behalf and is dropped.
+    const asked = era.current;
     const timer = setInterval(() => {
       for (const claimId of watching.split(","))
         api.refresh(claimId).then(
           (answer) => {
-            if (answer.status === "ok") upsert(answer.claim, true);
+            if (answer.status === "ok" && asked === era.current)
+              upsert(answer.claim, true);
           },
           () => undefined,
         );
     }, pollMs);
     return () => clearInterval(timer);
-  }, [api, pollMs, upsert, watching]);
+  }, [api, forgotten, pollMs, upsert, watching]);
 
   const begin = useCallback(
     (claim: GameClaim) => {
+      // Asked for by a player who has since left: it is theirs, and shown to nobody here.
+      if (askedIn.current !== era.current) return;
       upsert(claim, true);
       countClaimStarted(analytics, gameId);
       setActiveId(claim.id);
@@ -187,6 +208,7 @@ export function useClaims(options: {
     if (active === null || transaction === null) return;
     // The button is disabled without a signer, so there is nothing to say here; the review already says why.
     if (sign === undefined) return;
+    const asked = era.current;
     setWorking(true);
     setMessage(null);
     try {
@@ -200,6 +222,7 @@ export function useClaims(options: {
       }
       if (signed === null) return setMessage("Nothing was signed.");
       const answer = await api.submit({ claimId: active.id, signed });
+      if (asked !== era.current) return;
       if (answer.status === "submitted") upsert(answer.claim, true);
       else setMessage(claimSubmitRefusalCopy[answer.reason]);
     } catch {
@@ -212,6 +235,7 @@ export function useClaims(options: {
   return {
     active,
     begin,
+    forget,
     // Why nothing can be signed, or null while something can.
     signerNote:
       sign !== undefined

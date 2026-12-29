@@ -1,4 +1,11 @@
 import {
+  showsDelayed as delayedShows,
+  transactionWords,
+  type StageWords,
+  type TransactionWording,
+} from "@frostbite/feature-chain-status/transaction";
+import type { TransactionStage } from "@frostbite/shared/chain";
+import {
   chainUnreachableWords,
   submitRefusalWords,
 } from "@frostbite/shared/chain-step-words";
@@ -56,8 +63,9 @@ export const platformFeeNote =
 // What a claim in a waiting state says when it has waited longer than expected (over an hour since it was sent, or the network's
 // records are far behind). It says so and says nothing has failed, because it has not.
 const delayedCopy: Readonly<
-  Partial<
-    Record<GameClaimState, { readonly detail: string; readonly label: string }>
+  Record<
+    "claimed" | "pending",
+    { readonly detail: string; readonly label: string }
   >
 > = {
   claimed: {
@@ -72,17 +80,35 @@ const delayedCopy: Readonly<
   },
 };
 
-// Whether to say a claim is delayed: only while it is in a waiting state, whatever else the flag says.
+// The stage of its transaction a claim's state stands at: "claimed" is the player's word for confirmed and not yet indexed.
+export const claimStage = (state: GameClaimState): TransactionStage =>
+  state === "claimed" ? "confirmed" : state;
+
+// The player's words, under the stage each state stands at.
+const claimWording: TransactionWording = {
+  delayed: {
+    confirmed: delayedCopy.claimed,
+    pending: delayedCopy.pending,
+  },
+  stages: { ...claimStateCopy, confirmed: claimStateCopy.claimed },
+};
+
 export const showsDelayed = (
   claim: Pick<GameClaim, "delayed" | "state">,
-): boolean => claim.delayed && delayedCopy[claim.state] !== undefined;
+): boolean =>
+  delayedShows(claimWording, {
+    delayed: claim.delayed,
+    stage: claimStage(claim.state),
+  });
 
-// The words for a claim as it stands now: its state's, or the delayed ones while it waits longer than expected.
+// The words for a claim as it stands now.
 export const claimCopy = (
-  claim: Pick<GameClaim, "delayed" | "state">,
-): { readonly detail: string; readonly label: string } =>
-  (showsDelayed(claim) ? delayedCopy[claim.state] : undefined) ??
-  claimStateCopy[claim.state];
+  claim: Pick<GameClaim, "delayed" | "state" | "unconfirmedSend">,
+): StageWords =>
+  transactionWords(claimWording, {
+    ...claim,
+    stage: claimStage(claim.state),
+  });
 
 // Why a claim could not start, as the page says it.
 export const claimUnavailableCopy: Readonly<

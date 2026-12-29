@@ -39,6 +39,8 @@ export async function play(
   saved?: { best: number; sound?: JsonValue },
   answers: Partial<Backend> = {},
   services: HostServices = {},
+  // Run in the page before the game is, for a test that watches what the game asks of the browser.
+  prelude = "",
 ) {
   const stored: {
     progress: JsonValue | null;
@@ -87,8 +89,8 @@ export async function play(
       saveCallsPerMinute: 600,
       unlockCallsPerMinute: 600,
     },
-    script,
+    script: `${prelude}\n${script}`,
     services,
   });
-  return { stored, window: running.window };
+  return { host: running.host, stored, window: running.window };
 }

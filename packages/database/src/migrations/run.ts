@@ -6,8 +6,10 @@ import { applyMigrations } from "./apply.ts";
 import { withMigrationLock } from "./lock.ts";
 
 // Applies the pending migrations, one process at a time: a process that starts while another migrates waits, then finds nothing left.
+// `afterMigrations` installs what keeps a schema of its own (the job queue) and runs while the same lock is held.
 export async function runMigrations(
   environment: DatabaseEnvironment,
+  afterMigrations?: () => Promise<void>,
 ): Promise<void> {
   const url = resolveMigrationUrl(environment);
   await withMigrationLock(toPoolConfig(environment, url), async () => {
@@ -17,5 +19,6 @@ export async function runMigrations(
     } finally {
       await pool.end();
     }
+    await afterMigrations?.();
   });
 }

@@ -9,6 +9,7 @@
     "./beta-network": "./src/env/beta-network.ts",
     "./mail": "./src/env/mail.ts",
     "./rewards-chain": "./src/env/rewards-chain.ts",
+    "./support": "./src/env/support.ts",
     "./telemetry": "./src/env/telemetry.ts",
     "./authorization": "./src/policy/authorization.ts",
     "./email-addresses": "./src/policy/email-addresses.ts",

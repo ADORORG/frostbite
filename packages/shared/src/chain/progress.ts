@@ -116,6 +116,10 @@ export function afterBroadcast(
   }
 }
 
+// Signed or sent, and the network not yet seen to hold it: whoever is waiting is not told it was sent.
+export const isSendUnconfirmed = (state: string): boolean =>
+  state === "signed" || state === "broadcast_unknown";
+
 // The state of a transaction the platform tracks: the neutral ones, and `expired` for one built and never signed in time.
 export type TrackedState = TransactionState | "expired";
 

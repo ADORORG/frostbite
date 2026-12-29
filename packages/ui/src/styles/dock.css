@@ -12,10 +12,26 @@
   gap: 0.375rem;
   height: var(--arcade-dock-height);
   padding: 0.375rem 0.5rem;
+  /* The buttons scroll within the strip, which stops short of the motion switch floating over the corner, so none of them can sit under it. */
+  margin-inline-end: var(--arcade-switch-reserve);
   overflow-x: auto;
+}
+/* The strip's own colours, carried on under the switch by the corner it leaves free, so the bar still reaches the edge. */
+.arcade-dock__strip,
+.arcade-dock::after {
   border-top: 0.125rem solid
     color-mix(in srgb, var(--arcade-cyan) 55%, transparent);
   background: var(--arcade-surface-raised);
+}
+.arcade-dock::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  inline-size: var(--arcade-switch-reserve);
+  block-size: var(--arcade-dock-height);
+  pointer-events: none;
 }
 .arcade-dock__button {
   display: inline-flex;

@@ -65,12 +65,12 @@ export const eggSpeed = 3;
 export const dizzyTicks = 200;
 export const invulnerableTicks = 90;
 export const forceTicks = 600;
-// DeFu's lair: two minutes to defuse the rocket, which her shield covers until the egg factory's three valves are broken. Her laser lights
-// a whole row or column of the hall (shown for `laserWarn` ticks, then burning for `laserOn`) every `laserEvery` ticks; her shockwave
-// (shown for `waveWarn`) spreads a tile every `waveStep` ticks out to `waveReach` tiles from her platform, every `waveEvery` ticks from
-// `waveFirst`; her factory hatches a shadow dragon `hatchFirst` ticks into the lair and every `hatchEvery` after, while fewer than
-// `mostShadows` are about and until its valves are broken.
-export const countdownTicks = 7_200;
+// DeFu's lair: three minutes to defuse the rocket (it fills with eggs as they run), which her shield covers until the egg factory's
+// three valves are broken. Her laser lights a whole row or column of the hall (shown for `laserWarn` ticks, then burning for `laserOn`)
+// every `laserEvery` ticks; her shockwave (shown for `waveWarn`) spreads a tile every `waveStep` ticks out to `waveReach` tiles from her
+// platform, every `waveEvery` ticks from `waveFirst`; her factory hatches a shadow dragon `hatchFirst` ticks into the lair and every
+// `hatchEvery` after, while fewer than `mostShadows` are about and until its valves are broken.
+export const countdownTicks = 10_800;
 export const laserEvery = 300;
 export const laserWarn = 50;
 export const laserOn = 30;

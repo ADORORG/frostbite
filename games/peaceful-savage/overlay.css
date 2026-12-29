@@ -1,0 +1,293 @@
+/* What is laid over the screen: the spark bar, the toast and the prompt, the card of who leads, and the moment panel. They take no
+   touches except their own buttons, so a finger anywhere else is a finger on the screen. */
+.overlay {
+  grid-area: 1 / 1;
+  position: relative;
+  container-type: size;
+  z-index: 3;
+  pointer-events: none;
+}
+.overlay button {
+  pointer-events: auto;
+}
+/* The spark bar: the lead's own light, dim in lavender, steady in gold, bright in white gold. */
+.spark {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  inline-size: min(14rem, 32%);
+  block-size: 0.625rem;
+  border: 0.125rem solid rgb(255 199 74 / 0.6);
+  border-radius: 999px;
+  background: rgb(18 11 46 / 0.7);
+  overflow: hidden;
+}
+.spark span {
+  display: block;
+  block-size: 100%;
+  inline-size: 60%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffb13a, var(--gold));
+  box-shadow: 0 0 0.75rem var(--gold);
+  transition: inline-size 300ms ease;
+}
+.spark[data-mood="dim"] span {
+  background: linear-gradient(90deg, #6f63a8, var(--lavender));
+  box-shadow: none;
+}
+.spark[data-mood="bright"] span {
+  background: linear-gradient(90deg, var(--gold), #fff6d0);
+}
+main:not([data-phase="running"]) .spark,
+main[data-phase="over"] .toast,
+main[data-phase="over"] .prompt {
+  visibility: hidden;
+}
+.toast,
+.prompt {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: min(34rem, 90%);
+  text-align: center;
+}
+.toast {
+  inset-block-start: 2.25rem;
+  color: var(--gold);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+  text-shadow: 0 0.125rem 0.5rem #000;
+}
+.prompt {
+  inset-block-end: 0.75rem;
+  padding: 0.25rem 0.875rem;
+  border-radius: 999px;
+  background: rgb(18 11 46 / 0.75);
+  color: var(--cream);
+  font-size: 0.9rem;
+}
+.prompt:empty,
+.toast:empty {
+  display: none;
+}
+/* Who leads: a card at the side of the screen while the family stands on the lawn. */
+.hero {
+  position: absolute;
+  inset-block: 0.75rem;
+  inset-inline-end: 0.75rem;
+  inline-size: min(21rem, 46%);
+  box-sizing: border-box;
+  padding: 0.875rem 1rem;
+  overflow-y: auto;
+  border: 0.125rem solid rgb(255 199 74 / 0.7);
+  border-radius: 0.75rem;
+  background: rgb(18 11 46 / 0.82);
+}
+.hero h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  color: var(--gold);
+}
+.hero-tag {
+  color: var(--teal);
+  font-size: 0.85rem;
+}
+.hero-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.625rem;
+  align-items: center;
+  margin: 0.625rem 0;
+  font-size: 0.8rem;
+}
+.hero-stats dd {
+  margin: 0;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: #2c1f66;
+}
+.hero-stats dd span {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--teal), var(--gold));
+}
+.hero-ability {
+  color: var(--cream);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.hero-lesson {
+  margin-block-start: 0.375rem;
+  color: var(--teal);
+  font-size: 0.85rem;
+}
+.hero-story {
+  margin-block-start: 0.5rem;
+  color: var(--lavender);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+/* A moment: its title, what is said, and what the step asks for. */
+.moment {
+  position: absolute;
+  inset-block-end: 3rem;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: min(34rem, 92%);
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border: 0.125rem solid rgb(255 199 74 / 0.75);
+  border-radius: 0.75rem;
+  background: rgb(18 11 46 / 0.86);
+  text-align: center;
+}
+.moment-said {
+  margin-block-start: 0.375rem;
+  color: var(--cream);
+  font-style: italic;
+}
+.moment-said:empty {
+  display: none;
+}
+.moment-hint {
+  color: var(--cream);
+}
+/* The beat: a gold mark, and a ring that closes on it from nearly twice its size; press as it lands. */
+.beat {
+  position: relative;
+  inline-size: 6rem;
+  block-size: 6rem;
+  margin: 0.25rem auto 0;
+}
+.beat-mark,
+#beat-ring {
+  position: absolute;
+  inset: 1.375rem;
+  border-radius: 50%;
+}
+.beat-mark {
+  border: 0.25rem solid var(--gold);
+  box-shadow: 0 0 1rem var(--gold);
+}
+#beat-ring {
+  border: 0.1875rem solid var(--cream);
+  opacity: 0.85;
+}
+.breath {
+  block-size: 0.75rem;
+  margin: 0.625rem auto 0;
+  inline-size: 80%;
+  border-radius: 999px;
+  background: #2c1f66;
+  overflow: hidden;
+}
+.breath span {
+  display: block;
+  block-size: 100%;
+  inline-size: 0;
+  background: linear-gradient(90deg, var(--teal), var(--gold));
+}
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.625rem;
+}
+.choices button {
+  min-inline-size: 0;
+  inline-size: 100%;
+  text-align: start;
+}
+#beat[hidden],
+#breath[hidden],
+#choices[hidden],
+.hero[hidden],
+.moment[hidden] {
+  display: none;
+}
+/* Where there is room across, it is a low strip along the foot, the words beside the beat, so what the hands are doing is seen over it. */
+@container (min-inline-size: 40rem) {
+  .moment:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: 1rem;
+    inset-block-end: 0.75rem;
+    inline-size: min(30rem, 72%);
+    padding: 0.5rem 1rem;
+    background: rgb(18 11 46 / 0.74);
+    text-align: start;
+  }
+  .moment > * {
+    grid-column: 1;
+  }
+  .moment > .beat {
+    grid-area: 1 / 2 / span 3 / auto;
+    align-self: center;
+    inline-size: 4.75rem;
+    block-size: 4.75rem;
+    margin: 0;
+  }
+  .beat > .beat-mark,
+  .beat > #beat-ring {
+    inset: 1.05rem;
+  }
+  .moment > .breath,
+  .moment > .choices {
+    grid-column: 1 / -1;
+  }
+}
+/* On a touch screen the screen is the whole frame: the spark bar sits clear of the platform's way out and the readouts, and the card of
+   who leads takes the lower part of the screen. */
+@media (pointer: coarse) {
+  :root body main .overlay {
+    z-index: 1;
+  }
+  .spark {
+    inset-block-start: 3.25rem;
+  }
+  .toast {
+    inset-block-start: 4.75rem;
+  }
+  /* Before the first run there is nothing to read out, and after one the card says it all: their words stand where the readouts would. */
+  :root body main:is([data-phase="ready"], [data-phase="over"]) .bar {
+    visibility: hidden;
+  }
+  /* While a run is played, the line that says how to play keeps clear of the buttons at the right thumb. */
+  :root body main[data-phase="running"] #note {
+    justify-self: start;
+    max-inline-size: none;
+    max-block-size: 4.2em;
+    margin-inline: 0.75rem 10rem;
+    text-align: start;
+  }
+  /* Clear of that line, and of the buttons. */
+  .prompt {
+    inset-block-end: 4.25rem;
+    inset-inline: 0.75rem auto;
+    margin-inline: 0;
+    max-inline-size: 56%;
+    text-align: start;
+  }
+  .hero {
+    inset-block: auto 0.75rem;
+    inset-inline: 0.75rem;
+    inline-size: auto;
+    max-block-size: 45%;
+  }
+  /* Over the buttons at the right thumb; and while it asks for something, the line that says how to play waits. */
+  .moment {
+    inset-block-end: 9.25rem;
+  }
+  :root body main:has(.moment:not([hidden])) #note {
+    visibility: hidden;
+  }
+}
+/* A badge earned in a run is shown small and high, where the toast sits, so while one is up the toast moves just under it (not to the
+   foot, where a moment's panel would cover it). The pop-up starts a tenth of the way down and is as tall as its medallion (26% of a
+   reveal 44% as wide as the picture, which counts as no wider than twice its height; see the SDK's badges-small.css and badge-medal.css)
+   or its two lines of words. */
+:root body:has(.badge-reveal.badge-small) main .toast {
+  inset-block-start: calc(10% + max(4rem, min(11.5cqi, 23cqb, 15rem)) + 0.5rem);
+}

@@ -3,7 +3,8 @@ import {
   NetworkFee,
 } from "@frostbite/feature-chain-status/fee-picker";
 import {
-  TransactionList,
+  TransactionProgress,
+  TransactionTrail,
   plainTransactionLabel,
 } from "@frostbite/feature-chain-status/transaction";
 import type { GameClaim } from "@frostbite/shared/games";
@@ -18,6 +19,7 @@ import {
 import {
   claimCopy,
   claimPreparingCopy,
+  claimStage,
   platformFeeNote,
 } from "../domain/claim-copy.ts";
 
@@ -49,7 +51,6 @@ export function ClaimDialog({
   readonly title: string;
   readonly working: boolean;
 }) {
-  const copy = claim === null ? null : claimCopy(claim);
   const platformFee = claim?.summary.platformFee;
   return (
     <ArcadeDialog
@@ -77,16 +78,22 @@ export function ClaimDialog({
             title={claimPreparingCopy.title}
           />
         </div>
-      ) : claim === null || copy === null ? null : (
+      ) : claim === null ? null : (
         <div
           className="review-stack"
           data-state={claim.state}
           data-testid="claim-review"
         >
-          <ActionProgress
-            detail={`${copy.detail}${claim.failureReason === null ? "" : ` (${claim.failureReason})`}${platformFee !== undefined && claim.state === "awaiting-signature" ? ` ${platformFeeNote}` : ""}`}
-            title={copy.label}
-            working={claim.state === "pending" || claim.state === "claimed"}
+          <TransactionProgress
+            failureReason={claim.failureReason}
+            note={
+              platformFee !== undefined && claim.state === "awaiting-signature"
+                ? platformFeeNote
+                : undefined
+            }
+            stage={claimStage(claim.state)}
+            unconfirmedSend={claim.unconfirmedSend}
+            words={claimCopy(claim)}
           />
           <NetworkFee
             asset={claim.summary.fee.asset}
@@ -110,13 +117,14 @@ export function ClaimDialog({
               />
             </>
           )}
-          {claim.transactionId === null ? null : (
-            <TransactionList
-              transactions={[
-                { id: claim.transactionId, label: plainTransactionLabel },
-              ]}
-            />
-          )}
+          <TransactionTrail
+            transactions={
+              claim.transactionId === null
+                ? []
+                : [{ id: claim.transactionId, label: plainTransactionLabel }]
+            }
+            unconfirmedSend={claim.unconfirmedSend}
+          />
           {message === null ? null : <p role="alert">{message}</p>}
           {claim.state === "awaiting-signature" && signerNote !== null ? (
             <p role="status">{signerNote}</p>

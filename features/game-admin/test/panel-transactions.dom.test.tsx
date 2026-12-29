@@ -84,6 +84,11 @@ describe("the transactions of a sent step, in the sheet it is followed in", () =
     expect(
       waiting.querySelector('[data-testid="unconfirmed-send"]')?.textContent,
     ).toContain("may not have arrived");
+    expect(
+      [...waiting.querySelectorAll("li[data-state]")].map((stage) =>
+        stage.getAttribute("data-state"),
+      ),
+    ).toEqual(["done", "done", "active", "pending", "pending"]);
     const settled = await sentStep({
       state: "pending",
       transactions: [{ id: commit, role: "transaction" }],

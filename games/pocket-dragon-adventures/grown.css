@@ -1,0 +1,92 @@
+/* The words over a skill's growing: struck like hot metal, over the dragon as the power tears loose of it. */
+.grown {
+  --hot: #ff9d2a;
+  position: absolute;
+  inset-block-end: 14%;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  margin: 0;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+.grown[hidden] {
+  display: none;
+}
+.grown[data-skill="1"] {
+  --hot: #5fb4ff;
+}
+.grown[data-skill="2"] {
+  --hot: #c388ff;
+}
+.grown strong {
+  font-size: clamp(1.4rem, 4.6cqi, 3.2rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 0.12em #fff,
+    0 0 0.5em var(--hot),
+    0 0 1.3em var(--hot),
+    0 0.08em 0.2em rgb(0 0 0 / 0.8);
+  animation: grown-strike 0.5s cubic-bezier(0.1, 1.4, 0.4, 1) both;
+}
+.grown-marks {
+  display: flex;
+  gap: 0.6em;
+  font-size: clamp(0.8rem, 1.8cqi, 1.2rem);
+}
+.grown-marks span {
+  inline-size: 1.05em;
+  block-size: 1.05em;
+  border: 0.14em solid rgb(255 255 255 / 0.55);
+  background: rgb(0 0 0 / 0.45);
+  transform: rotate(45deg);
+}
+.grown-marks .had,
+.grown-marks .new {
+  border-color: #fff;
+  background: var(--hot);
+  box-shadow: 0 0 0.8em var(--hot);
+}
+.grown-marks .new {
+  animation: grown-mark 0.7s 0.35s cubic-bezier(0.1, 1.6, 0.4, 1) both;
+}
+#grown-now {
+  padding: 0.35em 1em;
+  border-radius: 2em;
+  background: rgb(8 6 4 / 0.62);
+  font-size: clamp(0.95rem, 2cqi, 1.35rem);
+  font-weight: 700;
+  animation: grown-in 0.4s 0.25s ease-out both;
+}
+@keyframes grown-strike {
+  from {
+    opacity: 0;
+    transform: scale(2.6);
+    filter: blur(0.3em);
+  }
+}
+@keyframes grown-mark {
+  from {
+    background: transparent;
+    box-shadow: 0 0 0 var(--hot);
+    transform: rotate(45deg) scale(3.4);
+  }
+}
+@keyframes grown-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.8em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grown strong,
+  .grown-marks .new,
+  #grown-now {
+    animation: none;
+  }
+}

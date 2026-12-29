@@ -13,6 +13,7 @@ import {
   type FeeSource,
   type FeeSourceSettings,
 } from "../fee-sources/index.ts";
+import { reuseFeeRate } from "./node/fee-reuse.ts";
 import { createRpcNode } from "./node/node.ts";
 import { createJsonRpc, type FetchLike } from "./node/transport.ts";
 import type { TransactionOptions } from "./options.ts";
@@ -30,8 +31,8 @@ const readOnlyOpcode = {
   "milestone-collectible": templateReadOnlyOpcodes.collectible,
 } as const;
 
-// The templates the adapter may publish, keyed the way its administration looks them up. A wrong Alkane fails boot here, not in
-// the middle of a step.
+// The templates the adapter may publish, keyed the way its administration looks them up. Each one's file is read only when a step
+// needs it. Where a template lives on the chain is not configured: it travels in the step (see `TemplateEntry`).
 export function templateEntries(
   settings: readonly TemplateSetting[],
   read: (crate: TemplateSetting["crate"]) => Promise<Uint8Array>,
@@ -66,10 +67,12 @@ export interface AlkanesChainSettings {
   readonly administration: AlkanesAdministrationSettings | null;
   readonly chain: ChainRef;
   // Where fee rates come from, in place of the node's own estimates:
-  // - `explorer`: a public explorer's quote, in the format named (see `fee-sources`);
-  // - `fixed`: a rate the operator set, for when no explorer can be reached;
+  // - a source: a public explorer's quote, in the format named (`adapter`, see `fee-sources`), with the rate the operator set to use
+  //   when it cannot be read (`fallbackSatPerVb`, or `null` for none);
   // - `null`: the node's estimates are used (a chain whose node prices fees sensibly, such as a local regtest).
   readonly feeApi: FeeSourceSettings | null;
+  // How long a fee rate read to price a transaction is reused; 0: it is read every time.
+  readonly feeReuseMs: number;
   readonly maxPreviewBytes: number;
   readonly network: BitcoinNetwork;
   readonly now: () => Date;
@@ -107,14 +110,17 @@ export function alkanesServices(
     nodes: new Map([
       [
         settings.chain,
-        createRpcNode(
-          createJsonRpc({
-            fetch: settings.rpc.fetch,
-            headers: settings.rpc.headers,
-            timeoutMs: settings.rpc.timeoutMs,
-            url: settings.rpc.url,
-          }),
-          feeSourceOf(settings.feeApi),
+        reuseFeeRate(
+          createRpcNode(
+            createJsonRpc({
+              fetch: settings.rpc.fetch,
+              headers: settings.rpc.headers,
+              timeoutMs: settings.rpc.timeoutMs,
+              url: settings.rpc.url,
+            }),
+            feeSourceOf(settings.feeApi),
+          ),
+          { now: settings.now, reuseMs: settings.feeReuseMs },
         ),
       ],
     ]),

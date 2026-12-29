@@ -82,6 +82,7 @@ export function hillsSounds(
     heard.push(after.finishTick === null ? "stage" : "finish");
   if (fifths(plasmaGathered(before), plasmaGathered(after)))
     heard.push("plasma");
+  if (after.eggHeart > before.eggHeart) heard.push("berry");
   return [
     ...heard,
     ...bossSounds(before, after),
@@ -95,6 +96,7 @@ export function woodsSounds(
 ): readonly EffectName[] {
   const heard: EffectName[] = [];
   if (after.breaths > before.breaths) heard.push("fire");
+  if (after.eggHeart > before.eggHeart) heard.push("berry");
   if (after.melted && !before.melted) heard.push("melt");
   if (lanternsLit(after) > lanternsLit(before)) heard.push("lantern");
   if (cluesRead(after) > cluesRead(before))
@@ -183,5 +185,6 @@ export function castleSounds(
   if (fifths(before.plasma.gathered, after.plasma.gathered))
     heard.push("plasma");
   if (guildLevel(after) > guildLevel(before)) heard.push("levelup");
+  if (after.eggHeart > before.eggHeart) heard.push("berry");
   return [...heard, ...packSounds(before.powers, after.powers)];
 }

@@ -119,7 +119,8 @@ describe("runs on the game page", () => {
     send(target, "ready", { sdkVersion: 1 }, "a");
     send(target, "run.submit", { record: {}, runId }, "b");
     await flush();
-    expect(sync).toHaveBeenCalledTimes(2);
+    // The first reconcile; then, for the run just checked, who the records belong to (nothing sent), and the send that takes the verified back.
+    expect(sync).toHaveBeenCalledTimes(3);
     expect(h.container.textContent).toContain("2026-10-05");
     expect(h.container.textContent).toContain("Replay-checked");
   });

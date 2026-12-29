@@ -113,6 +113,11 @@ export function AppShell({
           >
             {builderCredit.label}
           </a>
+          {model.credit.map((item) => (
+            <a className="app-footer__coin" href={item.href} key={item.href}>
+              {item.label}
+            </a>
+          ))}
         </div>
         <nav aria-label="More">
           {model.footer.map((item) => (

@@ -93,6 +93,9 @@ export const gameClaimSchema = z
     // The transaction for the wallet to sign, while the wallet is still to be asked; otherwise nothing.
     toSign: gameClaimTransactionSchema.nullable(),
     transactionId: z.string().min(1).max(128).nullable(),
+    // Sent, but the network has not been seen to hold it. The platform looks again and sends the same signed bytes again; the player can
+    // check the id on an explorer meanwhile.
+    unconfirmedSend: z.boolean(),
   })
   .strict();
 

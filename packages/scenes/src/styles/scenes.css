@@ -24,13 +24,17 @@
   opacity: 1;
   mix-blend-mode: normal;
 }
-/* The switch: a tiny pill in the bottom-right corner of every page, out of the way and always there. */
+/* The switch: a tiny pill in the bottom-right corner of every page, out of the way and always there. It has one width whichever way it
+   reads, which is the corner the tokens keep clear of bars along the foot of a page. */
 .scene-switch {
   position: fixed;
-  right: max(0.625rem, env(safe-area-inset-right, 0px));
-  bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
+  right: max(var(--arcade-switch-gap), env(safe-area-inset-right, 0px));
+  bottom: max(var(--arcade-switch-gap), env(safe-area-inset-bottom, 0px));
   z-index: 40;
+  box-sizing: border-box;
+  inline-size: var(--arcade-switch-width);
   padding: 0.1875rem 0.5rem;
+  text-align: center;
   border: 0.125rem solid var(--arcade-border-strong);
   border-radius: 999px;
   background: color-mix(in srgb, var(--arcade-ink) 88%, transparent);

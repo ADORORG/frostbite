@@ -191,7 +191,12 @@ export interface WoodsState {
   readonly chests: readonly boolean[];
   readonly clues: readonly boolean[];
   readonly controls: Readonly<Record<WoodsControl, boolean>>;
+  // A heart comes for every fifty eggs collected (`../egg-hearts.ts`): `eggsBefore` counts those of the quest's levels before this one
+  // (none alone), `eggHearts` the hearts they have brought in this level, and `eggHeart` is the tick the last came on (-1 before).
+  readonly eggHeart: number;
+  readonly eggHearts: number;
   readonly eggs: readonly boolean[];
+  readonly eggsBefore: number;
   readonly ended: boolean;
   readonly escaped: boolean;
   // The tick Glitchy got out of the maze, and the tick the rocket was defused (null until then).

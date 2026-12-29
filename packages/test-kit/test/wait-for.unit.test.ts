@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { freePort, waitFor } from "../src/inngest-runtime.ts";
+import { freePort } from "../src/docker.ts";
+import { waitFor } from "../src/wait-for.ts";
 
 describe("waitFor", () => {
   it("returns the first defined value, polling until it appears", async () => {

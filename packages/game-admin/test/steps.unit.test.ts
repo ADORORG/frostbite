@@ -65,6 +65,7 @@ const step = (state: TrackedState): StoredStep => ({
   gameId: "arcade",
   id: "step-1",
   milestoneId: null,
+  missingSince: null,
   operation: "set-claims-paused",
   recordedBy: null,
   signedPayload: "never shown",

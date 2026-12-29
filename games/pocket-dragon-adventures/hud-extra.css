@@ -1,0 +1,199 @@
+/* The escape's cue, the honor and $DUN popups, and the backpack that folds away. */
+.cue {
+  position: absolute;
+  inset-block-start: 17%;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: max-content;
+  max-inline-size: 80%;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.45em 1em;
+  border: 0.18rem solid var(--cue, var(--gold));
+  border-radius: 0.6em;
+  background: rgb(10 6 4 / 0.72);
+  color: #fff;
+  font-size: 1.35em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 1.2em var(--cue, var(--gold));
+}
+.cue[data-cue="hop"] {
+  --cue: #6ff6ff;
+}
+.cue[data-cue="roll"] {
+  --cue: #ffa23a;
+}
+.cue[data-cue="dodge"] {
+  --cue: #ff3a2a;
+}
+.cue-key {
+  padding: 0.15em 0.55em;
+  border-radius: 0.35em;
+  background: var(--cue, var(--gold));
+  color: #120804;
+  text-shadow: none;
+}
+.cue.now {
+  animation: cue-flash 0.4s ease-in-out infinite alternate;
+}
+@keyframes cue-flash {
+  to {
+    transform: scale(1.12);
+    box-shadow: 0 0 2.4em var(--cue, var(--gold));
+  }
+}
+.txs {
+  position: absolute;
+  inset-block-end: 24%;
+  inset-inline-start: 3%;
+  display: grid;
+  gap: 0.15em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 800;
+  font-size: 1.05em;
+}
+.tx {
+  animation: tx-rise 2.6s ease-out both;
+}
+.tx.dun {
+  color: #9dffb6;
+}
+.tx.honor {
+  color: var(--gold);
+}
+@keyframes tx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.8em) scale(0.8);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-1.2em) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-2.4em) scale(0.95);
+  }
+}
+.pack-toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  inline-size: max-content;
+  min-inline-size: 0;
+  padding: 0.15em 0.8em 0.15em 0.5em;
+  color: #fff;
+}
+.pack-toggle:focus-visible {
+  outline: 0.15rem solid var(--gold);
+}
+.pack-icon {
+  inline-size: 1.1em;
+  block-size: 1.2em;
+  border-radius: 0.35em 0.35em 0.25em 0.25em;
+  background:
+    linear-gradient(#a8692e, #a8692e) 50% 35% / 70% 0.12em no-repeat,
+    linear-gradient(#7a4a1e, #5a3414);
+  box-shadow: inset 0 -0.25em 0 #4a2a10;
+}
+.pack[data-open="true"] .pack-toggle {
+  border-color: var(--gold);
+}
+.pack-panel {
+  display: grid;
+  gap: 0.25em;
+  max-inline-size: 22em;
+  padding: 0.4em 0.6em;
+  border-radius: 0.5em;
+  background: rgb(14 10 8 / 0.78);
+}
+.pack-head {
+  margin: 0.2em 0 0;
+  color: var(--gold);
+  font-weight: 700;
+}
+.pack-skills {
+  display: grid;
+  gap: 0.1em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85em;
+  color: #bfe9ff;
+}
+.pack-clues {
+  display: grid;
+  gap: 0.2em;
+  margin: 0;
+  padding-inline-start: 1.1em;
+  font-size: 0.85em;
+  color: #f3e6c4;
+}
+.crack::before {
+  border-radius: 0.1em;
+  background:
+    linear-gradient(115deg, transparent 45%, #ff7a2a 47% 53%, transparent 55%),
+    #6e6a63;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cue.now,
+  .tx {
+    animation: none;
+  }
+}
+.overlay.cinema::before,
+.overlay.cinema::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: 11%;
+  background: #000;
+  animation: cinema-in 0.5s ease-out both;
+}
+.overlay.cinema::before {
+  inset-block-start: 0;
+}
+.overlay.cinema::after {
+  inset-block-end: 0;
+}
+.overlay.cinema > :not(.toast, .moment, .speech, .skip, .grown) {
+  visibility: hidden;
+}
+@keyframes cinema-in {
+  from {
+    block-size: 0;
+  }
+}
+/* Dragon vision: the edges of the picture go deep blue and the middle stays clear. */
+.overlay.seeing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 55%,
+      transparent 42%,
+      rgb(20 80 200 / 0.35) 72%,
+      rgb(6 20 70 / 0.8) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgb(120 200 255 / 0.05) 0 2px,
+      transparent 2px 5px
+    );
+  animation: seeing-in 0.4s ease-out both;
+}
+@keyframes seeing-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -48,6 +48,7 @@ const step = (
   gameId: "arcade",
   id: "step-1",
   milestoneId: null,
+  missingSince: null,
   recordedBy: null,
   signedPayload: "signed",
   state,

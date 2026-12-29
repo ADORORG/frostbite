@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { baseRows, chests, panels } from "../src/rules/woods/base-map.ts";
 import { sceneTicks } from "../src/rules/woods/scenes.ts";
+import { defuSpot, giantSpot } from "../src/screen/finale.ts";
 import type { WoodsState } from "../src/rules/woods/types.ts";
-import { rocketFoot, rocketLift, shotOf } from "../src/three/camera.ts";
+import { shotOf } from "../src/three/camera.ts";
 import { facingAngle, makeCast, showCast } from "../src/three/cast.ts";
 import { buildLand, outerWoods, roll } from "../src/three/land.ts";
+import { flightOf, rocketFoot, sunAt } from "../src/three/launch.ts";
 import { ease, toward, turnToward } from "../src/three/parts.ts";
 import { buildWorld, makeThings, showThings } from "../src/three/world.ts";
 import { baseOf, inLair, outside } from "./support/woods-outside.ts";
@@ -148,7 +150,7 @@ describe("the woods in three dimensions", () => {
       { scene: { id: "launch", start: 0 }, tick: sceneTicks.launch / 2 },
     );
     showThings(things, launch, baseOf(launch), 1, settle);
-    expect(things.rocket.root.position.y).toBeCloseTo(rocketLift(0.5));
+    expect(things.rocket.root.position.y).toBeCloseTo(flightOf(0.5).at[1]);
     expect(things.rocket.flame.visible).toBe(true);
     expect(things.rocket.shield.visible).toBe(false);
     expect(chests).toHaveLength(things.chests.length);
@@ -187,14 +189,22 @@ describe("the woods in three dimensions", () => {
     expect(scene("rise", 0.5).glide).toBe(false);
     expect(scene("lair", 0.5).look[2]).toBeCloseTo(2.5);
     expect(near(scene("lair", 1).look, play.look)).toBe(true);
-    expect(scene("peace", 0.5).look).toEqual([
-      rocketFoot[0],
-      1.5,
-      rocketFoot[2],
-    ]);
+    // The finale: close on the rocket, then the giant dragon, up to DeFu on her platform, and back to the giant at the end.
+    expect(scene("peace", 0).look).toEqual([rocketFoot[0], 1.4, rocketFoot[2]]);
+    expect(
+      near(scene("peace", 0.6).look, [giantSpot.x, 2.6, giantSpot.y]),
+    ).toBe(true);
+    expect(scene("peace", 0.85).look[2]).toBeCloseTo(defuSpot.y);
+    expect(near(scene("peace", 1).look, scene("peace", 0.6).look)).toBe(true);
+    expect(scene("peace", 0.3).from[1]).toBeGreaterThan(
+      scene("peace", 0).from[1],
+    );
+    expect(scene("peace", 0.5).glide).toBe(false);
     expect(scene("launch", 1).look[1]).toBeGreaterThan(
       scene("launch", 0.2).look[1],
     );
+    expect(near(scene("launch", 1).look, sunAt)).toBe(true);
+    expect(scene("launch", 0).from[2]).toBeLessThan(scene("launch", 1).from[2]);
   });
 
   it("show the whole scene for a state, moving the moonlight with the camera and lighting DeFu's lair when Glitchy is inside", () => {

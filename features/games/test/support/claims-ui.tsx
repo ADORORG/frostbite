@@ -41,6 +41,7 @@ export const claimAt = (
     },
     toSign: state === "awaiting-signature" ? toSign : null,
     transactionId: state === "awaiting-signature" ? null : "abc",
+    unconfirmedSend: false,
     ...over,
   });
 

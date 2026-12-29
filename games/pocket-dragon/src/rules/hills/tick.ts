@@ -1,3 +1,4 @@
+import { eggHearts } from "../egg-hearts.ts";
 import { packItem, shrink, wearOff } from "../kit.ts";
 import { pullPlasma } from "../plasma.ts";
 import { rollBlasts } from "./blast.ts";
@@ -27,6 +28,7 @@ import {
 import { touching } from "./collide.ts";
 import { fly } from "./fire.ts";
 import { moveHero } from "./hero.ts";
+import { eggsCaught } from "./milestones.ts";
 import { takeKit } from "./powers.ts";
 import { doors, pickUp, sectionOf, sprung } from "./secrets.ts";
 import { freshStage, startHero } from "./state.ts";
@@ -99,8 +101,13 @@ function cleared(state: HillsState): HillsState {
 
 // One tick of Egg Hills: Glitchy moves, the gloomlings walk, the fire flies and the glitch blasts roll; then what Glitchy touched is
 // settled (a bump while big only shrinks Glitchy back), and last, a door into or out of a secret area takes Glitchy through. While
-// Glitchy is in a secret area, DeFu's fight waits.
+// Glitchy is in a secret area, DeFu's fight waits. Every fifty eggs caught bring a heart (`../egg-hearts.ts`).
 export function tickHills(state: HillsState): HillsState {
+  const next = stepHills(state);
+  return eggHearts(next, eggsCaught(next), 0);
+}
+
+function stepHills(state: HillsState): HillsState {
   if (state.over || state.finishTick !== null)
     return { ...state, tick: state.tick + 1 };
   const { level } = state;

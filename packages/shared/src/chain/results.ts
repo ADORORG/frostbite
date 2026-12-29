@@ -56,6 +56,8 @@ export const broadcastOutcomeSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("rejected"),
+      // Set where the refusal is one a transaction already sent would also get: what it spends is spent.
+      mayBeSent: z.boolean().optional(),
       reason: z.string().trim().min(1),
     })
     .strict(),

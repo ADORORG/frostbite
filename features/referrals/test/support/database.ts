@@ -12,6 +12,7 @@ import { createPayoutClaims, createReferralReads } from "@frostbite/referrals";
 import { max } from "drizzle-orm";
 import { afterAll, beforeAll } from "vitest";
 
+import { aDayAgo, clock } from "./clock.ts";
 import { feeAsset, policy } from "./data.ts";
 
 // The feature against real PostgreSQL: one pool for the test's own rows, and the same reads the feature makes, to put the program and the
@@ -20,11 +21,9 @@ export const environment = parseDatabaseEnvironment(process.env);
 export const pool = createDatabasePool(environment);
 export const database = createDatabaseClient(pool);
 
-// A day ago, so what is earned now can be paid now (the pages read the real clock). Each file starts after the newest setting any file made
-// (the database lasts for the whole run), so the setting a test makes is always the newest.
-const aDayAgo = () => new Date(Date.now() - 86_400_000);
-export { policy };
-export const clock = { now: aDayAgo() };
+export { clock, policy };
+// Each file starts after the newest setting any file made (the database lasts for the whole run), so the setting a test makes is always the
+// newest.
 export const reads = createReferralReads({
   clock: () => clock.now,
   database,

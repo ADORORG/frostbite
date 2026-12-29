@@ -6,15 +6,9 @@ import {
   type ClaimsService,
   type RunsService,
 } from "@frostbite/game-sdk/host";
-import type {
-  VerificationLevel,
-  WalletInfo,
-} from "@frostbite/game-sdk/protocol";
+import type { WalletInfo } from "@frostbite/game-sdk/protocol";
 import type { GameClaimState } from "@frostbite/shared/games";
-import {
-  createLocalBackend,
-  type KeyValueStorage,
-} from "@frostbite/game-sdk/local-backend";
+import { createLocalBackend } from "@frostbite/game-sdk/local-backend";
 import {
   createSyncedBackend,
   type AccountPort,
@@ -32,52 +26,25 @@ import {
 
 import { createAccountPort } from "../client/account-sync.ts";
 import { newBestWatcher } from "../domain/best-score.ts";
+import { browserStorage } from "./browser-storage.ts";
 import { createClaimsService } from "../client/claims-port.ts";
 import { createRunsService } from "../client/runs-port.ts";
 import { countRuns } from "./game-analytics.ts";
+import { recheckOnSessionChange } from "./recheck-on-session-change.ts";
 import { useHostEvents } from "./use-host-events.ts";
 import { useKeyForwarding } from "./use-key-forwarding.ts";
+import { useUnchanged } from "./use-unchanged.ts";
+import {
+  noProgress,
+  watchRecords,
+  type MilestoneProgress,
+  type UnlockedMilestones,
+} from "./watch-records.ts";
+
+export type { MilestoneProgress, UnlockedMilestones };
 
 // How long a "milestone reached" notice stays up.
 export const toastMs = 6_000;
-
-export interface UnlockedMilestones {
-  readonly [id: string]: string;
-}
-
-// What the player's records say beyond "earned": how many times each milestone has been earned, and the total
-// reported toward the target of each that has one.
-export interface MilestoneProgress {
-  readonly counts: Readonly<Record<string, number>>;
-  // How each earned milestone is known: the game's report, or a run the platform replayed.
-  readonly levels: Readonly<Record<string, VerificationLevel>>;
-  readonly totals: Readonly<Record<string, number>>;
-}
-
-const noProgress: MilestoneProgress = { counts: {}, levels: {}, totals: {} };
-
-// The browser's own storage, or a stand-in that lasts only as long as the page when the browser refuses it
-// (a blocked-storage setting), so the game still plays and the player is told nothing will be kept.
-function browserStorage(): {
-  readonly kept: boolean;
-  readonly storage: KeyValueStorage;
-} {
-  try {
-    const { localStorage } = window;
-    localStorage.getItem("frostbite:probe");
-    return { kept: true, storage: localStorage };
-  } catch {
-    const memory = new Map<string, string>();
-    return {
-      kept: false,
-      storage: {
-        getItem: (key) => memory.get(key) ?? null,
-        removeItem: (key) => void memory.delete(key),
-        setItem: (key, value) => void memory.set(key, value),
-      },
-    };
-  }
-}
 
 // Connects the game running in `frame` to the platform, then starts it: the page, not the game, owns the player's storage. The
 // game is identified by the window the message came from, because a sandboxed frame has no origin to check.
@@ -87,9 +54,11 @@ export function useGameSession(
   src: string,
   accountFor: (gameId: string) => AccountPort = createAccountPort,
   // `title` names the game on a message it asks the page to show. `wallet` is what the player has connected;
-  // undefined for a game that cannot see a wallet at all.
+  // undefined for a game that cannot see a wallet at all. `onPlayerLeft` tells the page to drop what it holds of an account
+  // the player is no longer signed in to.
   page: {
     readonly connectWallet?: () => void;
+    readonly onPlayerLeft?: () => void;
     readonly title: string;
     readonly wallet?: WalletInfo | null;
   } = { title: game.id },
@@ -111,7 +80,14 @@ export function useGameSession(
   const [toast, setToast] = useState<string | null>(null);
   // The best score the player has just beaten, kept until they beat it again; none until they do.
   const [newBest, setNewBest] = useState<number | null>(null);
-  const { capabilities, id, milestones } = game;
+  // Counts the restarts of the game: each one is a new session.
+  const [round, setRound] = useState(0);
+  const { id } = game;
+  // The session is restarted (and the game reloaded) when these change, so only a real change may look like one.
+  const { capabilities, milestones } = useUnchanged({
+    capabilities: game.capabilities,
+    milestones: game.milestones,
+  });
   const { connectWallet, title, wallet } = page;
   // Whether the page can open the chooser at all is fixed for the page; the function itself is read when asked.
   const canConnect = connectWallet !== undefined;
@@ -129,6 +105,7 @@ export function useGameSession(
   // session restarted by a re-render would reload the game and lose what the player was doing.
   const remoteFor = useEffectEvent((gameId: string) => accountFor(gameId));
   const analytics = useAnalytics();
+  const playerLeft = useEffectEvent(() => page.onPlayerLeft?.());
   const runsOf = useEffectEvent((gameId: string) =>
     countRuns(runsFor(gameId), analytics, gameId),
   );
@@ -145,65 +122,55 @@ export function useGameSession(
       gameId: id,
       storage: session.storage,
     });
-    // The browser keeps the copy the game uses; the account is synced behind it when someone is signed in.
-    // Told to the game when sign-in replaces this browser's id with the account's; the host drops it for a game
-    // that has not said ready, and such a game asks and is answered with the account's id.
-    const backend = createSyncedBackend({
-      local,
-      onIdentity: (identity) => host.current?.emit("player.changed", identity),
-      onStatus: setSync,
-      remote: remoteFor(id),
-    });
-    // A milestone is announced when it is reported while the player is here, never for those they already had: when
-    // it is newly earned, and again, with its count, each time a repeatable one is counted.
-    const seen = new Map<string, number>();
-    let baselined = false;
     let toastTimer: ReturnType<typeof setTimeout> | undefined;
     const show = (text: string) => {
       clearTimeout(toastTimer);
       setToast(text);
       toastTimer = setTimeout(() => setToast(null), toastMs);
     };
-    const titleOf = (found: string) =>
-      milestones.find((milestone) => milestone.id === found)?.title ?? found;
-    const refresh = () =>
-      void Promise.all([backend.milestones(), backend.counters()]).then(
-        ([records, totals]) => {
-          const reached = Object.entries(records)
-            .filter(([key, { count }]) => count > (seen.get(key) ?? 0))
-            .map(([key, { count }]) => {
-              const first = !seen.has(key);
-              seen.set(key, count);
-              return first || count === 1
-                ? `${titleOf(key)} reached`
-                : `${titleOf(key)} reached (x${String(count)})`;
-            });
-          if (baselined && reached.length > 0) show(reached.join(", "));
-          baselined = true;
-          setKept(session.kept);
-          setProgress({
-            counts: Object.fromEntries(
-              Object.entries(records).map(([key, { count }]) => [key, count]),
-            ),
-            levels: Object.fromEntries(
-              Object.entries(records).map(([key, { verification }]) => [
-                key,
-                verification,
-              ]),
-            ),
-            totals,
-          });
-          setUnlocked(
-            Object.fromEntries(
-              Object.entries(records).map(([key, { unlockedAt }]) => [
-                key,
-                unlockedAt,
-              ]),
-            ),
-          );
-        },
-      );
-    refresh();
+    // True once this session is over (the page is going, or another session took its place): nothing of it reaches the page or the frame again.
+    let over = false;
+    let stop = () => {};
+    // An account was left: the game is cut off before the next player's records are written, and started again, so that nothing it holds in
+    // memory (a run under way, the best it loaded) is saved for someone else. The page drops what it shows of the account.
+    const restart = () => {
+      stop();
+      setConnected(false);
+      setUnlocked({});
+      setProgress(noProgress);
+      setNewBest(null);
+      setToast(null);
+      setSync("local");
+      playerLeft();
+      setRound((last) => last + 1);
+    };
+    // The browser keeps the copy the game uses; the account is synced behind it when someone is signed in.
+    // Told to the game when sign-in replaces this browser's id with the account's; the host drops it for a game
+    // that has not said ready, and such a game asks and is answered with the account's id.
+    const backend = createSyncedBackend({
+      local,
+      onIdentity: (identity) => {
+        if (over) return;
+        host.current?.emit("player.changed", identity);
+        records.playerChanged();
+      },
+      onLeft: restart,
+      onStatus: (status) => {
+        if (!over) setSync(status);
+      },
+      remote: remoteFor(id),
+    });
+    const records = watchRecords({
+      announce: show,
+      backend,
+      milestones,
+      onRecords: (found) => {
+        setKept(session.kept);
+        setProgress(found.progress);
+        setUnlocked(found.unlocked);
+      },
+    });
+    records.refresh();
     // The game's best is read from the progress it loads and saves (no game has to say it): a save that beats the one loaded is a new best.
     const watcher = newBestWatcher();
     const watched: typeof backend = {
@@ -230,12 +197,15 @@ export function useGameSession(
           event.type === "milestone-progress" ||
           event.type === "run-verified"
         )
-          refresh();
+          records.refresh();
       },
       // The frame has no origin of its own, so the only address a message to it can name is "*". It carries
       // only this game's own data, and goes to the one window the page created.
       push: (message) => target.postMessage(message, "*"),
-      reply: (message) => target.postMessage(message, "*"),
+      // A session that is over answers nothing more: the window it would reach may by then hold the game started after it.
+      reply: (message) => {
+        if (!over) target.postMessage(message, "*");
+      },
       // The game's words are shown as the game's: a message from it must not pass for the platform's.
       services: {
         claims: claimsOf(id),
@@ -247,21 +217,27 @@ export function useGameSession(
       },
     });
     host.current = hosted;
+    const stopListening = recheckOnSessionChange(backend);
     const detach = attachGameHost({
       frame: target,
       host: hosted,
       listenOn: window,
     });
-    // The game is started only now, so the host is already listening when it first speaks. Started any
-    // earlier (by the markup the server sent) its opening message could arrive before the page is ready, and
-    // be lost.
-    element.setAttribute("src", src);
-    return () => {
+    stop = () => {
       clearTimeout(toastTimer);
       host.current = null;
+      stopListening();
       detach();
     };
-  }, [canConnect, capabilities, frame, id, milestones, src, title]);
+    // The game is started only now, so the host is already listening when it first speaks. Started any
+    // earlier (by the markup the server sent) its opening message could arrive before the page is ready, and
+    // be lost. Setting the address again, even to the same one, loads the game afresh.
+    element.setAttribute("src", src);
+    return () => {
+      over = true;
+      stop();
+    };
+  }, [canConnect, capabilities, frame, id, milestones, round, src, title]);
 
   useHostEvents(host, frame, wallet);
   useKeyForwarding(host, connected);

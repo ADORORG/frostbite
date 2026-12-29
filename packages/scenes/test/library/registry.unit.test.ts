@@ -37,17 +37,25 @@ describe.each([...scenes, ...ambient])("every scene: $name", (scene) => {
     expect(frames.loopSeconds).toBeGreaterThanOrEqual(5);
   });
 
+  // One assertion over what was found, not one per value: a scene draws thousands of rectangles, and an `expect` for each made this the
+  // slowest test of the package (about nine tenths of its time), slow enough to break its time limit on a busy machine.
   it("draws every moment without a bad number, and nothing that cannot be seen", () => {
+    const flawed: string[] = [];
     for (const drawn of everyMoment())
-      for (const { height, width, x, y } of drawn) {
-        for (const value of [x, y, width, height])
-          expect(Number.isFinite(value)).toBe(true);
-        expect(width).toBeGreaterThanOrEqual(0);
-        expect(x + width).toBeGreaterThanOrEqual(0);
-        expect(x).toBeLessThanOrEqual(sceneWidth);
-        expect(y + height).toBeGreaterThanOrEqual(0);
-        expect(y).toBeLessThanOrEqual(sceneHeight);
+      for (const rect of drawn) {
+        const { height, width, x, y } = rect;
+        const bad = [x, y, width, height].some((v) => !Number.isFinite(v));
+        if (
+          bad ||
+          width < 0 ||
+          x + width < 0 ||
+          x > sceneWidth ||
+          y + height < 0 ||
+          y > sceneHeight
+        )
+          flawed.push(JSON.stringify(rect));
       }
+    expect(flawed).toEqual([]);
   });
 
   it("is the same picture every time it is made and drawn", () => {

@@ -6,12 +6,18 @@ import { playRun, playStageOnce, startStage } from "./support/planner.ts";
 
 const seeds = Array.from({ length: 12 }, (_, at) => (at + 1) * 7919);
 
+// What one stage of the sweep may take: about a second alone, so this is many times what it needs, for a machine that is busy.
+const stageLimitMs = 30_000;
+
 // The balance of the run. A player who sees what is coming (the planner) clears every stage of every seed without losing a life, so every
 // stage can be cleared; a plain player who holds right and jumps at what is close loses more lives on the later stages, and mostly does not get
 // through all six; one who never jumps gets nowhere.
 describe("how hard the stages are", () => {
-  it("can be cleared by a player who sees what is coming, on every stage, without a hit or a fall, in about the time it takes to run across", () => {
-    for (let stage = 1; stage <= stages; stage += 1)
+  // One test for each stage, so each is held to a limit that fits its own work (about a second alone) and a slow machine fails the stage it is
+  // slow on, not the whole sweep.
+  it.each(Array.from({ length: stages }, (_, at) => at + 1))(
+    "can be cleared on stage %i by a player who sees what is coming, without a hit or a fall, in about the time it takes to run across",
+    (stage) => {
       for (const seed of seeds.slice(0, 4)) {
         const { state } = playStageOnce(seed, stage);
         expect(
@@ -22,7 +28,9 @@ describe("how hard the stages are", () => {
         expect(state.tick).toBeGreaterThan(2_300);
         expect(state.tick).toBeLessThan(2_800);
       }
-  }, 120_000);
+    },
+    stageLimitMs,
+  );
 
   it("is finished, all six stages, by that player, with every life", () => {
     const { state } = playRun(seeds[0] ?? 1);

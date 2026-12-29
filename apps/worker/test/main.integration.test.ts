@@ -4,24 +4,33 @@ import {
   walletChallenges,
 } from "@frostbite/database";
 import { walletChallengeRow } from "@frostbite/database/test-expired-rows";
-import { freePort, waitFor } from "@frostbite/test-kit/inngest-runtime";
+import { freePort } from "@frostbite/test-kit/docker";
 import { startServiceProcess } from "@frostbite/test-kit/service-process";
+import { waitFor } from "@frostbite/test-kit/wait-for";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { database } from "./support/database.ts";
+import { clearJobs, database } from "./support/database.ts";
+import { createScenario } from "./support/scenario.ts";
 
-// Starts the real entry point as a process. No Inngest settings are provided on purpose, so every
-// relay pass fails, and the storage settings are invalid, so every cleanup pass fails too; the worker
-// must stay up, keep answering liveness, log without secrets, and stop cleanly on SIGTERM. Secret
-// values are planted in the environment and must never appear in a log line (a message may name a
-// missing setting, which is not a secret). A challenge that expired before the process started is
-// there for the row sweep to find: it must be removed and reported, which shows the sweep is running.
+// Starts the real entry point as a process, against the real database and its installed job queue. The storage settings are invalid, so
+// every cleanup pass fails; the worker must stay up, report that it is taking jobs, keep answering liveness, log without secrets, and stop
+// cleanly on SIGTERM. Secret values are planted in the environment and must never appear in a log line (a message may name a missing
+// setting, which is not a secret). A challenge that expired before the process started is there for the row sweep to find: it must be
+// removed and reported, which shows the sweep is running.
 const sentinels = ["sentinel-r2-secret-value", "sentinel-r2-key-id-value"];
 const minute = 60_000;
-beforeAll(async () => runMigrations(parseDatabaseEnvironment(process.env)));
+beforeAll(async () => {
+  const scenario = createScenario();
+  await runMigrations(parseDatabaseEnvironment(process.env), () =>
+    scenario.installQueue(),
+  );
+  await scenario.stop();
+  // The process under test takes whatever is queued, and its storage is deliberately invalid: it starts with an empty queue.
+  await clearJobs();
+});
 
 describe("the worker process", () => {
-  it("starts, stays live while its relay fails, sweeps expired rows, logs safely, and stops on SIGTERM", async () => {
+  it("starts, takes jobs, sweeps expired rows, logs safely, and stops on SIGTERM", async () => {
     await database.delete(walletChallenges);
     await database
       .insert(walletChallenges)
@@ -34,14 +43,6 @@ describe("the worker process", () => {
       R2_ENDPOINT: "http://storage.invalid.example.test",
       R2_SECRET_ACCESS_KEY: sentinels[0],
     };
-    for (const key of [
-      "INNGEST_APP_ID",
-      "INNGEST_BASE_URL",
-      "INNGEST_DEV",
-      "INNGEST_EVENT_KEY",
-      "INNGEST_SIGNING_KEY",
-    ])
-      delete env[key];
     const worker = await startServiceProcess({
       cwd: new URL("..", import.meta.url),
       entry: "src/main.ts",
@@ -49,16 +50,33 @@ describe("the worker process", () => {
       readyLine: "worker listening",
     });
     try {
-      for (const failure of ["relay pass failed", "cleanup pass failed"])
-        await waitFor(
-          () =>
-            worker.lines().some((line) => line.includes(failure))
-              ? true
-              : undefined,
-          30_000,
-          `a "${failure}" line`,
-        );
+      await waitFor(
+        () =>
+          worker.lines().some((line) => line.includes("cleanup pass failed"))
+            ? true
+            : undefined,
+        30_000,
+        'a "cleanup pass failed" line',
+      );
       expect((await fetch(`http://127.0.0.1:${port}/health`)).status).toBe(200);
+      await waitFor(
+        async () => {
+          const { checks } = await (
+            await fetch(`http://127.0.0.1:${port}/ready`)
+          ).json();
+          return checks.some(
+            (check: { name: string; status: string }) =>
+              check.name === "job-queue" && check.status === "ok",
+          )
+            ? true
+            : undefined;
+        },
+        30_000,
+        "the job queue to report ready",
+      );
+      expect(
+        worker.lines().filter((line) => line.includes("job queue failed")),
+      ).toEqual([]);
       // The row sweep runs against the real database in the same process: it removes the expired challenge, says so, and does not fail.
       await waitFor(
         () =>
@@ -88,7 +106,7 @@ describe("the worker process", () => {
           message: expect.any(String),
         });
         expect(line).not.toContain(process.env.DATABASE_URL ?? "never-set");
-        expect(line).not.toMatch(/password|signkey/iu);
+        expect(line).not.toMatch(/password/iu);
         for (const sentinel of sentinels) expect(line).not.toContain(sentinel);
       }
     } finally {

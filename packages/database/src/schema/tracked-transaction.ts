@@ -37,6 +37,12 @@ export const trackedTransactionColumns = {
     withTimezone: true,
   }).notNull(),
   failureReason: text("failure_reason"),
+  // When a look first found that the network did not hold a transaction sent under an id. A wait for it to appear is given up only counted
+  // from here, so it has been looked for, and sent again, before anything is called lost.
+  missingSince: timestamp("missing_since", {
+    mode: "date",
+    withTimezone: true,
+  }),
   signedPayload: text("signed_payload"),
   state: text("state").notNull(),
   // What the person was shown: the summary.

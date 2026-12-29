@@ -8,6 +8,7 @@ import type { PlayId } from "./rules/constants.ts";
 // (thumbs on the screen, the Levels and Bag tab) and the touch start instead. `instructions` is the same advice in one short line, for
 // the note under the screen when a run begins.
 const backpackKeys = "BACKPACK: B BERRY  R MUSHROOM  G PINEAPPLE";
+const heartsLine = "HEARTS AND BACKPACK CARRY ON  50 EGGS: +1 HEART";
 const backpackBag = "BAG TAB: BERRY, MUSHROOM, PINEAPPLE";
 
 export const guides: Readonly<Record<PlayId, Guide>> = {
@@ -44,14 +45,14 @@ export const guides: Readonly<Record<PlayId, Guide>> = {
   quest: {
     lines: [
       "EGG HILLS, THEN THE CASTLE, THEN THE WOODS IN 3D",
-      "HEARTS AND BACKPACK CARRY ON, ONE CLOCK",
+      heartsLine,
       "WIN FAST FOR THE HALL OF FAME   1-3: PRACTISE",
     ],
     start: "ENTER TO START THE QUEST",
     title: "GLITCHY'S QUEST",
     touchLines: [
       "EGG HILLS, THEN THE CASTLE, THEN THE WOODS IN 3D",
-      "HEARTS AND BACKPACK CARRY ON, ONE CLOCK",
+      heartsLine,
       "LEVELS TAB: PRACTISE ONE LEVEL",
     ],
     touchStart: "TAP TO START THE QUEST",
@@ -74,7 +75,7 @@ export const guides: Readonly<Record<PlayId, Guide>> = {
 };
 
 const questLine =
-  "Three levels on one clock: your hearts and your backpack carry on.";
+  "Three levels on one clock: your hearts and backpack carry on, and every 50 eggs is a heart.";
 
 // One short line for each, for a keyboard and for thumbs; the guide and the README say the rest.
 const lines: Readonly<

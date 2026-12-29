@@ -21,6 +21,7 @@ import {
   withSound,
   type Progress,
 } from "@frostbite/game-sdk/best-progress";
+import { trackProgress } from "@frostbite/game-sdk/track-progress";
 import { ticksPerSecond } from "./rules/constants.ts";
 import { levelAt } from "./rules/course.ts";
 import { milestoneIds } from "./rules/milestones.ts";
@@ -228,12 +229,18 @@ function togglePause(): void {
   if (loop.running()) pause.toggle();
 }
 
+// The progress of the player the game has now: at the first load, and again when the player changes.
+function adopt(next: Progress): void {
+  progress = next;
+  sound.apply(next.sound);
+  view = { ...view, best: next.best };
+  show();
+}
+
 async function connect(): Promise<void> {
   try {
     await client.ready();
-    progress = restore(await client.progress.load());
-    sound.apply(progress.sound);
-    view = { ...view, best: progress.best };
+    await trackProgress(client, restore, adopt);
     play = await connectToPlatform(client);
     titles = new Map(
       (await client.milestones.list().catch(() => [])).map(({ id, title }) => [

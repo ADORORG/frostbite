@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { flightSounds } from "../src/feedback-base.ts";
 import {
+  countdownTicks,
   visionCooldown,
   visionCost,
   visionTicks,
@@ -156,9 +157,11 @@ describe("frost vision", () => {
     expect(plain?.x).toBe(20);
     expect(seeing?.x).toBe(18);
     const lair = inLair({ x: 1, y: 11 }, rich());
-    expect(countdownLeft(baseOf(playFor(lair, 100)), 100)).toBe(7_100);
+    expect(countdownLeft(baseOf(playFor(lair, 100)), 100)).toBe(
+      countdownTicks - 100,
+    );
     const slowed = playFor(press(lair, "vision"), 100);
-    expect(countdownLeft(baseOf(slowed), 100)).toBe(7_150);
+    expect(countdownLeft(baseOf(slowed), 100)).toBe(countdownTicks - 50);
   });
 
   it("plays three ways out with the rules, and says how each ends (the heart ahead, the berry to the left, nothing to the right)", () => {

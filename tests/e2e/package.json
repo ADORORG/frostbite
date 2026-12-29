@@ -10,6 +10,7 @@
     "test:unit": "vitest run --config vitest.config.ts --project unit",
     "test:integration": "vitest run --config vitest.config.ts --project integration",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
+    "build:app": "node --experimental-strip-types scripts/build-app.ts",
     "test:e2e": "node --experimental-strip-types scripts/run-with-postgres.ts",
     "test:visual": "E2E_VISUAL=1 node --experimental-strip-types scripts/run-with-postgres.ts",
     "test:visual:update": "E2E_VISUAL=1 node --experimental-strip-types scripts/run-with-postgres.ts --update-snapshots=changed",

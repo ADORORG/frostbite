@@ -1,11 +1,8 @@
 import { InvalidAddressError } from "@frostbite/chain/ports";
+import { createFollower, neverReceivedReason } from "@frostbite/chain/follower";
 import {
-  afterBroadcast,
-  afterObservation,
   indexed,
-  isObservable,
   moveTo,
-  signedOf,
   type Address,
   type FeeSpeed,
   type SignedTransaction,
@@ -27,6 +24,9 @@ import type {
   SubmitClaimResult,
 } from "./types.ts";
 
+// What a claim that never reached the network says when it is given up.
+export const neverReceivedClaimReason = `${neverReceivedReason} You can claim it again.`;
+
 export function createGameClaimsService(dependencies: GameClaimsDependencies) {
   const {
     clock,
@@ -43,19 +43,19 @@ export function createGameClaimsService(dependencies: GameClaimsDependencies) {
   const viewer = createClaimViewer(dependencies);
   const readPicture = createPictureReader({ ports, repository });
 
-  // Sends a signed claim to the network, once; asking again sends the same bytes and the network gives the same id.
-  async function broadcast(
-    userId: string,
-    claim: StoredClaim,
-    chain: ClaimChainPorts,
-  ): Promise<StoredClaim | null> {
-    const signed = signedOf(claim);
-    if (signed === null) return claim;
-    const outcome = await chain.broadcaster.broadcast(signed);
-    const change: ClaimChange | null = afterBroadcast(outcome);
-    if (change === null) return claim;
-    return repository.update(userId, claim.id, moveTo("signed", change));
-  }
+  // A claim is followed for the player it belongs to: nobody else's id finds it.
+  const followerOf = (userId: string) =>
+    createFollower<StoredClaim, ClaimChange, ClaimChainPorts>({
+      clock,
+      delay: dependencies.delay,
+      get: (claimId) => repository.get(userId, claimId),
+      neverReceived: neverReceivedClaimReason,
+      // The network shows what the transaction created once it is included: the first is the item the claim minted.
+      observed: ({ created }) =>
+        created?.[0] === undefined ? {} : { collectibleId: created[0] },
+      ports,
+      update: (claimId, decide) => repository.update(userId, claimId, decide),
+    });
 
   // Tells whoever follows a completed claim. Whatever goes wrong is reported and never fails the claim, which is complete either way.
   async function announce(claim: StoredClaim): Promise<void> {
@@ -156,47 +156,13 @@ export function createGameClaimsService(dependencies: GameClaimsDependencies) {
       readonly signed: SignedTransaction;
       readonly userId: string;
     }): Promise<SubmitClaimResult> {
-      const { claimId, signed, userId } = input;
-      const outcome: { refusal: SubmitClaimResult | null } = { refusal: null };
-      const accepted = await repository.update(userId, claimId, (claim) => {
-        if (claim.state !== "awaiting_signature") {
-          outcome.refusal =
-            claim.signedPayload === signed.payload
-              ? null
-              : { code: "not-awaiting-signature", ok: false };
-          return null;
-        }
-        if (clock() >= claim.expiresAt) {
-          outcome.refusal = { code: "expired", ok: false };
-          return { state: "expired" };
-        }
-        const chain = ports(claim.chain);
-        if (chain === null) {
-          outcome.refusal = { code: "chain-unavailable", ok: false };
-          return null;
-        }
-        const verified = chain.builder.verifySigned(claim.unsigned, signed);
-        if (!verified.ok) {
-          outcome.refusal = {
-            code: "invalid-signature",
-            ok: false,
-            reason: verified.reason,
-          };
-          return null;
-        }
-        return { signedPayload: signed.payload, state: "signed" };
+      const result = await followerOf(input.userId).submit({
+        id: input.claimId,
+        signed: input.signed,
       });
-      if (accepted === null) return { code: "not-found", ok: false };
-      if (outcome.refusal !== null) return outcome.refusal;
-      const chain = ports(accepted.chain);
-      if (chain === null || accepted.state !== "signed")
-        return { claim: await viewer.one(accepted), ok: true };
-      try {
-        const sent = await broadcast(userId, accepted, chain);
-        return { claim: await viewer.one(sent ?? accepted), ok: true };
-      } catch {
-        return { code: "chain-unavailable", ok: false };
-      }
+      return result.ok
+        ? { claim: await viewer.one(result.record), ok: true }
+        : result;
     },
 
     // Looks at the chain once and moves the claim as far as the evidence allows. It is safe to call as often as wanted.
@@ -204,61 +170,23 @@ export function createGameClaimsService(dependencies: GameClaimsDependencies) {
       userId: string,
       claimId: string,
     ): Promise<RefreshClaimResult> {
-      const claim = await repository.get(userId, claimId);
-      if (claim === null) return { code: "not-found", ok: false };
-      const chain = ports(claim.chain);
-      if (chain === null) return { code: "chain-unavailable", ok: false };
-      const done = async (held: StoredClaim): Promise<RefreshClaimResult> => {
-        if (held.state === "complete") await announce(held);
-        return { claim: await viewer.one(held), ok: true };
-      };
-      try {
-        if (claim.state === "signed")
-          return done((await broadcast(userId, claim, chain)) ?? claim);
-        if (claim.state === "awaiting_signature")
-          return done(
-            (await repository.update(userId, claimId, (held) =>
-              held.state === "awaiting_signature" && clock() >= held.expiresAt
-                ? { state: "expired" }
-                : null,
-            )) ?? claim,
-          );
-        if (claim.transactionId === null) return done(claim);
-        const ref = { chain: claim.chain, id: claim.transactionId };
-        if (claim.state === "confirmed") {
+      const result = await followerOf(userId).refresh(
+        claimId,
+        async (claim, chain) => {
+          // Confirmed by the network is not done until the contract's own count includes this claim.
           const count = await chain.rewards.claimed(
             claim.contract,
             claim.wallet,
             claim.milestoneId,
           );
-          const next = await repository.update(
-            userId,
-            claimId,
-            count >= claim.expectedClaims
-              ? moveTo("confirmed", { state: indexed })
-              : () => null,
-          );
-          return done(next ?? claim);
-        }
-        if (!isObservable(claim.state)) return done(claim);
-        const from = claim.state;
-        const observation = await chain.observer.observe(ref);
-        const next = afterObservation(from, observation);
-        if (next === null) return done(claim);
-        // The network shows what the transaction created once it is included: the first is the item the claim minted.
-        const created = observation.created?.[0];
-        const moved = await repository.update(
-          userId,
-          claimId,
-          moveTo(
-            from,
-            created === undefined ? next : { ...next, collectibleId: created },
-          ),
-        );
-        return done(moved ?? claim);
-      } catch {
-        return { code: "chain-unavailable", ok: false };
-      }
+          return count >= claim.expectedClaims
+            ? moveTo("confirmed", { state: indexed })
+            : () => null;
+        },
+      );
+      if (!result.ok) return result;
+      if (result.record.state === "complete") await announce(result.record);
+      return { claim: await viewer.one(result.record), ok: true };
     },
 
     async list(userId: string, gameId: string): Promise<readonly ClaimView[]> {

@@ -40,6 +40,9 @@ export const collectible: {
 export const item = "sim-item-1";
 export const drawing = new TextEncoder().encode("<svg></svg>");
 
+// The network answers a send with an id but never gets the transaction: once, or every time.
+export const lostSend = { always: false, next: false };
+
 export const reported: { error: unknown; step: string }[] = [];
 
 // The claims the service told its `completed` hook of, in order, and whether the hook is to fail.

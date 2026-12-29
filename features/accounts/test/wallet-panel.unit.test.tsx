@@ -68,6 +68,33 @@ describe("the wallets card on the account page", () => {
     expect(text()).not.toContain("No wallet is linked");
   });
 
+  it("can be asked for a wallet while the account is still being read, which opening the chooser does not need", async () => {
+    Object.assign(answers, {
+      "/api/v1/auth/methods": () => new Promise<Response>(() => undefined),
+    });
+    await panel();
+    await settle();
+    await click("Connect a wallet");
+    expect(chooser.request).toHaveBeenCalledOnce();
+  });
+
+  it("does not offer another wallet while one is signing, whose signature a switch would waste", async () => {
+    Object.assign(connection, {
+      address: second,
+      connected: true,
+      provider: "xverse",
+    });
+    Object.assign(answers, {
+      "/api/v1/auth/methods": () => methods([address]),
+      "/api/v1/auth/wallet/link/challenge": () =>
+        new Promise<Response>(() => undefined),
+    });
+    await panel();
+    await settle();
+    await click("Link tb1qse");
+    expect(button("Connect another wallet")?.disabled).toBe(true);
+  });
+
   it("says it could not read the wallets, rather than showing an empty list as if it were true", async () => {
     Object.assign(answers, {
       "/api/v1/auth/methods": () => denied("internal_error", 500),

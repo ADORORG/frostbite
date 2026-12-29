@@ -1,6 +1,6 @@
 # `@frostbite/events`
 
-Provider-neutral, versioned domain-event envelopes used by transactional outbox delivery.
+Provider-neutral, versioned domain-event envelopes carried by queued jobs.
 
 ## Purpose
 

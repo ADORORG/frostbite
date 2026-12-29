@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { authUsers, uploadIntents } from "@frostbite/database";
+import type { JobProducer } from "@frostbite/jobs/queue";
 import { parseObjectKey } from "@frostbite/object-storage/contracts";
 import {
   correlationIdSchema,
@@ -45,9 +46,12 @@ export async function seedAbandonedUpload(options: {
   return { intentId, objectKey, userId };
 }
 
-// An upload that has just completed: a reserved intent turned into a pending asset plus its outbox
-// event, in one transaction, exactly as the upload feature does it.
-export async function seedCompletedUpload(options: { bytes: Buffer }) {
+// An upload that has just completed: a reserved intent turned into a pending asset plus its job,
+// in one transaction, exactly as the upload feature does it.
+export async function seedCompletedUpload(options: {
+  readonly bytes: Buffer;
+  readonly jobs: JobProducer;
+}) {
   const userId = createUuidV7();
   const intentId = createUuidV7();
   const assetId = createUuidV7();
@@ -56,7 +60,10 @@ export async function seedCompletedUpload(options: { bytes: Buffer }) {
   await database
     .insert(authUsers)
     .values({ email: `${userId}@example.test`, id: userId, name: "Uploader" });
-  const repository = createDrizzleUploadIntentRepository(database);
+  const repository = createDrizzleUploadIntentRepository(
+    database,
+    options.jobs,
+  );
   await repository.reserve({
     activeLimit: 1,
     byteLength: options.bytes.length,

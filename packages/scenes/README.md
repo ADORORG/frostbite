@@ -10,7 +10,8 @@ nowhere else. Pages import four things and know nothing else about how a scene i
   - `SceneBackdrop`: a section's moving background. A scene chosen at random on each visit (never the same as another backdrop on the
     page while others exist), or the one named by `sceneId`. Fills a positioned parent; the page adds its own scrim for text.
   - `SceneOverlay`: a card's overlay. The scene is chosen from the card's `seed` (so a card always looks the same), or named by `sceneId`.
-  - `AnimationToggle`: the always-visible on/off switch.
+  - `AnimationToggle`: the always-visible on/off switch. It floats in the bottom-right corner at the width in the `--arcade-switch-width` token (`@frostbite/ui`), and
+    bars along the foot of a page (the game dock) end before `--arcade-switch-reserve`, so the switch is never over one of their controls.
 - `@frostbite/scenes/styles.css`: the few rules that place a scene in its box. Imported once by the app.
 - `@frostbite/scenes/library`: the scenes themselves and the list of them (`scenes`, `defineScenes`), and `ambient`: scenes that are weather for a page
   (`snowfall`, behind the landing page's headline). They are held to the same tests and rendered to video like the others, but are never in

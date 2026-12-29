@@ -20,7 +20,7 @@ processing event. Replays return that same asset without another storage lookup.
 - User-row locking serializes the configurable active-intent quota.
 - An idempotency key cannot be reused with different input.
 - Provider failure releases the active reservation for a same-key retry.
-- Completion is owner-scoped, expiry-aware, concurrency-safe, and transactional with its outbox event.
+- Completion is owner-scoped, expiry-aware, concurrency-safe, and transactional with its processing job.
 - Completion means accepted for validation, not trusted media.
 
 ## Asset validation (W3-04)
@@ -38,11 +38,10 @@ tag, because a presigned upload credential can outlive completion and overwrite 
 The recorded width and height are the dimensions the container declares; the pixel stream is not
 decoded until W3-05, which must confirm them.
 
-**Triggered by the worker.** The signed workflow adapter (W3-05A) delivers
-`uploads.assetprocessing.requested.v1` from the outbox and runs this activity, then processing. Each
-run buffers up to the declared size (policy-capped), so the worker bounds concurrent media runs
-(`maxConcurrentMediaRuns`). A missing object is a retryable error here; objects that were never
-completed are removed by abandoned-upload cleanup (below).
+**Triggered by the worker.** Completing an upload queues `uploads.assetprocessing.requested.v1` in the same transaction; the worker takes
+the job and runs this activity, then processing. Each run buffers up to the declared size (policy-capped), so the queue's `concurrency`
+bounds concurrent media runs (`@frostbite/jobs/policy`). A missing object is a retryable error here; objects that were never completed are
+removed by abandoned-upload cleanup (below).
 
 ## Asset processing (W3-05)
 

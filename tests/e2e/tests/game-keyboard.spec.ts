@@ -1,6 +1,7 @@
-import { expect, test, type FrameLocator } from "@playwright/test";
+import type { FrameLocator } from "@playwright/test";
 
 import { playerGames } from "../src/player-games.ts";
+import { expect, test } from "./support/game-test.ts";
 import { expectConnectedToPlatform } from "./support/platform-connection.ts";
 
 // A game listens for keys inside its own frame, and a frame only hears the keyboard while it has focus. The page does not move focus

@@ -201,6 +201,9 @@ export interface HillsState {
   readonly checkpoint: boolean;
   readonly cheers: number;
   readonly controls: Readonly<Record<HillsControl, boolean>>;
+  // The hearts that fifty eggs caught have brought, and the tick the last came on (-1 before; `../egg-hearts.ts`).
+  readonly eggHeart: number;
+  readonly eggHearts: number;
   readonly eggsBanked: number;
   readonly eggsTaken: readonly boolean[];
   readonly ended: boolean;

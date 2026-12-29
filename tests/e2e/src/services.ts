@@ -1,8 +1,4 @@
-import {
-  freePort,
-  startInngestRuntime,
-  type InngestRuntime,
-} from "@frostbite/test-kit/inngest-runtime";
+import { freePort } from "@frostbite/test-kit/docker";
 import { startS3Runtime, type S3Runtime } from "@frostbite/test-kit/s3-runtime";
 import {
   startServiceProcess,
@@ -14,21 +10,15 @@ const privateBucket = "e2e-private-drafts";
 const publicBucket = "e2e-public-assets";
 const workerEntry = "src/main.ts";
 const workerCwd = new URL("../../../apps/worker/", import.meta.url);
-// The Inngest server requires hex keys of an even length.
-const eventKey = "e2e0123456789abcdef0123456789abcd";
-const signingKey = "ab".repeat(32);
-
 // The real service launchers; tests substitute fakes to check ordering and cleanup.
 export interface ServiceLaunchers {
   freePort: typeof freePort;
-  startInngestRuntime: typeof startInngestRuntime;
   startS3Runtime: typeof startS3Runtime;
   startServiceProcess: typeof startServiceProcess;
 }
 
 const realLaunchers: ServiceLaunchers = {
   freePort,
-  startInngestRuntime,
   startS3Runtime,
   startServiceProcess,
 };
@@ -47,22 +37,9 @@ export function storageEnvironment(
   };
 }
 
-export function inngestEnvironment(hostPort: number): NodeJS.ProcessEnv {
-  return {
-    INNGEST_APP_ID: "frostbit-e2e",
-    INNGEST_BASE_URL: `http://127.0.0.1:${hostPort}`,
-    // Signature verification stays on: the flow exercises the signed endpoint like production.
-    INNGEST_DEV: "false",
-    INNGEST_EVENT_KEY: eventKey,
-    INNGEST_SIGNING_KEY: signingKey,
-  };
-}
-
-// Starts the real supporting services the upload flows depend on, in the order they need: local S3
-// (with CORS for the web origin, because the browser uploads straight to it), the worker (endpoint
-// and outbox relay), then a self-hosted Inngest that syncs the worker. Everything is stopped, in
-// reverse, when the callback finishes or fails. The callback receives the environment the web
-// server needs.
+// Starts the real supporting services the upload flows depend on, in the order they need: local S3 (with CORS for the web origin,
+// because the browser uploads straight to it), then the worker, which takes the queued jobs from the database. Everything is stopped, in
+// reverse, when the callback finishes or fails. The callback receives the environment the web server needs.
 export async function withUploadServices(
   input: {
     readonly baseEnvironment: NodeJS.ProcessEnv;
@@ -93,11 +70,7 @@ export async function withUploadServices(
     )(storageSettings);
     stops.push(storage.stop);
     const workerPort = await launch.freePort();
-    const inngestPort = await launch.freePort();
-    const serviceEnvironment = {
-      ...storageEnvironment(storage),
-      ...inngestEnvironment(inngestPort),
-    };
+    const serviceEnvironment = storageEnvironment(storage);
     const worker: ServiceProcess = await launch.startServiceProcess({
       cwd: workerCwd,
       entry: workerEntry,
@@ -110,14 +83,6 @@ export async function withUploadServices(
       readyLine: "worker listening",
     });
     stops.push(async () => void (await worker.stop()));
-    const inngest: InngestRuntime = await launch.startInngestRuntime({
-      appPort: workerPort,
-      eventKey,
-      hostPort: inngestPort,
-      retryIntervalSeconds: 1,
-      signingKey,
-    });
-    stops.push(inngest.stop);
     await callback(serviceEnvironment);
   } catch (error) {
     record(error);

@@ -1,16 +1,17 @@
 import { NetworkFee } from "@frostbite/feature-chain-status/fee-picker";
-import { TransactionList } from "@frostbite/feature-chain-status/transaction";
+import {
+  TransactionProgress,
+  TransactionTrail,
+} from "@frostbite/feature-chain-status/transaction";
 import type { GameAdminStep } from "@frostbite/shared/games";
-import { ActionProgress, ArcadeTextField, KeyValueList } from "@repo/ui/arcade";
+import { ArcadeTextField, KeyValueList } from "@repo/ui/arcade";
 
 import {
   noSignerCopy,
   stepCopy,
   transactionRoleLabel,
-  unconfirmedSendCopy,
 } from "../domain/copy.ts";
 import { stepFacts } from "../domain/facts.ts";
-import { lifecycleSteps } from "../domain/lifecycle.ts";
 import { RecordAddress } from "./record-address.tsx";
 
 // What a step is, for the review staff sign from: where it stands (its stages, from the platform's own record), what it does and on
@@ -34,7 +35,6 @@ export function StepReview({
   readonly step: GameAdminStep;
   readonly working: boolean;
 }) {
-  const copy = stepCopy(step);
   const { summary } = step;
   return (
     <div
@@ -42,11 +42,11 @@ export function StepReview({
       data-state={step.state}
       data-testid="step-review"
     >
-      <ActionProgress
-        detail={`${copy.detail}${step.failureReason === null ? "" : ` (${step.failureReason})`}`}
-        steps={lifecycleSteps(step)}
-        title={copy.label}
-        working={step.state === "pending" || step.state === "confirmed"}
+      <TransactionProgress
+        failureReason={step.failureReason}
+        stage={step.state}
+        unconfirmedSend={step.unconfirmedSend}
+        words={stepCopy(step)}
       />
       <KeyValueList items={stepFacts(step)} label="What this step does" />
       <NetworkFee
@@ -54,19 +54,13 @@ export function StepReview({
         baseUnits={summary.fee.baseUnits}
         detail={summary.feeDetail}
       />
-      {step.unconfirmedSend ? (
-        <p data-testid="unconfirmed-send" role="status">
-          {unconfirmedSendCopy}
-        </p>
-      ) : null}
-      {step.transactions.length === 0 ? null : (
-        <TransactionList
-          transactions={step.transactions.map(({ id, role }) => ({
-            id,
-            label: transactionRoleLabel[role],
-          }))}
-        />
-      )}
+      <TransactionTrail
+        transactions={step.transactions.map(({ id, role }) => ({
+          id,
+          label: transactionRoleLabel[role],
+        }))}
+        unconfirmedSend={step.unconfirmedSend}
+      />
       {step.createdContracts.length === 0 ? null : (
         <p data-testid="created-contracts">{`The network reports it created: ${step.createdContracts.join(", ")}.`}</p>
       )}

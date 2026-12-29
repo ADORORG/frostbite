@@ -7,7 +7,7 @@ import {
   SUPPORTED_WALLETS,
   useLaserEyes,
 } from "@omnisat/lasereyes-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { requireSignedPsbt } from "../bridge/laser-eyes-signer.ts";
 import type { WalletNetwork } from "../contracts.ts";
@@ -42,7 +42,9 @@ function providerAvailability(
   return availability[provider];
 }
 
-export function useLiveWalletConnection(): WalletConnectionClient {
+// The library's connection, or null until it has built its client (a moment after it mounts): until then its calls, connect
+// included, answer without doing anything.
+export function useLiveWalletConnection(): WalletConnectionClient | null {
   const state = useLaserEyes();
   const installationUrl = (provider: LaserEyesProviderId): string => {
     const wallet = SUPPORTED_WALLETS[provider];
@@ -60,6 +62,7 @@ export function useLiveWalletConnection(): WalletConnectionClient {
     )
       throw new Error(noConnectedAccountMessage);
   };
+  if (state.client === null) return null;
   return {
     address: state.address,
     connected: state.connected,
@@ -112,8 +115,10 @@ export default function LaserEyesBridge({
   readonly network: WalletNetwork;
   readonly store: ConnectionStore;
 }) {
+  // The library builds a new client for every new settings object, which would strand a call made on the old one.
+  const config = useMemo(() => ({ network }), [network]);
   return (
-    <LaserEyesProvider config={{ network }}>
+    <LaserEyesProvider config={config}>
       <Publisher store={store} />
     </LaserEyesProvider>
   );

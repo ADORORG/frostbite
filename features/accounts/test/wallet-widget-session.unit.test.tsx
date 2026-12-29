@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { onSessionChange } from "@frostbite/client-react";
 import { accountOutcomes } from "@frostbite/shared/account-outcomes";
 
 import {
@@ -113,6 +114,35 @@ describe("the wallet widget: signing out", () => {
       requests.filter(({ path }) => path === "/api/v1/auth/sign-out"),
     ).toHaveLength(1);
     expect(signedOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the rest of the page the session ended, so a game being played hears it, and only once the server did it", async () => {
+    Object.assign(connection, { address, connected: true });
+    setSession("signed-in");
+    answers["/api/v1/auth/sign-out"] = () => json({ changed: true });
+    const heard = vi.fn();
+    const stop = onSessionChange(heard);
+    await show();
+    await settle();
+    await openMenu();
+    expect(heard).not.toHaveBeenCalled();
+    await click("Sign out");
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("tells nobody when the server did not sign the player out", async () => {
+    Object.assign(connection, { address, connected: true });
+    setSession("signed-in");
+    answers["/api/v1/auth/sign-out"] = () => denied("rate_limited", 429);
+    const heard = vi.fn();
+    const stop = onSessionChange(heard);
+    await show();
+    await settle();
+    await openMenu();
+    await click("Sign out");
+    expect(heard).not.toHaveBeenCalled();
+    stop();
   });
 
   it("says why it did not work, and does not ask the page to render again", async () => {

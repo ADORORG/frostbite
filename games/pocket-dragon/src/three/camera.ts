@@ -1,13 +1,21 @@
 import { defu } from "../rules/woods/base-map.ts";
 import { sceneTicks } from "../rules/woods/scenes.ts";
 import type { Base, WoodsState } from "../rules/woods/types.ts";
-import { middleOf } from "../screen/woods-base-tiles.ts";
+import { packedShare } from "../screen/rocket.ts";
+import { flightOf, rocketFoot, sunAt, type Point } from "./launch.ts";
 import { ease } from "./parts.ts";
+import { getawayAt } from "../screen/finale-end.ts";
+import {
+  between,
+  defuSpot,
+  giantSpot,
+  rocketSpot,
+  smooth,
+} from "../screen/finale.ts";
 
 // Where the camera of the three-dimensional woods is, and what it looks at. While Glitchy walks it follows from above and behind (farther
 // back in the hall of the lair, to see DeFu's weapons coming). In the scenes it moves on a path of its own: up from Glitchy's eyes over
-// the trees as Glitchy leaves the maze, across the hall to DeFu and back, round the defused rocket, and up after the rocket as it leaves.
-export type Point = readonly [number, number, number];
+// the trees as Glitchy leaves the maze, across the hall to DeFu and back, through the finale, and after the rocket as it leaves.
 export interface Shot {
   readonly from: Point;
   readonly look: Point;
@@ -26,10 +34,6 @@ const plus = (point: Point, x: number, y: number, z: number): Point => [
   point[2] + z,
 ];
 
-// The middle of the rocket on the floor of the hall, and how high it has climbed this far into the scene of its launch.
-const rocket = middleOf("R");
-export const rocketFoot: Point = [rocket.x, 0, rocket.y];
-export const rocketLift = (share: number): number => share * share * 18;
 const defuHead: Point = [defu.x + 0.5, 1.6, defu.y + 0.5];
 
 // Looking down steeply, so a tree in front hides little; the point looked at stays far enough inside the map that little past its edge
@@ -60,6 +64,56 @@ function following(base: Base, glitchy: Point): Shot {
   };
 }
 
+// The finale, from one shot to the next: close on the rocket as its glass cracks and its eggs pour out, up over the hall as they hatch
+// and run, round to the giant dragon growing, wide on its fire, up to DeFu on her platform, after her into the sky, and back down to
+// the giant at the end. Each shot is what the camera looks at and where it is from there.
+function finaleShot(share: number): Shot {
+  const rocketMiddle: Point = [rocketSpot.x, 1.4, rocketSpot.y];
+  const hall: Point = [rocketSpot.x + 1, 0.4, rocketSpot.y + 0.8];
+  const giantHead: Point = [giantSpot.x, 2.6, giantSpot.y];
+  const fight: Point = [
+    (giantSpot.x + rocketSpot.x) / 2,
+    1.6,
+    (giantSpot.y + rocketSpot.y) / 2,
+  ];
+  const platform: Point = [defuSpot.x + 0.6, 1.6, defuSpot.y];
+  const { tiger } = getawayAt(share);
+  const flying: Point =
+    tiger === null
+      ? [defuSpot.x - 3, 11, defuSpot.y - 12]
+      : [tiger.x, Math.min(5, tiger.lift + 1.4), tiger.y];
+  const shots: readonly (readonly [number, Point, Point])[] = [
+    [0, rocketMiddle, [3.2, 2.2, 4.6]],
+    [0.1, rocketMiddle, [3.5, 3.5, 6]],
+    [0.22, hall, [0.5, 9.5, 9.5]],
+    [0.47, hall, [-0.5, 8.5, 9]],
+    [0.56, giantHead, [1, 2.5, 8]],
+    [0.64, giantHead, [1.5, 4, 11]],
+    [0.68, fight, [0.5, 5, 10.5]],
+    [0.76, fight, [0, 6, 11]],
+    [0.81, platform, [1.5, 3, 7]],
+    [0.88, platform, [1, 3, 7]],
+    [0.92, flying, [2, 0.5, 9]],
+    [0.98, giantHead, [1.5, 4, 11]],
+    [1, giantHead, [1.5, 4, 11]],
+  ];
+  const next = shots.findIndex(([at]) => at > share);
+  const to = next < 0 ? shots.length - 1 : next;
+  const [fromAt, fromLook, fromAway] = shots[Math.max(0, to - 1)] ?? [
+    0,
+    hall,
+    [0, 9, 9],
+  ];
+  const [toAt, toLook, toAway] = shots[to] ?? [1, fromLook, fromAway];
+  const way = smooth(between(share, fromAt, Math.max(toAt, fromAt + 0.001)));
+  const look = mix(fromLook, toLook, way);
+  return {
+    from: plus(look, ...mix(fromAway, toAway, way)),
+    glide: false,
+    look,
+  };
+}
+
 export function shotOf(state: WoodsState, base: Base, glitchy: Point): Shot {
   const play = following(base, glitchy);
   const { scene } = state;
@@ -83,18 +137,22 @@ export function shotOf(state: WoodsState, base: Base, glitchy: Point): Shot {
       look,
     };
   }
-  const middle = plus(rocketFoot, 0, 1.5, 0);
-  if (scene.id === "peace") {
-    const angle = 0.3 + share * 2.4;
-    return {
-      from: plus(middle, Math.sin(angle) * 6.5, 3, Math.cos(angle) * 6.5),
-      glide: false,
-      look: middle,
-    };
-  }
+  if (scene.id === "peace") return finaleShot(share);
+  // Leaving: close by in the hall the camera watches the rocket shudder as its last eggs are packed in, then pulls back and up as it
+  // lifts off, following it toward the sun, and stays on the sun once it has burnt up there.
+  const flight = flightOf(share);
+  const back = ease((share - packedShare) / 0.45);
   return {
-    from: plus(rocketFoot, 0, 2.2, 8.5),
+    from: mix(
+      plus(rocketFoot, 3.2, 2, 3.4),
+      plus(rocketFoot, 2, 5.5, 9.5),
+      back,
+    ),
     glide: false,
-    look: plus(middle, 0, rocketLift(share), 0),
+    look: mix(
+      plus(flight.at, 0, 1.45, 0),
+      sunAt,
+      ease((flight.way - 0.6) / 0.4),
+    ),
   };
 }

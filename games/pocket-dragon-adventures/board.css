@@ -1,0 +1,226 @@
+/* The leaderboard: a dark tablet in a gold edge over whatever is behind it, a row of tabs across its head, and the five best under them. */
+.board {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  background: rgb(6 3 10 / 0.86);
+  color: var(--cream);
+}
+.board[hidden] {
+  display: none;
+}
+.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  inline-size: min(40rem, 100%);
+  max-block-size: 100%;
+  padding: 1rem 1.1rem;
+  overflow-y: auto;
+  border: 0.1875rem solid var(--gold);
+  border-radius: 1.1rem;
+  background: linear-gradient(#1d1230, #0c0716);
+  box-shadow: 0 0 3rem rgb(255 170 80 / 0.3);
+}
+.board-card > * {
+  flex: none;
+  margin: 0;
+}
+.board h2 {
+  color: var(--gold);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+.board-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.board-tabs button {
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.92rem;
+}
+.board-tabs [aria-selected="true"] {
+  border-color: var(--gold);
+  background: linear-gradient(#ffd86a, #ff9a2a);
+  color: #2a0c04;
+}
+.board-what,
+.board-note {
+  text-align: center;
+}
+.board-note {
+  color: #cfc2dc;
+  font-size: 0.85rem;
+}
+.board-list {
+  /* It gives way so that the rest always shows. */
+  flex: 0 1 auto;
+  min-block-size: 7rem;
+  max-block-size: 17.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #ffb62a rgb(255 255 255 / 0.12);
+  display: grid;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: place;
+}
+.board-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.6rem;
+  padding: 0.2rem 0.9rem 0.2rem 0.4rem;
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 0.07);
+  counter-increment: place;
+}
+.board-list li:not(.board-none)::before {
+  content: counter(place);
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: #4a3a66;
+  color: #fff;
+  font-weight: 800;
+}
+.board-list li:nth-child(1)::before {
+  background: linear-gradient(135deg, #fff3c4, #d9942a);
+  color: #3a1a00;
+}
+.board-list li:nth-child(2)::before {
+  background: linear-gradient(135deg, #ffffff, #8c9aa8);
+  color: #1d2733;
+}
+.board-list li:nth-child(3)::before {
+  background: linear-gradient(135deg, #ffd2a8, #a85a22);
+  color: #2c1200;
+}
+.board-list span {
+  flex: 1;
+  font-weight: 700;
+}
+.board-list em {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #2ad8ff;
+  color: #04323e;
+  font-size: 0.78rem;
+  font-style: normal;
+  font-weight: 700;
+}
+.board-list strong {
+  color: var(--gold);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.board-list li[data-latest="true"] {
+  outline: 0.125rem solid #2ad8ff;
+}
+.board-none {
+  justify-content: center;
+  padding-inline: 0.9rem;
+}
+.board-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
+.lobby-board,
+.after-board {
+  pointer-events: auto;
+}
+/* The rank of each final score, and the marks of one of them. */
+.board-rank {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.3rem;
+  block-size: 2.3rem;
+  border-radius: 0.6rem;
+  background: linear-gradient(135deg, #a8b8e0, #5a6aa8);
+  color: #0c0a1c;
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+.board-rank[data-rank="S"] {
+  background: linear-gradient(135deg, #ffe4f6, #ff8ad0, #8a5aff, #5ae0ff);
+}
+.board-rank[data-rank="A"] {
+  background: linear-gradient(135deg, #fff3c4, #ffb62a);
+}
+.board-rank[data-rank="B"] {
+  background: linear-gradient(135deg, #e0fbff, #4ad0ff);
+}
+.board-rank[data-rank="C"] {
+  background: linear-gradient(135deg, #ffe4c0, #ff9a4a);
+}
+.board-rank[data-rank="D"] {
+  background: linear-gradient(135deg, #e0ffd8, #6ae08a);
+}
+.board-list small {
+  display: block;
+  color: #cfc2dc;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.board-marks {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.7rem;
+  background: rgb(255 200 90 / 0.09);
+}
+.board-marks[hidden] {
+  display: none;
+}
+.board-marks > div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  align-items: center;
+}
+.board-marks dt {
+  font-weight: 700;
+}
+.board-marks dd {
+  display: grid;
+  grid-template-columns: 1fr 2.4rem;
+  align-items: center;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: end;
+}
+.board-marks meter {
+  inline-size: 100%;
+  block-size: 1rem;
+}
+.board-marks meter::-webkit-meter-bar {
+  block-size: 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+}
+.board-marks meter::-webkit-meter-optimum-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff8a2a, #ffd86a);
+}
+.board-marks meter::-moz-meter-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff8a2a, #ffd86a);
+}

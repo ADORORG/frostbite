@@ -4,7 +4,7 @@
 # target or the start command:
 #   web      applies the pending migrations, then node apps/web/.next/standalone/apps/web/server.js   (target `web`, the default)
 #   worker   pnpm --filter worker start                                                                (target `worker`)
-#   release  pnpm --filter @frostbite/database migration:apply   (by hand, or a platform that wants a separate step)
+#   release  pnpm --filter web migrate                           (by hand, or a platform that wants a separate step)
 # See docs/operations/deployment.md. Source maps of the browser code are not in the image either (the `sourcemaps` target sends them to the
 # error provider, if wanted). Secrets are never in the image: they come from the platform's environment at run time.
 
@@ -117,4 +117,4 @@ CMD ["pnpm", "--filter", "worker", "start"]
 # The web container migrates before it serves: a migration that fails stops the container, so the previous version keeps serving. The
 # migration takes a database lock, so several web containers starting together migrate once. The worker never migrates.
 FROM runtime AS web
-CMD ["sh", "-c", "pnpm --filter @frostbite/database migration:apply && exec node apps/web/.next/standalone/apps/web/server.js"]
+CMD ["sh", "-c", "pnpm --filter web migrate && exec node apps/web/.next/standalone/apps/web/server.js"]

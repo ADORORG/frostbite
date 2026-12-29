@@ -2,7 +2,7 @@ import type { DatabaseClient } from "@frostbite/database/connection";
 import { gameAdminSteps } from "@frostbite/database/schema/game-admin";
 import {
   readTracked,
-  sentAtAfter,
+  sendAfter,
   trackedValues,
   type UnsignedTransaction,
 } from "@frostbite/shared/chain";
@@ -28,6 +28,7 @@ function toStep(row: Row): StoredStep {
   return {
     ...readTracked(row),
     broadcastAt: row.broadcastAt,
+    missingSince: row.missingSince,
     createdAt: row.createdAt,
     // The column's check constraint admits only the operations of `AdminAction`.
     createdBy: row.createdBy,
@@ -129,6 +130,7 @@ export function createDrizzleGameAdminRepository(
         const stored: StoredStep = {
           ...step,
           broadcastAt: null,
+          missingSince: null,
           createdContracts: null,
           failureReason: null,
           recordedBy: null,
@@ -187,19 +189,17 @@ export function createDrizzleGameAdminRepository(
         const change = decide(step);
         if (change === null) return step;
         const updatedAt = options.clock();
-        // A refused step holds no transaction (the table says so): one refused after it had been sent without the network being seen to
-        // hold it lets go of the id it was following, since there is nothing on the network to follow.
-        const refused = change.state === "broadcast_rejected";
-        const broadcastAt = refused
-          ? null
-          : sentAtAfter(step.broadcastAt, change, updatedAt);
-        const transactionId = refused
-          ? null
-          : (change.transactionId ?? row.transactionId);
+        const { broadcastAt, transactionId } = sendAfter(
+          step,
+          change,
+          updatedAt,
+        );
+        const missingSince = change.missingSince ?? step.missingSince;
         await transaction
           .update(gameAdminSteps)
           .set({
             broadcastAt,
+            missingSince,
             createdContracts: change.createdContracts
               ? [...change.createdContracts]
               : row.createdContracts,
@@ -220,6 +220,7 @@ export function createDrizzleGameAdminRepository(
         return {
           ...step,
           broadcastAt,
+          missingSince,
           createdContracts: change.createdContracts ?? step.createdContracts,
           failureReason:
             change.failureReason === undefined

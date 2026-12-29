@@ -66,6 +66,8 @@ export function startHills(seed: number): HillsState {
       pineapple: false,
       right: false,
     },
+    eggHeart: -1,
+    eggHearts: 0,
     eggsBanked: 0,
     ended: false,
     feather: false,

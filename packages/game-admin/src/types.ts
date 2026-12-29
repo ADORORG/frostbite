@@ -57,6 +57,8 @@ export interface RewardsPlan {
 export interface StoredStep {
   // When the network first gave an id for the step's transaction; none before it was sent.
   readonly broadcastAt: Date | null;
+  // When a look first found that the network did not hold the transaction; none before.
+  readonly missingSince: Date | null;
   readonly chain: ChainRef;
   // The contract the step acts on; none for publishing a template or creating a game's contract.
   readonly contract: ContractRef | null;
@@ -106,6 +108,7 @@ export interface StepChange {
   readonly recordedBy?: string;
   // What completing the step adds to the record of the chain; written in the same moment.
   readonly record?: Recording;
+  readonly missingSince?: Date;
   readonly signedPayload?: string;
   readonly state: TrackedState;
   readonly submittedBy?: string;

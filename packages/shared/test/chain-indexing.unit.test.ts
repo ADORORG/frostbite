@@ -5,7 +5,7 @@ import {
   indexingStatusSchema,
   isDelayed,
   lagOf,
-  sentAtAfter,
+  sendAfter,
   trackedStates,
   stageOf,
   type DelayPolicy,
@@ -113,15 +113,30 @@ describe("when a wait is delayed", () => {
 describe("when a transaction was first sent", () => {
   const earlier = new Date("2026-10-17T11:00:00.000Z");
   const at = new Date("2026-10-17T12:00:00.000Z");
+  const unsent = { broadcastAt: null, transactionId: null };
+  const sent = { broadcastAt: earlier, transactionId: "abc" };
+  const moved = { state: "pending" };
 
   it("is the moment of the change that brings the network's id, and no earlier change", () => {
-    expect(sentAtAfter(null, { transactionId: "abc" }, at)).toBe(at);
-    expect(sentAtAfter(null, {}, at)).toBeNull();
-    expect(sentAtAfter(null, { transactionId: undefined }, at)).toBeNull();
+    expect(
+      sendAfter(unsent, { state: "pending", transactionId: "abc" }, at),
+    ).toEqual({ broadcastAt: at, transactionId: "abc" });
+    expect(sendAfter(unsent, moved, at)).toEqual(unsent);
+    expect(
+      sendAfter(unsent, { ...moved, transactionId: undefined }, at),
+    ).toEqual(unsent);
   });
 
   it("never moves once set, whatever later changes bring", () => {
-    expect(sentAtAfter(earlier, { transactionId: "abc" }, at)).toBe(earlier);
-    expect(sentAtAfter(earlier, {}, at)).toBe(earlier);
+    expect(sendAfter(sent, { ...moved, transactionId: "abc" }, at)).toEqual(
+      sent,
+    );
+    expect(sendAfter(sent, moved, at)).toEqual(sent);
+  });
+
+  it("holds neither once the transaction is refused, though it was followed by id until then", () => {
+    expect(sendAfter(sent, { state: "broadcast_rejected" }, at)).toEqual(
+      unsent,
+    );
   });
 });

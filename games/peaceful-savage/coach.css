@@ -1,0 +1,249 @@
+/* Help for whoever plays: the keys drawn as gold buttons, the prompt hanging over the thing in reach, whoever leads in a challenge's panel,
+   and the quest in the corner. */
+.keycap {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: 1.7em;
+  block-size: 1.7em;
+  margin-inline: 0.1em;
+  padding-inline: 0.3em;
+  border: 0.1em solid #fff3cf;
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      ellipse at 50% 12%,
+      rgb(255 255 255 / 0.85),
+      transparent 55%
+    ),
+    linear-gradient(#ffe08a, #f7a92a 62%, #c96a0c);
+  box-shadow:
+    0 0.14em 0 #7a3c04,
+    0 0 0.7em rgb(255 190 74 / 0.8);
+  color: #2a1204;
+  font:
+    800 0.9em / 1 system-ui,
+    sans-serif;
+  text-shadow: 0 1px 0 rgb(255 240 200 / 0.7);
+  vertical-align: -0.4em;
+  white-space: nowrap;
+  animation: keycap-push 1.5s ease-in-out infinite;
+}
+/* Among words, it takes no more room up and down than they do. */
+:is(.speech-line, .moment-line) .keycap {
+  block-size: 1.5em;
+  margin-block: -0.2em;
+  vertical-align: -0.18em;
+}
+.keycap.wide {
+  padding-inline: 0.7em;
+}
+@keyframes keycap-push {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(0.12em) scale(0.94);
+    box-shadow:
+      0 0.02em 0 #7a3c04,
+      0 0 1.1em rgb(255 210 110 / 1);
+  }
+}
+.prompt:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+/* Hanging over the thing itself, on a thread of light. */
+.prompt[data-over="true"] {
+  inset: auto;
+  z-index: 1;
+  margin: 0;
+  padding: 0.3rem 0.95rem 0.3rem 0.35rem;
+  inline-size: max-content;
+  max-inline-size: min(17rem, 60%);
+  border: 0.0625rem solid rgb(255 199 74 / 0.55);
+  background: rgb(18 11 46 / 0.82);
+  box-shadow: 0 0 1.25rem rgb(255 199 74 / 0.28);
+  font-weight: 650;
+  text-align: start;
+  transform: translate(-50%, -100%);
+}
+.prompt[data-over="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  inline-size: 0.125rem;
+  block-size: 1.1rem;
+  background: linear-gradient(var(--gold), transparent);
+}
+/* A challenge is under way: whoever leads is in its panel, telling you what to press. */
+.moment-help {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.375rem;
+  text-align: start;
+}
+.overlay .moment-face {
+  flex: none;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border: 0.1875rem solid var(--own, var(--gold));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--own, var(--gold)) 42%, #2a1a63),
+    #150c36 75%
+  );
+  box-shadow: 0 0 1.25rem
+    color-mix(in srgb, var(--own, var(--gold)) 55%, transparent);
+}
+.moment-line {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 3.2em;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+/* Its title is a small word over what to do, not another thing to read; and the face says who talks. */
+.moment-line .speech-name {
+  display: none;
+}
+.moment h2 {
+  margin: 0;
+  color: color-mix(in srgb, var(--gold) 75%, transparent);
+  font:
+    650 0.72rem / 1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.moment[data-who="ali"] {
+  --own: #ff9a2e;
+}
+.moment[data-who="heerah"] {
+  --own: #c98bff;
+}
+.moment[data-who="kai"] {
+  --own: #3fd4ff;
+}
+.moment[data-who="zora"] {
+  --own: #ff86cc;
+}
+/* The two answers wear the number that picks them. */
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.choices button::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 0.125rem solid #fff3cf;
+  border-radius: 50%;
+  background: linear-gradient(#ffe08a, #f7a92a 62%, #c96a0c);
+  box-shadow: 0 0.14rem 0 #7a3c04;
+  color: #2a1204;
+  font-weight: 800;
+}
+#choice-0::before {
+  content: "1";
+}
+#choice-1::before {
+  content: "2";
+}
+/* The quest, under the spark bar: only what to do now, so it never competes with whoever is talking. */
+.quest strong,
+.quest li:not([data-mark="now"]) {
+  display: none;
+}
+.quest {
+  position: absolute;
+  inset-block-start: 1.75rem;
+  inset-inline-start: 0.75rem;
+  inline-size: max-content;
+  max-inline-size: min(17rem, 38%);
+  box-sizing: border-box;
+  padding: 0.25rem 0.7rem 0.3rem;
+  border-inline-start: 0.1875rem solid var(--gold);
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+  background: linear-gradient(
+    90deg,
+    rgb(18 11 46 / 0.82),
+    rgb(18 11 46 / 0.35)
+  );
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-shadow: 0 0.0625rem 0.25rem #000;
+}
+.quest[data-on="false"],
+main:not([data-phase="running"]) .quest {
+  visibility: hidden;
+}
+.quest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quest li {
+  display: flex;
+  gap: 0.4rem;
+}
+.quest li::before {
+  content: "◇";
+  flex: none;
+  color: var(--gold);
+}
+.quest li[data-mark="now"] {
+  color: #fff;
+  font-weight: 700;
+}
+.quest li[data-mark="now"]::before {
+  content: "◆";
+  animation: quest-now 1.4s ease-in-out infinite alternate;
+}
+@keyframes quest-now {
+  to {
+    color: #fff6d0;
+    text-shadow: 0 0 0.6rem var(--gold);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keycap,
+  .quest li::before {
+    animation: none;
+  }
+}
+/* One voice at a time: while somebody talks, the prompt is only its key. */
+.prompt[data-brief="true"] {
+  gap: 0;
+  padding: 0.3rem;
+  font-size: 0;
+}
+.prompt[data-brief="true"] .keycap {
+  font-size: 0.95rem;
+}
+/* How to play is written under the picture until it has been read, and again whenever the game is paused. */
+main[data-phase="running"]:not([data-paused="true"]) #note {
+  animation: note-rest 1.5s 22s ease-in forwards;
+}
+@keyframes note-rest {
+  to {
+    opacity: 0;
+  }
+}
+/* The picture is the player's to turn. */
+main[data-phase="running"] #screen {
+  cursor: grab;
+}
+main[data-phase="running"] #screen[data-looking="true"] {
+  cursor: grabbing;
+}

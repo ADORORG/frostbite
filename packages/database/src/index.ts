@@ -17,15 +17,6 @@ export {
 export { applyMigrations, migrationsDirectory } from "./migrations/apply.ts";
 export { runMigrations } from "./migrations/run.ts";
 export {
-  claimOutboxEvents,
-  enqueueOutboxEvent,
-  failOutboxEvent,
-  markOutboxEventDelivered,
-  OutboxStateConflictError,
-  retryOutboxEvent,
-} from "./outbox/repository.ts";
-export { createOutboxDeliveryStore } from "./outbox/relay-store.ts";
-export {
   expiredRowLimitsSchema,
   removeExpiredRows,
   type ExpiredRowCounts,
@@ -77,12 +68,6 @@ export {
   type CreatorApplication,
   type CreatorApplicationSnapshot,
 } from "./schema/creator-admission.ts";
-export {
-  outboxEvents,
-  outboxStatus,
-  type NewOutboxEvent,
-  type OutboxEvent,
-} from "./schema/outbox.ts";
 export {
   assetDerivatives,
   derivativeKind,

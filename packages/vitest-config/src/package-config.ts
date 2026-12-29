@@ -16,11 +16,22 @@ export const databaseTestTimeoutMs = 15_000;
 /** Integration suites whose tests start a container of their own (a database to migrate and seed) need longer still, most of all on a cold CI runner. */
 export const containerTestTimeoutMs = 60_000;
 
+/** Integration suites whose tests run a bundler build (every module of a dependency graph is read and minified) take seconds when the machine is busy. */
+export const buildTestTimeoutMs = 15_000;
+
 /** jsdom suites render whole React trees; on a busy machine they exceed the five-second default without being wrong. */
 export const domTestTimeoutMs = 15_000;
 
 /** Unit suites in node are fast alone, but a busy machine running many workspaces at once pushes some past the five-second default. */
 export const unitTestTimeoutMs = 15_000;
+
+/**
+ * The share of the machine's cores one vitest run may use for its workers. The root scripts run two workspaces at once
+ * (`turbo run ... --concurrency=2`), and vitest's own default is every core but one for each run, so a default run put about twenty
+ * workers on twelve cores (load average 21): cold starts of the first tests then took seconds, and tests with plenty of room under their
+ * limit failed on it. Half each keeps the machine at about its core count with the same total time.
+ */
+export const testWorkerShare = "50%";
 
 /** File suffix a test glob matches: `.ts` files, `.tsx` files, or both. */
 export type TestExtension = "ts" | "tsx" | "{ts,tsx}";
@@ -91,6 +102,7 @@ export function packageVitestConfig(options: PackageVitestOptions) {
           statements: threshold,
         },
       },
+      maxWorkers: testWorkerShare,
       ...(options.fileParallelism === false ? { fileParallelism: false } : {}),
       projects: [
         {

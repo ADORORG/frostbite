@@ -22,7 +22,7 @@ const milestone = (id: string) => ({
   id,
   title: `Title of ${id}`,
 });
-const manifest = {
+export const manifest = {
   capabilities: ["milestone:claim", "run:submit"],
   id: "pocket-dragon",
   milestones: milestoneIds.map(milestone),
@@ -32,6 +32,59 @@ export const settle = (ms = 60) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 type Backend = Parameters<typeof runGameInSimulatedHost>[0]["backend"];
+
+// The platform's records of milestones unlocked, from when each was.
+export const recordsOf = (unlocked: Readonly<Record<string, string>>) =>
+  Object.fromEntries(
+    Object.entries(unlocked).map(([id, unlockedAt]) => [
+      id,
+      { count: 1, unlockedAt, verification: "self-reported" as const },
+    ]),
+  );
+
+// The records of a player who has these.
+export const has = (...ids: string[]) =>
+  recordsOf(
+    Object.fromEntries(ids.map((id) => [id, "2026-01-01T00:00:00.000Z"])),
+  );
+
+// Who the platform says the player is after a change.
+export const otherPlayer = {
+  id: "account-player-0002",
+  kind: "account",
+} as const;
+
+// A platform that keeps what the game saves and unlocks.
+export function keepingBackend(saved: JsonValue | null = null) {
+  const stored: {
+    progress: JsonValue | null;
+    unlocked: Record<string, string>;
+  } = { progress: saved, unlocked: {} };
+  const backend: Backend = {
+    counters: async () => ({}),
+    identity: async () => ({ id: "sample-player-0001", kind: "local" }),
+    loadProgress: async () => stored.progress,
+    milestones: async () => recordsOf(stored.unlocked),
+    player: () => ({ signedIn: true, walletConnected: false }),
+    reportProgress: async () => ({
+      current: 0,
+      newlyUnlocked: false,
+      unlockedAt: null,
+    }),
+    saveProgress: async (value) => void (stored.progress = value),
+    unlock: async (id, now) => {
+      const already = stored.unlocked[id];
+      stored.unlocked[id] ??= now.toISOString();
+      return {
+        alreadyUnlocked: already !== undefined,
+        count: 1,
+        counted: false,
+        unlockedAt: stored.unlocked[id] ?? "",
+      };
+    },
+  };
+  return { backend, stored };
+}
 
 let running: SimulatedGame | undefined;
 export const closeGame = (): void => running?.close();
@@ -48,42 +101,10 @@ export async function play(
   answers: Partial<Backend> = {},
   runs?: RunsService,
 ) {
-  const stored: {
-    progress: JsonValue | null;
-    unlocked: Record<string, string>;
-  } = { progress: saved, unlocked: {} };
+  const { backend, stored } = keepingBackend(saved);
   const { html, script } = await page();
   running = runGameInSimulatedHost({
-    backend: {
-      counters: async () => ({}),
-      identity: async () => ({ id: "sample-player-0001", kind: "local" }),
-      loadProgress: async () => stored.progress,
-      milestones: async () =>
-        Object.fromEntries(
-          Object.entries(stored.unlocked).map(([id, unlockedAt]) => [
-            id,
-            { count: 1, unlockedAt, verification: "self-reported" as const },
-          ]),
-        ),
-      player: () => ({ signedIn: true, walletConnected: false }),
-      reportProgress: async () => ({
-        current: 0,
-        newlyUnlocked: false,
-        unlockedAt: null,
-      }),
-      saveProgress: async (value) => void (stored.progress = value),
-      unlock: async (id, now) => {
-        const already = stored.unlocked[id];
-        stored.unlocked[id] ??= now.toISOString();
-        return {
-          alreadyUnlocked: already !== undefined,
-          count: 1,
-          counted: false,
-          unlockedAt: stored.unlocked[id] ?? "",
-        };
-      },
-      ...answers,
-    },
+    backend: { ...backend, ...answers },
     game: manifest,
     html,
     policy: {
@@ -98,6 +119,8 @@ export async function play(
   const byId = (id: string) => window.document.getElementById(id);
   return {
     byId,
+    // The platform tells the game it is now someone else's.
+    changePlayer: () => running?.host.emit("player.changed", otherPlayer),
     click: (id: string) =>
       byId(id)?.dispatchEvent(
         new window.MouseEvent("click", { bubbles: true }),

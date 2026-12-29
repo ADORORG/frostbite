@@ -12,7 +12,12 @@ import { maxTicks as hillsMax, stages } from "./rules/hills/constants.ts";
 import { eggsCaught } from "./rules/hills/milestones.ts";
 import type { HillsState } from "./rules/hills/types.ts";
 import { maxTicks as woodsMax } from "./rules/woods/constants.ts";
-import { chestsOpened, cluesRead, lanternsLit } from "./rules/woods/tick.ts";
+import {
+  chestsOpened,
+  cluesRead,
+  eggsFound,
+  lanternsLit,
+} from "./rules/woods/tick.ts";
 import { cages, chests } from "./rules/woods/base-map.ts";
 import type { WoodsState } from "./rules/woods/types.ts";
 import { chapterIds, ticksPerSecond } from "./rules/constants.ts";
@@ -96,12 +101,10 @@ export const castleStats = (state: CastleState): readonly Stat[] => [
 // What a level of the quest is worth and holds, whichever it is.
 export const legScore = (leg: Leg): number =>
   onLeg(leg, { castle: castleScore, hills: hillsScore, woods: woodsScore });
+// The eggs a level collected, as its hearts count them (`rules/egg-hearts.ts`): caught in Egg Hills, saved from the castle's guards,
+// and found in the woods.
 export const legEggs = (leg: Leg): number =>
-  onLeg(leg, {
-    castle: () => 0,
-    hills: eggsCaught,
-    woods: (state) => state.eggs.filter(Boolean).length,
-  });
+  onLeg(leg, { castle: eggsSaved, hills: eggsCaught, woods: eggsFound });
 export const legSecrets = (leg: Leg): number =>
   onLeg(leg, {
     castle: (state) => state.charms.filter(Boolean).length,

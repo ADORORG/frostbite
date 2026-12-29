@@ -1,4 +1,4 @@
-import { chainRefSchema } from "@frostbite/shared/chain";
+import { chainFamilyIdSchema, chainRefSchema } from "@frostbite/shared/chain";
 import type { RewardsChainEnvironment } from "@repo/config/rewards-chain";
 import { describe, expect, it } from "vitest";
 
@@ -75,6 +75,39 @@ describe("the fee rates of the beta networks", () => {
       expect(nodeAsked).not.toContain("esplora_fee-estimates");
     });
   }
+
+  it("are read once for claims started one after the other", async () => {
+    const { explorerAsked, platform } = world();
+    const beta = betaChains.signet;
+    const chain = chainRefSchema.parse(beta.chain.chainId);
+    const offered = createRewardsChain(environment, platform, beta)?.chain(
+      chain,
+    );
+    if (offered === null || offered === undefined)
+      throw new Error("The chain is offered.");
+    const claim = () =>
+      offered.ports.builder.build(
+        {
+          chain,
+          contract: {
+            chain,
+            family: chainFamilyIdSchema.parse("bitcoin-alkanes"),
+            id: "2:5",
+          },
+          milestoneId: "first",
+          operation: "mint-milestone",
+          sender: {
+            chain,
+            value: "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
+          },
+        },
+        offered.funding,
+      );
+    // Each is priced, then stops at the sender's coins, which this node does not list.
+    await expect(claim()).rejects.toThrow("unspent outputs");
+    await expect(claim()).rejects.toThrow("unspent outputs");
+    expect(explorerAsked).toHaveLength(1);
+  });
 
   describe("when the operator chooses Blockstream", () => {
     for (const [name, beta] of Object.entries(betaChains)) {

@@ -1,0 +1,211 @@
+/* The line of readouts in the bar: the run's round, its time and this round's treasure, the best score, and the badges collected (the
+   SDK's gold tray, `@frostbite/game-sdk/badges`, which a badge's medallion flies into). The run's readouts keep their room while no run
+   goes, so nothing moves when one starts; each number has room for its widest value. Each readout has a word or a drawn mark, so none is
+   told by colour alone. */
+.score {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+.score span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass);
+}
+.score strong {
+  min-inline-size: 3ch;
+  color: var(--ice);
+  font: 700 0.85rem var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.score .word {
+  font-weight: inherit;
+}
+main:not(.running) .read-run {
+  visibility: hidden;
+}
+.read-time.low strong {
+  color: var(--danger);
+  animation: throb 0.5s ease-in-out infinite alternate;
+}
+.read-crystal.struck {
+  border-color: var(--confirm);
+  box-shadow: 0 0 0.8rem var(--confirm);
+}
+.read-crystal.struck strong {
+  color: var(--confirm);
+}
+/* The tray bumps as a badge lands in it, growing towards the middle of the page, so it never pokes past the edge. */
+.score > .badge-tray {
+  padding-inline-start: 0.25rem;
+  border-color: var(--gold);
+  transform-origin: 100% 50%;
+}
+.score .badge-count {
+  min-inline-size: 2ch;
+  color: var(--gold);
+}
+.score .badge-of {
+  color: var(--dim);
+}
+/* The ice under a badge's words as it lands is nearly white, so they take a deeper shadow than the SDK gives them. */
+.badge-kicker,
+.badge-number {
+  text-shadow:
+    0 0 0.25rem var(--night),
+    0 0 0.9rem var(--night);
+}
+
+/* Small drawn marks for each treasure, and for the round and the clock where their words give way (a touch screen). */
+.glyph {
+  display: inline-block;
+  inline-size: 0.7rem;
+  block-size: 0.9rem;
+  flex: none;
+}
+.glyph[data-kind="crystal"] {
+  background: var(--mint);
+  clip-path: polygon(50% 0, 100% 32%, 82% 100%, 18% 100%, 0 32%);
+}
+.glyph[data-kind="egg"] {
+  border-radius: 50% 50% 46% 46% / 58% 58% 42% 42%;
+  background: var(--egg);
+}
+.glyph[data-kind="key"] {
+  background: var(--key);
+  clip-path: polygon(
+    30% 0,
+    70% 0,
+    70% 34%,
+    58% 34%,
+    58% 62%,
+    90% 62%,
+    90% 74%,
+    58% 74%,
+    58% 84%,
+    80% 84%,
+    80% 96%,
+    42% 100%,
+    42% 34%,
+    30% 34%
+  );
+}
+.score .glyph[data-kind="round"],
+.score .glyph[data-kind="time"] {
+  display: none;
+}
+.glyph[data-kind="round"] {
+  background: var(--frost);
+  clip-path: polygon(
+    10% 0,
+    26% 0,
+    26% 6%,
+    100% 28%,
+    26% 52%,
+    26% 100%,
+    10% 100%
+  );
+}
+.glyph[data-kind="time"] {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+  box-sizing: border-box;
+  padding: 0.1rem;
+  border: 0.1rem solid var(--frost);
+  border-radius: 50%;
+  background: conic-gradient(var(--frost) 0 25%, transparent 0) content-box;
+}
+.read-time.low .glyph[data-kind="time"] {
+  border-color: var(--danger);
+  background-image: conic-gradient(var(--danger) 0 25%, transparent 0);
+}
+
+/* A touch screen, or a narrow window: the line runs between the platform's way out and the icons, or under both when held upright, so it
+   is kept tight. The best score goes (the card after a run says it), and the words for the round and the clock give way to their marks,
+   though a screen reader still says them. */
+@media (pointer: coarse), (max-width: 37.5rem) {
+  :root body main .bar .read-best {
+    display: none;
+  }
+  :root body main .score .word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root body main .score .glyph[data-kind="round"],
+  :root body main .score .glyph[data-kind="time"] {
+    display: inline-block;
+  }
+  :root body main .score {
+    gap: 0.3rem;
+  }
+  :root body main .score span {
+    gap: 0.25rem;
+    padding-inline: 0.4rem;
+  }
+  :root body main .score > .badge-tray {
+    padding-inline-start: 0.2rem;
+  }
+  /* The line is clipped to its own height here, so the tray takes a badge with a flash inside itself and a turn of its coin, not a
+     bump that the edge would cut. */
+  :root body main .score > .badge-tray.badge-bump {
+    animation: tray-flash 0.7s ease-out;
+  }
+  :root body main .score > .badge-bump .badge-coin {
+    animation: coin-turn 0.7s ease-out;
+  }
+  :root body main .score strong {
+    font-size: 0.75rem;
+  }
+}
+/* A narrow phone: set a little closer, so the last readout is not cut off. */
+@media (max-width: 23rem) {
+  :root body main .score {
+    gap: 0.2rem;
+  }
+  :root body main .score span {
+    gap: 0.25rem;
+    padding-inline: 0.3rem;
+  }
+}
+@media (max-width: 21.5rem) {
+  :root body main .score {
+    font-size: 0.68rem;
+  }
+  :root body main .score strong {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score .badge-coin {
+    animation: none !important;
+  }
+}
+
+@keyframes throb {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes tray-flash {
+  35% {
+    background: rgb(242 193 78 / 42%);
+    box-shadow: inset 0 0 0.7rem rgb(255 209 102 / 85%);
+  }
+}
+@keyframes coin-turn {
+  to {
+    transform: rotateY(360deg);
+  }
+}

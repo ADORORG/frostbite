@@ -1,5 +1,8 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WalletConnectionClient } from "../src/client/connection-client.ts";
 import { noConnectedAccountMessage } from "../src/client/connection-errors.ts";
 
@@ -30,6 +33,8 @@ const vendor = vi.hoisted(() => ({
 }));
 const state = {
   address: "tb1qcandidate",
+  // The library's client, built a moment after it mounts.
+  client: {},
   connect,
   connected: false,
   disconnect,
@@ -54,14 +59,28 @@ const state = {
   provider: undefined,
 };
 
+// Every settings object the library was mounted with. It builds a new client for each new one.
+const configs = vi.hoisted(() => new Set<object>());
+
 vi.mock("@omnisat/lasereyes-react", () => ({
-  LaserEyesProvider: ({ children }: { readonly children: React.ReactNode }) =>
+  LaserEyesProvider: ({
     children,
+    config,
+  }: {
+    readonly children: React.ReactNode;
+    readonly config: object;
+  }) => {
+    configs.add(config);
+    return children;
+  },
   SUPPORTED_WALLETS: vendor.wallets,
   useLaserEyes: () => state,
 }));
 
-import { useLiveWalletConnection as useWalletConnection } from "../src/client/live-connection.tsx";
+import LaserEyesBridge, {
+  useLiveWalletConnection as useWalletConnection,
+} from "../src/client/live-connection.tsx";
+import { createConnectionStore } from "../src/client/connection-store.ts";
 
 let captured: WalletConnectionClient | null = null;
 function Probe() {
@@ -70,6 +89,9 @@ function Probe() {
 }
 
 describe("normalized wallet connection client", () => {
+  beforeAll(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  });
   beforeEach(() => {
     captured = null;
     connect.mockClear();
@@ -79,6 +101,34 @@ describe("normalized wallet connection client", () => {
       url: "https://xverse.example",
     };
     Reflect.set(state, "provider", undefined);
+  });
+
+  it("is not there until the library has built its client, whose calls would do nothing before", () => {
+    Reflect.set(state, "client", null);
+    renderToStaticMarkup(<Probe />);
+    expect(captured).toBeNull();
+    Reflect.set(state, "client", {});
+    renderToStaticMarkup(<Probe />);
+    expect(captured).not.toBeNull();
+  });
+
+  it("mounts the library with the same settings however often it is drawn, so it keeps its client", () => {
+    const store = createConnectionStore();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const draw = (network: "mainnet" | "signet") =>
+      act(() =>
+        root.render(<LaserEyesBridge network={network} store={store} />),
+      );
+    draw("signet");
+    draw("signet");
+    expect(configs.size).toBe(1);
+    draw("mainnet");
+    expect([...configs]).toEqual([
+      { network: "signet" },
+      { network: "mainnet" },
+    ]);
+    act(() => root.unmount());
   });
 
   it("maps provider availability and delegates lifecycle calls", async () => {

@@ -40,6 +40,7 @@ const unsigned: UnsignedTransaction = {
 const stored = (change: Partial<StoredBatch> = {}): StoredBatch => ({
   assetKey: `${servedChain}/native/sim`,
   broadcastAt: null,
+  missingSince: null,
   chain: servedChain,
   createdAt: new Date("2026-11-14T12:00:00.000Z"),
   createdBy: null,

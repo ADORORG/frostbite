@@ -106,6 +106,10 @@
 .arcade-section--raised {
   background: var(--arcade-surface-raised);
 }
+/* The sentence under a page's heading can carry one long unbroken word (a chain identifier), which breaks where it must, not past the edge. */
+.arcade-section__intro {
+  overflow-wrap: anywhere;
+}
 .arcade-game-card {
   display: grid;
   grid-template-columns: auto 1fr auto;

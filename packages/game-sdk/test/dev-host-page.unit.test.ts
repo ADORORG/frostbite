@@ -113,6 +113,8 @@ describe("the player and the wallet", () => {
       }),
     );
     expect(panel()).toContain("Signed in");
+    // Signing in leaves no account: the game carries on.
+    expect(state.recordedSrc).toHaveLength(1);
     await click("dev-signin");
     await vi.waitFor(() =>
       expect(pushed().at(-1)).toMatchObject({
@@ -123,6 +125,14 @@ describe("the player and the wallet", () => {
     expect(await ask("player.identity")).toMatchObject({
       result: { kind: "local" },
     });
+    // Signing out loads the game afresh, as the platform does.
+    await vi.waitFor(() =>
+      expect(state.recordedSrc).toEqual([
+        "/play/tiny-game/index.html",
+        "/play/tiny-game/index.html",
+      ]),
+    );
+    expect(log()).toContain("✎ signed out: the game is restarted");
   });
 
   it("connects and moves a wallet, telling a game that declared the wallet capability", async () => {

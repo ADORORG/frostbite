@@ -15,7 +15,7 @@ import { friendKey, glitchyFront } from "./sprites.ts";
 
 // The ground of the woods outside the maze, seen from above, sixteen pixels to a tile: grass and paths, trees, water, the stone of
 // DeFu's castle and the dark floor of her dungeon, and what stands on them (chests, cages with their dragons, the egg factory and its
-// valves, the rocket and its panels, her platform and the pillars of her hall), each drawn as it is now.
+// valves, the rocket's panels, her platform and the pillars of her hall), each drawn as it is now. The rocket itself is `rocket.ts`'s.
 export const tileSize = 16;
 
 const floors: Readonly<Record<string, readonly [string, string]>> = {
@@ -123,10 +123,6 @@ function standing(
         8,
         8,
       );
-      return;
-    case "R":
-      block(context, colour.white, x + 2, y, 12, 16);
-      block(context, colour.berry, x + 2, y + 10, 12, 3);
       return;
     case "n":
       block(context, colour.ink, x + 3, y + 3, 10, 10);

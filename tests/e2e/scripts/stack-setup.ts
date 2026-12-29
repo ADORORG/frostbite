@@ -3,13 +3,13 @@ import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 import {
-  applyMigrations,
   authSessions,
   authUsers,
   contactIdentities,
   createDatabaseClient,
   creatorApplications,
   createDatabasePool,
+  parseDatabaseEnvironment,
   platformRoleAssignments,
   walletIdentities,
 } from "@frostbite/database";
@@ -20,6 +20,7 @@ import {
   creatorE2EFixtures,
   seededEmails,
 } from "../src/creator-fixtures.ts";
+import { releaseStep } from "../src/release-step.ts";
 import { seedFeedbackApplication } from "./feedback-seed.ts";
 import { seedPublicCollection } from "./public-collection-seed.ts";
 
@@ -138,23 +139,28 @@ export async function reviveSession(
     .where(eq(authSessions.tokenHash, hash(token)));
 }
 
+const databaseEnvironment = (databaseUrl: string) => ({
+  DATABASE_ACQUIRE_TIMEOUT_MS: "5000",
+  DATABASE_IDLE_TIMEOUT_MS: "1000",
+  DATABASE_MIGRATION_URL: "",
+  DATABASE_POOL_MAX: "4",
+  DATABASE_SSL_MODE: "disable",
+  DATABASE_STATEMENT_TIMEOUT_MS: "5000",
+  DATABASE_URL: databaseUrl,
+});
+
 // Seeds a database that may already hold a stack's data: migrations are applied (they only go forward), and the people and sample
 // content are written only if they are not there, so a stack that keeps its data keeps what was done in it. "kept" when it already
 // had them.
 export async function seedOnce(
   databaseUrl: string,
 ): Promise<"kept" | "seeded"> {
-  const pool = createDatabasePool({
-    DATABASE_ACQUIRE_TIMEOUT_MS: 5_000,
-    DATABASE_IDLE_TIMEOUT_MS: 1_000,
-    DATABASE_POOL_MAX: 2,
-    DATABASE_SSL_MODE: "disable",
-    DATABASE_STATEMENT_TIMEOUT_MS: 5_000,
-    DATABASE_URL: databaseUrl,
-  });
+  await releaseStep(databaseEnvironment(databaseUrl));
+  const pool = createDatabasePool(
+    parseDatabaseEnvironment(databaseEnvironment(databaseUrl)),
+  );
   try {
     const database = createDatabaseClient(pool);
-    await applyMigrations(database);
     const [present] = await database
       .select({ id: authUsers.id })
       .from(authUsers)
@@ -171,17 +177,12 @@ export async function seedOnce(
 }
 
 export async function seed(databaseUrl: string): Promise<void> {
-  const pool = createDatabasePool({
-    DATABASE_ACQUIRE_TIMEOUT_MS: 5_000,
-    DATABASE_IDLE_TIMEOUT_MS: 1_000,
-    DATABASE_POOL_MAX: 4,
-    DATABASE_SSL_MODE: "disable",
-    DATABASE_STATEMENT_TIMEOUT_MS: 5_000,
-    DATABASE_URL: databaseUrl,
-  });
+  await releaseStep(databaseEnvironment(databaseUrl));
+  const pool = createDatabasePool(
+    parseDatabaseEnvironment(databaseEnvironment(databaseUrl)),
+  );
   try {
     const database = createDatabaseClient(pool);
-    await applyMigrations(database);
     const expiry = new Date("2099-01-01T00:00:00.000Z");
     const actors = seededActors();
     await database.insert(authUsers).values(
@@ -259,13 +260,7 @@ export function applicationEnvironment(
     APP_ENV: "test",
     AUTH_SESSION_ABSOLUTE_TIMEOUT_MS: "604800000",
     AUTH_SESSION_IDLE_TIMEOUT_MS: "86400000",
-    DATABASE_ACQUIRE_TIMEOUT_MS: "5000",
-    DATABASE_IDLE_TIMEOUT_MS: "1000",
-    DATABASE_MIGRATION_URL: "",
-    DATABASE_POOL_MAX: "4",
-    DATABASE_SSL_MODE: "disable",
-    DATABASE_STATEMENT_TIMEOUT_MS: "5000",
-    DATABASE_URL: databaseUrl,
+    ...databaseEnvironment(databaseUrl),
     NEXT_PUBLIC_APP_NAME: "Frostbite E2E",
     PASSKEY_CHALLENGE_TIMEOUT_MS: "300000",
     PASSKEY_RECENT_AUTH_WINDOW_MS: "600000",

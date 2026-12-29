@@ -39,6 +39,7 @@ const settings = (
   administration,
   chain,
   feeApi: null,
+  feeReuseMs: 0,
   maxPreviewBytes: 1024,
   network: "signet",
   now: () => new Date("2026-01-01T00:00:00.000Z"),

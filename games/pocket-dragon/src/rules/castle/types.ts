@@ -132,7 +132,12 @@ export interface CastleState {
   // The Legendary Golden Egg has been taken from the throne: the level is won.
   readonly goldenEgg: boolean;
   readonly guards: readonly NightGuard[];
-  // Hearts left, and hearts lost in the run (in the quest, the level starts with the hearts the one before ended with).
+  // Hearts left, and hearts lost in the run (in the quest, the level starts with the hearts the one before ended with). A heart comes
+  // for every fifty eggs collected (`../egg-hearts.ts`): `eggsBefore` counts those of the quest's levels before this one (none alone),
+  // `eggHearts` the hearts they have brought in this level, and `eggHeart` is the tick the last came on (-1 before).
+  readonly eggHeart: number;
+  readonly eggHearts: number;
+  readonly eggsBefore: number;
   readonly hearts: number;
   readonly heartsLost: number;
   readonly held: readonly boolean[];

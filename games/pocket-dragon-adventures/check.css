@@ -1,0 +1,32 @@
+/* The check of a card, at the foot of the leaderboard: what its seal says, green where it is real and red where it is not (and in words). */
+.board-card .check-said {
+  padding: 0.6rem 0.85rem;
+  border: 0.125rem solid var(--gold);
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 0.06);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.check-said[data-real="true"] {
+  border-color: #5be08a;
+}
+.check-said[data-real="false"] {
+  border-color: #ff7a6a;
+}
+.check-said[hidden],
+.check-code[hidden] {
+  display: none;
+}
+.check-code {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 0.125rem solid var(--gold);
+  border-radius: 0.6rem;
+  background: #0b0710;
+  color: var(--cream);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  text-transform: uppercase;
+}

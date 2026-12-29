@@ -69,10 +69,28 @@ export function isDelayed(input: {
   );
 }
 
-// When a transaction was first sent, after a change: the time it had, or `at` when this change is the one that brings the network's
-// id for it. Later changes (observations) never move it, so a wait is counted from the send and not from the latest news.
-export const sentAtAfter = (
-  held: Date | null,
-  change: { readonly transactionId?: string | undefined },
+// What a change leaves a record holding of its send: the network's id for the transaction, and when it was first given. Later changes
+// (observations) never move that time, so a wait is counted from the send and not from the latest news. A refused transaction holds
+// neither (the tables say so), even one followed by id until then: there is nothing on the network to follow.
+export function sendAfter(
+  held: {
+    readonly broadcastAt: Date | null;
+    readonly transactionId: string | null;
+  },
+  change: {
+    readonly state: string;
+    readonly transactionId?: string | undefined;
+  },
   at: Date,
-): Date | null => held ?? (change.transactionId === undefined ? null : at);
+): {
+  readonly broadcastAt: Date | null;
+  readonly transactionId: string | null;
+} {
+  if (change.state === "broadcast_rejected")
+    return { broadcastAt: null, transactionId: null };
+  return {
+    broadcastAt:
+      held.broadcastAt ?? (change.transactionId === undefined ? null : at),
+    transactionId: change.transactionId ?? held.transactionId,
+  };
+}

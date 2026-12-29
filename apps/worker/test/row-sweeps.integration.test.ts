@@ -52,7 +52,6 @@ describe("removing finished rows through the real worker and database", () => {
       rowSweepLimits: {
         batchSize: 10,
         contactCodeRetentionMs: hour,
-        deliveredOutboxRetentionMs: 7 * 24 * hour,
       },
     });
     const stop = new AbortController();

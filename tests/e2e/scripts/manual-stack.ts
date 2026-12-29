@@ -38,8 +38,8 @@ import {
   seedOnce,
 } from "./stack-setup.ts";
 
-// Runs the whole product locally for a person to drive by hand: PostgreSQL, local S3, the worker, a
-// self-hosted Inngest, and the web server, with the same users the browser tests use. The database and the
+// Runs the whole product locally for a person to drive by hand: PostgreSQL, local S3, the worker and
+// the web server, with the same users the browser tests use. The database and the
 // storage are kept between runs (Docker volumes), so what was done in them, such as a template published on
 // a real test network, is still there next time. `pnpm stack --fresh` deletes them first, after asking.
 // Stops everything when interrupted. Start it with `pnpm stack` from the repository root.

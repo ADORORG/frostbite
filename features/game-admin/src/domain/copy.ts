@@ -1,4 +1,10 @@
-import { plainTransactionLabel } from "@frostbite/feature-chain-status/transaction";
+import {
+  plainTransactionLabel,
+  showsDelayed as delayedShows,
+  transactionWords,
+  type StageWords,
+  type TransactionWording,
+} from "@frostbite/feature-chain-status/transaction";
 import {
   chainUnreachableWords,
   submitRefusalWords,
@@ -41,13 +47,6 @@ export const stateCopy: Readonly<
   },
 };
 
-// A step the platform tried to send but the network has not been seen to hold. It is not "sent": nothing says the network has it.
-const notConfirmedSentCopy = {
-  detail:
-    "The platform tried to send it and the network has not been seen to hold it, so it may not have arrived. It keeps looking and sending the same signed transaction again. If the network never has it, this ends as failed.",
-  label: "Not confirmed sent",
-} as const;
-
 // What a step in a waiting state says when it has waited longer than expected: more than an hour since it was sent, or the network's
 // records are far behind. It says so and says it has not failed, because it has not.
 const delayedCopy: Readonly<
@@ -65,19 +64,20 @@ const delayedCopy: Readonly<
   },
 };
 
-// Whether to say a step is delayed: only while it is in a waiting state, whatever else the flag says.
+// What staff are told at each stage of a step.
+const stepWording: TransactionWording = {
+  delayed: delayedCopy,
+  stages: stateCopy,
+};
+
 export const showsDelayed = (
   step: Pick<GameAdminStep, "delayed" | "state">,
-): boolean => step.delayed && delayedCopy[step.state] !== undefined;
+): boolean => delayedShows(stepWording, { ...step, stage: step.state });
 
-// The words for a step as it stands now: its state's, or the delayed ones while it is waiting longer than expected.
+// The words for a step as it stands now.
 export const stepCopy = (
   step: Pick<GameAdminStep, "delayed" | "state" | "unconfirmedSend">,
-): { detail: string; label: string } =>
-  step.unconfirmedSend && step.state === "pending"
-    ? notConfirmedSentCopy
-    : ((showsDelayed(step) ? delayedCopy[step.state] : undefined) ??
-      stateCopy[step.state]);
+): StageWords => transactionWords(stepWording, { ...step, stage: step.state });
 
 // The colour a state's badge takes: waiting on you is yellow, waiting on the network is cyan, done is mint, stopped is red or pink.
 export const stateTone: Readonly<Record<GameAdminStepState, ArcadeTone>> = {
@@ -195,10 +195,6 @@ export const transactionRoleLabel: Readonly<
   reveal: "Reveal transaction",
   transaction: plainTransactionLabel,
 };
-
-// Said while a sent step has not been seen on the network: it may not have arrived, and the platform is looking again.
-export const unconfirmedSendCopy =
-  "Sent, but the network has not been seen to hold it yet, so it may not have arrived. The platform looks again and sends the same signed transaction again, which is safe. Check the ids below on the explorer.";
 
 export const noSignerCopy =
   "This version has no wallet connection that signs administration steps. Sign the transaction below with a wallet you trust, and paste the signed result.";

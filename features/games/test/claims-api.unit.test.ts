@@ -24,6 +24,7 @@ const wire = {
   },
   toSign: null,
   transactionId: "abc",
+  unconfirmedSend: false,
 };
 const transaction = {
   chain: "simnet:one",

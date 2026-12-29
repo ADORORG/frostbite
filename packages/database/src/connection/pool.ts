@@ -7,7 +7,7 @@ export type DatabasePool = Pool;
 export function toPoolConfig(
   environment: DatabaseEnvironment,
   connectionString = environment.DATABASE_URL,
-): PoolConfig {
+): PoolConfig & { readonly connectionString: string } {
   const ssl =
     environment.DATABASE_SSL_MODE === "disable"
       ? false

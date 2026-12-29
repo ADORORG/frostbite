@@ -15,8 +15,15 @@ const record: RunRecord = {
   verifierVersion: 1,
 };
 
+// The handlers the game registered for the platform's events, to be called as the platform would.
+const listeners = new Map<string, () => void>();
+
 function client(overrides: Record<string, unknown> = {}) {
   return {
+    on: vi.fn((name: string, handler: () => void) => {
+      listeners.set(name, handler);
+      return () => listeners.delete(name);
+    }),
     milestones: {
       list: vi.fn(async () => [milestone("a"), milestone("b")]),
       unlock: vi.fn(async () => ({ status: "unlocked" })),
@@ -55,6 +62,19 @@ describe("reporting milestones", () => {
     await Promise.resolve();
     play.report("a");
     expect(unlock).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells the platform again of a milestone it already reported once the player has changed", async () => {
+    const platform = client();
+    const play = await connectToPlatform(platform);
+    play.report("a");
+    play.report("a");
+    listeners.get("player.changed")?.();
+    play.report("a");
+    const { unlock } = (
+      platform as { milestones: { unlock: ReturnType<typeof vi.fn> } }
+    ).milestones;
+    expect(unlock.mock.calls).toEqual([["a"], ["a"]]);
   });
 
   it("reports nothing when the platform cannot say what is declared", async () => {

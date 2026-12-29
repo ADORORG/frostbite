@@ -26,7 +26,7 @@ describe("page frame", () => {
         markup,
       )?.[1];
     expect(section).toBe(
-      '<p class="arcade-eyebrow">Elsewhere</p><h1>Things</h1><p>What this page is for.</p><p>The page itself</p>',
+      '<p class="arcade-eyebrow">Elsewhere</p><h1>Things</h1><p class="arcade-section__intro">What this page is for.</p><p>The page itself</p>',
     );
   });
 

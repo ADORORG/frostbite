@@ -139,12 +139,21 @@ describe("sending a signed claim", () => {
       );
     expect(
       await refusing("bad-txns-inputs-missingorspent").broadcast(signed),
-    ).toEqual({ kind: "rejected", reason: "bad-txns-inputs-missingorspent" });
+    ).toEqual({
+      kind: "rejected",
+      mayBeSent: true,
+      reason: "bad-txns-inputs-missingorspent",
+    });
+    expect(await refusing("min relay fee not met").broadcast(signed)).toEqual({
+      kind: "rejected",
+      reason: "min relay fee not met",
+    });
     for (const message of [
       'sendrawtransaction RPC error: {"code":-27,"message":"Transaction already in block chain"}',
       "txn-already-in-mempool",
       "Transaction already in the mempool",
       "txn-already-known",
+      "Transaction outputs already in utxo set",
     ]) {
       expect(await refusing(message).broadcast(signed), message).toMatchObject({
         kind: "accepted",

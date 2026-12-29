@@ -1,6 +1,7 @@
 // Reads the jobs and their `run:` steps out of .github/workflows/ci.yml, so `pnpm ci:local` runs what CI runs and cannot drift from it.
 // Only the shapes the workflow uses are understood: job ids at two spaces, `needs`, a `matrix` with one `shard: [..]` list, steps that are
-// `- name:` with a one-line `run:` or a `run: |` block. Anything else is left out, and the unit test reads the real workflow.
+// `- name:` with a one-line `run:` or a `run: |` block. A folded `run: >` block is refused: read as one line it is the shell command `>-`,
+// which succeeds and does nothing. Anything else is left out, and the unit test reads the real workflow.
 export interface CiStep {
   readonly name: string;
   readonly run: string;
@@ -48,6 +49,10 @@ export function parseCiJobs(workflow: string): readonly CiJob[] {
       continue;
     }
     if (step === undefined) continue;
+    if (/^ {8}run:\s*>/.test(line))
+      throw new Error(
+        `Job ${job.id}, step "${step.name}": write run: on one line or as a | block, not as a folded > block.`,
+      );
     const single = /^ {8}run:\s*(?!\|)(\S.*?)\s*$/.exec(line)?.[1];
     if (single !== undefined) step.run = single;
     if (/^ {8}run:\s*\|\s*$/.test(line)) {

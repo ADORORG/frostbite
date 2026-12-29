@@ -6,6 +6,7 @@ import {
   errorReportingStubOrigin,
 } from "./src/ingest-stub.ts";
 import { resolveE2EServerConfig } from "./src/server-config.ts";
+import { testSupportAddress } from "./src/support-settings.ts";
 
 const { baseURL, port: serverPort } = resolveE2EServerConfig(
   process.env.E2E_BASE_URL,
@@ -82,6 +83,7 @@ export default defineConfig({
       ERROR_REPORTING_INGEST_ORIGIN: errorReportingStubOrigin,
       HOSTNAME: "127.0.0.1",
       PORT: serverPort,
+      SUPPORT_BITCOIN_ADDRESS: testSupportAddress,
     },
     reuseExistingServer: false,
     url: baseURL,
