@@ -20,11 +20,8 @@ export const qualities: readonly Quality[] = [
   { amount: 1, bloom: true, pixels: 2, samples: 4, shadows: 2_048 },
 ];
 
-// Where a machine starts: the top for a desktop, a step down for a touch screen, the bottom in software.
-export function startingQuality(touch: boolean, software: boolean): number {
-  if (software) return 0;
-  return touch ? 1 : 2;
-}
+// Where a machine starts: near the top for a desktop, a step down for a touch screen.
+export const startingQuality = (touch: boolean): number => (touch ? 1 : 2);
 
 // Frame times in, a step up or down out: two seconds of slow frames step down, ten seconds of quick ones step up, though never back to a
 // step it had to come down from: every change makes the picture's surfaces ready again, which is a stop the player sees.
@@ -70,14 +67,15 @@ export const qualityAt = (step: number): Quality =>
     shadows: 0,
   };
 
-// Whether the picture is drawn in software (SwiftShader, llvmpipe, the basic render driver), by what the graphics context says it runs
-// on: then the page starts on the lightest quality step.
+// What a graphics context says it runs on.
 interface Describes {
   getExtension(
     name: "WEBGL_debug_renderer_info",
   ): { readonly UNMASKED_RENDERER_WEBGL: number } | null;
   getParameter(name: number): unknown;
 }
+
+// Whether that is the processor (SwiftShader, llvmpipe, the basic render driver) and not a graphics card.
 export function isSoftware(context: Describes): boolean {
   try {
     const info = context.getExtension("WEBGL_debug_renderer_info");
@@ -85,8 +83,20 @@ export function isSoftware(context: Describes): boolean {
       info === null
         ? ""
         : String(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
-    return /swiftshader|llvmpipe|software|basic render/i.test(name);
+    return /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i.test(
+      name,
+    );
   } catch {
     return false;
   }
+}
+
+// The same of this browser, asked on a canvas of its own: the page's screen can be drawn on in one way only, so it is not touched until
+// the way is known.
+export function drawnInSoftware(page: Document): boolean {
+  const context = page.createElement("canvas").getContext("webgl2");
+  if (context === null) return false;
+  const software = isSoftware(context);
+  context.getExtension("WEBGL_lose_context")?.loseContext();
+  return software;
 }

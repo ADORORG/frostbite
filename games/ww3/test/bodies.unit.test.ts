@@ -4,11 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { roster } from "../src/roster/index.ts";
 import { createAnimator } from "../src/view/body/animate.ts";
 import { poses } from "../src/view/body/poses.ts";
+import { statureOf } from "../src/view/body/stature.ts";
 import { createBody } from "../src/view/real/body.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
-// Every wrestler on the roster built as a body (each species, head, hair, hat, outfit and held thing), with heights from three feet to
-// six, then put through every pose there is with the small motions of life running under it.
+// Wrestlers built as bodies (each species, head, hair, hat, outfit and held thing), with heights from three feet to six, then one put
+// through every pose there is with the small motions of life running under it.
 
 let remove = (): void => undefined;
 beforeAll(() => {
@@ -18,21 +19,48 @@ afterAll(() => remove());
 
 const poseNames = [...poses.keys()];
 
+// As few of the roster as have, between them, one of everything a look can be made of. (All 259 are a minute's work on CI's machine, and
+// no more of the code runs for them.)
+const seen = new Set<string>();
+const ofEveryKind = roster.filter(({ look }) => {
+  const { body, bottom, extra, face, gear, hair, species, top } = look;
+  const fresh = Object.entries({
+    body,
+    bottom,
+    extra,
+    face,
+    gear,
+    hair,
+    species,
+    top,
+  })
+    .map(([part, kind]) => `${part} ${kind}`)
+    .filter((kind) => !seen.has(kind));
+  for (const kind of fresh) seen.add(kind);
+  return fresh.length > 0;
+});
+
 describe("the bodies", () => {
-  it("builds every wrestler, from three feet to six, and lets each one go again", () => {
-    const heights: number[] = [];
-    for (const wrestler of roster) {
+  it("builds one of every kind of species, build, hair, gear, clothes, extra and face, and lets each one go again", () => {
+    expect(ofEveryKind.length).toBeLessThan(80);
+    for (const wrestler of ofEveryKind) {
       const body = createBody(wrestler, {
         amount: 0.25,
         bling: wrestler.fighter.index % 6,
         detail: 2.4,
       });
-      heights.push(body.stature.scale);
       expect(body.bones.length).toBeGreaterThan(40);
       body.dispose();
     }
+  }, 120_000);
+
+  it("has everybody between three feet and six", () => {
+    const heights = roster.map(
+      ({ fighter, look }) =>
+        statureOf(look, fighter.weight, fighter.index).scale,
+    );
     expect(Math.max(...heights) / Math.min(...heights)).toBeGreaterThan(1.6);
-  }, 90_000);
+  });
 
   it("strikes every pose, walking, lying, flying and spinning, with every face", () => {
     const wrestler = roster[7];

@@ -186,9 +186,8 @@ describe("the sound", () => {
 
 describe("the quality ladder", () => {
   it("starts by the machine, steps down on slow frames and up on quick ones", () => {
-    expect(startingQuality(false, true)).toBe(0);
-    expect(startingQuality(true, false)).toBe(1);
-    expect(startingQuality(false, false)).toBe(2);
+    expect(startingQuality(true)).toBe(1);
+    expect(startingQuality(false)).toBe(2);
     const ladder = createLadder(2);
     for (let frame = 0; frame < 200; frame += 1) ladder.frame(60);
     expect(ladder.step()).toBeLessThan(2);

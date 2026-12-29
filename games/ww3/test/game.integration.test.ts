@@ -48,11 +48,22 @@ const useLabel = (window: GameWindow): string =>
   window.document.querySelector(".explore .use")?.textContent ?? "";
 
 describe("WW3, bundled and run against a simulated platform", () => {
-  it("connects, says it cannot draw in 3D here, and opens on the credits with the milestone tray", async () => {
+  it("connects, says it cannot draw in 3D here, waits for the first press, and opens on the credits with a run in progress", async () => {
     const { window } = await play();
     await settle(200);
+    // Nothing moves on by itself, no run is in progress, and the panels stay out of the way until the opening is over.
+    const off = (id: string) => byId(window, id)?.hasAttribute("disabled");
+    expect(byId(window, "ui")?.textContent).toBe("");
+    expect(off("pause")).toBe(true);
+    expect(byId(window, "arena")?.className).toContain("quiet");
+    expect(off("start")).toBe(false);
+    byId(window, "start")?.dispatchEvent(new window.MouseEvent("click"));
+    await settle(200);
+    expect(off("pause")).toBe(false);
+    expect(off("start")).toBe(true);
+    expect(byId(window, "arena")?.className).toContain("quiet");
+    expect(byId(window, "money")?.hidden).toBe(true);
     expect(byId(window, "status")?.textContent).toBe("Connected.");
-    expect(byId(window, "start")?.hasAttribute("disabled")).toBe(false);
     expect(byId(window, "note")?.textContent).toMatch(/3D/);
     expect(byId(window, "ui")?.textContent).toContain(openingWords.presents);
     expect(byId(window, "badges")?.textContent).toContain("/40");
@@ -69,7 +80,10 @@ describe("WW3, bundled and run against a simulated platform", () => {
       );
     enter();
     await settle(150);
+    enter();
+    await settle(150);
     expect(byId(window, "ui")?.textContent).toContain("The Fate Gate");
+    expect(byId(window, "arena")?.className).not.toContain("quiet");
     expect(click(window, /^Let fate choose$/)).toBe(true);
     await settle(400);
     expect(byId(window, "ui")?.textContent).toMatch(/Fate chose/);
@@ -99,7 +113,7 @@ describe("WW3, bundled and run against a simulated platform", () => {
         window,
         [],
         () => useLabel(window).startsWith("Dance Studio"),
-        20_000,
+        50_000,
       ),
     ).toBe(true);
     enter();
@@ -107,13 +121,24 @@ describe("WW3, bundled and run against a simulated platform", () => {
     expect(click(window, /^Walk the runway$/)).toBe(true);
     await settle(400);
     expect(byId(window, "ui")?.textContent).not.toContain("Go home");
-  }, 40_000);
+  }, 100_000);
 
   it("keeps the world feed going beside the arena", async () => {
     const { window } = await play();
-    await settle(3_500);
-    expect(
-      byId(window, "world")?.querySelectorAll(".world-item").length,
-    ).toBeGreaterThan(0);
+    await settle(200);
+    // Not before the first press, nor over the opening.
+    const items = () =>
+      byId(window, "world")?.querySelectorAll(".world-item").length;
+    const enter = (): boolean =>
+      window.dispatchEvent(
+        new window.KeyboardEvent("keydown", { code: "Enter" }),
+      );
+    expect(items()).toBe(0);
+    enter();
+    await settle(200);
+    expect(items()).toBe(0);
+    enter();
+    await settle(400);
+    expect(items()).toBeGreaterThan(0);
   });
 });

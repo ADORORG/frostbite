@@ -98,19 +98,26 @@ function streets(ink: CanvasRenderingContext2D): void {
   ink.restore();
 }
 
-let made: HTMLCanvasElement | null | undefined;
-function island(): HTMLCanvasElement | null {
-  if (made !== undefined) return made;
+// The land painted once (a dot a metre), and the whole island over it `detail` dots to a metre, once for each.
+const made = new Map<number, HTMLCanvasElement | null>();
+function island(detail: number): HTMLCanvasElement | null {
+  const known = made.get(detail);
+  if (known !== undefined) return known;
   const canvas = document.createElement("canvas");
-  canvas.width = wide;
-  canvas.height = deep;
+  canvas.width = wide * detail;
+  canvas.height = deep * detail;
   const ink = canvas.getContext("2d");
-  made = ink === null ? null : canvas;
-  if (ink !== null) {
-    shade(ink);
-    streets(ink);
-  }
-  return made;
+  made.set(detail, ink === null ? null : canvas);
+  if (ink === null) return null;
+  const land = document.createElement("canvas");
+  land.width = wide;
+  land.height = deep;
+  const under = land.getContext("2d");
+  if (under !== null) shade(under);
+  ink.scale(detail, detail);
+  ink.drawImage(land, 0, 0);
+  streets(ink);
+  return canvas;
 }
 
 // Lays the island under a map `size` across, `scale` of its dots to a metre, the point (x, z) in its middle.
@@ -120,8 +127,9 @@ export function layIsland(
   scale: number,
   x: number,
   z: number,
+  detail = 1,
 ): void {
-  const picture = island();
+  const picture = island(detail);
   if (picture === null) return;
   ink.drawImage(
     picture,

@@ -14,7 +14,7 @@ import type { Hud } from "./ui/hud.ts";
 import { drillPresses, matchPresses, type Presses } from "./ui/presses.ts";
 import { beltsOn, blingOn, roadCard } from "./ui/road.ts";
 import { lengthOf, planOf } from "./view/entrance.ts";
-import type { Show } from "./view/show.ts";
+import type { Picture } from "./view/scene3.ts";
 
 // A run while it goes: the entrance before each match, the match or drill ticked thirty times a second while not paused (its events
 // landed on the show, called out on the HUD and heard), and between them the Road's cards and its places. The screens around a run
@@ -23,7 +23,7 @@ import type { Show } from "./view/show.ts";
 export interface AppOptions {
   readonly ui: HTMLElement;
   readonly hud: Hud;
-  readonly show: Show | null;
+  readonly show: Picture | null;
   readonly hands: Hands;
   readonly paused: () => boolean;
   readonly startRun: (
@@ -45,6 +45,7 @@ export interface AppOptions {
 }
 
 export type Screen =
+  | "waiting"
   | "opening"
   | "title"
   | "pick"

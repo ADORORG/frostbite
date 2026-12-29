@@ -57,6 +57,13 @@ h1 {
   font-size: 0.8rem;
   opacity: 0.85;
 }
+/* (The title and the note take room of their own size, not their words', so nothing beside them moves with what they say or in what font.) */
+.bar header {
+  flex: 1 1 15rem;
+}
+#note {
+  flex: 1;
+}
 .arena {
   position: relative;
   min-block-size: 0;
@@ -79,6 +86,14 @@ h1 {
 }
 #ui > * {
   pointer-events: auto;
+}
+/* What is put away is away, however its own rules lay it out. (`.money` keeps its place: `chaos.css`.) */
+main [hidden]:not(.money) {
+  display: none !important;
+}
+/* Before the first press, and through the opening, only the picture: no panel comes or goes as a run starts. */
+.arena.quiet > :is(.world, .badges, .stats-panel) {
+  display: none;
 }
 button {
   font: inherit;
@@ -106,6 +121,8 @@ button:focus-visible {
   display: flex;
   gap: 0.4rem;
   overflow-x: auto;
+  /* (Room for a line of them from the start, or the picture would shrink as the first was earned.) */
+  min-block-size: 1.7rem;
   margin: 0.2rem 0 0;
   padding: 0;
   list-style: none;

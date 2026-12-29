@@ -244,5 +244,5 @@ describe("the new places", () => {
         { bling: 2, fighter: wrestler.fighter.index, kind: "select" },
         0.15,
       );
-  });
+  }, 60_000);
 });

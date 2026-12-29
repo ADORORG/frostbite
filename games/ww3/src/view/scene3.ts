@@ -170,13 +170,17 @@ export type Scene3 =
       readonly outdoors?: boolean;
     };
 
-// The show itself (`show.ts`).
-export interface Show {
+// What the app asks of whatever draws the picture: the show in three dimensions (`show.ts`), or the flat one (`flat/show.ts`).
+export interface Picture {
   set(next: Scene3): void;
   // Moves everything on: `frac` is how far between the match's last tick and the next this frame falls.
   frame(dt: number, time: number, frac: number): void;
   // The last tick's events (as the rules code them), to land.
   land(events: readonly number[], match: MatchState): void;
+}
+
+// The show itself (`show.ts`).
+export interface Show extends Picture {
   // How bright a flash the frame should carry, 0 to 1, and its colour.
   flash(): readonly [number, readonly [number, number, number]];
   // How hard the fourth wall is cracked right now, 0 to 1.

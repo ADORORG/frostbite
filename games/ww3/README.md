@@ -7,6 +7,8 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
 
 ## What a player does
 
+- **The start.** A card says what the keys do and how to begin; nothing moves on until Enter (or a tap) puts it away, starts the run and,
+  with it, the opening and its music.
 - **The opening.** You fly through the ancient painted cave behind a magical spark, and the credits come out of the dark and past you:
   ADOR presents, then the top wrestlers, each posing on a rock beside the way in a strong light and two coloured ones, a trail of light
   and shadow behind them and their own music under it. One keeps their back turned; the **HUSS triplets** come last, together. A tap or
@@ -136,6 +138,11 @@ C). Number keys 1 to 9 pick a card's answers. Enter skips an entrance or fate's 
 and effects off and on. A gamepad's stick and pad move, A strikes, B grapples, X and Y are Special, Start pauses. A stick and buttons are
 on screen on every device. On a phone the game is the whole frame: held upright, the picture has the top and the controls the room under it.
 
+**With no graphics card** (a browser with no WebGL, or one drawing it on the processor) the game is drawn flat instead, on the same screen:
+the island from above, turned the way you look; rooms, the mountain and the rings; everybody in their own colours, posed by what they are
+doing. The rules, the places and the words are the same, and the page says why, and that hardware acceleration brings the 3D back. In 3D
+such a machine makes a frame or two a second and hears no key while each is made.
+
 ## Milestones (40, every one decided by replaying the run)
 
 Road (36): The Golden Invite, Finisher!, Tap Out, Kick Out at Two, Reversal, High-Flyer, Perfect Drill, Every Gym, Tag Champs, Mythic Art,
@@ -189,6 +196,8 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer (smoothed edges, never fewer pixels than the screen's) and `finish.ts` its light grade and flash; `takedown.ts` the take-down view in close on a pin.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.
+- `src/picture.ts`: which picture this machine gets, the show in three dimensions or the flat one (`src/view/flat/`), and what it does each
+  frame. `src/guide.ts`: the words of the start card. `src/app-exhibition.ts`: setting up an exhibition.
 - `src/main.ts`: joins the above to the page and the platform; `src/connect.ts` loads what the player saved, and again when the player changes.
 
 ## Fairness
@@ -206,7 +215,10 @@ as a player does: tapping the map across town, a store's counter, a spar, six da
 gym. The bots walk out on the beat for CAT WALK, climb Mt. WAGMI and spar until the top contender calls them out. The view is built and played in jsdom with a 2D context that draws
 nothing (and once in node with no document at all); the WebGL stage itself (`src/view/stage.ts`) needs a real graphics context, so it is
 left out of the coverage report and looked at in Chromium through the preview instead. The integration tests run the bundled page against
-a simulated platform, where it says it cannot draw in 3D and stays playable.
+a simulated platform, where it says it cannot draw in 3D and stays playable. `start.unit.test.ts` holds how a run begins, and
+`flat.unit.test.ts` the flat picture. The suite takes two workers and no more (`vitest.config.ts`), and no test is near its time limit, so it
+does not starve what runs beside it on CI. The platform's own browser tests (`tests/e2e`) run on machines with no graphics card, so they play
+the flat picture.
 
 ## Ownership
 

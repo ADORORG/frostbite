@@ -21,6 +21,10 @@
   pointer-events: none;
   transition: opacity 0.4s ease;
 }
+/* (Over a match the wrestlers' plates have that corner, but for a coin on its way in.) */
+.arena:has(.plate):not(:has(.reveal)) > .badges:not(.bump) {
+  opacity: 0;
+}
 .badges-coin {
   inline-size: 1.4rem;
   block-size: 1.4rem;

@@ -13,6 +13,11 @@ describe("the page's keys, pause and sound", () => {
     await settle(200);
     const press = (code: string) =>
       window.dispatchEvent(new window.KeyboardEvent("keydown", { code }));
+    // The first press starts the run; what follows is played from the opening.
+    press("KeyP");
+    expect(byId(window, "pause")?.textContent).toMatch(/pause/i);
+    press("Enter");
+    await settle(100);
     return { audio, press, stored, window };
   };
 

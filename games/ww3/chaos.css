@@ -12,8 +12,25 @@
     700 0.95rem/1.2 ui-monospace,
     monospace;
 }
+/* (Out of sight until there is money, but its place is kept, and it is as wide folded as open, so nothing beside it moves.) */
+@media not (pointer: coarse) {
+  .money {
+    box-sizing: border-box;
+    inline-size: 11.5rem;
+    justify-content: end;
+  }
+}
+.money[hidden] {
+  visibility: hidden;
+}
 .money .fold {
   color: inherit;
+}
+@media (pointer: coarse) {
+  .money .fold {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
 }
 .money.folded .money-amount {
   display: none;

@@ -23,8 +23,7 @@ export const words = {
   controls:
     "Move: arrows or WASD · Strike: J · Grapple: K · Special: L · Pause: P",
   touch: "Drag the pad to move; tap the three buttons to fight.",
-  noWebgl:
-    "This browser cannot draw the arena in 3D, so the match is called on the card instead.",
+  flat: "No graphics card here, so WW3 is drawn flat. For 3D, turn on hardware acceleration.",
   stats: ["Power", "Speed", "Technique", "Toughness", "Charisma"],
   weights: [
     "Cruiserweight",

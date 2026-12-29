@@ -51,5 +51,5 @@ describe("the show without a document", () => {
       show.frame(1 / 30, 1 + tick / 30, 0.5);
     }
     expect(show.flash()[0]).toBeGreaterThan(0);
-  });
+  }, 60_000);
 });

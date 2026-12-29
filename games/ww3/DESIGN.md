@@ -185,7 +185,8 @@ them. The way then opens on the gate. A man walks out of the cave as the doors c
 TIME), raises a device in one hand (7 s), the spark strikes it (8.1 s), and the doors wake (9 to 12 s): energy up the seams of the wood,
 along the straps, into the lions' eyes and the seal and up to the crown, and the 21 symbols come to life up the left pillar, over the
 arch and down the right. The device then throws up the hologram as the title fades (12.4 s) and the camera eases down to it (14.4 s).
-Any key skips (Enter only skips, so nobody asks fate by mistake), and a later visit starts ready.
+Any key skips (Enter only skips, so nobody asks fate by mistake), and a later visit starts ready. The run is asked of the platform on the
+player's first press, before the credits, and waits at the gate for fate.
 
 The doors are timber leaves in old gold and iron: vine-worked straps with studs, a plate and a lion's mask with a ring for each handle, a
 great seal across the meeting of the leaves, knots at the corners, a hoop of beads and a crown over the top, all modelled in Blender for

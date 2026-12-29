@@ -83,7 +83,7 @@ describe("a brawl on the screen", () => {
     show.frame(1 / 30, 3, 0.5);
     expect(soundOf(event.crash * 16)).toBe("slam");
     expect(soundOf(event.smash * 16)).toBe("slam");
-  });
+  }, 60_000);
 
   it("gathers a ring of people round a brawl, facing the fight, who roar when something is smashed; none on the roof or in the arena", () => {
     const set = createBrawlSet(

@@ -14,6 +14,14 @@
     order: 2;
     margin: 0;
   }
+  /* (Light on dark, as the sound's two are.) */
+  :root body main .actions #pause {
+    border-color: var(--cream);
+    color: var(--cream);
+  }
+  :root body main .bar header {
+    flex: none;
+  }
   .badges {
     inset-block-start: 3rem;
   }
@@ -42,6 +50,10 @@
   .gate.holo {
     margin-block-start: 2.6rem;
   }
+  /* (Between the way out and the icons.) */
+  .plates {
+    padding-inline: 3.75rem 10rem;
+  }
 }
 @media (pointer: coarse) and (orientation: portrait) {
   .arena.stage {
@@ -53,7 +65,8 @@
     block-size: var(--high);
     margin-block-start: var(--top);
   }
-  .arena #ui {
+  .arena #ui,
+  .arena .hud {
     inset-block-start: var(--top);
   }
   #ui > .opening,

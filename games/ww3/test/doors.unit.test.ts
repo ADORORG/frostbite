@@ -227,6 +227,25 @@ describe("the panels folding themselves away", () => {
     expect(panel.classList.contains("folded")).toBe(true);
     vi.useRealTimers();
   });
+
+  it("does not fold while it is out of sight, so that nothing changes just as a run begins on a slow machine", () => {
+    vi.useFakeTimers();
+    const arena = document.createElement("div");
+    const panel = document.createElement("aside");
+    arena.append(panel);
+    arena.className = "quiet";
+    foldable(panel, "LIVE");
+    vi.advanceTimersByTime(foldAfter * 3);
+    expect(panel.classList.contains("folded")).toBe(false);
+    arena.className = "";
+    panel.hidden = true;
+    vi.advanceTimersByTime(foldAfter * 3);
+    expect(panel.classList.contains("folded")).toBe(false);
+    panel.hidden = false;
+    vi.advanceTimersByTime(foldAfter);
+    expect(panel.classList.contains("folded")).toBe(true);
+    vi.useRealTimers();
+  });
 });
 
 describe("the turn round a district", () => {

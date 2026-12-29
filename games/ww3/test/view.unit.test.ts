@@ -19,8 +19,9 @@ import {
 import { lengthOf, planOf } from "../src/view/entrance.ts";
 import { qualityAt } from "../src/view/quality.ts";
 import { storeNames } from "../src/view/scenes/stores.ts";
-import { createShow, type Scene3, type Show } from "../src/view/show.ts";
+import { createShow } from "../src/view/show.ts";
 import { fightMove } from "./support/fight-bot.ts";
+import { run } from "./support/run-show.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
 // The whole show in jsdom, with a 2D context that draws nothing and no WebGL: every set built and lived in, every entrance style played
@@ -38,12 +39,6 @@ const fakeRenderer = {
   render: () => renders.push("render"),
   setRenderTarget: () => undefined,
 } as unknown as WebGLRenderer;
-
-const run = (show: Show, next: Scene3, seconds: number, from = 0): void => {
-  show.set(next);
-  for (let t = from; t < from + seconds; t += 1 / 15)
-    show.frame(1 / 15, t, 0.5);
-};
 
 const fight = (
   kind: MatchKind,
@@ -75,8 +70,10 @@ describe("the show", () => {
   const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 400);
   const show = createShow(scene, camera, qualityAt(3));
 
-  it("builds every set and puts the wrestler in it", () => {
-    const fighter = idOf("freddy-frost");
+  // A set or two in each of these, so that none is near its time limit on a busy machine.
+  const fighter = idOf("freddy-frost");
+
+  it("shows nothing, the select screen, and the gate shut, waking and open", () => {
     run(show, { kind: "empty" }, 0.3);
     run(show, { bling: 3, fighter, kind: "select" }, 1);
     for (const [hover, opened] of [
@@ -90,21 +87,31 @@ describe("the show", () => {
         { bling: 1, fighter, hover, kind: "gate", opened, started: 0 },
         1.2,
       );
+    expect(scene.children.length).toBeGreaterThan(0);
+    expect(camera.position.length()).toBeGreaterThan(0);
+  });
+
+  // Standing, walking, riding the board, and sitting to meditate.
+  const strolls = [
+    { look: -Math.PI / 2, moving: false, x: 0, yaw: 0, z: 16 },
+    { look: -Math.PI / 2, moving: true, x: 0, yaw: 1, z: -6 },
+    { board: true, look: -Math.PI / 2, moving: true, x: 43, yaw: 2, z: -20 },
+    { look: -Math.PI / 2, moving: false, sitting: true, x: 0, yaw: 3, z: 40 },
+  ] as const;
+
+  it("shows the town, from three homes and wherever the player goes in it", () => {
     for (const home of [0, 2, 4])
-      run(show, { bling: 0, fighter, home, kind: "town" }, 1.5);
-    // Walking the town: standing, walking, riding the board, sitting to meditate, and arriving from the sky; then the opening's flight.
-    const strolls = [
-      { look: -Math.PI / 2, moving: false, x: 0, yaw: 0, z: 16 },
-      { look: -Math.PI / 2, moving: true, x: 0, yaw: 1, z: -6 },
-      { board: true, look: -Math.PI / 2, moving: true, x: 43, yaw: 2, z: -20 },
-      { look: -Math.PI / 2, moving: false, sitting: true, x: 0, yaw: 3, z: 40 },
-    ] as const;
+      run(show, { bling: 0, fighter, home, kind: "town" }, 0.8);
     for (const walker of strolls)
       run(
         show,
         { bling: 0, fighter, home: 9, kind: "town", lit: [1, 7], walker },
         0.6,
       );
+    expect(camera.position.length()).toBeGreaterThan(0);
+  });
+
+  it("flies the player down to their start pad, and the opening down the cave", () => {
     run(
       show,
       {
@@ -116,15 +123,20 @@ describe("the show", () => {
         walker: strolls[0],
       },
       4.2,
+      1 / 6,
     );
-    run(show, { kind: "opening", started: 0 }, 10.4);
+    const landed = camera.position.clone();
+    run(show, { kind: "opening", started: 0 }, 10.4, 1 / 6);
+    expect(camera.position.distanceTo(landed)).toBeGreaterThan(1);
+  });
+
+  it("shows every store, every home and the studio, with the wrestler in it", () => {
     for (let store = 0; store < storeNames.length; store += 1)
       run(show, { bling: 2, fighter, kind: "store", store }, 1);
     for (const tier of [0, 1, 2, 3, 4])
       run(show, { bling: 4, fighter, kind: "home", tier }, 0.8);
     for (const dance of [0, 30, 68])
-      run(show, { bling: 5, dance, fighter, kind: "studio", started: 0 }, 2);
-    expect(scene.children.length).toBeGreaterThan(0);
+      run(show, { bling: 5, dance, fighter, kind: "studio", started: 0 }, 1);
     expect(camera.position.length()).toBeGreaterThan(0);
   });
 

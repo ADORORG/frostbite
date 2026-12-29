@@ -65,7 +65,10 @@ const icons: Readonly<Record<Front["kind"], readonly string[]>> = {
   store: ["☕", "🕹", "💎", "📼", "🔑"],
   trail: ["⛰"],
 };
-const tints: Readonly<Record<Front["kind"], string>> = {
+// The mark at a front's door, and the colour behind it.
+export const markFor = (front: Front): string =>
+  icons[front.kind][front.which] ?? "🏠";
+export const tints: Readonly<Record<Front["kind"], string>> = {
   gym: "#8a3a3a",
   home: "#8a6a2a",
   metro: "#2a5a8a",
@@ -129,7 +132,7 @@ export function createMinimap(): Minimap {
             ink.lineWidth = 2.5;
             ink.stroke();
           }
-          ink.fillText(icons[front.kind][front.which] ?? "🏠", ax(dx), az(dz));
+          ink.fillText(markFor(front), ax(dx), az(dz));
         });
         ink.fillStyle = "#efe3c8";
         for (const [nx, nz] of neighbourSpots) {

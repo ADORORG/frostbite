@@ -1,12 +1,17 @@
 import { setUpSound } from "@frostbite/game-sdk/audio/setup";
 import { createGameClient } from "@frostbite/game-sdk/client";
+import { createGuideLayer } from "@frostbite/game-sdk/guide-layer";
 import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
 import { sendRun, type PlatformPlay } from "@frostbite/game-sdk/play";
+import { isTouchScreen } from "@frostbite/game-sdk/touch";
+import { attachTapToStart } from "@frostbite/game-sdk/touch-start";
 
 import { createApp } from "./app.ts";
 import { effects, themeTrack, track } from "./audio.ts";
 import { connect } from "./connect.ts";
 import { createHands } from "./controls.ts";
+import { guide } from "./guide.ts";
+import { createPicture } from "./picture.ts";
 import { freshSave, plain, savedWith, type Saved } from "./progress.ts";
 import { roster } from "./roster/index.ts";
 import { milestoneIds } from "./rules/road/flags.ts";
@@ -18,15 +23,6 @@ import { foldable, smallScreen } from "./ui/fold.ts";
 import { createWorldFeed } from "./ui/world.ts";
 import { blingOn } from "./ui/road.ts";
 import { words } from "./ui/words.ts";
-import {
-  createLadder,
-  isSoftware,
-  qualityAt,
-  startingQuality,
-} from "./view/quality.ts";
-import { createShow, type Show } from "./view/show.ts";
-import { createStage } from "./view/stage.ts";
-import { sparkleTime } from "./view/clay.ts";
 import { frameSeconds } from "./pace.ts";
 
 // The page of the game: it draws, it plays, and it asks the platform to remember. It saves nothing itself and asks nothing of the
@@ -73,7 +69,6 @@ money.replaceChildren(
 );
 const receipt = element("receipt", "aside");
 const history = element("history", "ol");
-const crack = element("crack", "div");
 const world = createWorldFeed(element("world", "aside"), Math.random);
 const badges = createBadges(arena, milestoneIds.length);
 
@@ -93,21 +88,10 @@ const sound = setUpSound({
   track,
 });
 
-const touch =
-  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-const ladder = createLadder(startingQuality(touch, false));
-const stage = createStage(canvas, qualityAt(ladder.step()));
-if (stage !== null && isSoftware(stage.renderer.getContext()))
-  stage.apply(qualityAt(0));
-const show: Show | null =
-  stage === null
-    ? null
-    : createShow(
-        stage.scene,
-        stage.camera,
-        qualityAt(stage === null ? 0 : ladder.step()),
-      );
-if (stage === null) note.textContent = words.noWebgl;
+// (Made before the platform is joined, so that once the page says it is connected it answers at once.)
+const picture = createPicture(canvas, element("crack", "div"), isTouchScreen());
+if (picture.flat) note.textContent = words.flat;
+const layer = createGuideLayer(canvas);
 const hud = createHud();
 ui.after(hud.root);
 
@@ -134,8 +118,8 @@ const receipts = createReceipts(
 );
 const hands = createHands(window, {
   menu: (key) => {
-    if (key === "pause") pause.toggle();
-    else app.key(key);
+    if (key !== "pause") app.key(key);
+    else if (app.standing().running) pause.toggle();
   },
   press: (button) => app.press(button),
 });
@@ -157,10 +141,7 @@ const app = createApp({
     badges.earn(id, titles.get(id) ?? id);
     play?.report(id);
   },
-  face(fighter, into) {
-    if (stage !== null && show !== null)
-      show.face(stage.renderer, fighter, into);
-  },
+  face: picture.face,
   async finishRun(session, runId) {
     const road = session.road();
     if (road !== null) {
@@ -182,7 +163,7 @@ const app = createApp({
   hud,
   legends: () => saved.legends,
   money(road, time, live) {
-    world.update(time, !live);
+    world.update(time, !live && !app.standing().quiet);
     money.hidden = road === null;
     history.hidden = road === null || !txOpen;
     amount.textContent = road === null ? "" : road.dun.toLocaleString("en-US");
@@ -197,7 +178,7 @@ const app = createApp({
   paused: () => pause.paused(),
   random: Math.random,
   sfx: (name) => sound.sfx(name),
-  show,
+  show: picture.show,
   async startRun() {
     earnedNow.length = 0;
     listEarned([]);
@@ -215,11 +196,31 @@ pause.subscribe((paused) => {
 });
 pauseButton.addEventListener("click", () => pause.toggle());
 startButton.addEventListener("click", () => app.key("enter"));
+attachTapToStart(canvas, startButton);
+
+// What is round the picture, kept to where the game stands: the card that says how to begin, Start while a run can begin and Pause exactly
+// while one is on, and the panels out of the way until the opening is over (so nothing a thumb is on moves as it starts).
+let joined = false;
+let stood = "";
+function stand(): void {
+  const now = app.standing();
+  const next = `${JSON.stringify(now)}${String(joined)}`;
+  if (next === stood) return;
+  stood = next;
+  layer.show(now.waiting ? guide : null);
+  arena.classList.toggle("quiet", now.quiet);
+  // (Said while there is nothing else to read, and out of the way of the controls after.)
+  if (!now.quiet && note.textContent === words.flat) note.textContent = "";
+  startButton.disabled = !joined || !now.startable;
+  pauseButton.disabled = !now.running;
+  if (!now.running) pause.set(false);
+}
 
 function fit(): void {
-  const width = Math.max(320, canvas.clientWidth);
-  const height = Math.max(180, canvas.clientHeight);
-  stage?.resize(width, height);
+  picture.resize(
+    Math.max(320, canvas.clientWidth),
+    Math.max(180, canvas.clientHeight),
+  );
 }
 window.addEventListener("resize", fit);
 fit();
@@ -241,25 +242,13 @@ function draw(now: number): void {
   const dt = frameSeconds(now, last);
   last = now;
   const time = now / 1_000;
-  if (stage !== null) {
-    const step = ladder.frame(dt * 1_000);
-    if (step !== ladder.step()) stage.apply(qualityAt(step));
-  }
   hands.poll();
   app.frame(dt, time);
-  sparkleTime.value = time;
-  if (stage !== null && show !== null) {
-    const [flash, colour] = show.flash();
-    show.warm(stage.renderer);
-    show.prerender(stage.renderer);
-    stage.render(time, flash, colour);
-    // The fourth wall, cracked by a wrestler who grabbed the camera.
-    const cracked = show.crack();
-    crack.hidden = cracked <= 0;
-    crack.style.opacity = cracked.toFixed(2);
-  }
+  picture.finish(dt, time);
+  stand();
 }
 
+stand();
 requestAnimationFrame(frame);
 void connect(client, {
   adopt: (next) => {
@@ -275,5 +264,6 @@ void connect(client, {
   },
 }).then((said) => {
   status.textContent = said;
-  startButton.disabled = false;
+  joined = true;
+  stand();
 });

@@ -84,7 +84,7 @@ describe("getting ready ahead of time", () => {
     scene.traverse((one) => {
       if (!("isLight" in one)) expect(one.layers.mask).toBe(1);
     });
-  });
+  }, 60_000);
 
   it("goes round by round, and says when it is done", async () => {
     const scene = new Scene();

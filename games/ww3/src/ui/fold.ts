@@ -1,5 +1,6 @@
 // A panel that folds away to its title (the world feed, the stat bars, the quest box, the $DUN readout): its title becomes a button that
-// hides and shows the rest, so the picture can be cleared. Opened, a panel folds itself away again after fifteen seconds. On a small
+// hides and shows the rest, so the picture can be cleared. Opened, a panel folds itself away again after it has been seen for fifteen
+// seconds (one that is out of sight waits, or it would fold just as a slow machine's run began). On a small
 // screen (a phone, or a short window) the bigger panels start folded.
 
 export const foldAfter = 15_000;
@@ -19,12 +20,18 @@ export function foldable(
   toggle.textContent = title;
   const view = panel.ownerDocument.defaultView;
   let timer = 0;
+  const later = (): void => {
+    if (panel.hidden || panel.closest(".quiet") !== null) wait();
+    else show(true);
+  };
+  const wait = (): void => {
+    timer = view?.setTimeout(later, foldAfter) ?? 0;
+  };
   const show = (shut: boolean): void => {
     panel.classList.toggle("folded", shut);
     toggle.setAttribute("aria-expanded", String(!shut));
-    if (view === null) return;
-    view.clearTimeout(timer);
-    if (!shut) timer = view.setTimeout(() => show(true), foldAfter);
+    view?.clearTimeout(timer);
+    if (!shut) wait();
   };
   show(folded);
   toggle.addEventListener("click", () => {

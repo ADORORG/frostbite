@@ -93,6 +93,8 @@ export function createWorldFeed(
       root.hidden = !visible;
       const dt = last < 0 ? 0 : Math.max(0, Math.min(0.1, now - last));
       last = now;
+      // (Out of sight it waits: nothing on the page changes by itself before the first press.)
+      if (!visible) return;
       if (now >= next) {
         next = now + 2.5 + random() * 3;
         add();

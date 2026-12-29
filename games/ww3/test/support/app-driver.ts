@@ -9,7 +9,7 @@ import { mapScale, mapSize } from "../../src/ui/minimap.ts";
 import { practiceWords, questPractice } from "../../src/ui/practice-words.ts";
 import { townWords } from "../../src/ui/town-words.ts";
 import { doorAt } from "../../src/world/town-map.ts";
-import type { Show } from "../../src/view/show.ts";
+import type { Picture } from "../../src/view/scene3.ts";
 
 // The app in jsdom with everything around it faked: the platform starts a run on a fixed seed and keeps what is finished, the hands
 // hold the stick wherever the test says, and the sound and music only write down what they were asked to play.
@@ -43,7 +43,11 @@ export interface Driven {
   use(): boolean;
 }
 
-export function driveApp(show: Show | null, seed = 7, legends = false): Driven {
+export function driveApp(
+  show: Picture | null,
+  seed = 7,
+  legends = false,
+): Driven {
   const ui = document.createElement("div");
   document.body.replaceChildren(ui);
   const hud = createHud();
@@ -150,6 +154,8 @@ export function driveApp(show: Show | null, seed = 7, legends = false): Driven {
       return ready;
     },
   };
+  // Past the card that says how to begin.
+  driven.app.key("enter");
   return driven;
 }
 

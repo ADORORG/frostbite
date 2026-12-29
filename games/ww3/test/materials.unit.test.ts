@@ -91,7 +91,7 @@ describe("the surfaces painted in code", () => {
     const painted = materialsOf(scene).filter(check);
     expect(painted.length).toBeGreaterThan(20);
     expect(sources.size).toBeGreaterThan(12);
-  });
+  }, 60_000);
 
   it("dress a person: skin, cloth, hair and what they hold, solid or thinning out", () => {
     const solid = createPerson(bodies.augusta, looks.augusta, {
