@@ -2,8 +2,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 
 import { joints } from "./joints.ts";
 
-// How a body is proportioned against the adult the joints are written for: each part of the skeleton scales by its own factor. A
-// wrestler is a toon: a big head, big hands and feet, broad across, legs a touch short.
+// How a body is proportioned against the adult the joints are written for: each part of the skeleton scales by its own factor.
 export interface Proportions {
   readonly arms: number;
   readonly feet: number;
@@ -14,7 +13,8 @@ export interface Proportions {
   readonly width: number;
 }
 
-export const toon: Proportions = {
+// The body the animals' heads were sculpted on.
+export const sculpted: Proportions = {
   arms: 1.05,
   feet: 1.2,
   hands: 1.4,

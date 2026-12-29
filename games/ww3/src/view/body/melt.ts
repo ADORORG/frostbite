@@ -4,18 +4,13 @@ import { contribution, fieldAt, settle, slopeAt, type Form } from "./field.ts";
 import type { Frame } from "./frame.ts";
 import { at } from "./joints.ts";
 import { boxOf, extract, sample } from "./nets.ts";
-import { regions, type Pass } from "./shape.ts";
+import { regions } from "./shape.ts";
 
 // Melting a body's clay into one mesh (`base.ts` keeps what is melted): the field of its forms sampled on a grid, the surface pulled out
 // with each vertex's joints, regions and how shut-in it is, and how far each vertex moves to reach another build's skin.
 
-// The size of a grid cell for each pass, in metres, at full detail.
-const cells: Readonly<Record<Pass, number>> = {
-  body: 0.011,
-  handL: 0.0045,
-  handR: 0.0045,
-  head: 0.0058,
-};
+// The size of a grid cell, in metres, at full detail.
+const cell = 0.0058;
 
 export interface Built {
   readonly blend: number[];
@@ -53,21 +48,16 @@ function nearOf(forms: readonly Form[], p: Vector3, margin: number): Form[] {
 
 export function melt(
   forms: readonly Form[],
-  pass: Pass,
   frame: Frame,
   detail: number,
   into: Built,
 ): void {
-  const { hands, head, torso, width } = frame.proportions;
-  const scale = pass === "head" ? head : pass === "body" ? width : hands;
-  const floor =
-    pass === "head"
-      ? (frame.position[at("neck")]?.y ?? 0) - 0.04 * torso
-      : -Infinity;
+  const { head, torso } = frame.proportions;
+  const floor = (frame.position[at("neck")]?.y ?? 0) - 0.04 * torso;
   const grid = sample(
     forms,
     boxOf(forms, { min: [-Infinity, floor, -Infinity] }),
-    cells[pass] * scale * detail,
+    cell * head * detail,
   );
   const net = extract(grid);
   const offset = into.positions.length / 3;
@@ -116,31 +106,4 @@ export function melt(
     );
   }
   for (const vertex of net.triangles) into.triangles.push(vertex + offset);
-}
-
-// How far each vertex moves along its normal to reach the skin of another build of the same body.
-export function morph(
-  built: Built,
-  from: number,
-  to: number,
-  forms: readonly Form[],
-  into: Float32Array,
-): void {
-  const p = new Vector3();
-  const n = new Vector3();
-  const q = new Vector3();
-  for (let index = from; index < to; index += 3) {
-    p.fromArray(built.positions, index);
-    n.fromArray(built.normals, index);
-    const near = nearOf(forms, p, 0.1);
-    let t = 0;
-    for (let step = 0; step < 3; step += 1) {
-      q.copy(p).addScaledVector(n, t);
-      const value = fieldAt(near, q.x, q.y, q.z);
-      const slope = slopeAt(near, q).dot(n);
-      if (Math.abs(slope) < 1e-9) break;
-      t = Math.min(0.09, Math.max(-0.06, t - value / slope));
-    }
-    into.set([n.x * t, n.y * t, n.z * t], index);
-  }
 }

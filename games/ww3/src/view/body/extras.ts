@@ -1,162 +1,20 @@
-import { CylinderGeometry } from "three";
-
 import type { Look } from "../../roster/looks.ts";
 import { ball, box, pill, ring, tube } from "../shapes.ts";
+import { necklace } from "./bling.ts";
 import type { Kit } from "./kit.ts";
-import type { Build, Dress } from "./palette.ts";
+import type { Dress } from "./palette.ts";
 import { shade } from "./palette.ts";
 
 // What a wrestler wears and carries besides their top and trunks: the waistband and the wrist tape, a jacket's collar or a suit's tie,
 // a hood, armour's pauldrons, a cape, a tail, wings, a scarf; and the things they bring to the ring (a foam mallet, a briefcase, a
 // guitar, a skateboard...), which ride their right hand and are only shown on the way to the ring and when they celebrate.
 
-// How far the body's surface stands out at the chest and the waist for this build, as a scale on a medium wrestler's.
+// How far the body's surface stands out at the chest and the waist for this build, as a scale on a medium wrestler's; and how far forward
+// whatever is worn is of the joint of the chest, so high above it (metres).
 export interface Girth {
   readonly chest: number;
+  front(y: number): number;
   readonly waist: number;
-}
-
-export function girthOf(build: Build): Girth {
-  const [broad, feminine, muscle, belly] = build.influences;
-  return {
-    chest: 1 + 0.14 * broad + 0.1 * muscle + 0.1 * belly - 0.03 * feminine,
-    waist: 1 + 0.12 * broad + 0.3 * belly + 0.04 * muscle,
-  };
-}
-
-const capeShape = new CylinderGeometry(
-  0.95,
-  1.35,
-  1,
-  14,
-  1,
-  true,
-  Math.PI - 1.1,
-  2.2,
-);
-
-// The details of a top: a collar, a tie, lapels, a hood down the back, pauldrons, a gi's belt, a vest's open front.
-export function topOf(kit: Kit, look: Look, dress: Dress, girth: Girth): void {
-  const { torso, width } = kit.frame.proportions;
-  const chest = kit.on("chest");
-  const c = girth.chest;
-  const front = 0.15 * width * c;
-  switch (look.top) {
-    case "jacket":
-    case "trench":
-    case "tracksuit":
-      chest(
-        ring(),
-        { colour: shade(dress.main, 0.8) },
-        {
-          at: [0, 0.135 * torso, 0],
-          size: [0.1 * width * c, 0.09 * width * c, 0.25],
-          turn: [Math.PI / 2 + 0.3, 0, 0],
-        },
-      );
-      if (look.top === "tracksuit")
-        for (const side of ["L", "R"] as const)
-          kit.on(`shoulder${side}`)(
-            tube(),
-            { colour: dress.accent },
-            { at: [0, -0.15, 0.058 * width], size: [0.012, 0.28, 0.006] },
-          );
-      return;
-    case "suit":
-      chest(
-        box(),
-        { colour: "#f7f3ea" },
-        {
-          at: [0, 0.07 * torso, front - 0.01],
-          size: [0.09 * width, 0.12, 0.02],
-        },
-      );
-      chest(
-        box(),
-        { colour: dress.accent },
-        { at: [0, 0.02 * torso, front + 0.004], size: [0.032, 0.17, 0.016] },
-      );
-      return;
-    case "hoodie":
-      chest(
-        ball(1),
-        { colour: dress.main },
-        {
-          at: [0, 0.13 * torso, -0.11 * width * c],
-          size: [0.12 * width, 0.07, 0.07],
-        },
-      );
-      return;
-    case "armor":
-      for (const side of [1, -1]) {
-        chest(
-          ball(1),
-          { colour: dress.main, metal: 0.6 },
-          {
-            at: [side * 0.18 * width * c, 0.11 * torso, -0.005],
-            size: [0.085 * width, 0.05, 0.085 * width],
-            turn: [0, 0, -side * 0.35],
-          },
-        );
-        chest(
-          ball(1),
-          { colour: dress.accent, metal: 0.8 },
-          {
-            at: [side * 0.07, 0.02 * torso, front],
-            size: [0.022, 0.022, 0.01],
-          },
-        );
-      }
-      return;
-    case "gi":
-    case "robe":
-      kit.on("pelvis")(
-        tube(),
-        { colour: look.top === "gi" ? dress.second : dress.accent },
-        {
-          at: [0, 0.07 * torso, 0.008],
-          size: [
-            0.17 * width * girth.waist,
-            0.035,
-            0.125 * width * girth.waist,
-          ],
-        },
-      );
-      if (look.top === "robe")
-        kit.on("hem")(
-          capeShape,
-          { colour: dress.main },
-          {
-            at: [0, -0.2, 0.0],
-            size: [
-              0.17 * width * girth.waist,
-              0.46,
-              0.13 * width * girth.waist,
-            ],
-            turn: [0, Math.PI, 0],
-          },
-        );
-      return;
-    case "apron":
-      chest(
-        box(),
-        { colour: shade(dress.main, 0.85) },
-        {
-          at: [0, -0.06 * torso, front - 0.005],
-          size: [0.2 * width * c, 0.34, 0.012],
-        },
-      );
-      return;
-    case "vest":
-      chest(
-        box(),
-        { colour: shade(dress.main, 0.7) },
-        { at: [0, -0.02 * torso, front + 0.002], size: [0.012, 0.24, 0.008] },
-      );
-      return;
-    default:
-      return;
-  }
 }
 
 // Things that are worn: a cape, a tail, wings, a scarf, a championship-style belt, a padlock or key on a chain, gloves' cuffs.
@@ -165,20 +23,10 @@ export function wornOf(kit: Kit, look: Look, dress: Dress, girth: Girth): void {
   const c = girth.chest;
   const gold = "#f2c74a";
   switch (look.extra) {
-    case "cape":
-      return kit.on("cape")(
-        capeShape,
-        { colour: dress.second },
-        {
-          at: [0, -0.42, -0.02],
-          size: [0.2 * width * c, 0.95, 0.16 * width * c],
-          turn: [0, 0, 0],
-        },
-      );
     case "tail":
       kit.on("pelvis")(
         pill(),
-        { colour: dress.skin, soft: 1 },
+        { colour: dress.skin },
         {
           at: [0, -0.02, -0.17 * width * girth.waist],
           size: [0.04, 0.16, 0.04],
@@ -187,7 +35,7 @@ export function wornOf(kit: Kit, look: Look, dress: Dress, girth: Girth): void {
       );
       return kit.on("pelvis")(
         ball(1),
-        { colour: shade(dress.skin, 1.25), soft: 1 },
+        { colour: shade(dress.skin, 1.25) },
         { at: [0, 0.12, -0.36 * width], size: [0.055, 0.07, 0.055] },
       );
     case "wings":
@@ -216,7 +64,7 @@ export function wornOf(kit: Kit, look: Look, dress: Dress, girth: Girth): void {
         box(),
         { colour: dress.second },
         {
-          at: [0.06, 0.02 * torso, 0.15 * width * c],
+          at: [0.06, 0.02 * torso, girth.front(0.02 * torso) + 0.01],
           size: [0.05, 0.22, 0.015],
           turn: [0, 0, 0.15],
         },
@@ -244,38 +92,32 @@ export function wornOf(kit: Kit, look: Look, dress: Dress, girth: Girth): void {
         },
       );
     case "padlock":
-    case "key":
-      kit.on("chest")(
-        ring(),
-        { colour: "#c0c6d0", metal: 0.8 },
-        {
-          at: [0, 0.13 * torso, 0.03],
-          size: [0.11 * width * c, 0.1 * width * c, 0.12],
-          turn: [Math.PI / 2 + 0.55, 0, 0],
-        },
-      );
+    case "key": {
+      const front = girth.front(0.02) + 0.012;
+      necklace(kit, girth, 0.12, 0.007, { colour: "#c0c6d0", metal: 0.8 });
       if (look.extra === "padlock") {
         kit.on("chest")(
           box(),
           { colour: gold, metal: 1 },
-          { at: [0, 0.0, 0.158 * width * c], size: [0.07, 0.065, 0.03] },
+          { at: [0, 0.0, front], size: [0.07, 0.065, 0.03] },
         );
         return kit.on("chest")(
           ring(),
           { colour: "#c0c6d0", metal: 0.8 },
-          { at: [0, 0.045, 0.158 * width * c], size: [0.024, 0.03, 0.06] },
+          { at: [0, 0.045, front], size: [0.024, 0.03, 0.06] },
         );
       }
       kit.on("chest")(
         ring(),
         { colour: gold, metal: 1 },
-        { at: [0, 0.02, 0.158 * width * c], size: [0.03, 0.03, 0.08] },
+        { at: [0, 0.02, front], size: [0.03, 0.03, 0.08] },
       );
       return kit.on("chest")(
         box(),
         { colour: gold, metal: 1 },
-        { at: [0, -0.04, 0.158 * width * c], size: [0.014, 0.07, 0.01] },
+        { at: [0, -0.04, front], size: [0.014, 0.07, 0.01] },
       );
+    }
     case "gloves":
       for (const side of ["L", "R"] as const)
         kit.on(`wrist${side}`)(

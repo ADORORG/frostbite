@@ -22,6 +22,7 @@ import { at } from "./body/joints.ts";
 import type { Shot } from "./camera.ts";
 import type { Cast } from "./cast.ts";
 import { glow } from "./clay.ts";
+import { refereeName } from "./body/styles.ts";
 import { itemModel } from "./items.ts";
 import { createTakedown } from "./takedown.ts";
 
@@ -36,7 +37,7 @@ export const referee: Wrestler = (() => {
   const { look, theme } = parseLook(
     "referee human m #e0b590 short #2a1a14 none tee pants none clean #f4f4f4 #18181c #18181c R march 120 40",
   );
-  return { ...base, look, name: "Referee", nick: "", theme };
+  return { ...base, look, name: refereeName, nick: "", theme };
 })();
 
 export interface Posed {

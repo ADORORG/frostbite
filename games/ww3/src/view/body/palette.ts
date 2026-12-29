@@ -5,13 +5,10 @@ import type { Region } from "./shape.ts";
 
 // What a wrestler wears, region by region: the top in their main colour over the chest, belly and arms it covers; the trunks, shorts or
 // tights in their second colour (a singlet carries the main colour all the way down); kneepads and boots to match; wrist tape on bare
-// arms; the waistband in the accent. Each region also says whether it takes skin's soft bands and whether it shines like metal.
+// arms; the waistband in the accent. (An animal's head is coloured by these regions too.)
 
 export interface Dress {
   readonly colour: Readonly<Record<Region, string>>;
-  // Soft painted bands where skin shows, hard ones on cloth; a shine (glint and sparkle) on armour, a robot's chrome and buckles.
-  readonly soft: Readonly<Record<Region, number>>;
-  readonly metal: Readonly<Record<Region, number>>;
   readonly main: string;
   readonly second: string;
   readonly accent: string;
@@ -70,11 +67,9 @@ const horns: Readonly<Partial<Record<Species, string>>> = {
 export function dressOf(look: Look): Dress {
   const [main, second, accent] = look.colours;
   const skin = look.skin;
-  const metalSkin = look.species === "robot" ? 0.65 : 0;
   const [chest, belly, sleeve, forearm] = covers[look.top];
   const [thigh, shin] = legs[look.bottom];
   const bottom = look.top === "singlet" ? main : second;
-  const armour = look.top === "armor" ? 0.55 : 0;
   const pick = (covered: number, colour: string): string =>
     covered > 0 ? colour : skin;
   const padded = look.bottom === "trunks" || look.bottom === "shorts";
@@ -95,52 +90,14 @@ export function dressOf(look: Look): Dress {
     thigh: pick(thigh, bottom),
     trunks: bottom,
   };
-  const robot = look.species === "robot";
-  const bare = (value: string): number => (!robot && value === skin ? 1 : 0);
-  const soft: Record<Region, number> = {
-    belly: bare(colour.belly),
-    belt: 0,
-    boots: 0,
-    chest: bare(colour.chest),
-    cuff: 0,
-    forearm: bare(colour.forearm),
-    hand: bare(colour.hand),
-    horn: 0,
-    knee: 0,
-    muzzle: robot ? 0 : 1,
-    shin: bare(colour.shin),
-    skin: robot ? 0 : 1,
-    sleeve: bare(colour.sleeve),
-    thigh: bare(colour.thigh),
-    trunks: 0,
-  };
-  const metal: Record<Region, number> = {
-    belly: belly > 0 ? armour : metalSkin,
-    belt: 0.5,
-    boots: 0,
-    chest: chest > 0 ? armour : metalSkin,
-    cuff: 0,
-    forearm: forearm > 0 ? armour : metalSkin,
-    hand: metalSkin,
-    horn: look.species === "dragon" ? 0 : 0.1,
-    knee: 0,
-    muzzle: metalSkin,
-    shin: metalSkin,
-    skin: metalSkin,
-    sleeve: sleeve > 0 ? armour : metalSkin,
-    thigh: metalSkin,
-    trunks: 0,
-  };
   return {
     accent,
     colour,
     dark: shade(main, 0.28),
     hair: look.hairColour,
     main,
-    metal,
     second,
     skin,
-    soft,
   };
 }
 

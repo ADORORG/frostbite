@@ -21,7 +21,7 @@ import {
 // those are made, each thing is drawn once onto a picture too small to matter. It goes in rounds: what the gate still has hidden, with
 // the gate's lights; then everywhere else without them, as it will be when those places are on.
 
-type Drawn = Line | Mesh | Points | Sprite;
+export type Drawn = Line | Mesh | Points | Sprite;
 const drawn = (object: Object3D): object is Drawn =>
   object instanceof Mesh ||
   object instanceof Points ||
@@ -68,12 +68,28 @@ export interface Round {
   readonly without: readonly Object3D[];
 }
 
+// First what is on at the start, with `always` (what is in every place, under any lights); then everything else in the world, without it.
+export const roundsOf = (
+  world: Object3D,
+  first: readonly Object3D[],
+  always: Object3D,
+): readonly Round[] => [
+  { places: () => [...first, always], without: [] },
+  {
+    places: () => world.children.filter((one) => !first.includes(one)),
+    without: first,
+  },
+];
+
 export function createWarmer(
   scene: Scene,
   camera: PerspectiveCamera,
   rounds: readonly Round[],
   samples: number,
+  // One of each kind of thing that throws a shadow, where there are shadows at all (`shades.ts`).
+  shades: readonly Drawn[] = [],
 ): Warmer {
+  let thrown = 0;
   let round = 0;
   let shaders: Drawn[] | null = null;
   const things: Drawn[] = [];
@@ -153,6 +169,15 @@ export function createWarmer(
     step(renderer, most) {
       const now = rounds[round];
       if (now === undefined) return false;
+      const shade = shades[thrown];
+      if (shade !== undefined) {
+        thrown += 1;
+        aside(renderer, now, () => {
+          renderer.shadowMap.autoUpdate = true;
+          drawOnce(renderer, [shade]);
+        });
+        return true;
+      }
       shaders ??= list(now);
       const until = performance.now() + most;
       aside(renderer, now, () => {
@@ -171,6 +196,7 @@ export function createWarmer(
       });
       if (shaders.length === 0 && things.length === 0) {
         round += 1;
+        thrown = 0;
         shaders = null;
         if (round === rounds.length) target.dispose();
       }

@@ -186,5 +186,5 @@ export interface Show {
   // Draws a wrestler's face onto a square of canvas (`portrait.ts`).
   face(renderer: Shooting, fighter: number, into: HTMLCanvasElement): void;
   // Makes a little more of what is still to come ready to draw (`warm.ts`).
-  warm(renderer: Readying): void;
+  warm(renderer: Readying & Shooting): void;
 }

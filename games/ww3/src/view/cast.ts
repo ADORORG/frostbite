@@ -2,7 +2,8 @@ import { type Group, Vector3 } from "three";
 
 import type { Wrestler } from "../roster/index.ts";
 import { createAnimator, type Act, type Animator } from "./body/animate.ts";
-import { createBody, type Body } from "./body/build.ts";
+import type { Body } from "./body/build.ts";
+import { createBody } from "./real/body.ts";
 import { at } from "./body/joints.ts";
 import { yawOf } from "./acts-help.ts";
 import type { Quality } from "./quality.ts";

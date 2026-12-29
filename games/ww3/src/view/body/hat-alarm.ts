@@ -12,7 +12,7 @@ export function alarmOf(put: Put, colour: string): void {
   );
   put(
     tube(),
-    { colour: "#fff8e6", shine: 0.25 },
+    { colour: "#cfc8b8", shine: 0.08 },
     { at: [0, 1.72, 0.3], size: [0.72, 0.06, 0.72], turn: flat },
   );
   for (let hour = 0; hour < 12; hour += 1) {

@@ -96,7 +96,10 @@ export function createTakedown(): Takedown {
           .addScaledVector(toward, 2 - 0.8 * push)
           .add(new Vector3(0, 0.2 + 0.2 * (1 - push), 0)),
         kind: "fly",
-        look: top.clone().lerp(down, 0.2),
+        // (A little down from their face to the other's; never so far, once they are up, as to lose it.)
+        look: top
+          .clone()
+          .add(down.clone().sub(top).multiplyScalar(0.2).clampLength(0, 0.12)),
         rate: 9,
       };
     },

@@ -38,8 +38,9 @@ export interface Crown {
 export interface HeadPlan {
   readonly elements: Element[];
   readonly eyes: Eyes;
-  readonly lips: boolean;
   readonly hard: boolean;
+  // The lobe of the left ear from the joint of the head, on whoever has one to wear a stud in.
+  readonly ear?: readonly [number, number, number];
   // The skull, where hair and hats sit: the first ellipsoid of the species' table (a hard head's box, for the others).
   readonly crown: Crown;
 }
@@ -97,7 +98,6 @@ const eyesOf: Readonly<Partial<Record<Species, Eyes>>> = {
   },
   penguin: { brows: false, dark: false, shift: [0, 0.012, -0.002], size: 0.95 },
   pixel: { brows: false, dark: true, shift: [0.004, 0.02, 0.03], size: 1 },
-  robot: { brows: false, dark: true, shift: [0.006, 0.018, 0.026], size: 1.1 },
   squirrel: { brows: false, dark: false, shift: [0.006, 0.01, 0], size: 1.25 },
   whale: {
     brows: false,
@@ -142,7 +142,6 @@ function sculpt(
   const options: Options = {
     bones: bonesOf(bones),
     negative: flags.includes("neg"),
-    pass: "head",
     region: regionOf(region),
     stiffness: flags.includes("hard") ? 5 : 3,
   };
@@ -184,7 +183,6 @@ export function headOf(frame: Frame, species: Species): HeadPlan {
           ["chest", 0.2],
         ],
     grow: { muscle: 0.2 },
-    pass: "head",
   });
   const elements: Element[] = [
     capsule(
@@ -210,6 +208,5 @@ export function headOf(frame: Frame, species: Species): HeadPlan {
     elements,
     eyes: eyesOf[species] ?? personEyes,
     hard: table === undefined,
-    lips: species === "human",
   };
 }

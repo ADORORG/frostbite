@@ -1,170 +1,26 @@
-import { BufferAttribute, BufferGeometry } from "three";
-
 import type { Species } from "../../roster/looks.ts";
-import { compile, grown, type Form } from "./field.ts";
-import { frameOf, toon, type Frame } from "./frame.ts";
-import { headOf, type HeadPlan } from "./heads.ts";
-import { legOf } from "./legs.ts";
-import { fingersOf, rigidInto } from "./fingers.ts";
-import { armOf, handOf } from "./limbs.ts";
-import { empty, melt, morph, type Built } from "./melt.ts";
-import { grows, plain, torsoOf, type Element, type Pass } from "./shape.ts";
+import { compile } from "./field.ts";
+import { frameOf, sculpted, type Frame } from "./frame.ts";
+import { headOf } from "./heads.ts";
+import { empty, melt, type Built } from "./melt.ts";
 
-// A wrestler's mesh, melted from the clay: the body and hands once (shared by everyone, with a morph for each build: broad, feminine,
-// muscle, belly) and the head once a species. Each vertex keeps the joints it follows, the two regions that colour it and how they
-// blend, and how shut-in it is (for soft shadows in folds). Melting happens the first time a build is asked for and is kept after.
-export interface Base {
-  readonly frame: Frame;
-  readonly geometry: BufferGeometry;
-  readonly plan: HeadPlan;
-}
-
+// The heads of those who are not people, melted from the clay once a kind and kept: each vertex with the joints it follows, the two regions
+// that colour it and how they blend, and how shut-in it is (for soft shadows in folds). `real/beast.ts` sets them on athletes' shoulders.
 let sharedFrame: Frame | null = null;
 export function wrestlerFrame(): Frame {
-  sharedFrame ??= frameOf(toon);
+  sharedFrame ??= frameOf(sculpted);
   return sharedFrame;
 }
 
-interface Melted {
-  readonly built: Built;
-  readonly deltas: readonly Float32Array[];
-}
-
-const bodies = new Map<number, Melted>();
 const heads = new Map<string, Built>();
-const bases = new Map<string, Base>();
 
-function bodyOf(detail: number): Melted {
-  const kept = bodies.get(detail);
-  if (kept !== undefined) return kept;
-  const frame = wrestlerFrame();
-  const shape: Element[] = [...torsoOf(frame)];
-  for (const side of ["L", "R"] as const)
-    shape.push(
-      ...armOf(frame, side),
-      ...handOf(frame, side),
-      ...legOf(frame, side),
-    );
-  const passes: readonly Pass[] = ["body", "handL", "handR"];
-  const formsOf = (elements: readonly Element[], pass: Pass): Form[] =>
-    elements.filter((one) => one.pass === pass).map(compile);
-  const built = empty();
-  const ends = passes.map((pass) => {
-    melt(formsOf(grown(shape, plain), pass), pass, frame, detail, built);
-    return built.positions.length;
-  });
-  // The fingers last, rigid on their joints; they keep their size whatever the build.
-  for (const side of ["L", "R"] as const)
-    rigidInto(fingersOf(frame, side), detail, built);
-  // Each pass's vertices move within their own pass's clay, so a hand never reaches for the body's skin.
-  const deltas = grows.map((name) => {
-    const into = new Float32Array(built.positions.length);
-    const build = { ...plain, [name]: 1 };
-    let start = 0;
-    passes.forEach((pass, index) => {
-      const end = ends[index] ?? start;
-      morph(built, start, end, formsOf(grown(shape, build), pass), into);
-      start = end;
-    });
-    return into;
-  });
-  const made = { built, deltas };
-  bodies.set(detail, made);
-  return made;
-}
-
-function headBuilt(species: Species, detail: number): Built {
+export function headBuilt(species: Species, detail: number): Built {
   const key = `${species}:${String(detail)}`;
   const kept = heads.get(key);
   if (kept !== undefined) return kept;
   const frame = wrestlerFrame();
   const built = empty();
-  melt(
-    headOf(frame, species).elements.map(compile),
-    "head",
-    frame,
-    detail,
-    built,
-  );
+  melt(headOf(frame, species).elements.map(compile), frame, detail, built);
   heads.set(key, built);
   return built;
-}
-
-const joined = (a: readonly number[], b: readonly number[]): number[] => [
-  ...a,
-  ...b,
-];
-
-// The whole mesh of a species at a detail (smaller is finer): the shared body and that species' head, joined.
-export function baseFor(species: Species, detail: number): Base {
-  const key = `${species}:${String(detail)}`;
-  const kept = bases.get(key);
-  if (kept !== undefined) return kept;
-  const frame = wrestlerFrame();
-  const { built: body, deltas } = bodyOf(detail);
-  const head = headBuilt(species, detail);
-  const offset = body.positions.length / 3;
-  const geometry = new BufferGeometry();
-  const positions = joined(body.positions, head.positions);
-  geometry.setAttribute(
-    "position",
-    new BufferAttribute(new Float32Array(positions), 3),
-  );
-  geometry.setAttribute(
-    "normal",
-    new BufferAttribute(
-      new Float32Array(joined(body.normals, head.normals)),
-      3,
-    ),
-  );
-  geometry.setAttribute(
-    "skinIndex",
-    new BufferAttribute(
-      new Uint16Array(joined(body.skinIndex, head.skinIndex)),
-      4,
-    ),
-  );
-  geometry.setAttribute(
-    "skinWeight",
-    new BufferAttribute(
-      new Float32Array(joined(body.skinWeight, head.skinWeight)),
-      4,
-    ),
-  );
-  geometry.setAttribute(
-    "region",
-    new BufferAttribute(new Uint8Array(joined(body.regions, head.regions)), 2),
-  );
-  geometry.setAttribute(
-    "blend",
-    new BufferAttribute(new Float32Array(joined(body.blend, head.blend)), 1),
-  );
-  geometry.setAttribute(
-    "occlusion",
-    new BufferAttribute(
-      new Float32Array(joined(body.occlusion, head.occlusion)),
-      1,
-    ),
-  );
-  const triangles = joined(
-    body.triangles,
-    head.triangles.map((vertex) => vertex + offset),
-  );
-  const count = positions.length / 3;
-  geometry.setIndex(
-    new BufferAttribute(
-      count > 65_535 ? new Uint32Array(triangles) : new Uint16Array(triangles),
-      1,
-    ),
-  );
-  geometry.morphAttributes["position"] = deltas.map((delta) => {
-    const full = new Float32Array(positions.length);
-    full.set(delta);
-    return new BufferAttribute(full, 3);
-  });
-  geometry.morphTargetsRelative = true;
-  geometry.computeBoundingSphere();
-  const made = { frame, geometry, plan: headOf(frame, species) };
-  bases.set(key, made);
-  return made;
 }

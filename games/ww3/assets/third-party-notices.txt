@@ -1,7 +1,7 @@
 WW3: Crypto Championship Wrestling: third-party notices
 
-The people of the island (src/view/people/data)
-  Their bodies were built from MakeHuman's base mesh and its published targets, by way of MPFB (https://github.com/makehumancommunity/mpfb2).
+The people of the island and the wrestlers (src/view/people/data, src/view/real/data)
+  Their bodies, and the ways their builds and faces vary, were built from MakeHuman's base mesh and its published targets, by way of MPFB (https://github.com/makehumancommunity/mpfb2).
   CC0 1.0 Universal: no conditions. With thanks.
 
 How everybody moves (src/view/people/data/moves.json)

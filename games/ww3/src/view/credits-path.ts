@@ -105,7 +105,8 @@ export function cameraAt(t: number): Vector3 {
   const by = heed(k);
   const low = station.floor + stoneHigh + 0.2 + station.tall * 0.36;
   return new Vector3(
-    -station.side * 0.9 * by,
+    // (Further off for three at once.)
+    station.side * (station.fighters.length > 1 ? -1.1 : 0.25) * by,
     ride + (low - ride) * by,
     station.z + before - along(k),
   );

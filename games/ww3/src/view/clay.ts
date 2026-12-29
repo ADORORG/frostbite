@@ -1,18 +1,15 @@
 import {
-  BackSide,
   Color,
-  MeshBasicMaterial,
   MeshToonMaterial,
   Vector3,
   type MeshToonMaterialParameters,
   type WebGLProgramParametersWithUniforms,
 } from "three";
 
-// The paint every wrestler, prop and seat is drawn in, the Peaceful Savage storybook look: light falls in four painted bands (deep
-// shade, shade, light, full light), skin takes softer bands blended into each other as an oil painter models a face, a warm gold rim
-// catches every edge turned from the eye, and a soft brown ink line runs round each shape. Gold and chrome are bands too, with a hard
-// white glint and, on anything worn as bling, tiny sparkles that twinkle and bloom. Clay thumbprints in the surface break up the band
-// edges so nothing looks machined.
+// The paint the town, its props and the rings are drawn in, the Peaceful Savage storybook look: light falls in four painted bands (deep
+// shade, shade, light, full light), softer on what is soft, and a warm gold rim catches every edge turned from the eye. Gold and chrome are
+// bands too, with a hard white glint and tiny sparkles that twinkle and bloom. Clay thumbprints in the surface break up the band edges so
+// nothing looks machined. (The people who live and wrestle there are real: `people/` and `real/`.)
 
 export interface ClayOptions extends MeshToonMaterialParameters {
   readonly rim?: number;
@@ -179,86 +176,3 @@ export const glow = (
     prints: 0,
     rim: 0,
   });
-
-let pieceClay: MeshToonMaterial | null = null;
-
-// Everything a wrestler wears and holds, merged into one mesh: colour, softness, shine and glow come from each vertex.
-export function bodyClay(): MeshToonMaterial {
-  if (pieceClay !== null) return pieceClay;
-  const material = new MeshToonMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader) => {
-    paint(shader, {
-      declare:
-        "attribute float soft;\nattribute float metal;\nattribute float shine;",
-      prints: 0.02,
-      rim: 0.24,
-      set: "vClayFinish = vec3(soft, metal, shine);",
-    });
-  };
-  material.customProgramCacheKey = () => "ww3-pieces";
-  pieceClay = material;
-  return material;
-}
-
-// A wrestler's skin: the melted body is shared by everyone of a species, so its colours come from this wrestler's own palette, a
-// colour, a softness and a shine for each region, read in the vertex shader from the two regions each vertex sits between.
-export function skinClay(
-  colours: readonly Color[],
-  finishes: readonly (readonly [number, number])[],
-): MeshToonMaterial {
-  const material = new MeshToonMaterial();
-  const size = String(colours.length);
-  const regionColour = { value: colours.map((colour) => colour.clone()) };
-  const regionFinish = {
-    value: finishes.map(([soft, shine]) => new Vector3(soft, shine, 0)),
-  };
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms["regionColour"] = regionColour;
-    shader.uniforms["regionFinish"] = regionFinish;
-    paint(shader, {
-      declare: `attribute vec2 region;\nattribute float blend;\nattribute float occlusion;\nuniform vec3 regionColour[${size}];\nuniform vec3 regionFinish[${size}];\nvarying vec3 vSkin;`,
-      prints: 0.02,
-      rim: 0.24,
-      set: "int ra = int(region.x + 0.5);\nint rb = int(region.y + 0.5);\nvSkin = mix(regionColour[ra], regionColour[rb], blend) * occlusion;\nvClayFinish = mix(regionFinish[ra], regionFinish[rb], blend);",
-    });
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "varying vec3 vClayFinish;",
-        "varying vec3 vClayFinish;\nvarying vec3 vSkin;",
-      )
-      .replace(
-        "#include <color_fragment>",
-        "#include <color_fragment>\ndiffuseColor.rgb *= vSkin;",
-      );
-  };
-  material.customProgramCacheKey = () => `ww3-skin-${size}`;
-  return material;
-}
-
-// The ink line: the shape drawn again a little larger, inside out, in one dark warm brown. It is pushed a little away from the eye, so
-// where the shell crosses the skin in a fold (an armpit, between the thighs) the skin still wins and the line only shows round the
-// outside of a shape. On a wrestler's pieces each vertex says how much line it takes (none round a pupil, a full line round a hat).
-export function ink(width: number, perVertex = false): MeshBasicMaterial {
-  const material = new MeshBasicMaterial({ color: "#2b1610", side: BackSide });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms["inkWidth"] = { value: width };
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        `#include <common>\nuniform float inkWidth;${perVertex ? "\nattribute float inked;" : ""}`,
-      )
-      .replace(
-        "#include <begin_vertex>",
-        `vec3 transformed = vec3(position) + normalize(normal) * inkWidth${perVertex ? " * inked" : ""};`,
-      )
-      .replace(
-        "#include <project_vertex>",
-        "#include <project_vertex>\nmvPosition.z -= inkWidth * 1.8;\ngl_Position = projectionMatrix * mvPosition;",
-      );
-  };
-  material.customProgramCacheKey = () =>
-    `ww3-ink-${String(width)}-${String(perVertex)}`;
-  return material;
-}
-
-export const clayCacheSize = (): number => cache.size;

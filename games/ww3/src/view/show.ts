@@ -1,10 +1,4 @@
-import {
-  Group,
-  type Object3D,
-  type PerspectiveCamera,
-  type Scene,
-  type Vector3,
-} from "three";
+import { Group, type PerspectiveCamera, type Scene, type Vector3 } from "three";
 
 import { roster } from "../roster/index.ts";
 import { createArena, type Arena } from "./arena/arena.ts";
@@ -21,13 +15,14 @@ import { addLights } from "./lights.ts";
 import { createMatchView, type MatchView } from "./match-view.ts";
 import type { Quality } from "./quality.ts";
 import type { Scene3, Show } from "./scene3.ts";
+import { createFittingRoom } from "./real/fitting.ts";
 import { createCredits } from "./scenes/credits.ts";
 import { createGate, type Gate } from "./scenes/gate.ts";
 import { createHome, type Home } from "./scenes/home.ts";
 import { createTown, type Town } from "./scenes/town.ts";
 import { createBoard } from "./board.ts";
 import { createBrawlSet } from "./brawl-set.ts";
-import { createBooth, type Booth } from "./portrait.ts";
+import { createBooth, speaksFirst, type Booth } from "./portrait.ts";
 import { commutersIn } from "./commuters.ts";
 import { gatheringAt } from "./gathering.ts";
 import { createEnsemble } from "./people/crowd/ensemble.ts";
@@ -39,10 +34,11 @@ import { createGym } from "./scenes/gym.ts";
 import { awayFromArena, castOf, keyOf, keysOf } from "./cast-keys.ts";
 import { gateWhite } from "./gate-shots.ts";
 import { sparringAt } from "./scenes/sparring.ts";
+import { hangShades } from "./shades.ts";
 import { createStores, type Stores } from "./scenes/stores.ts";
 import { soloShot, type Sets } from "./solos.ts";
 import { createTape, type Tape } from "./vhs.ts";
-import { createWarmer } from "./warm.ts";
+import { createWarmer, roundsOf } from "./warm.ts";
 
 // The show: every set and everyone in it, kept in step with what the page is doing, and the match itself with its feed on the screens.
 export type { Scene3, Show } from "./scene3.ts";
@@ -132,19 +128,14 @@ export function createShow(
   const brawlSet = createBrawlSet(world, under, stores);
   // (The people about indoors: commuters, and whoever gathers round a brawl.)
   const extras = createEnsemble(48, 0.045, quality.shadows > 0);
-  world.add(extras.group);
-  const caves: readonly Object3D[] = [gate.group, credits.group];
+  const fitting = createFittingRoom();
+  world.add(extras.group, fitting);
   const warmer = createWarmer(
     scene,
     camera,
-    [
-      { places: () => caves, without: [] },
-      {
-        places: () => world.children.filter((one) => !caves.includes(one)),
-        without: caves,
-      },
-    ],
+    roundsOf(world, [gate.group, credits.group], fitting),
     quality.bloom ? quality.samples : 0,
+    quality.shadows > 0 ? hangShades(fitting) : [],
   );
   let booth: Booth | null = null;
   let lastCast = "";
@@ -294,7 +285,9 @@ export function createShow(
     },
     warm(renderer) {
       const early = showing.kind === "opening" || showing.kind === "gate";
-      if (!town.folk.ready()) warmer.step(renderer, early ? 5 : 2);
+      if (town.folk.ready() || warmer.step(renderer, early ? 5 : 2)) return;
+      booth ??= createBooth(quality, scene.environment);
+      if (early) booth.sit(renderer, speaksFirst);
     },
   };
 }

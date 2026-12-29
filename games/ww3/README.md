@@ -1,7 +1,7 @@
 # WW3: Crypto Championship Wrestling
 
-An original, family-friendly toon wrestling RPG for the platform's arcade: 259 crypto-parody wrestlers sculpted in clay and drawn crisp and clear,
-from three-foot critters to six-foot giants, each with their own head, hair, gear, three named moves and a procedural entrance theme. It is
+An original, family-friendly wrestling RPG for the platform's arcade: 259 crypto-parody wrestlers in the flesh (skin, cloth, hair, fur and steel,
+lit as the real thing is), from three-foot critters to six-foot giants, each with their own face, hair, clothes, hat, three named moves and a procedural entrance theme. It is
 client-only: no server, no network, nothing stored by the game itself (the platform keeps progress and milestones). Every name, line, stat
 and milestone is a draft for the owners (see `DESIGN.md`, which lists what changed from the compendium and why).
 
@@ -172,13 +172,20 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/view/people/`: people modelled whole and moved by recordings of real people (from the 3D people kit): bodies, faces, eyes, hair,
   cloth, feet that stay where they are put, hands that hold; and `crowd/`, hundreds of them at once, for the townsfolk, the arena's crowd,
   the metro and the gatherings.
-- `src/view/`: the Three.js show. `body/` builds every wrestler joint by joint (66 joints, each held inside its limits; fingers are rigid
-  segments so a fist closes cleanly), dresses them (`styles.ts`, `style-tech.ts`, `style-wear.ts`) and animates them; `arena/` the rings,
+- `src/view/real/`: the wrestlers in the flesh. Two athletes, a man and a woman, were shaped, dressed and draped in Blender and packed as
+  small whole numbers (`data/athletes.json`, `sheets.ts`); each wrestler is grown from one of them by shares of builds, peoples, age and
+  features (`shape.ts`, `athlete.ts`), hung on the skeleton (`hung.ts`, `surfaces.ts`), given skin (`flesh.ts`), a face that works
+  (`expression.ts`), hair combed lock by lock or coil by coil (`coif.ts`, `combs.ts`, `tresses.ts`), clothes cut and draped (`wear.ts`,
+  `outfits.ts`, `costumes.ts`, `regalia.ts`, `dressed.ts`, `skirts.ts`, `cape.ts`) in real stuffs (`stuffs.ts`, `garb.ts`), and hats and glasses
+  made to their own head (`headform.ts`, `hatter.ts`, `hats*.ts`, `eyewear.ts`). Animals keep their own heads on an athlete's shoulders, in fur,
+  scales, wet skin or stone (`beast.ts`, `hide.ts`); robots are steel.
+- `src/view/`: the Three.js show. `real/` makes every wrestler (below); `body/` moves them (66 joints, each held inside its limits, and every pose),
+  and sculpts the animals' heads; `arena/` the rings,
   fences, pit, crowd, props and screens; `scenes/` the Fate Gate, its cave and tunnel and the symbols' hologram, the island (land, sea, sky, city, woods and grass,
   fronts, start pads, parks, the Dance Studio, traffic, the billboards, the spire's penthouse and elevator), Mt. WAGMI, the Underground and
   its carriage, the gym, the stores and the homes; `brawl-set.ts` a brawl's place, its things and the people gathered round;
   `commuters.ts` the metro's commuters;
-  `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` and `credits-path.ts` the credits; `warm.ts` makes every place ready before it is seen, so nothing stops when you get there; `arrows.ts` the two arrows; `idles.ts` the nine idle moves; `portrait.ts` the faces in the speaking box; `daylight.ts` the hour of the day; `chase.ts` the camera behind the player; `townsfolk.ts` the island's people;
+  `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` and `credits-path.ts` the credits; `warm.ts` makes every place ready before it is seen (with `shades.ts` for the shadows and `real/fitting.ts` for the wrestlers), so nothing stops when you get there; `arrows.ts` the two arrows; `idles.ts` the nine idle moves; `portrait.ts` the faces in the speaking box; `daylight.ts` the hour of the day; `chase.ts` the camera behind the player; `townsfolk.ts` the island's people;
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer (smoothed edges, never fewer pixels than the screen's) and `finish.ts` its light grade and flash; `takedown.ts` the take-down view in close on a pin.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.

@@ -270,6 +270,7 @@ export function createAnimator(body: Body, seed: number): Animator {
       group.position.x += 0 - pivot.x;
       group.position.z += 0 - pivot.z;
       if (body.held !== null) body.held.visible = act.carry ?? false;
+      body.working?.update(dt, face, Math.max(0, closed - lids) / 60, time);
     },
   };
 }

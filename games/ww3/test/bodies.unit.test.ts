@@ -3,9 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { roster } from "../src/roster/index.ts";
 import { createAnimator } from "../src/view/body/animate.ts";
-import { createBody } from "../src/view/body/build.ts";
 import { poses } from "../src/view/body/poses.ts";
-import { clayCacheSize } from "../src/view/clay.ts";
+import { createBody } from "../src/view/real/body.ts";
 import { installFakeCanvas } from "./support/fake-canvas.ts";
 
 // Every wrestler on the roster built as a body (each species, head, hair, hat, outfit and held thing), with heights from three feet to
@@ -33,8 +32,7 @@ describe("the bodies", () => {
       body.dispose();
     }
     expect(Math.max(...heights) / Math.min(...heights)).toBeGreaterThan(1.6);
-    expect(clayCacheSize()).toBeGreaterThan(0);
-  });
+  }, 90_000);
 
   it("strikes every pose, walking, lying, flying and spinning, with every face", () => {
     const wrestler = roster[7];

@@ -13,7 +13,7 @@ import {
 
 import { roster } from "../roster/index.ts";
 import { createAnimator } from "./body/animate.ts";
-import { createBody } from "./body/build.ts";
+import { createBody } from "./real/body.ts";
 import { at } from "./body/joints.ts";
 import { addLights } from "./lights.ts";
 import type { Quality } from "./quality.ts";
@@ -30,9 +30,16 @@ export type Shooting = Pick<
 >;
 
 export interface Booth {
+  // Has a wrestler's picture taken now, to be ready when they speak.
+  sit(renderer: Shooting, fighter: number): void;
   // Draws a wrestler's face onto a square of canvas.
   take(renderer: Shooting, fighter: number, into: HTMLCanvasElement): void;
 }
+
+// Whoever speaks to somebody new to the island.
+export const speaksFirst = roster.findIndex(
+  ({ fighter }) => fighter.id === "huss",
+);
 
 // What the camera saw, as a screen shows it.
 const onScreen = (light: number): number =>
@@ -56,10 +63,15 @@ export function createBooth(
     renderer: Shooting,
     group: Group,
     head: Vector3,
+    // How large they are, and how much there is over their head to get in.
+    scale: number,
+    over: number,
   ): ImageData => {
     scene.add(group);
-    camera.position.set(head.x + 0.24, head.y + 0.06, head.z + 1.55);
-    camera.lookAt(head.x, head.y + 0.07, head.z);
+    const far = scale * (1 + 0.45 * over);
+    const eye = head.y + scale * (0.045 + 0.09 * over);
+    camera.position.set(head.x + 0.2 * far, eye + 0.02 * far, head.z + far);
+    camera.lookAt(head.x, eye, head.z);
     const on = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
@@ -80,37 +92,49 @@ export function createBooth(
       }
     return picture;
   };
+  const pictureOf = (renderer: Shooting, fighter: number): ImageData | null => {
+    const known = kept.get(fighter);
+    const wrestler = roster[fighter];
+    if (known !== undefined || wrestler === undefined) return known ?? null;
+    const body = createBody(wrestler, {
+      amount: quality.amount,
+      bling: 0,
+      detail: quality.amount >= 0.5 ? 1.5 : 1.9,
+    });
+    const animator = createAnimator(body, fighter);
+    // (Long enough standing for the pose and the look on their face to settle.)
+    for (let n = 0; n < 20; n += 1)
+      animator.update(
+        0.1,
+        { face: "proud", gait: 0, pose: "stand", speed: 0, stride: 0 },
+        0,
+        0,
+        0.12,
+        n * 0.1,
+      );
+    const head = new Vector3();
+    body.group.updateMatrixWorld(true);
+    body.bones[at("head")]?.getWorldPosition(head);
+    const picture = photograph(
+      renderer,
+      body.group,
+      head,
+      body.stature.scale,
+      wrestler.look.gear === "alarm" ? 1 : 0,
+    );
+    body.dispose();
+    kept.set(fighter, picture);
+    return picture;
+  };
   return {
+    sit(renderer, fighter) {
+      pictureOf(renderer, fighter);
+    },
     take(renderer, fighter, into) {
       const pen = into.getContext("2d");
-      const wrestler = roster[fighter];
-      if (pen === null || wrestler === undefined) return;
-      let picture = kept.get(fighter);
-      if (picture === undefined) {
-        const body = createBody(wrestler, {
-          amount: quality.amount,
-          bling: 0,
-          detail: 1.9,
-        });
-        const animator = createAnimator(body, fighter);
-        // (Long enough standing for the pose and the look on their face to settle.)
-        for (let n = 0; n < 20; n += 1)
-          animator.update(
-            0.1,
-            { face: "proud", gait: 0, pose: "stand", speed: 0, stride: 0 },
-            0,
-            0,
-            0.12,
-            n * 0.1,
-          );
-        const head = new Vector3();
-        body.group.updateMatrixWorld(true);
-        body.bones[at("head")]?.getWorldPosition(head);
-        picture = photograph(renderer, body.group, head);
-        body.dispose();
-        kept.set(fighter, picture);
-      }
-      pen.putImageData(picture, 0, 0);
+      if (pen === null) return;
+      const picture = pictureOf(renderer, fighter);
+      if (picture !== null) pen.putImageData(picture, 0, 0);
     },
   };
 }

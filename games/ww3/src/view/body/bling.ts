@@ -4,11 +4,11 @@ import type { Look } from "../../roster/looks.ts";
 import { ball, box, ring, tube } from "../shapes.ts";
 import { emblemMaterial } from "./emblem.ts";
 import type { Girth } from "./extras.ts";
-import { eyeIn, lenses } from "./gear.ts";
 import type { HeadPlan } from "./heads.ts";
 import { at } from "./joints.ts";
-import { skullSpace, type Kit } from "./kit.ts";
+import { type Kit } from "./kit.ts";
 import type { Dress } from "./palette.ts";
+import type { Paint } from "./parts.ts";
 
 // Bling: everyone gets blinged out as they level up. Five steps, each adding to the last:
 //   1. gold bracelets on both wrists and a ring on the right hand;
@@ -17,8 +17,6 @@ import type { Dress } from "./palette.ts";
 //   4. a heavy link chain, rings on every finger, gold-trimmed boots, and shades if nothing else is on their face;
 //   5. iced out: a diamond pendant, diamond studs and, with nothing else on their head, a crown.
 // A wrestler who comes with a chain (the white-gold chain of the Permafrost Syndicate) wears their medallion from the start.
-export const blingSteps = 5;
-
 const gold = "#f2c74a";
 const whiteGold = "#eef2f6";
 const diamond = "#dff6ff";
@@ -46,6 +44,39 @@ function medallionFace(
 }
 const faceShape = new PlaneGeometry(1, 1);
 
+// A chain of links round the neck and down on the chest, lying on whatever is worn there: `drop` metres low, of links so large.
+export function necklace(
+  kit: Kit,
+  girth: Girth,
+  drop: number,
+  size: number,
+  paint: Paint,
+): void {
+  const { position } = kit.frame;
+  const chest = position[at("chest")];
+  const neck = position[at("neck")];
+  if (chest === undefined || neck === undefined) return;
+  const [high, behind] = [neck.y - chest.y - 0.012, neck.z - chest.z];
+  const put = kit.on("chest");
+  const round = 0.4 + drop * 1.4;
+  const links = Math.round(round / (size * 1.75));
+  for (let link = 0; link < links; link += 1) {
+    const a = (link / links) * Math.PI * 2;
+    const ahead = Math.cos(a);
+    const y = high - drop * Math.max(0, ahead) ** 1.6;
+    const z =
+      ahead > 0
+        ? behind +
+          (girth.front(y) + size - behind) * Math.min(1, ahead * 1.6) ** 0.8
+        : behind + ahead * 0.066;
+    put(ring(), paint, {
+      at: [Math.sin(a) * 0.074, y, z],
+      size: [size * 1.25, size * 0.9, size * 2.6],
+      turn: [link % 2 === 0 ? 0 : Math.PI / 2, a, 0],
+    });
+  }
+}
+
 export function blingOf(
   kit: Kit,
   plan: HeadPlan,
@@ -54,44 +85,36 @@ export function blingOf(
   girth: Girth,
   step: number,
   bones: readonly Bone[],
+  // Puts something of the hatter's on their head.
+  wear: (gear: "crown" | "shades") => void,
 ): Object3D[] {
   const attached: Object3D[] = [];
   const { arms, feet, hands, legs, torso, width } = kit.frame.proportions;
   const metalColour =
     isPale(dress.main) || look.extra === "chain" ? whiteGold : gold;
-  const shiny = { colour: metalColour, ink: 0.35, metal: 1 };
-  const c = girth.chest;
+  const shiny = { colour: metalColour, metal: 1 };
   const chest = kit.on("chest");
-  const neckRing = (thick: number, y: number, tilt: number): void =>
-    chest(
-      ring(),
-      { ...shiny, ink: 0.3 },
-      {
-        at: [0, y * torso, 0.025],
-        size: [0.112 * width * c, 0.1 * width * c, thick],
-        turn: [Math.PI / 2 + tilt, 0, 0],
-      },
-    );
   const medallion = (radius: number, colour: string): void => {
-    const front = 0.16 * width * c + 0.006;
+    const y = 0.015 * torso;
+    const front = girth.front(y) + 0.008;
     chest(
       tube(),
-      { colour, ink: 0.4, metal: 1 },
+      { colour, metal: 1 },
       {
-        at: [0, 0.015 * torso, front],
+        at: [0, y, front],
         size: [radius, 0.012, radius],
         turn: [Math.PI / 2, 0, 0],
       },
     );
     chest(
       ring(),
-      { colour, ink: 0.3, metal: 1 },
-      { at: [0, 0.015 * torso, front + 0.004], size: [radius, radius, 0.08] },
+      { colour, metal: 1 },
+      { at: [0, y, front + 0.004], size: [radius, radius, 0.08] },
     );
     const face = medallionFace(
       look,
       bones,
-      [0, 0.015 * torso, front + 0.008],
+      [0, y, front + 0.008],
       radius * 1.7,
     );
     if (face !== null) attached.push(face);
@@ -100,17 +123,17 @@ export function blingOf(
     for (const side of ["L", "R"] as const)
       kit.on(`wrist${side}`)(ring(), shiny, {
         at: [0, 0.012 * hands, 0],
-        size: [0.045 * hands, 0.05 * hands, 0.12],
+        size: [0.036 * hands, 0.04 * hands, 0.12],
         turn: [Math.PI / 2, 0, 0],
       });
   if (step >= 1)
     kit.on("middle1R")(ring(), shiny, {
       at: [0, -0.012 * hands, 0],
-      size: [0.013 * hands, 0.013 * hands, 0.35],
+      size: [0.0115 * hands, 0.0115 * hands, 0.045],
       turn: [Math.PI / 2, 0, 0],
     });
-  if (step >= 2 && step < 4) neckRing(0.08, 0.125, 0.5);
-  if (step >= 2 && !plan.hard && plan.lips)
+  if (step >= 2 && step < 4) necklace(kit, girth, 0.085, 0.0052, shiny);
+  if (step >= 2 && plan.ear !== undefined)
     for (const side of [1, -1])
       kit.on("head")(
         ball(1),
@@ -120,27 +143,23 @@ export function blingOf(
           shine: step >= 5 ? 0.6 : 0,
         },
         {
-          at: [
-            side * 0.081 * kit.frame.proportions.head,
-            0.05 * kit.frame.proportions.head,
-            0,
-          ],
+          at: [side * plan.ear[0], plan.ear[1], plan.ear[2]],
           size: [0.009, 0.009, 0.009],
         },
       );
   if (step >= 3 || look.extra === "chain") {
-    neckRing(0.12, 0.12, 0.6);
+    necklace(kit, girth, 0.1, 0.0068, shiny);
     medallion(0.045, metalColour);
   }
   if (step >= 3) {
     kit.on("forearmL")(
       box(),
-      { colour: metalColour, ink: 0.4, metal: 1 },
+      { colour: metalColour, metal: 1 },
       { at: [0, -0.11 * arms, 0], size: [0.07 * width, 0.03, 0.07 * width] },
     );
     kit.on("forearmL")(
       tube(),
-      { colour: "#18324a", ink: 0, shine: 0.3 },
+      { colour: "#18324a", shine: 0.3 },
       {
         at: [0, -0.11 * arms, 0.036 * width],
         size: [0.016, 0.004, 0.016],
@@ -149,27 +168,12 @@ export function blingOf(
     );
   }
   if (step >= 4) {
-    // A heavy link chain: links round the neck, each turned across the last.
-    for (let link = 0; link < 22; link += 1) {
-      const a = (link / 22) * Math.PI * 2;
-      const x = Math.sin(a) * 0.118 * width * c;
-      const z = Math.cos(a) * 0.105 * width * c + 0.025;
-      const y = (0.13 - Math.max(0, Math.cos(a)) * 0.09) * torso;
-      chest(
-        ring(),
-        { ...shiny, ink: 0 },
-        {
-          at: [x, y, z],
-          size: [0.014, 0.01, 0.3],
-          turn: [link % 2 === 0 ? 0 : Math.PI / 2, a, 0],
-        },
-      );
-    }
+    necklace(kit, girth, 0.15, 0.0115, shiny);
     for (const side of ["L", "R"] as const)
       for (const finger of ["index1", "ring1"])
         kit.on(`${finger}${side}`)(ring(), shiny, {
           at: [0, -0.012 * hands, 0],
-          size: [0.012 * hands, 0.012 * hands, 0.35],
+          size: [0.0108 * hands, 0.0108 * hands, 0.045],
           turn: [Math.PI / 2, 0, 0],
         });
     for (const side of ["L", "R"] as const)
@@ -178,52 +182,19 @@ export function blingOf(
         size: [0.052 * feet, 0.056 * feet, 0.18],
         turn: [Math.PI / 2, 0, 0],
       });
-    if (look.gear === "none" && !plan.hard)
-      lenses(
-        kit.on(
-          "head",
-          skullSpace(kit.frame, plan.crown.centre, plan.crown.radii),
-        ),
-        eyeIn(plan),
-        "shades",
-        metalColour,
-      );
+    if (look.gear === "none" && !plan.hard) wear("shades");
   }
   if (step >= 5) {
     chest(
       ball(1),
-      { colour: diamond, ink: 0.3, metal: 1, shine: 0.7 },
+      { colour: diamond, metal: 1, shine: 0.7 },
       {
-        at: [0, -0.035 * torso, 0.16 * width * c + 0.02],
+        at: [0, -0.035 * torso, girth.front(-0.035 * torso) + 0.012],
         size: [0.03, 0.04, 0.018],
       },
     );
-    if (look.gear === "none" && look.hair !== "afro" && !plan.hard) {
-      const head = kit.on(
-        "head",
-        skullSpace(kit.frame, plan.crown.centre, plan.crown.radii),
-      );
-      head(
-        tube(),
-        { colour: gold, metal: 1 },
-        { at: [0, 1.02, -0.04], size: [0.74, 0.3, 0.74] },
-      );
-      for (let point = 0; point < 7; point += 1) {
-        const a = (point / 7) * Math.PI * 2;
-        head(
-          ball(1),
-          {
-            colour: point % 2 === 0 ? "#e8304a" : diamond,
-            metal: 1,
-            shine: 0.5,
-          },
-          {
-            at: [Math.sin(a) * 0.75, 1.32, Math.cos(a) * 0.75 - 0.04],
-            size: [0.09, 0.09, 0.09],
-          },
-        );
-      }
-    }
+    if (look.gear === "none" && look.hair !== "afro" && !plan.hard)
+      wear("crown");
   }
   return attached;
 }

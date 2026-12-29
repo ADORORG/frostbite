@@ -275,7 +275,7 @@ export const ww3Game = defineGame({
   rewards: { templateId: "game-rewards", templateVersion: "1.0.0" },
   schemaVersion: 1,
   summary:
-    "Toon crypto wrestling: three electric rings, a live market of power-ups, 69 dances and the Road to Genesis Mania.",
+    "Crypto championship wrestling: three electric rings, a live market of power-ups, 69 dances and the Road to Genesis Mania.",
   tags: ["action", "rhythm", "strategy"],
   title: "WW3: Crypto Championship Wrestling",
   verification: {

@@ -8,7 +8,11 @@ import {
 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { createBooth, type Shooting } from "../src/view/portrait.ts";
+import {
+  createBooth,
+  type Shooting,
+  speaksFirst,
+} from "../src/view/portrait.ts";
 import { qualityAt } from "../src/view/quality.ts";
 import { createShow } from "../src/view/show.ts";
 import { createStreetSet } from "../src/view/scenes/street-set.ts";
@@ -136,8 +140,11 @@ describe("a face for the speaking box", () => {
     const booth = createBooth(qualityAt(0), null);
     const { drawn, renderer, targets } = pretend();
     const canvas = document.createElement("canvas");
-    booth.take(renderer, 256, canvas);
-    booth.take(renderer, 256, canvas);
+    // Whoever speaks first can have it taken ahead of time.
+    booth.sit(renderer, speaksFirst);
+    booth.take(renderer, speaksFirst, canvas);
+    booth.take(renderer, speaksFirst, canvas);
+    expect(speaksFirst).toBe(256);
     expect(drawn).toHaveLength(1);
     expect([...targets]).toEqual([160]);
     // As many lights as everywhere else.

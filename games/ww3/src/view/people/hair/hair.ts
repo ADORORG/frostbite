@@ -113,14 +113,22 @@ function puffs(
   return { drawn, springs };
 }
 
-export function hairOf(
+export const hairOf = (
   head: Object3D,
   person: PackedPerson,
   tone: Tone,
   look: HairLook,
   how: Omit<Plenty, "colour">,
+): Hair => hairOn(head, scalpOf(person), tone, look, how);
+
+// The same, on a scalp measured some other way.
+export function hairOn(
+  head: Object3D,
+  scalp: Scalp,
+  tone: Tone,
+  look: HairLook,
+  how: Omit<Plenty, "colour">,
 ): Hair {
-  const scalp = scalpOf(person);
   const plenty: Plenty = { ...how, colour: look.colour };
   const { size = 1 } = look;
   const close = (): void => closeHair(head, scalp, tone, plenty, null);

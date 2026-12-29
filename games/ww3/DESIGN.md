@@ -6,7 +6,7 @@ compendium disagree, the rules win and the change is listed at the end.
 
 ## The game
 
-A toon wrestling RPG in a crisp, clear clay world. You pick a fighter (or let the **Fate Gate**'s 21 glowing symbols pick one), start in
+A wrestling RPG of real-looking people in a crisp, clear storybook world. You pick a fighter (or let the **Fate Gate**'s 21 glowing symbols pick one), start in
 their home node, and get the **Golden Hash Invite** to **GENESIS MANIA: The Main Event**. Over five weeks you train, wrestle, place side
 bets and pass the Commissioner's inspection, then wrestle for the **Genesis Block World Heavyweight Championship**. A second mode,
 **Exhibition**, is any match with any unlocked fighters.
@@ -227,11 +227,15 @@ cooler, a truss of lights, and people training. Each of the three drills is show
 rep, a strike at the pads on every parry, punches and kicks into the swinging bag. The arena is kept for the big show (the main event's
 undercard, its bet, the match and its result) and the exhibition; the title stands in the town.
 
+**Bodies.** Every person is grown from one of two athletes by their weight, style and look, so no two stand alike: strong, heavy, lean or
+tight, of African, Asian or European descent by their skin, young or old by their hair, with fifteen features of the face moved a little each
+their own way. Which build, face and outfit each came out with is a draft for the owners. The referee wears stripes.
+
 **Outfits.** Nobody dresses like a wrestler of the old days: every look that was ring gear (bare chest, singlet, tee or vest, trunks,
-tights or shorts) is made over in one of six styles, spread through the roster: futuristic gear (light strips, shoulder pods, a visor),
-bio-tech armour (ribs, a spine of spikes, glowing veins), robot parts (a chrome arm, a reactor, a chrome knee), high fashion (a towering
-collar, long coat panels, a sash), streetwear (an oversized hoodie, cargo pockets, chunky sneakers, a cap) and samurai (laced shoulder
-plates, a banded chest, hakama, a headband). Costumes of their own (a gi, a robe, a suit, an apron) stay.
+tights or shorts) is made over in one of six styles, spread through the roster: futuristic gear (a sleek suit with light strips, a visor),
+bio-tech armour (a ridged living shell with glowing veins), robot parts (a steel arm, a harness, a headset), high fashion (a long coat with
+satin lapels, a belt), streetwear (a hoodie with its hood down, cargo pockets, sneakers, a cap) and samurai (laced plates that hang over a
+hakama, a headband). Costumes of their own (a gi, a robe, a suit, an apron) stay.
 
 **The world.** The town and the stores are full of locals going about their day, the TVs everywhere play the TAPE-369 tape,
 and a feed in the corner tells what the rest of WW3's wrestlers are up to. That feed is made up from the roster as it goes: the frame has
@@ -261,8 +265,10 @@ survivor, cage escape, ladder climb. Each shows as a brilliant coin with confett
 
 ## Look
 
-Peaceful Savage's canon, sculpted in clay: soft clay bodies with thumbprint texture, painted light in warm bands, a gold key light and
-purple-teal shadows, a gold rim and a brown ink line, drawn crisp and clear like Peaceful Savage's own game: smoothed edges, never fewer
+The people are real and the world is Peaceful Savage's. The wrestlers are flesh, as the townsfolk are: skin with pores, a flush and a
+shadow of its own, eyes that turn and wet lids that blink, a mouth and brow that work, hair grown from the scalp, and clothes of fleece, leather,
+satin, denim and steel that crease where they bend (no clay, bands or ink on anybody). The town, the rings and the props keep the painted
+storybook light: warm bands, a gold key light, purple-teal shadows and a gold rim. All of it is drawn crisp and clear: smoothed edges, never fewer
 pixels drawn than the screen has (two for each on a sharp screen), bloom on the glows, and only a light finish over the frame (a touch of
 gold in the light, purple in the deepest shadows, a soft vignette). There is no blur, brush or grain. Heights run from three feet to six
 foot three by kind and weight (critters and little ones from three feet, heavyweights to six), so a Road can start small or big. The

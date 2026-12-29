@@ -140,7 +140,8 @@ export function openingShot(
     );
   }
   return {
-    fov: 46 - (station === null ? 0 : 5 * by),
+    fov:
+      46 - (station === null ? 0 : (station.fighters.length > 1 ? 3 : 12) * by),
     from,
     kind: "fly",
     look,

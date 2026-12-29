@@ -1,9 +1,4 @@
 import type { Look } from "../../roster/looks.ts";
-import type { Girth } from "./extras.ts";
-import type { Kit } from "./kit.ts";
-import type { Dress } from "./palette.ts";
-import { techKit } from "./style-tech.ts";
-import { wearKit } from "./style-wear.ts";
 
 // The roster's ring gear made over: nobody here dresses like a wrestler of the old days. Anyone whose look is a ring costume (bare chest
 // or singlet, tee or vest, trunks, tights or shorts) is dressed in one of six styles instead, spread through the roster by their
@@ -20,7 +15,9 @@ export const styles = [
   "street",
   "samurai",
 ] as const;
-export type Style = (typeof styles)[number];
+// The referee's stripes are nobody else's.
+export const refereeName = "Referee";
+export type Style = (typeof styles)[number] | "official";
 
 const ringTops: ReadonlySet<string> = new Set([
   "bare",
@@ -46,6 +43,7 @@ const bases: Readonly<Record<Style, Pick<Look, "top" | "bottom" | "gear">>> = {
   couture: { bottom: "pants", gear: "none", top: "trench" },
   future: { bottom: "pants", gear: "visor", top: "tracksuit" },
   mech: { bottom: "pants", gear: "headset", top: "vest" },
+  official: { bottom: "pants", gear: "none", top: "tee" },
   samurai: { bottom: "hakama", gear: "headband", top: "armor" },
   street: { bottom: "pants", gear: "cap", top: "hoodie" },
 };
@@ -59,15 +57,4 @@ export function restyled(look: Look, style: Style | null): Look {
     gear: look.gear === "none" ? base.gear : look.gear,
     top: base.top,
   };
-}
-
-export function dressUp(
-  kit: Kit,
-  style: Style,
-  dress: Dress,
-  girth: Girth,
-): void {
-  if (style === "future" || style === "biotech" || style === "mech")
-    techKit(kit, style, dress, girth);
-  else wearKit(kit, style, dress, girth);
 }

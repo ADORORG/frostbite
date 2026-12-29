@@ -137,19 +137,14 @@ export function settle(
 
 // The elements of one build of a body: each grown by its share of the build, and the build's own elements added.
 export function grown(elements: readonly Element[], build: Grow): Element[] {
-  return elements
-    .filter(
-      (one) =>
-        one.only === null || (one.only === "feminine" && build.feminine > 0),
-    )
-    .map((one) => {
-      const scale = grows.reduce(
-        (sum, name) => sum + one.grow[name] * build[name],
-        1,
-      );
-      if (scale === 1) return one;
-      return one.kind === "ellipsoid"
-        ? { ...one, radii: one.radii.clone().multiplyScalar(scale) }
-        : { ...one, radius: one.radius * scale };
-    });
+  return elements.map((one) => {
+    const scale = grows.reduce(
+      (sum, name) => sum + one.grow[name] * build[name],
+      1,
+    );
+    if (scale === 1) return one;
+    return one.kind === "ellipsoid"
+      ? { ...one, radii: one.radii.clone().multiplyScalar(scale) }
+      : { ...one, radius: one.radius * scale };
+  });
 }
