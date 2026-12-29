@@ -1,22 +1,13 @@
 import { setUpSound } from "@frostbite/game-sdk/audio/setup";
-import { createGameClient, GameHostError } from "@frostbite/game-sdk/client";
+import { createGameClient } from "@frostbite/game-sdk/client";
 import { createPause, pauseCopy } from "@frostbite/game-sdk/pause";
-import {
-  connectToPlatform,
-  sendRun,
-  type PlatformPlay,
-} from "@frostbite/game-sdk/play";
+import { sendRun, type PlatformPlay } from "@frostbite/game-sdk/play";
 
 import { createApp } from "./app.ts";
 import { effects, themeTrack, track } from "./audio.ts";
+import { connect } from "./connect.ts";
 import { createHands } from "./controls.ts";
-import {
-  freshSave,
-  plain,
-  restoreSave,
-  savedWith,
-  type Saved,
-} from "./progress.ts";
+import { freshSave, plain, savedWith, type Saved } from "./progress.ts";
 import { roster } from "./roster/index.ts";
 import { milestoneIds } from "./rules/road/flags.ts";
 import { createStats } from "./ui/stats.ts";
@@ -88,7 +79,7 @@ const badges = createBadges(arena, milestoneIds.length);
 
 let play: PlatformPlay | null = null;
 let saved: Saved = freshSave;
-let titles = new Map<string, string>();
+let titles: ReadonlyMap<string, string> = new Map();
 const pause = createPause();
 const saveProgress = (): void => void client.progress.save(savedWith(saved));
 const sound = setUpSound({
@@ -269,26 +260,20 @@ function draw(now: number): void {
   }
 }
 
-async function connect(): Promise<void> {
-  try {
-    await client.ready();
-    saved = restoreSave(await client.progress.load());
-    sound.apply(saved.sound);
-    play = await connectToPlatform(client);
-    const listed = await client.milestones.list().catch(() => []);
-    titles = new Map(listed.map(({ id, title }) => [id, title]));
-    badges.collect(
-      listed.filter(({ status }) => status === "unlocked").map(({ id }) => id),
-    );
-    status.textContent = "Connected.";
-  } catch (error) {
-    status.textContent =
-      error instanceof GameHostError
-        ? `The platform said: ${error.code}`
-        : "Could not connect to the platform. You can still play.";
-  }
-  startButton.disabled = false;
-}
-
 requestAnimationFrame(frame);
-void connect();
+void connect(client, {
+  adopt: (next) => {
+    saved = next;
+    sound.apply(next.sound);
+  },
+  learned: (named, has) => {
+    titles = named;
+    badges.collect(has);
+  },
+  play: (joined) => {
+    play = joined;
+  },
+}).then((said) => {
+  status.textContent = said;
+  startButton.disabled = false;
+});

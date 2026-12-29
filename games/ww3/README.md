@@ -189,7 +189,7 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer (smoothed edges, never fewer pixels than the screen's) and `finish.ts` its light grade and flash; `takedown.ts` the take-down view in close on a pin.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.
-- `src/main.ts`: joins the above to the page and the platform.
+- `src/main.ts`: joins the above to the page and the platform; `src/connect.ts` loads what the player saved, and again when the player changes.
 
 ## Fairness
 

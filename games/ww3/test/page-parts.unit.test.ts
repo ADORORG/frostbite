@@ -232,6 +232,22 @@ describe("the quality ladder", () => {
 });
 
 describe("the flashy badges", () => {
+  it("start over for another player, whatever was still being revealed for the last", () => {
+    vi.useFakeTimers();
+    const stage = document.createElement("div");
+    document.body.append(stage);
+    const badges = createBadges(stage, milestoneIds.length);
+    const count = () => stage.querySelector(".badges-count")?.textContent;
+    badges.collect(["golden-invite", "kick-out"]);
+    badges.earn("moon-shot", "Moon Shot");
+    badges.earn("picks-right", "Picks Right");
+    badges.collect(["kick-out"]);
+    expect(count()).toBe("1");
+    vi.advanceTimersByTime(revealMs + 800);
+    expect(count()).toBe("1");
+    expect(stage.querySelector(".reveal")).toBeNull();
+  });
+
   it("count the collected, reveal each new one as a coin with confetti, then fly it to the tray one after another", () => {
     vi.useFakeTimers();
     const stage = document.createElement("div");
@@ -243,7 +259,6 @@ describe("the flashy badges", () => {
     badges.earn("kick-out", "Kick Out");
     expect(stage.querySelector(".reveal-title")?.textContent).toBe("Moon Shot");
     expect(stage.querySelectorAll(".confetto").length).toBeGreaterThan(30);
-    badges.collect(["picks-right"]);
     expect(stage.querySelector(".badges-count")?.textContent).toBe("2");
     vi.advanceTimersByTime(flyMs);
     expect(stage.querySelector(".reveal")?.classList.contains("fly")).toBe(

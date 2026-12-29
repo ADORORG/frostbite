@@ -20,7 +20,7 @@ const colours = [
 ] as const;
 
 export interface Badges {
-  // The badges already collected (as the platform lists them), counted in the tray.
+  // The badges the player there is has collected (as the platform lists them), and no others, counted in the tray.
   collect(ids: Iterable<string>): void;
   // A badge earned just now, by its id and title.
   earn(id: string, title: string): void;
@@ -56,6 +56,8 @@ export function createBadges(stage: HTMLElement, total: number): Badges {
   // Badges waiting their turn: the id, the title, whether it is new, and how many are collected with it.
   const waiting: (readonly [string, string, boolean, number])[] = [];
   let busy = false;
+  // Goes up with each player, so a reveal still in the air for the last one leaves the new one's count alone.
+  let player = 0;
 
   const picture = ({ d, stroke = false }: Emblem): SVGSVGElement => {
     const space = "http://www.w3.org/2000/svg";
@@ -124,6 +126,7 @@ export function createBadges(stage: HTMLElement, total: number): Badges {
     if (up === undefined) return;
     busy = true;
     const [id, title, fresh, number] = up;
+    const whose = player;
     const shown = make("div", "reveal");
     shown.setAttribute("role", "status");
     const centre = make("div", "reveal-centre");
@@ -157,7 +160,7 @@ export function createBadges(stage: HTMLElement, total: number): Badges {
     }, flyMs);
     setTimeout(() => {
       shown.remove();
-      count.textContent = String(number);
+      count.textContent = String(whose === player ? number : collected.size);
       tray.classList.add("bump");
       setTimeout(() => tray.classList.remove("bump"), 700);
       busy = false;
@@ -166,8 +169,11 @@ export function createBadges(stage: HTMLElement, total: number): Badges {
   };
   return {
     collect(ids) {
+      collected.clear();
+      waiting.length = 0;
+      player += 1;
       for (const id of ids) collected.add(id);
-      if (!busy) count.textContent = String(collected.size);
+      count.textContent = String(collected.size);
     },
     earn(id, title) {
       const fresh = !collected.has(id);
