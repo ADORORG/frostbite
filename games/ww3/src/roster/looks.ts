@@ -1,3 +1,4 @@
+import { hussLooks } from "./huss.ts";
 import { lookLines } from "./look-lines.ts";
 import { moreLookLines } from "./look-lines-more.ts";
 
@@ -75,6 +76,7 @@ export const gears = [
   "wraps",
   "gnome",
   "viking",
+  "alarm",
 ] as const;
 export const tops = [
   "bare",
@@ -266,6 +268,8 @@ export function parseLook(line: string): LookEntry {
   };
 }
 
-export const looks: readonly LookEntry[] = [...lookLines, ...moreLookLines].map(
-  parseLook,
-);
+export const looks: readonly LookEntry[] = [
+  ...lookLines,
+  ...moreLookLines,
+  ...hussLooks,
+].map(parseLook);

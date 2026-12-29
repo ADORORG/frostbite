@@ -4,7 +4,8 @@ export const words = {
   slipped: "A frame slipped, and the game carried on",
   title: "WW3",
   subtitle: "Crypto Championship Wrestling",
-  tagline: "256 wrestlers. One Golden Hash. The Main Event at Genesis Mania.",
+  tagline:
+    "256 wrestlers. Three HUSSes. One Golden Hash. The Main Event at Genesis Mania.",
   road: "Road to Genesis Mania",
   roadLine:
     "Five weeks from your hometown to the Main Event: train, get booked, bet on yourself and take the belts.",

@@ -6,6 +6,7 @@ import { foldable, smallScreen } from "./fold.ts";
 import { shopWords, storeWords } from "./feed-words.ts";
 import { createMinimap, type Minimap } from "./minimap.ts";
 import { offer } from "./shop.ts";
+import { createTalk, type Talk, type TalkOptions } from "./talk.ts";
 import { questWords, ranks, townWords } from "./town-words.ts";
 
 // What sits over the picture while the player walks their hometown: the week and their rank in the corner with what to do next, a
@@ -21,7 +22,8 @@ export interface Overlay {
   next(label: string): void;
   // The door or person in front of the player: what using it does, and whether it can be used now (null for nothing in reach).
   prompt(label: string | null, usable: boolean): void;
-  say(line: string, seconds: number): void;
+  // Somebody says something, in the speaking box.
+  readonly talk: Talk;
   banner(big: string, small: string, seconds: number): void;
   counter(card: HTMLElement | null): void;
   open(): boolean;
@@ -36,7 +38,15 @@ export function rankOf(road: RoadState): string {
   return reached >= 5 ? ranks[2] : reached >= 3 ? ranks[1] : ranks[0];
 }
 
-export function createOverlay(onUse: () => void): Overlay {
+const silent: TalkOptions = {
+  face: () => undefined,
+  voice: () => undefined,
+};
+
+export function createOverlay(
+  onUse: () => void,
+  talks: TalkOptions = silent,
+): Overlay {
   const root = el("section", "explore");
   const chip = el("span", "rank");
   const head = el("span", "week");
@@ -50,22 +60,21 @@ export function createOverlay(onUse: () => void): Overlay {
   const fold = foldable(quest, questWords.box, smallScreen(document));
   quest.append(fold, top, line, now, days, el("p", "how", townWords.howTo));
   const map = createMinimap();
-  const speech = el("p", "speech");
+  const talk = createTalk(talks);
   const banner = el("div", "arrival");
   const big = el("p", "big");
   const small = el("p", "small");
   banner.append(big, small);
   const use = button("", onUse, "use");
+  use.dataset["key"] = "J";
   const slot = el("div", "counter");
-  root.append(quest, map.root, banner, speech, use, slot);
-  let sayLeft = 0;
+  root.append(quest, map.root, banner, talk.root, use, slot);
   let bannerLeft = 0;
   const set = (node: HTMLElement, text: string): void => {
     if (node.textContent !== text) node.textContent = text;
   };
   use.hidden = true;
   banner.hidden = true;
-  speech.hidden = true;
   return {
     banner(bigText, smallText, seconds) {
       set(big, bigText);
@@ -94,16 +103,11 @@ export function createOverlay(onUse: () => void): Overlay {
       set(days, dayText);
     },
     root,
-    say(text, seconds) {
-      set(speech, text);
-      speech.hidden = text === "";
-      sayLeft = seconds;
-    },
+    talk,
     tick(dt) {
       bannerLeft -= dt;
       if (bannerLeft <= 0) banner.hidden = true;
-      sayLeft -= dt;
-      if (sayLeft <= 0) speech.hidden = true;
+      talk.tick(dt);
     },
   };
 }

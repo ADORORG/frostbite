@@ -22,7 +22,8 @@ export const homeOf = (road: RoadState): number =>
     homes.findIndex((home) => home === roster[road.fighter]?.fighter.home),
   );
 
-export function neighbourName(road: RoadState, at: number): string {
+// The neighbour standing at a spot (a number in the roster, -1 for nobody).
+export function neighbourAt(road: RoadState, at: number): number {
   const home = homes[homeOf(road)];
   const neighbours = roster.filter(
     (w) =>
@@ -30,8 +31,10 @@ export function neighbourName(road: RoadState, at: number): string {
       w.fighter.home === home &&
       w.fighter.index !== road.fighter,
   );
-  return neighbours[at]?.name ?? "";
+  return neighbours[at]?.fighter.index ?? -1;
 }
+export const neighbourName = (road: RoadState, at: number): string =>
+  roster[neighbourAt(road, at)]?.name ?? "";
 
 // A local waiting to square up: their name, unless today's brawl is done or the week is on its way to a gym.
 function squareUp(road: RoadState, where: number): readonly [string, boolean] {

@@ -33,14 +33,18 @@ export function pools(): {
           float ring = sin(length(vAt) * 26.0 - time * 3.0) * exp(-length(vAt) * 3.0);
           vec3 n = normalize(vec3((s(vPlace.xz * 2.4 + time * 0.3) - 0.5) * 0.16 + ring * 0.05, 1.0, (s(vPlace.zx * 2.6 - time * 0.24) - 0.5) * 0.16));
           vec3 r = reflect(-eye, n);
-          // The torches stand every so often down the way; each lays a long streak of itself on the water.
+          // The torches stand every so often down the way; each lays a long, broken streak of itself on the water.
           float fire = 0.0;
           for (int k = 0; k < 12; k++) {
-            vec3 t = vec3((mod(float(k), 2.0) < 0.5 ? 6.5 : -6.5), 5.2, 42.0 + float(k) * 12.4);
-            fire += pow(max(dot(normalize(t - vPlace), r), 0.0), 90.0);
+            vec3 t = vec3((mod(float(k), 2.0) < 0.5 ? 7.6 : -7.6), 5.2, 42.0 + float(k) * 12.4);
+            vec3 to = t - vPlace;
+            vec2 one = normalize(to.xz), two = normalize(r.xz + 1e-5);
+            float side = one.x * two.y - one.y * two.x;
+            float up = normalize(to).y - r.y;
+            if (dot(one, two) > 0.0) fire += exp(-side * side * 420.0 - up * up * 26.0) / (1.0 + 0.004 * dot(to, to));
           }
           float glance = 0.05 + 0.95 * pow(1.0 - max(dot(n, eye), 0.0), 4.0);
-          vec3 c = vec3(0.012, 0.014, 0.02) + vec3(0.16, 0.1, 0.05) * glance + vec3(2.6, 1.05, 0.3) * fire;
+          vec3 c = vec3(0.012, 0.014, 0.02) + vec3(0.16, 0.1, 0.05) * glance + vec3(1.7, 0.62, 0.15) * (1.0 - exp(-fire * 1.3));
           gl_FragColor = vec4(c, in2 * 0.92);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

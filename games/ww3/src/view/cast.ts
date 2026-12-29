@@ -1,8 +1,9 @@
-import type { Group, Vector3 } from "three";
+import { type Group, Vector3 } from "three";
 
 import type { Wrestler } from "../roster/index.ts";
 import { createAnimator, type Act, type Animator } from "./body/animate.ts";
 import { createBody, type Body } from "./body/build.ts";
+import { at } from "./body/joints.ts";
 import { yawOf } from "./acts-help.ts";
 import type { Quality } from "./quality.ts";
 
@@ -21,7 +22,12 @@ export interface Actor {
 }
 
 export interface Cast {
+  // Whether `key` can be had now: made already, or nobody else has been made at this moment. Making somebody takes a while, so a street
+  // of neighbours comes one a frame.
+  room(key: string, time: number): boolean;
   actor(key: string, wrestler: Wrestler, bling: number): Actor;
+  // Where somebody's right hand is, in the world (null if they are not there).
+  hand(key: string): Vector3 | null;
   // Lets go of everyone not named.
   keep(keys: ReadonlySet<string>): void;
   // Moves an actor to (x, z) with an act; `face` is one of the rules' directions to turn toward, null to keep the yaw as set; `turn` is
@@ -56,7 +62,14 @@ export function createCast(world: Group, quality: Quality, eye: Vector3): Cast {
   const detail =
     quality.amount >= 0.8 ? 1.5 : quality.amount >= 0.5 ? 1.9 : 2.5;
   const actors = new Map<string, Actor>();
+  let madeAt = -1;
   const cast: Cast = {
+    room(key, time) {
+      if (actors.has(key)) return true;
+      if (madeAt === time) return false;
+      madeAt = time;
+      return true;
+    },
     place(key, wrestler, bling, act, x, z, dt, time, turn, yaw) {
       const actor = cast.actor(key, wrestler, bling);
       if (yaw !== null) {
@@ -86,6 +99,12 @@ export function createCast(world: Group, quality: Quality, eye: Vector3): Cast {
       };
       actors.set(key, made);
       return made;
+    },
+    hand(key) {
+      const wrist = actors.get(key)?.body.bones[at("wristR")];
+      return wrist === undefined
+        ? null
+        : wrist.localToWorld(new Vector3(0, -0.09, 0.02));
     },
     keep(keys) {
       for (const [key, actor] of actors)

@@ -61,21 +61,22 @@ describe("the Fate Gate's panel", () => {
         wayIn: true,
       });
     const gate = panel(100);
-    const stages = [0, 9.5, 10.5, 12, 15, 17].map((t) => {
+    const stages = [0, 4, 6, 8, 10, 13, 15].map((t) => {
       gate.frame(100 + t);
       return gate.root.dataset.stage;
     });
     expect(stages).toEqual([
       "flight",
       "title",
-      "cookin",
+      "huss",
+      "raise",
       "wake",
       "turn",
       "ready",
     ]);
     expect(gate.started()).toBe(100);
     expect(gate.root.textContent).toContain(openingWords.kicker);
-    expect(gate.root.textContent).toContain(openingWords.cookin);
+    expect(gate.root.textContent).toContain(openingWords.huss);
     const skipped = panel(200);
     skipped.frame(203);
     skipped.key("enter");

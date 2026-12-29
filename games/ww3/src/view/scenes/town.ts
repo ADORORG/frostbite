@@ -1,4 +1,10 @@
-import { Group, Mesh, OctahedronGeometry, TorusGeometry } from "three";
+import {
+  Group,
+  Mesh,
+  OctahedronGeometry,
+  type PointLight,
+  TorusGeometry,
+} from "three";
 
 import { homes, type Home } from "../../rules/fighter-types.ts";
 import { pick } from "../../world/pick.ts";
@@ -61,6 +67,8 @@ import { createTraffic } from "./traffic.ts";
 
 export interface Town {
   readonly group: Group;
+  // The light of the street lamps by the player (`street-set.ts`).
+  readonly lamps: readonly PointLight[];
   // Which hometown is the player's (the rules' home number): its pad gets the gold ring.
   set(home: number): void;
   // Which fronts (by number in `fronts`) carry a beacon.
@@ -232,6 +240,7 @@ export function createTown(tapes: readonly Tape[], quality: Quality): Town {
     fight: billboards.show,
     folk,
     group,
+    lamps: street.lamps,
     lift: spire.lift,
     look: watch.look,
     light(lit) {
@@ -255,7 +264,7 @@ export function createTown(tapes: readonly Tape[], quality: Quality): Town {
       day = daylightAt(hourAt(time));
       letIn(day, time);
       for (const part of moving) part.update(time);
-      street.update(time, at.x, at.z);
+      street.update(time, at.x, at.z, group.position);
       beacons.forEach((beacon, index) => {
         beacon.position.y = 3.4 + Math.sin(time * 3 + index) * 0.18;
         beacon.rotation.y = time * 2;

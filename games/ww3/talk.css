@@ -1,0 +1,263 @@
+/* The speaking box (`src/ui/talk.ts`), keys drawn as buttons (`src/ui/caps.ts`), and the way the round buttons on the screen say what they
+   do (`src/ui/presses.ts` works it out, `src/controls.ts` writes it on them). */
+.speech {
+  --mood: var(--gold);
+  position: absolute;
+  inset-block-end: 0.8rem;
+  inset-inline: 0;
+  z-index: 3;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  inline-size: min(30rem, 54%);
+  margin-inline: auto;
+  pointer-events: none;
+  animation: speaks 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.speech[hidden] {
+  display: none;
+}
+.speech.excited {
+  --mood: #ff7a2e;
+}
+.speech-face {
+  flex: none;
+  inline-size: 4.4rem;
+  block-size: 4.4rem;
+  border: 0.18rem solid var(--mood);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #4a2f7a, #12082b 75%);
+  box-shadow: 0 0 1rem color-mix(in srgb, var(--mood) 55%, transparent);
+}
+.speech-line {
+  position: relative;
+  flex: 1;
+  min-block-size: 3.2rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem 0.6rem;
+  border: 0.13rem solid var(--mood);
+  border-radius: 1rem;
+  background: rgb(14 8 30 / 90%);
+  color: #fff8ea;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.38;
+}
+.speech-line::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: -0.46rem;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border: solid var(--mood);
+  border-width: 0 0 0.13rem 0.13rem;
+  background: rgb(14 8 30);
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+.speech-name {
+  display: block;
+  color: var(--mood);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.heard {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.speech.excited .speech-line {
+  animation: jumps 0.16s linear 6;
+}
+.cap {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: 1.7em;
+  block-size: 1.7em;
+  padding-inline: 0.4em;
+  border: 0.1em solid rgb(255 255 255 / 55%);
+  border-radius: 1em;
+  background: radial-gradient(circle at 35% 25%, #fff, #ffd24a 55%, #d98a1a);
+  box-shadow:
+    0 0.13em 0 #7a4508,
+    0 0.25em 0.5em rgb(0 0 0 / 50%);
+  color: #2a1404;
+  font:
+    800 0.86em/1 system-ui,
+    sans-serif;
+  vertical-align: middle;
+}
+.cap.b0 {
+  background: radial-gradient(circle at 35% 25%, #fff, #ff7ab0 55%, #c23a78);
+  box-shadow:
+    0 0.13em 0 #6e1440,
+    0 0.25em 0.5em rgb(0 0 0 / 50%);
+}
+.cap.b2 {
+  background: radial-gradient(circle at 35% 25%, #fff, #7ff0e0 55%, #2ea89a);
+  box-shadow:
+    0 0.13em 0 #0c5a50,
+    0 0.25em 0.5em rgb(0 0 0 / 50%);
+}
+/* A button of the page's own with its key on it: what is in front of the player (big, and beating), and fate's. */
+.explore .use {
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: center;
+  justify-content: center;
+}
+.explore .use[hidden] {
+  display: none;
+}
+@media (pointer: fine) {
+  /* (Up out of the way of whoever is speaking.) */
+  .explore:has(.speech:not([hidden])) .use {
+    inset-block-end: 6.6rem;
+  }
+  [data-key]:not(:disabled)::before {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-inline-size: 1.8em;
+    block-size: 1.8em;
+    margin-inline-end: 0.35em;
+    padding-inline: 0.45em;
+    border: 0.1em solid rgb(255 255 255 / 55%);
+    border-radius: 1em;
+    background: radial-gradient(circle at 35% 25%, #fff, #ff7ab0 55%, #c23a78);
+    box-shadow: 0 0.13em 0 #6e1440;
+    color: #2a0412;
+    font:
+      800 0.9em/1 system-ui,
+      sans-serif;
+    content: attr(data-key);
+    animation: beats 0.9s ease-in-out infinite alternate;
+  }
+}
+/* A card's answers, by number. */
+.card .choices {
+  counter-reset: answer;
+}
+@media (pointer: fine) {
+  .card .choices > button {
+    counter-increment: answer;
+  }
+  .card .choices > button::before {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 1.5em;
+    block-size: 1.5em;
+    margin-inline-end: 0.5em;
+    border-radius: 0.4em;
+    background: rgb(42 20 4 / 82%);
+    color: #ffe9b0;
+    font:
+      800 0.78em/1 system-ui,
+      sans-serif;
+    content: counter(answer);
+  }
+}
+/* The round buttons and the stick, each with its word, the one to press alight. */
+.pad-button .word,
+.pad-stick .word {
+  pointer-events: none;
+}
+.pad-button {
+  position: relative;
+}
+.pad-button kbd {
+  font:
+    800 1.25rem/1 system-ui,
+    sans-serif;
+  opacity: 1;
+}
+.pad-button .word {
+  font-size: 0.62rem;
+  line-height: 1.05;
+  max-inline-size: 3.4rem;
+}
+.pad-button.idle {
+  opacity: 0.28;
+}
+.pad-button.now,
+.pad-stick.now {
+  box-shadow:
+    0 0 0 0.22rem #fff6d8,
+    0 0 1.4rem 0.4rem rgb(255 210 74 / 85%);
+  animation: beats 0.42s ease-in-out infinite alternate;
+}
+.pad-stick {
+  position: relative;
+}
+.pad-stick .word {
+  position: absolute;
+  inset-block-end: -1.35rem;
+  inset-inline: -2rem;
+  color: #fff8ea;
+  font-size: 0.72rem;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 0 0.4rem #000;
+}
+.pad-stick .way {
+  position: absolute;
+  inset: 0;
+  display: none;
+  color: #fff6d8;
+  font:
+    900 1.7rem/1 system-ui,
+    sans-serif;
+  text-shadow: 0 0 0.5rem #ff9a2a;
+}
+.pad-stick .way::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.15rem;
+  content: "➤";
+  transform: translateY(-50%);
+}
+.pad-stick.held .way {
+  display: block;
+}
+.moves {
+  padding-block-end: 1.2rem;
+}
+@keyframes speaks {
+  from {
+    opacity: 0;
+    transform: translateY(1.2rem) scale(0.86);
+  }
+}
+@keyframes jumps {
+  25% {
+    transform: translate(-0.16rem, 0.07rem) rotate(-0.5deg);
+  }
+  75% {
+    transform: translate(0.16rem, -0.07rem) rotate(0.5deg);
+  }
+}
+@keyframes beats {
+  to {
+    transform: scale(1.1);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .speech {
+    inset-block: 0.6rem auto;
+    inline-size: min(25rem, 46%);
+    font-size: 0.86rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech,
+  .speech.excited .speech-line,
+  [data-key]::before,
+  .pad-button.now,
+  .pad-stick.now {
+    animation: none;
+  }
+}

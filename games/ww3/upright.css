@@ -30,6 +30,19 @@
     inset-block-start: 13rem;
   }
 }
+/* On its side there is no room under the small map, so the stats fold up beside it, and the gate's panel has its corner to itself. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .stats-panel.folded {
+    inset-block-start: 9rem;
+    inset-inline-end: 7.6rem;
+  }
+  .arena:has(.gate-stage[data-stage="ready"]) .badges {
+    opacity: 0;
+  }
+  .gate.holo {
+    margin-block-start: 2.6rem;
+  }
+}
 @media (pointer: coarse) and (orientation: portrait) {
   .arena.stage {
     --top: calc(3.2rem + env(safe-area-inset-top));
@@ -79,7 +92,8 @@
     padding: 0.7rem 1.6rem;
   }
   .speech {
-    inset-block-end: 15rem;
+    inset-block-end: 17.4rem;
+    inline-size: calc(100% - 1.2rem);
   }
   .gate.holo {
     margin-block-end: 3rem;

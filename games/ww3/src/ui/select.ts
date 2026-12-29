@@ -5,7 +5,7 @@ import { heightWords, statureOf } from "../view/body/stature.ts";
 import { gateWords } from "./feed-words.ts";
 import { words } from "./words.ts";
 
-// The select screen: all 256 wrestlers, home by home. Tabs pick a home, the arrows walk its wrestlers, and the card shows who is under
+// The select screen: all 259 wrestlers, home by home. Tabs pick a home, the arrows walk its wrestlers, and the card shows who is under
 // the cursor: ring name and nickname, weight class and style, five stats, their three moves, a bio and the line they open with. The
 // wrestler turns in the ring behind it. Legends stay locked until a Road has called them up; the two enforcers never step out.
 

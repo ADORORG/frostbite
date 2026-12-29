@@ -11,6 +11,7 @@ import { studio } from "./rules/road/dance.ts";
 import { type Drill, phase, type RoadState } from "./rules/road/types.ts";
 import type { Cabinet, Session } from "./session.ts";
 import type { Hud } from "./ui/hud.ts";
+import { drillPresses, matchPresses, type Presses } from "./ui/presses.ts";
 import { beltsOn, blingOn, roadCard } from "./ui/road.ts";
 import { lengthOf, planOf } from "./view/entrance.ts";
 import type { Show } from "./view/show.ts";
@@ -38,7 +39,9 @@ export interface AppOptions {
   // The Road as it stands each frame (null outside one), for the $DUN receipts; and whether a match or drill is live.
   readonly money: (road: RoadState | null, time: number, live: boolean) => void;
   // What the on-screen controls are for right now.
-  readonly controls: (mode: Shared["mode"]) => void;
+  readonly controls: (mode: Shared["mode"], presses: Presses | null) => void;
+  // Draws a wrestler's face onto a square of canvas, for the speaking box.
+  readonly face: (fighter: number, into: HTMLCanvasElement) => void;
 }
 
 export type Screen =
@@ -66,6 +69,8 @@ export interface Shared {
   storeAt: number;
   // What the on-screen controls are for this frame: nothing, a fight (or a drill), or walking.
   mode: "off" | "fight" | "walk";
+  // And what each does this frame (`ui/presses.ts`).
+  presses: Presses | null;
   readonly draw: (key: string, build: () => HTMLElement | null) => void;
 }
 
@@ -168,6 +173,7 @@ export function createRunner(
       const now = running.match();
       if (now !== null) {
         hud.match(now);
+        shared.presses = matchPresses(now);
         const fighters = now.wrestlers.map((w) => w.fighter);
         show?.set({
           blings: now.wrestlers.map((w, index) =>
@@ -187,6 +193,7 @@ export function createRunner(
       } else if (road?.drill !== null && road?.drill !== undefined) {
         const drill = road.drill;
         hud.drill(drill, drill.gym, road.fighter, road.surge);
+        shared.presses = drillPresses(drill, road.surge);
         if (road.phase === phase.walkout || drill.gym === runwayGym)
           walkedOut(drill, road.fighter, time);
         else if (

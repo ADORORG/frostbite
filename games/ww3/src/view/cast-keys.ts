@@ -20,6 +20,22 @@ export const castOf = (next: Scene3): string =>
             .map(([key]) => key)
             .join(",")}`;
 
+// Everyone in a scene, by key.
+export function keysOf(next: Scene3): ReadonlySet<string> {
+  if (next.kind === "empty") return new Set();
+  if (next.kind === "entrance")
+    return new Set([`entrance:${String(next.fighter)}`]);
+  if (next.kind !== "match")
+    return new Set([keyOf(next), ...localsOf(next).map(([key]) => key)]);
+  return new Set([
+    ...next.match.wrestlers.map(
+      (w, index) => `match:${String(index)}:${String(w.fighter)}`,
+    ),
+    "referee",
+    ...(next.match.venue === 0 ? ["announcer:0", "announcer:1"] : []),
+  ]);
+}
+
 // The scenes away from the arena, where it is hidden.
 export const awayFromArena: ReadonlySet<string> = new Set([
   "opening",

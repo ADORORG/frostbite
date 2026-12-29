@@ -6,6 +6,7 @@ import {
   Quaternion,
   Skeleton,
   SkinnedMesh,
+  Sphere,
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -70,6 +71,14 @@ export interface BodyOptions {
   readonly amount: number;
 }
 
+// Where a wrestler is, near enough, whatever they do: told outright, or the first picture of them would stop to work it out from every
+// corner of their skin.
+const whole = new Sphere(new Vector3(0, 1, 0), 2.2);
+const bounded = (mesh: SkinnedMesh): SkinnedMesh => {
+  mesh.boundingSphere = whole;
+  return mesh;
+};
+
 function piecesMesh(
   geometries: BufferGeometry[],
   skeleton: Skeleton,
@@ -78,10 +87,10 @@ function piecesMesh(
 ): SkinnedMesh {
   const merged = mergeGeometries(geometries) ?? new BufferGeometry();
   for (const piece of geometries) piece.dispose();
-  const mesh = new SkinnedMesh(merged, bodyClay());
+  const mesh = bounded(new SkinnedMesh(merged, bodyClay()));
   mesh.frustumCulled = false;
   mesh.castShadow = true;
-  const line = new SkinnedMesh(merged, inkMaterial);
+  const line = bounded(new SkinnedMesh(merged, inkMaterial));
   line.frustumCulled = false;
   mesh.add(line);
   group.add(mesh);
@@ -117,14 +126,14 @@ export function createBody(wrestler: Wrestler, options: BodyOptions): Body {
     regions.map((name) => [dress.soft[name], dress.metal[name]] as const),
   );
   // The melted body is shared by every wrestler of the species and kept, so only this wrestler's own skin material is let go.
-  const mesh = new SkinnedMesh(base.geometry, skin);
+  const mesh = bounded(new SkinnedMesh(base.geometry, skin));
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.morphTargetInfluences = [...build.influences];
   group.add(mesh);
   mesh.bind(skeleton);
   // The ink line round the body: the same skin, a little fatter, inside out, moving with the same joints and builds.
-  const line = new SkinnedMesh(base.geometry, bodyInk);
+  const line = bounded(new SkinnedMesh(base.geometry, bodyInk));
   line.morphTargetInfluences = mesh.morphTargetInfluences;
   line.frustumCulled = false;
   group.add(line);

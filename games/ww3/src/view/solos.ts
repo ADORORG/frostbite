@@ -9,6 +9,7 @@ import { danceAt } from "./dances.ts";
 import { climbing } from "./climbing.ts";
 import { ridingTheBowl } from "./bowl-ride.ts";
 import { atTheGate } from "./gate-shots.ts";
+import { idleAt } from "./idles.ts";
 import { walkingOut } from "./walkout.ts";
 import { training } from "./training.ts";
 import { resetTour, tourOf } from "./tour.ts";
@@ -24,12 +25,13 @@ import type { Town } from "./scenes/town.ts";
 import { liftBottom, liftTop, liftZ } from "./scenes/penthouse.ts";
 
 // The scenes away from the matches, and where each puts the player's wrestler, the locals and the camera: the opening's flight; turning
-// in the main ring on the select screen; walking out of the Fate Gate's light once fate has chosen; walking their hometown street, a
-// store or their home (the camera following from overhead indoors, and close behind them outdoors: `chase.ts`), or standing there for a card; or dancing a lesson.
+// in the ring on the select screen; the Fate Gate; walking the town (the camera close behind: `chase.ts`) or a room; or dancing a lesson.
 
 export interface Sets {
   readonly credits: Credits;
   readonly gate: Gate;
+  // Where the scene's wrestler has their right hand now (null if they are not there yet).
+  readonly hand: () => Vector3 | null;
   readonly home: Home;
   readonly stores: Stores;
   readonly studio: { update(time: number): void };
@@ -71,6 +73,7 @@ function strolling(
   place: Place,
   indoors: boolean,
   time: number,
+  who: number,
   tall = 1.75,
 ): Shot {
   const ground = indoors ? 0 : standsAt(walker, tall);
@@ -88,7 +91,7 @@ function strolling(
             { gait: -1, lift: 0.24, pose: "ride", snap: 0.6 }
           : walker.moving
             ? { gait: 1, pose: "stand" }
-            : { pose: "stand" };
+            : (idleAt(who, walker.alone ?? 0) ?? { pose: "stand" });
   place(
     { ...act, ground },
     walker.x + (dance?.shift ?? 0),
@@ -125,7 +128,13 @@ export function soloShot(
   placeLocals(now, local, time);
   switch (now.kind) {
     case "opening":
-      return openingShot(time - now.started, time, sets.credits, local);
+      return openingShot(
+        time - now.started,
+        time,
+        sets.credits,
+        sets.gate,
+        local,
+      );
     case "select":
       place(
         { carry: true, mix: breathe(0.8) * 0.5, next: "flex", pose: "stance" },
@@ -135,7 +144,8 @@ export function soloShot(
       );
       return { at: new Vector3(ringX, 0, ringZ), kind: "close", turn: 0 };
     case "gate":
-      return atTheGate(now, sets.gate, place, time);
+      sets.credits.rest();
+      return atTheGate(now, sets, place, time);
     case "town": {
       sets.town.set(now.home);
       sets.town.lift(0);
@@ -150,7 +160,14 @@ export function soloShot(
         z: doorAt(0)[1],
       };
       sets.town.mountain.climb(-1, 0, 0);
-      const shot = strolling(walker, place, false, time, tallOf(now.fighter));
+      const shot = strolling(
+        walker,
+        place,
+        false,
+        time,
+        now.fighter,
+        tallOf(now.fighter),
+      );
       const since = time - (now.arrived ?? -99);
       if (since < arrival) {
         resetTour();
@@ -162,7 +179,7 @@ export function soloShot(
       sets.stores.set(now.store);
       sets.stores.update(time);
       if (now.walker !== undefined)
-        return strolling(now.walker, place, true, time);
+        return strolling(now.walker, place, true, time, now.fighter);
       place(
         { mix: breathe(0.6), next: "point", pose: "stand" },
         -1.2,
@@ -173,7 +190,7 @@ export function soloShot(
     case "home":
       sets.home.set(now.tier);
       if (now.walker !== undefined)
-        return strolling(now.walker, place, true, time);
+        return strolling(now.walker, place, true, time, now.fighter);
       place(
         { mix: breathe(0.7), next: "flex", pose: "stand" },
         -1.8,
@@ -211,7 +228,7 @@ export function soloShot(
       }
       if (now.walker !== undefined) {
         // The station is wider than a room: the camera stands further back and higher, to see the train.
-        const shot = strolling(now.walker, place, true, time);
+        const shot = strolling(now.walker, place, true, time, now.fighter);
         return shot.kind === "follow"
           ? { ...shot, back: shot.back * 1.7, up: shot.up * 1.5 }
           : shot;

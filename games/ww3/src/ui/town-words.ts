@@ -120,8 +120,18 @@ export const openingWords = {
   // The opening's titles: who presents it, and how each of the six is billed.
   by: "ADOR",
   presents: "presents",
-  billing: ["starring", "with", "also", "featuring", "and", "and somebody"],
-  cookin: "COME SMELL WHAT THE BLOCK IS COOKIN",
+  billing: [
+    "starring",
+    "with",
+    "also",
+    "featuring",
+    "and",
+    "and somebody",
+    "introducing",
+  ],
+  // The last card, for the three of them at once.
+  trio: ["THE HUSS TRIPLETS", "Same face. Same alarm. No snooze."],
+  huss: "IT'S HUSS TIME",
   skip: "Tap or press a key to skip",
 } as const;
 

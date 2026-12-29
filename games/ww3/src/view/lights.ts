@@ -76,7 +76,7 @@ export function addLights(scene: Scene, quality: Quality): Lights {
       rim.target.updateMatrixWorld();
       rim.intensity = 0.12;
       fill.intensity = 0;
-      spot.visible = false;
+      spot.intensity = 0;
     },
     outdoors(day, at) {
       scene.background = day.fog;
@@ -108,7 +108,7 @@ export function addLights(scene: Scene, quality: Quality): Lights {
       rim.target.updateMatrixWorld();
       rim.intensity = 0.25 + 0.75 * day.night;
       fill.intensity = 0.1 + 0.25 * day.night;
-      spot.visible = false;
+      spot.intensity = 0;
     },
     stage() {
       scene.background = dark;
@@ -129,7 +129,7 @@ export function addLights(scene: Scene, quality: Quality): Lights {
       rim.intensity = 1.4;
       fill.position.set(8, 3, 2);
       fill.intensity = 0.55;
-      spot.visible = true;
+      spot.intensity = 9;
     },
   };
   lights.stage();

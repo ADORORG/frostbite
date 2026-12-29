@@ -1,13 +1,15 @@
 import { fateSymbols } from "../rules/fate.ts";
 import { gateStage, gateTimes } from "../view/gate-time.ts";
+import { showCalling } from "./calling.ts";
 import { button, el } from "./dom.ts";
 import { gateWords, symbols } from "./feed-words.ts";
 import { openingWords } from "./town-words.ts";
 import { words } from "./words.ts";
 
 // The Fate Gate's page: the title card over the way in (WW3 landing as the spark reaches the doors, its line flashing in under it,
-// fading as the spark opens into the hologram), then the panel under the hologram of the symbol the player is on: its name, the arrows
-// either side to move to the next or the last (the arrow keys and Tab do the same), and fate's button to touch it (Enter too). Any key
+// fading as the spark opens into the hologram), then the panel beside the hologram of the symbol the player is on: its name, the arrows
+// either side to move to the next or the last (the arrow keys and Tab do the same), who it calls to and how strong they are, and fate's
+// button to touch it (Enter too). Any key
 // or press skips the way in; Enter only skips it, so nobody asks fate by mistake. There is no choosing one's own wrestler at the gate:
 // fate picks.
 
@@ -42,10 +44,12 @@ export function createGatePanel(options: GateOptions): GatePanel {
   let began = options.wayIn ? options.at : options.at - pastIn;
   const named = el("p", "symbol-name", symbols[0]?.[1] ?? "");
   const count = el("p", "symbol-count", "");
+  const calling = el("div", "calling");
   const light = (index: number): void => {
     at = (index + fateSymbols) % fateSymbols;
     named.textContent = symbols[at]?.[1] ?? "";
     count.textContent = `${String(at + 1)} / ${String(fateSymbols)}`;
+    showCalling(calling, at);
     options.onHover(at);
   };
   light(0);
@@ -56,15 +60,16 @@ export function createGatePanel(options: GateOptions): GatePanel {
   next.setAttribute("aria-label", gateWords.next);
   cycle.append(back, named, next);
   const actions = el("div", "choices");
-  actions.append(
-    button(words.back, options.onBack),
-    button(gateWords.open, () => options.onPick(at), "primary"),
-  );
+  // (Its key is drawn on it, for anybody who has keys.)
+  const open = button(gateWords.open, () => options.onPick(at), "primary");
+  open.dataset["key"] = "Enter";
+  actions.append(open, button(words.back, options.onBack));
   panel.append(
     el("h2", "", gateWords.title),
     el("p", "gate-line", gateWords.line),
     cycle,
     count,
+    calling,
     actions,
   );
   const intro = el("div", "gate-intro");
@@ -72,7 +77,7 @@ export function createGatePanel(options: GateOptions): GatePanel {
   intro.append(
     el("p", "kicker", openingWords.kicker),
     el("p", "title", openingWords.title),
-    el("p", "cookin", openingWords.cookin),
+    el("p", "huss", openingWords.huss),
     el("p", "skip", openingWords.skip),
   );
   root.append(intro, panel);

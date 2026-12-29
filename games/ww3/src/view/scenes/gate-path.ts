@@ -1,12 +1,14 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 
+import { openingLength, pace, sparkPlace } from "../credits-path.ts";
+import { gateTimes } from "../gate-time.ts";
 import { tunnel } from "./cave-shape.ts";
-import { gateAt } from "./gate-doors.ts";
+import { gateAt } from "./gate-size.ts";
 
-// The magical spark's ways at the Fate Gate. Its flight, which the camera follows: in at the tunnel's far end, weaving from side to side
-// and up and down between the torches all the way along, out into the cave, round the huge gate (left, up across the face of its arch,
-// and down the right), and in to hang before the closed doors. Then its drop: out from the doors in a loose spiral and down to the spot
-// over the small figure, where it opens into the hologram.
+// The magical spark's ways at the Fate Gate. Its flight, from where the opening left it near the end of the
+// old way, out into the cave, round the huge gate (left, up across the face of its beam, and down the right), and in to hang before the
+// closed doors. Then its drop: out from the doors in a loose spiral and down to the spot over the small figure, where it opens into the
+// hologram.
 
 const door = gateAt;
 // Where the figure stops before the doors, the hologram over them, and the spark waiting at the doors.
@@ -21,14 +23,12 @@ const curve = (points: readonly (readonly number[])[]): CatmullRomCurve3 =>
     "centripetal",
   );
 
+const start = sparkPlace(openingLength);
 const flightPath = curve([
-  [0, 5, tunnel.far - 2],
-  [3.4, 3, 160],
-  [-3.4, 6.4, 136],
-  [2.6, 3.4, 112],
-  [-3, 6.6, 88],
-  [2, 4, 62],
-  [0, 5, tunnel.mouth + 8],
+  // (Where the opening's flight leaves off: `credits-path.ts`.)
+  start.toArray(),
+  [0, 2.4, start.z - 9],
+  [0, 5, tunnel.mouth + 4],
   [-14, 10, 18],
   [-24, 17, -1],
   [-12, 30, 6],
@@ -37,6 +37,14 @@ const flightPath = curve([
   [12, 11, 4],
   doorAt,
 ]);
+
+// How far along the flight it is at `t` seconds: as quick to begin with as the opening was going, and slowing to a stop at the doors.
+export const lands = gateTimes.raise - 0.6;
+const swift = (pace * lands) / flightPath.getLength();
+export function flown(t: number): number {
+  const x = Math.max(0, Math.min(1, t / lands));
+  return swift * (x ** 3 - 2 * x * x + x) + x * x * (3 - 2 * x);
+}
 
 const dropPath = curve([
   doorAt,
@@ -62,12 +70,3 @@ export const drop: Way = {
   at: (u) => dropPath.getPointAt(clamp(u)),
   step: 0.02,
 };
-
-// The spark's place and heading at `u` along its flight.
-export function sparkAt(u: number): {
-  readonly at: Vector3;
-  readonly ahead: Vector3;
-} {
-  const f = clamp(u);
-  return { ahead: flightPath.getTangentAt(f), at: flightPath.getPointAt(f) };
-}

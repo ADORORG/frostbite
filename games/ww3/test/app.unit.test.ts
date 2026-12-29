@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { openingLength } from "../src/app-opening.ts";
 import { revealSeconds } from "../src/app.ts";
 import { noStick } from "../src/rules/constants.ts";
 import { phase } from "../src/rules/road/types.ts";
@@ -9,7 +8,7 @@ import { gateWords } from "../src/ui/feed-words.ts";
 import { roster } from "../src/roster/index.ts";
 import { openingWords, walkoutWords } from "../src/ui/town-words.ts";
 import { words } from "../src/ui/words.ts";
-import { billed, cardFor, presentsFor } from "../src/view/opening.ts";
+import { billed, cardFor, presentsFor } from "../src/view/credits-path.ts";
 import { driveApp, flush, walkOn, type Driven } from "./support/app-driver.ts";
 
 // The app's screens played in jsdom, as a player clicks and presses them: the opening's credits and the Fate Gate, the title, the select
@@ -59,17 +58,19 @@ describe("the app", () => {
     expect(has(driven, ".opening.stage0")).toBe(true);
     expect(text(driven)).toContain(openingWords.presents);
     driven.run(Math.ceil(presentsFor * 5) + 1);
-    billed.forEach((who, at) => {
+    billed.forEach(([who = -1, ...others], at) => {
       expect(has(driven, `.opening.stage${String(at + 1)}`)).toBe(true);
-      expect(text(driven)).toContain(roster[who]?.name);
+      expect(text(driven)).toContain(
+        others.length > 0 ? "HUSS" : roster[who]?.name.split(" ")[0],
+      );
       expect(driven.music.at(-1)).toBe(who);
       expect(driven.sounds.at(-1)).toBe("slam");
       driven.run(1, cardFor);
     });
-    // Then the dark, with the music gone.
+    // Then on to the gate without a break, with the music gone.
+    driven.run(2);
     expect(has(driven, ".credit")).toBe(false);
     expect(driven.music.at(-1)).toBeNull();
-    driven.run(Math.ceil(openingLength * 5) - 80);
     expect(has(driven, ".gate")).toBe(true);
     // The gate's way in plays the first time; Enter skips it without asking fate, and a return starts ready.
     const stage = () =>

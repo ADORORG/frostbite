@@ -8,30 +8,28 @@ import {
   Mesh,
   MeshStandardMaterial,
   Object3D,
-  SphereGeometry,
   TorusGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { metal } from "../clay.ts";
+import { crownIron, ironPaint, leafIron, type Power } from "./gate-iron.ts";
+import { beamHigh, doorHigh, gateAt, leaf, span } from "./gate-size.ts";
 import { rockPaint, weather } from "./rock.ts";
 
 // The Fate Gate itself, built to keep something in or everybody out: two towers of great cut blocks leaning in as they rise, a beam of stone
-// across them as thick as a house, and between them two doors of whole tree trunks, each as high as a six-storey building, bound with
-// iron, their rings too big for any hand; chains run up from them to wheels on the towers. (All of it our own: no other gate is copied.)
+// across them as thick as a house, and between them two doors of whole tree trunks, each as high as a six-storey building, bound and
+// crowned in royal ironwork (`gate-iron.ts`); chains run up from them to wheels on the towers. When the gate is woken its power climbs the
+// seams of the timber and lights every jewel on it. (All of it our own: no other gate is copied.)
 
-// Half the way between the towers' middles, how high the doors stand, and where the gate stands (z).
-export const span = 14.7;
-export const doorHigh = 20.4;
-export const gateAt = -12.8;
-export const beamHigh = 6.2;
-const leaf = span - 2.9;
 const boards = 7;
 
 // Trunks sawn and set side by side: grain running up them, knots, splits, and wear where they were pushed.
-function timber(): MeshStandardMaterial {
+function timber(power: Power): MeshStandardMaterial {
   const made = new MeshStandardMaterial({ metalness: 0, roughness: 0.82 });
   made.onBeforeCompile = (shader) => {
+    shader.uniforms["risen"] = power.risen;
+    shader.uniforms["powerTime"] = power.time;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -45,7 +43,7 @@ function timber(): MeshStandardMaterial {
       .replace(
         "#include <common>",
         `#include <common>
-         varying vec3 vWood; varying float vBoard;
+         varying vec3 vWood; varying float vBoard; uniform float risen; uniform float powerTime;
          float wh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
          float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
          float grainAt(vec2 p) {
@@ -58,7 +56,7 @@ function timber(): MeshStandardMaterial {
       .replace(
         "#include <color_fragment>",
         `float grain = grainAt(vWood.xy);
-         vec3 wood = mix(vec3(0.075, 0.036, 0.016), vec3(0.33, 0.175, 0.075), grain) * (0.75 + 0.5 * wh(vec2(vBoard, 3.0)));
+         vec3 wood = mix(vec3(0.045, 0.022, 0.012), vec3(0.2, 0.108, 0.052), grain) * (0.75 + 0.5 * wh(vec2(vBoard, 3.0)));
          wood = mix(wood, vec3(0.2, 0.19, 0.17) * (0.5 + grain), smoothstep(14.0, 20.0, vWood.y) * 0.5);
          wood *= mix(0.45, 1.0, smoothstep(0.0, 3.4, vWood.y));
          diffuseColor.rgb = wood;`,
@@ -72,6 +70,20 @@ function timber(): MeshStandardMaterial {
            float d = dot(a, r1);
            vec3 bent = abs(d) * normal - sign(d) * 0.05 * (clamp(dFdx(grain), -1.0, 1.0) * r1 + clamp(dFdy(grain), -1.0, 1.0) * r2);
            if (dot(bent, bent) > 1e-20) normal = normalize(bent);
+         }`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+         {
+           // The gate's power, up the seams between the trunks and the splits in them, brightest where it is climbing.
+           float up = smoothstep(0.0, 1.6, risen - vWood.y);
+           float front = up * (1.0 - smoothstep(1.6, 6.0, risen - vWood.y));
+           float across = abs(fract(vWood.x / ${(leaf / boards).toFixed(4)}) - 0.5) * 2.0;
+           float seam = smoothstep(0.9, 1.0, across);
+           float split = smoothstep(0.86, 1.0, wn(vec2(vWood.x * 5.0 + vBoard * 7.0, vWood.y * 0.16)));
+           float runs = 0.45 + 0.55 * wn(vec2(vBoard * 5.0, vWood.y * 0.9 - powerTime * 2.6));
+           totalEmissiveRadiance += vec3(0.16, 0.78, 1.0) * (seam + split * 0.7) * runs * (up * 0.5 + front * 2.4);
          }`,
       );
   };
@@ -105,8 +117,8 @@ function leafBoards(): BufferGeometry {
 
 export interface Doors {
   readonly group: Group;
-  // How far open they are (0 to 1), shuddering as they start.
-  open(much: number, time: number): void;
+  // How far open they are (0 to 1), shuddering as they start; and how far their power has woken (0 to 1).
+  open(much: number, time: number, woken: number): void;
 }
 
 export function createDoors(): Doors {
@@ -118,7 +130,8 @@ export function createDoors(): Doors {
     dark: "#4a4036",
   });
   const iron = metal("#4a4648");
-  const gold = metal("#c8963a");
+  const power: Power = { risen: { value: -9 }, time: { value: 0 } };
+  const royal = ironPaint(power);
   const solid = (
     shape: BufferGeometry,
     x: number,
@@ -178,7 +191,10 @@ export function createDoors(): Doors {
     doorHigh + beamHigh + 2,
     0.1,
   );
-  const wood = timber();
+  const crown = crownIron(royal);
+  crown.position.set(0, doorHigh + beamHigh + 4.1, 2.75);
+  group.add(crown);
+  const wood = timber(power);
   const link = new TorusGeometry(0.34, 0.1, 6, 12);
   const hinges = [-1, 1].map((side) => {
     const hinge = new Group();
@@ -191,32 +207,9 @@ export function createDoors(): Doors {
     door.castShadow = true;
     door.receiveShadow = true;
     facing.add(door);
-    for (const y of [2.2, 7.6, 13, 18.2]) {
-      const band = new Mesh(new BoxGeometry(leaf * 0.97, 0.95, 0.24), iron);
-      band.position.set(leaf * 0.49, y, 0.62);
-      band.castShadow = true;
-      facing.add(band);
-    }
-    const studs = new InstancedMesh(new SphereGeometry(0.2, 10, 6), gold, 44);
+    const { group: work, ring } = leafIron(royal);
+    facing.add(work);
     const place = new Object3D();
-    for (let n = 0; n < 44; n += 1) {
-      place.position.set(
-        0.7 + (n % 11) * ((leaf - 1.2) / 10),
-        [2.2, 7.6, 13, 18.2][Math.floor(n / 11)] ?? 2.2,
-        0.76,
-      );
-      place.updateMatrix();
-      studs.setMatrixAt(n, place.matrix);
-    }
-    const plate = new Mesh(
-      new CylinderGeometry(0.95, 1.1, 0.3, 24).rotateX(Math.PI / 2),
-      gold,
-    );
-    plate.position.set(leaf - 1.5, 10.2, 0.7);
-    const ring = new Mesh(new TorusGeometry(1.35, 0.2, 10, 32), iron);
-    ring.position.set(leaf - 1.5, 9.1, 1.05);
-    ring.rotation.x = 0.12;
-    ring.castShadow = true;
     // The chain, from high on the leaf up to its wheel.
     const chain = new InstancedMesh(link, iron, 16);
     for (let n = 0; n < 16; n += 1) {
@@ -230,7 +223,6 @@ export function createDoors(): Doors {
       place.updateMatrix();
       chain.setMatrixAt(n, place.matrix);
     }
-    facing.add(studs, plate, ring);
     group.add(hinge);
     chain.position.set(side * leaf, 0, 0.4);
     chain.scale.x = -side;
@@ -239,12 +231,17 @@ export function createDoors(): Doors {
   });
   return {
     group,
-    open(much, time) {
+    open(much, time, woken) {
+      power.risen.value = woken * 42 - 4;
+      power.time.value = time;
       const shudder = much > 0 && much < 0.2 ? Math.sin(time * 60) * 0.006 : 0;
       for (const { hinge, ring, side } of hinges) {
         hinge.rotation.y = -side * (much * 1.42 + shudder);
+        // The rings hang still, tremble as the power wakes, and swing as the doors go.
+        const stir = Math.sin(Math.min(1, woken) * Math.PI) * 0.05;
         ring.rotation.x =
-          0.12 + Math.sin(time * 7) * 0.12 * (much > 0 ? 1 - much : 0);
+          Math.sin(time * 7) * 0.12 * (much > 0 ? 1 - much : 0) +
+          Math.sin(time * 23) * stir;
       }
     },
   };

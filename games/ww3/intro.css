@@ -21,7 +21,7 @@
 .gate-intro p {
   margin: 0.2rem 0;
 }
-.gate-intro :is(.title, .cookin) {
+.gate-intro :is(.title, .huss) {
   max-inline-size: 92%;
 }
 .gate-intro .kicker {
@@ -38,12 +38,14 @@
   font-size: clamp(0.8rem, 2.4cqi, 1.4rem);
   letter-spacing: 0.3em;
 }
-.gate-intro .cookin {
-  margin-block-start: 1.4rem;
-  font-size: clamp(1rem, 3.4cqi, 2rem);
+.gate-intro .huss {
+  margin-block-start: 0.9rem;
+  rotate: -4deg;
+  font-family: Impact, "Arial Black", "Arial Narrow Bold", sans-serif;
+  font-size: clamp(1.9rem, 8cqi, 5rem);
   font-weight: bold;
-  font-style: italic;
-  letter-spacing: 0.06em;
+  line-height: 1;
+  letter-spacing: 0.04em;
   color: #e8ffff;
   text-shadow:
     0 0 0.8rem #7ff0ff,
@@ -52,16 +54,16 @@
 .gate-intro .skip {
   position: absolute;
   inset-block-end: 0.8rem;
-  inset-inline: 0;
+  inset-inline: auto 1rem;
   font-size: 0.75rem;
   opacity: 0.7;
 }
-.gate-intro :is(.kicker, .title, .cookin) {
+.gate-intro :is(.kicker, .title, .huss) {
   display: none;
 }
 .gate-stage:is(
     [data-stage="title"],
-    [data-stage="cookin"],
+    [data-stage="huss"],
     [data-stage="wake"],
     [data-stage="turn"]
   )
@@ -69,11 +71,11 @@
   display: block;
   animation: slam 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
-.gate-stage:is([data-stage="cookin"], [data-stage="wake"], [data-stage="turn"])
-  .cookin {
+.gate-stage:is([data-stage="huss"], [data-stage="wake"], [data-stage="turn"])
+  .huss {
   display: block;
   animation:
-    cookin 1.1s linear both,
+    huss 1.1s linear both,
     simmer 1.4s ease-in-out 1.1s infinite alternate;
 }
 #ui .gate-stage[data-stage="turn"] .gate-intro {
@@ -109,7 +111,7 @@
   }
 }
 /* A flash: on, off, on, off, then on to stay. */
-@keyframes cookin {
+@keyframes huss {
   0% {
     opacity: 0;
     transform: scale(1.3);
@@ -144,8 +146,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gate-stage :is(.kicker, .title, .cookin),
-  .gate-stage[data-stage] :is(.kicker, .title, .cookin) {
+  .gate-stage :is(.kicker, .title, .huss),
+  .gate-stage[data-stage] :is(.kicker, .title, .huss) {
     animation: none;
   }
   #ui .gate-intro,

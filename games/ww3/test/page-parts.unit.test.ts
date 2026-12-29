@@ -193,8 +193,12 @@ describe("the quality ladder", () => {
     for (let frame = 0; frame < 200; frame += 1) ladder.frame(60);
     expect(ladder.step()).toBeLessThan(2);
     expect(ladder.step()).toBe(0);
+    // It does not climb back to a step it fell from; one that never fell goes to the top.
     for (let frame = 0; frame < 4_000; frame += 1) ladder.frame(8);
-    expect(ladder.step()).toBe(3);
+    expect(ladder.step()).toBe(0);
+    const quick = createLadder(2);
+    for (let frame = 0; frame < 4_000; frame += 1) quick.frame(8);
+    expect(quick.step()).toBe(3);
     expect(qualityAt(99)).toEqual(qualityAt(3));
     // Crisp at every step: never fewer pixels than the screen's, smooth edges above the bottom step, and a finish with no brush or grain.
     for (let step = 0; step < 4; step += 1)

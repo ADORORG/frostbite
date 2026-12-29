@@ -129,3 +129,14 @@ export function landOn(code: number, match: MatchState, stage: Stage): void {
     effects.burst(at, itemColours[kind - event.grabbed] ?? ["#ffffff"], 12, 2);
   }
 }
+
+// The mood settling again by `dt` seconds; `white` is how white the Fate Gate's light has the picture.
+export function fadeMood(mood: Mood, dt: number, white: number): void {
+  mood.finisherLeft -= dt;
+  mood.flashLeft -= dt * 2.5;
+  if (white > 0) {
+    mood.flashColour = [1, 1, 1];
+    mood.flashLeft = Math.max(mood.flashLeft, white);
+  }
+  mood.heat = Math.max(0.15, mood.heat - dt * 0.08);
+}

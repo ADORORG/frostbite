@@ -62,6 +62,7 @@ export function createApp(options: AppOptions): App {
     entranceEnds: 0,
     lessonAt: 0,
     mode: "off",
+    presses: null,
     runId: null,
     screen: "opening",
     session: null,
@@ -252,7 +253,7 @@ export function createApp(options: AppOptions): App {
         show?.set({ bling: 3, fighter: browsed, home: 2, kind: "town" });
       }
       show?.frame(dt * shared.pace, time, shared.acc);
-      options.controls(shared.mode);
+      options.controls(shared.mode, shared.presses);
     },
     key(name) {
       if (answerByNumber(ui, name)) return;

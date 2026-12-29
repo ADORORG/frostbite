@@ -1,12 +1,12 @@
 import type { Fighter, FighterRow, Style, Tier } from "./fighter-types.ts";
 import { classicLegendRows, classicRows } from "./fighters-classic.ts";
-import { funRows, legendRows, npcRows } from "./fighters-more.ts";
+import { funRows, hussRows, legendRows, npcRows } from "./fighters-more.ts";
 import { mainRows } from "./fighters-main.ts";
 import { popRows } from "./fighters-pop.ts";
 import { kinds, type Category, type KindName } from "./kinds.ts";
 
 // The whole roster as the rules number it: the main roster and the rest of the compendium's, then the fun and hidden and the guest
-// wave, then the Legends, then the two enforcers. A wrestler's place in this list is the number a run record names them by.
+// wave, then the Legends, then the two enforcers, then the HUSS triplets. A wrestler's place in this list is the number a run record names them by.
 
 type Defaults = Readonly<Record<Category, KindName>>;
 const fallbacks: Readonly<Record<Style, Defaults>> = {
@@ -82,6 +82,7 @@ const tiered: readonly (readonly [FighterRow, Tier])[] = [
     (row) => [row, "legend"] as const,
   ),
   ...npcRows.map((row) => [row, "npc"] as const),
+  ...hussRows.map((row) => [row, "fun"] as const),
 ];
 
 export const fighters: readonly Fighter[] = tiered.map(([row, tier], index) =>

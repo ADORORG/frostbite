@@ -4,6 +4,7 @@ import {
   DoubleSide,
   Group,
   Mesh,
+  PlaneGeometry,
   PointLight,
   ShaderMaterial,
   Vector3,
@@ -22,7 +23,7 @@ import {
 // The symbol the player is on, over them before the Fate Gate, as big as a house and alive: a solid body of light with fire eating at its
 // edges, beating like a heart, inside a hypercube (a four-dimensional cube, turned in four dimensions and cast down into three, so its
 // inner cube swallows the outer and turns inside out); lightning crawls over it and strikes the floor, sparks stream up into it from a
-// wheel of signs round the player's feet, and its light falls on them. It opens out of the spark from a point, overshooting and settling.
+// wheel of signs round the player's feet, and its light falls on them. It opens out of the device they hold up, overshooting and settling.
 // Moving to another symbol tears it across, heaves it out on a spring and throws sparks; when fate is asked it goes from blue to fire,
 // swells, and bursts.
 
@@ -67,11 +68,15 @@ export interface HoloMoment {
 
 export interface Hologram {
   readonly group: Group;
-  // Shows the hologram at (x, y, z), the beam rising from the ground beneath.
+  // Its light, which stays in the scene by itself (as the spark's does).
+  readonly light: PointLight;
+  // Shows the hologram at (x, y, z), its beam opening out of the device held up beneath it.
   update(
     time: number,
     now: HoloMoment,
     at: readonly [number, number, number],
+    // How high up what it comes out of is.
+    foot: number,
   ): void;
 }
 
@@ -99,7 +104,7 @@ interface Rays {
 
 function beamOf(uniforms: Rays): Mesh<CylinderGeometry, ShaderMaterial> {
   return new Mesh(
-    new CylinderGeometry(1, 0.42, 1, 40, 1, true).translate(0, 0.5, 0),
+    new CylinderGeometry(1, 0.03, 1, 40, 1, true).translate(0, 0.5, 0),
     new ShaderMaterial({
       blending: AdditiveBlending,
       depthWrite: false,
@@ -123,6 +128,24 @@ function beamOf(uniforms: Rays): Mesh<CylinderGeometry, ShaderMaterial> {
   );
 }
 
+// The dark it hangs in: a soft round shade behind it, so it is made out against bright timber and gold.
+function shadeOf(uniforms: Rays): Mesh<PlaneGeometry, ShaderMaterial> {
+  const made = new Mesh(
+    new PlaneGeometry(1, 1),
+    new ShaderMaterial({
+      depthWrite: false,
+      fragmentShader: `varying vec2 at; uniform float shown;
+        void main() { float far = length(at - 0.5) * 2.0; gl_FragColor = vec4(0.004, 0.012, 0.022, (1.0 - smoothstep(0.35, 1.0, far)) * 0.86 * shown); }`,
+      transparent: true,
+      uniforms,
+      vertexShader:
+        "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    }),
+  );
+  made.renderOrder = -1;
+  return made;
+}
+
 export function createHologram(): Hologram {
   const group = new Group();
   const body = createBody();
@@ -131,17 +154,11 @@ export function createHologram(): Hologram {
   const wheel = signWheel(cyan);
   const rays = { shown: { value: 1 }, time: { value: 0 } };
   const beam = beamOf(rays);
+  const shade = shadeOf(rays);
+  group.add(shade);
   const air = createAir(260, true);
   const glow = new PointLight(cyan, 0, 34, 1.4);
-  group.add(
-    body.mesh,
-    cube.mesh,
-    lightning.mesh,
-    wheel,
-    beam,
-    air.points,
-    glow,
-  );
+  group.add(body.mesh, cube.mesh, lightning.mesh, wheel, beam, air.points);
   let last = -1;
   let changed = -9;
   let then = -1;
@@ -153,8 +170,10 @@ export function createHologram(): Hologram {
   const spots = corners.map(() => new Vector3());
   return {
     group,
-    update(time, { burst, shown, swell, symbol }, [x, y, z]) {
+    light: glow,
+    update(time, { burst, shown, swell, symbol }, [x, y, z], foot) {
       group.visible = shown > 0;
+      if (!group.visible) glow.intensity = 0;
       const dt = then < 0 ? 0 : Math.max(0, Math.min(0.1, time - then));
       then = time;
       if (!group.visible) return;
@@ -238,8 +257,10 @@ export function createHologram(): Hologram {
       wheel.rotation.z = time * 0.22;
       wheel.scale.setScalar(8.2 * Math.min(1, shown * 1.4) * (1 + thump));
       wheel.material.opacity = 0.75 * there;
-      beam.position.set(x, 0.1, z);
-      beam.scale.set(3.4 * size, Math.max(0.1, y + 1.5), 3.4 * size);
+      beam.position.set(x, foot, z);
+      beam.scale.set(3.6 * size, Math.max(0.1, y + 0.6 - foot), 3.6 * size);
+      shade.position.set(x, y + 0.2, z - 2.4);
+      shade.scale.setScalar(12.5 * Math.min(1, size));
       rays.shown.value = there;
       rays.time.value = time;
       // Sparks stream up into it from the wheel.
@@ -262,7 +283,7 @@ export function createHologram(): Hologram {
       glow.position.set(x, y - 2.4, z + 2.6);
       glow.color.set(swell > 0.3 ? "#ffab5a" : cyan);
       glow.intensity =
-        (46 + 160 * thump + 90 * swell) *
+        (17 + 60 * thump + 60 * swell) *
         there *
         (1 + 0.2 * Math.sin(time * 31) * glitch);
     },

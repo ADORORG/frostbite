@@ -38,10 +38,14 @@ export interface SparkMoment {
   readonly swell: number;
   readonly tail: number;
   readonly fade: number;
+  // How much light it gives what is by it (1 as it flies).
+  readonly glow?: number;
 }
 
 export interface Spark {
   readonly group: Group;
+  // Its light, which goes in the scene by itself and stays there: a light that came and went would have every surface made ready again.
+  readonly light: PointLight;
   // Shows the spark where it is now, or nothing.
   update(now: SparkMoment | null, time: number): void;
 }
@@ -66,7 +70,9 @@ export function createSpark(): Spark {
           width / 2,
         );
         fade.addColorStop(0, "rgba(255, 255, 255, 1)");
-        fade.addColorStop(0.35, "rgba(160, 246, 255, 0.5)");
+        fade.addColorStop(0.1, "rgba(200, 250, 255, 0.55)");
+        fade.addColorStop(0.28, "rgba(160, 246, 255, 0.14)");
+        fade.addColorStop(0.6, "rgba(160, 246, 255, 0.025)");
         fade.addColorStop(1, "rgba(160, 246, 255, 0)");
         ink.fillStyle = fade;
         ink.fillRect(0, 0, width, height);
@@ -75,16 +81,18 @@ export function createSpark(): Spark {
     }),
   );
   const glow = new PointLight("#9ff6ff", 30, 26, 1.6);
-  const dot = new SphereGeometry(0.07, 6, 4);
+  const dot = new SphereGeometry(0.05, 12, 8);
   const sparkles = new InstancedMesh(dot, light("#e8ffff", 0.9), 6);
   const trail = createAir(420, true);
   let then = -1;
-  group.add(core, halo, glow, sparkles, trail.points);
+  group.add(core, halo, sparkles, trail.points);
   const place = new Object3D();
   return {
     group,
+    light: glow,
     update(now, time) {
       group.visible = now !== null && now.fade < 1;
+      glow.intensity = 0;
       if (now === null || !group.visible) return;
       const { fade, swell, tail, u, way } = now;
       const at = way.at(u);
@@ -97,7 +105,7 @@ export function createSpark(): Spark {
       halo.scale.setScalar((2.4 + Math.sin(time * 9) * 0.25) * swell);
       halo.material.opacity = shown;
       glow.position.copy(at);
-      glow.intensity = 30 * shown * swell;
+      glow.intensity = 30 * shown * swell * (now.glow ?? 1);
       for (let n = 0; n < 6; n += 1) {
         const turn = time * 4 + (n / 6) * Math.PI * 2;
         place.position.set(
@@ -105,7 +113,7 @@ export function createSpark(): Spark {
           at.y + Math.sin(turn * 1.3 + n) * 0.4 * swell,
           at.z + Math.sin(turn) * 0.6 * swell,
         );
-        place.scale.setScalar(shown);
+        place.scale.setScalar(shown * Math.min(1, swell + 0.3));
         place.updateMatrix();
         sparkles.setMatrixAt(n, place.matrix);
       }

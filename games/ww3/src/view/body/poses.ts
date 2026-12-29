@@ -60,6 +60,14 @@ seated      .46  .3 .3  calm   | spine1 6 0 0, neck -4 0 0, shoulderX -26 0 -14,
 holdOn      0    .3 .9  calm   | spine1 -2 0 0, shoulder.R -158 0 -12, elbow.R -22 0 0, shoulder.L -4 0 -34, elbow.L -16 0 0, hipX -2 0 3
 phone       0    .3 .8  focus  | spine1 4 0 0, neck 18 0 0, shoulder.R -46 0 -30, elbow.R -128 0 0, forearm.R 0 -50 0, shoulder.L -8 0 -30, elbow.L -20 0 0, hipX -2 0 2
 belt        0    1 1    proud  | spine1 -12 0 0, neck -22 0 0, shoulder.R -20 0 150, elbow.R -20 0 0, shoulder.L -60 0 -10, elbow.L -100 0 0, hipX -4 0 8
+laces       .4   .8 .8  focus  | spine1 48 0 0, neck 10 0 0, shoulderX -72 0 -22, elbowX -30 0 0, hip.L -98 0 4, knee.L 96 0 0, hip.R 4 0 4, knee.R 108 0 0, ankle.R 30 0 0
+strumUp     .04  .6 .3  proud  | spine1 -10 10 0, neck 10 -14 0, shoulder.L -44 0 40, elbow.L -96 0 0, shoulder.R -26 0 -8, elbow.R -92 0 0, forearm.R 0 40 0, hip.L -16 0 10, knee.L 26 0 0, hip.R 2 0 10
+strumDown   .08  .6 .3  yell   | spine1 -16 10 0, neck 22 -14 0, shoulder.L -44 0 40, elbow.L -96 0 0, shoulder.R -8 0 -4, elbow.R -58 0 0, forearm.R 0 20 0, hip.L -24 0 10, knee.L 40 0 0, hip.R -4 0 10, knee.R 12 0 0
+neckLeft    0    .3 .3  calm   | neck 4 0 26, head 0 0 14, shoulderX -4 0 -34, elbowX -14 0 0, hipX -2 0 3
+neckRight   0    .3 .3  calm   | neck 4 0 -26, head 0 0 -14, shoulderX -4 0 -34, elbowX -14 0 0, hipX -2 0 3
+knuckles    .02  1 .4   fierce | spine1 4 0 0, neck 10 0 0, shoulderX -46 0 -36, elbowX -104 0 0, forearmX 0 50 0, hipX -6 0 5, kneeX 8 0 0
+watch       0    .3 .9  focus  | spine1 4 0 0, neck 24 22 0, shoulder.L -56 0 -30, elbow.L -100 0 0, forearm.L 0 60 0, shoulder.R -30 0 -26, elbow.R -84 0 0, hipX -2 0 3
+raise       0    .2 1   focus  | spine1 -8 0 0, neck -20 0 0, shoulder.R -172 0 14, elbow.R -8 0 0, shoulder.L -8 0 -26, elbow.L -26 0 0, hip.L -14 0 4, knee.L 12 0 0, hip.R 6 0 4
 danceUp     0    .2 .2  proud  | spine1 -8 0 0, neck -16 0 0, shoulderX -20 0 150, elbowX -20 0 0, hipX -4 0 4
 danceRoof   .05  .1 .1  proud  | spine1 -4 0 0, shoulderX -20 0 118, elbowX -90 0 0, hipX -10 0 6, kneeX 16 0 0
 danceDabL   .04  1 .2   focus  | spine1 10 -10 0, neck 40 30 0, shoulder.L -80 0 -20, elbow.L -140 0 0, shoulder.R -10 0 100, elbow.R -4 0 0, hipX -6 0 6

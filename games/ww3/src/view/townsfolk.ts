@@ -24,6 +24,8 @@ import { createStars } from "./stars.ts";
 export interface Townsfolk {
   readonly group: Group;
   readonly people: readonly Folk[];
+  // Makes one more of the four drawn whole; false once they are all there.
+  readonly ready: () => boolean;
   update(
     dt: number,
     time: number,
@@ -84,6 +86,7 @@ export function createTownsfolk(quality: Quality): Townsfolk {
   return {
     group,
     people: life.folk,
+    ready: stars.ready,
     update(dt, time, player, night, eye, way) {
       life.step(Math.min(dt, 0.1), player, night);
       const now = life.now();

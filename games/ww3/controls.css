@@ -1,6 +1,6 @@
 /* The on-screen controls (`src/controls.ts` builds them), on every device: a stick on the left and the buttons on the right, over the
    picture while there is something to do with them. Fighting: Strike, Grapple and Special. Walking the town: the stick and one button,
-   Use. Each button shows its key (J, K, L) for anyone at a keyboard. Bigger for a thumb, smaller for a mouse. The SDK's phone layout
+   Use. Each button shows its key (J, K, L) for anyone at a keyboard, and what it does right now (`talk.css`). Bigger for a thumb, smaller for a mouse. The SDK's phone layout
    hides an element called `#pad`, so this one is `#moves`. */
 .moves {
   position: absolute;
@@ -65,18 +65,6 @@
 }
 .pad-button.b2 {
   background: #7ff0e0;
-}
-.pad-button kbd {
-  font: inherit;
-  font-size: 0.6rem;
-  opacity: 0.7;
-}
-.pad-button .walk,
-.moves.walk .pad-button .fight {
-  display: none;
-}
-.moves.walk .pad-button .walk {
-  display: inline;
 }
 @media (pointer: coarse) {
   .pad-stick {

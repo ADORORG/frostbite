@@ -1,5 +1,6 @@
 import { fighters } from "../rules/fighters.ts";
 import type { Fighter } from "../rules/fighter-types.ts";
+import { hussWords } from "./huss.ts";
 import { looks, type Look, type Theme } from "./looks.ts";
 import { classicWords } from "./words-classic.ts";
 import { mainWords } from "./words-main.ts";
@@ -44,7 +45,13 @@ function wordsOf(line: string): readonly [string, Words] {
   return [id, { bio, moves: [first, second, third], name, nick, promo }];
 }
 
-const lines = [...mainWords, ...moreWords, ...classicWords, ...popWords];
+const lines = [
+  ...mainWords,
+  ...moreWords,
+  ...classicWords,
+  ...popWords,
+  ...hussWords,
+];
 const wordsById = new Map(lines.map(wordsOf));
 const looksById = new Map(looks.map((entry) => [entry.id, entry]));
 

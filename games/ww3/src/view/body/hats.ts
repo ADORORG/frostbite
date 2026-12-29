@@ -1,5 +1,6 @@
 import type { Look } from "../../roster/looks.ts";
 import { ball, cone, pill, ring, tube } from "../shapes.ts";
+import { alarmOf } from "./hat-alarm.ts";
 import type { eyeIn } from "./gear.ts";
 import type { Put } from "./kit.ts";
 import { shade, type Dress } from "./palette.ts";
@@ -234,6 +235,8 @@ export function hatsOf(
         );
       return;
     }
+    case "alarm":
+      return alarmOf(put, main);
     default:
       return;
   }

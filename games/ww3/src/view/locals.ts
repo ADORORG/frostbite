@@ -1,6 +1,7 @@
 import { roster } from "../roster/index.ts";
 import { homes } from "../rules/fighter-types.ts";
-import { billed, billedKey } from "./opening.ts";
+import { billed } from "./credits-path.ts";
+import { billedKey } from "./opening.ts";
 import { challengerAt, neighbourSpots } from "../world/street.ts";
 import type { Act } from "./body/animate.ts";
 import { danceAt } from "./dances.ts";
@@ -28,7 +29,9 @@ const pickable = roster.filter((w) => w.fighter.tier !== "npc");
 // store.
 export function localsOf(now: Solo): readonly (readonly [string, number])[] {
   if (now.kind === "opening")
-    return billed.map((who, at) => [billedKey(at), who] as const);
+    return billed.flatMap((fighters, at) =>
+      fighters.map((who) => [billedKey(at, who), who] as const),
+    );
   if (now.kind === "town") {
     const home = homes[now.home];
     const neighbours = pickable.filter(

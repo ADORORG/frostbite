@@ -11,7 +11,9 @@ import { createAir } from "../air.ts";
 import { lettering, paintedTexture } from "../canvas.ts";
 import { createFlames, flicker } from "../flames.ts";
 import { createCave } from "./gate-cave.ts";
-import { beamHigh, createDoors, doorHigh, gateAt, span } from "./gate-doors.ts";
+import { createDevice, type DeviceMoment, stoneAbove } from "./gate-device.ts";
+import { createDoors } from "./gate-doors.ts";
+import { beamHigh, doorHigh, gateAt, span } from "./gate-size.ts";
 import { holoAt } from "./gate-path.ts";
 import { createSymbols } from "./gate-symbols.ts";
 import { createHologram } from "./hologram.ts";
@@ -34,6 +36,11 @@ export interface GateMoment {
   readonly picked: number;
   // Where the camera is down the way (z), for the torches by it to light it.
   readonly eye?: number;
+  // How far the way's torches are kept down, for the opening's titles (0 to 1).
+  readonly dark?: number;
+  // How far the doors' power has climbed (0 to 1), and the device held up to them (null while it is out of sight).
+  readonly power: number;
+  readonly device: DeviceMoment | null;
 }
 
 export interface Gate {
@@ -53,6 +60,7 @@ export function createGate(): Gate {
   const doors = createDoors();
   const hologram = createHologram();
   const spark = createSpark();
+  const device = createDevice();
   const flames = createFlames(fires);
   const embers = createAir(320, true);
   const dust = createAir(260, false);
@@ -66,7 +74,8 @@ export function createGate(): Gate {
     return lamp;
   });
   const low = new PointLight("#ff9a4a", 0, 30, 1.4);
-  low.position.set(0, 4, gateAt + 11);
+  // (Between the doors and whoever stands before them, so they stand out dark with an edge of fire.)
+  low.position.set(0, 9.5, gateAt + 5);
   const beyond = new PointLight("#ffe2a8", 0, 80, 1);
   beyond.position.set(0, 9, gateAt - 3);
   const light = new Mesh(
@@ -103,7 +112,11 @@ export function createGate(): Gate {
     cave.group,
     doors.group,
     hologram.group,
+    hologram.light,
     spark.group,
+    spark.light,
+    device.group,
+    device.light,
     flames.mesh,
     embers.points,
     dust.points,
@@ -122,17 +135,18 @@ export function createGate(): Gate {
       const { holo, hover, open, picked, wake } = now;
       const dt = then < 0 ? 0 : Math.max(0, Math.min(0.1, time - then));
       then = time;
-      cave.update(time, now.eye ?? 20);
+      cave.update(time, now.eye ?? 20, now.dark ?? 0);
       flames.update(time, 1.1);
       lamps.forEach((lamp, n) => {
         // (The doors fall back into the dark as the hologram comes up before them.)
         lamp.intensity =
-          150 * flicker(time, n * 3) * (1 - 0.74 * holo * (1 - open));
+          64 * flicker(time, n * 3) * (1 - 0.74 * holo * (1 - open));
       });
       // (Lit once the title over the doors has gone.)
       markPaint.opacity = 0.1 + 0.9 * holo;
-      low.intensity = 26 * flicker(time, 7) * (1 - 0.8 * holo);
+      low.intensity = 52 * flicker(time, 7) * (1 - 0.8 * holo);
       spark.update(now.spark, time);
+      device.update(time, now.device);
       hologram.update(
         time,
         {
@@ -142,8 +156,9 @@ export function createGate(): Gate {
           symbol: Math.max(0, hover),
         },
         holoAt,
+        now.device === null ? 0.1 : now.device.at.y + stoneAbove,
       );
-      doors.open(open, time);
+      doors.open(open, time, now.power);
       light.material.opacity = 0.06 + 0.7 * open ** 1.4;
       beyond.intensity = open * 240;
       mark.material.color.setScalar(

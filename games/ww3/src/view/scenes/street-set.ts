@@ -42,7 +42,9 @@ const paints: Readonly<Partial<Record<ThingKind, readonly string[]>>> = {
 export interface StreetSet {
   readonly group: Group;
   readonly herds: readonly Herd[];
-  update(time: number, x: number, z: number): void;
+  // The light of the two lamps nearest the player, which stands in the scene by itself: `offset` is where the town has been moved to.
+  readonly lamps: readonly PointLight[];
+  update(time: number, x: number, z: number, offset: Vector3): void;
 }
 
 function litPaint(): MeshStandardMaterial {
@@ -172,9 +174,7 @@ export function createStreetSet(): StreetSet {
   pools.renderOrder = 2;
   group.add(pools);
   const near = [0, 1].map(() => {
-    const light = new PointLight("#ffb878", 0, 13, 1.6);
-    group.add(light);
-    return light;
+    return new PointLight("#ffb878", 0, 13, 1.6);
   });
   const mills = standing("windmill").map((one) => {
     const mill = new Mesh(sails(), paint);
@@ -209,16 +209,18 @@ export function createStreetSet(): StreetSet {
   return {
     group,
     herds,
-    update(time, x, z) {
+    lamps: near,
+    update(time, x, z, offset) {
       const lit = outside.uNight.value;
       const order = heads
         .map((head) => ({ far: Math.hypot(head.x - x, head.z - z), head }))
         .sort((a, b) => a.far - b.far);
       near.forEach((light, at) => {
         const one = order[at];
-        light.visible = one !== undefined && lit > 0.05 && one.far < 14;
         if (one === undefined) return;
-        light.position.copy(one.head);
+        // (Out rather than gone, by day and between lamps: were there ever more or fewer lights, every surface in sight would have to be
+        // made ready again, and the picture would stop for it.)
+        light.position.copy(one.head).add(offset);
         // (Fading out before it changes lamps, so no light ever jumps.)
         light.intensity = 26 * lit * Math.max(0, 1 - one.far / 12);
       });

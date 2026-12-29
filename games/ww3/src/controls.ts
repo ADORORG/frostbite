@@ -1,5 +1,6 @@
 import { createLooking, type Looking } from "./looking.ts";
 import { noStick } from "./rules/constants.ts";
+import type { Presses } from "./ui/presses.ts";
 
 // The player's hands: a keyboard, a gamepad, or a thumb on the screen, all turned into the same few things. A stick direction (one of
 // the rules' eight, or none; up on the screen is away from the hard camera), the three buttons (strike, grapple, special), and the
@@ -12,6 +13,8 @@ export interface Hands {
   poll(): void;
   // A touch pad in `container` (made visible while a match or drill is live).
   pad(container: HTMLElement): void;
+  // Writes on the pad what the stick and buttons do now (`ui/presses.ts`).
+  says(now: Presses): void;
   // Drags over the picture turn the camera from here on.
   lookOn(surface: HTMLElement): void;
   // How far the camera has been turned since last asked: round to the right, and up (radians).
@@ -29,6 +32,13 @@ export function directionOf(x: number, y: number): number {
   const angle = Math.atan2(y, x);
   return ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
 }
+
+// The three buttons' names: on the keyboard, and as they are printed on the two common kinds of controller.
+const buttonNames = ["J", "K", "L"] as const;
+const printed = (id: string): readonly string[] =>
+  /sony|dualsense|dualshock|054c/iu.test(id)
+    ? ["✕", "○", "△"]
+    : ["A", "B", "Y"];
 
 // Keys by their place on the keyboard (`code`), as the platform forwards them.
 const buttonKeys: Readonly<Record<string, number>> = {
@@ -76,6 +86,16 @@ export function createHands(target: Window, options: HandsOptions): Hands {
   let gamepadStick = noStick;
   const pressedPad = new Set<number>();
   let looking: Looking | null = null;
+  const round: {
+    readonly hint: HTMLElement;
+    readonly made: HTMLElement;
+    readonly word: HTMLElement;
+  }[] = [];
+  const stickWord = document.createElement("span");
+  stickWord.className = "word";
+  let stickNow: (now: Presses["stick"]) => void = () => undefined;
+  let written = "";
+  let names: readonly string[] = buttonNames;
   const keyStick = (): number => {
     const x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
     const y = (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0);
@@ -84,6 +104,7 @@ export function createHands(target: Window, options: HandsOptions): Hands {
   target.addEventListener("keydown", (event) => {
     const way = ways[event.code];
     if (way !== undefined) held.add(way);
+    names = buttonNames;
     const button = buttonKeys[event.code];
     if (button !== undefined && !event.repeat) options.press(button);
     const menu = menuKeys[event.code];
@@ -98,6 +119,21 @@ export function createHands(target: Window, options: HandsOptions): Hands {
   return {
     lookOn(surface) {
       looking = createLooking(surface);
+    },
+    says(now) {
+      const next = JSON.stringify([now, names]);
+      if (next === written) return;
+      written = next;
+      now.buttons.forEach((one, index) => {
+        const button = round[index];
+        if (button === undefined) return;
+        button.word.textContent = one?.word ?? "";
+        button.hint.textContent = names[index] ?? "";
+        button.made.classList.toggle("now", one?.now === true);
+        button.made.classList.toggle("idle", one === null);
+      });
+      stickWord.textContent = now.stick?.word ?? "";
+      stickNow(now.stick);
     },
     turned: () => looking?.take() ?? [0, 0],
     pad(container) {
@@ -126,40 +162,34 @@ export function createHands(target: Window, options: HandsOptions): Hands {
       };
       stickArea.addEventListener("pointerup", release);
       stickArea.addEventListener("pointercancel", release);
+      const way = document.createElement("span");
+      way.className = "way";
+      stickArea.append(way, stickWord);
       const buttons = document.createElement("div");
       buttons.className = "pad-buttons";
-      // Each button says what it does in a fight (and, for the first, out walking), with its key beside it.
-      (
-        [
-          ["Strike", "J"],
-          ["Grapple", "K"],
-          ["Special", "L"],
-        ] as const
-      ).forEach(([label, key], index) => {
+      // Each button has its key (or its name on the controller in hand), and says what it does right now.
+      buttonNames.forEach((key, index) => {
         const made = document.createElement("button");
         made.type = "button";
         made.className = `pad-button b${String(index)}`;
-        const fight = document.createElement("span");
-        fight.className = "fight";
-        fight.textContent = label;
         const hint = document.createElement("kbd");
         hint.textContent = key;
-        made.append(fight);
-        // While walking the town: use what is in front, or ride the hoverboard.
-        const walking = ["Use", "Board", "Dance"][index];
-        if (walking !== undefined) {
-          const walk = document.createElement("span");
-          walk.className = "walk";
-          walk.textContent = walking;
-          made.append(walk);
-        }
-        made.append(hint);
+        const word = document.createElement("span");
+        word.className = "word";
+        made.append(hint, word);
         made.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           options.press(index);
         });
+        round.push({ hint, made, word });
         buttons.append(made);
       });
+      stickNow = (now) => {
+        stickArea.classList.toggle("idle", now === null);
+        stickArea.classList.toggle("now", now?.now === true);
+        stickArea.classList.toggle("held", now?.way !== undefined);
+        way.style.transform = `rotate(${String((now?.way ?? 0) * -45)}deg)`;
+      };
       container.append(stickArea, buttons);
     },
     poll() {
@@ -182,6 +212,7 @@ export function createHands(target: Window, options: HandsOptions): Hands {
         [0, 1, 2, 3, 9].forEach((index) => {
           const pressed = gamepad.buttons[index]?.pressed === true;
           if (pressed && !pressedPad.has(index)) {
+            names = printed(gamepad.id);
             if (index === 9) options.menu("pause");
             else options.press(index === 3 ? 2 : index);
           }

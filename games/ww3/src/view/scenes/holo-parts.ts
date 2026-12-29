@@ -67,12 +67,12 @@ export function createBody(): Body {
           float rim = smoothstep(0.04, 0.4, face.g + (burn - 0.5) * 0.5) - body * 0.6;
           float line = 0.72 + 0.28 * sin(at.y * 210.0 - uTime * 9.0);
           float front = 1.0 - back;
-          vec3 heart = mix(vec3(0.5, 0.95, 1.0), vec3(1.0, 0.98, 0.9), pow(max(0.0, front), 6.0));
+          vec3 heart = mix(vec3(0.5, 0.95, 1.0), vec3(0.72, 1.0, 0.98), pow(max(0.0, front), 6.0));
           heart = mix(heart, vec3(1.6, 0.85, 0.3), uHeat * 0.7);
           vec3 flame = mix(vec3(0.1, 0.55, 1.0), vec3(1.0, 0.35, 0.75), burn);
           flame = mix(flame, vec3(1.5, 0.45, 0.08), uHeat * 0.8);
-          float veil = 0.022 + 0.978 * pow(max(0.0, front), 7.0);
-          vec3 lit = heart * body * veil * 0.36 * line + flame * max(rim, 0.0) * (0.004 + 0.09 * pow(max(0.0, front), 5.0)) * (0.6 + burn);
+          float veil = 0.007 + 0.993 * pow(max(0.0, front), 14.0);
+          vec3 lit = heart * body * veil * 0.42 * line + flame * max(rim, 0.0) * (0.002 + 0.05 * pow(max(0.0, front), 9.0)) * (0.6 + burn);
           gl_FragColor = vec4(lit * uShown, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

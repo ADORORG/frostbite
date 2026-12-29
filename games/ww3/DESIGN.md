@@ -11,7 +11,7 @@ their home node, and get the **Golden Hash Invite** to **GENESIS MANIA: The Main
 bets and pass the Commissioner's inspection, then wrestle for the **Genesis Block World Heavyweight Championship**. A second mode,
 **Exhibition**, is any match with any unlocked fighters.
 
-## Cast: 256 fighters in 13 homes
+## Cast: 259 fighters in 13 homes
 
 - **The compendium's roster, 183:** every entry of the compendium, each a pun-named original wrestler.
   - **Main roster, 123:** the projects (Ethan Reum, Brotha Bynance, Solano Sam, Teller Troy, Kane Koo...), headlined by the
@@ -27,6 +27,11 @@ bets and pass the Commissioner's inspection, then wrestle for the **Genesis Bloc
   Rig Rigby, the Node Gnome, AI Agent Aiden...) and pop culture's favourite kinds of hero, every one an original character: the monsters
   of **The Cryptid Wilds** (Mega Kaiju Mempo, Count Validrac, Satsquatch, Nessie Node, Phoenix Rising...) and the stars of **Hype City**
   (Mecha Mika, Magical Girl Momo, Cyber Samurai Kenji, Ji-Woo, MC Mint-Condition, Streamer Stevie, Granny Gains...).
+
+- **The HUSS triplets, 3, new:** HUSS, ALSO HUSS and STILL HUSS of Hype City, one face three times, each with an alarm clock on his head
+  and one thing to say: it's HUSS time. They have the title card's line, close the credits and open each week in the speaking box. Their
+  names, looks, stats and lines are drafts. (The word was the well-known bark of a real wrestler, Bruiser Brody. Nothing else of his is
+  used, but the owners should clear the name or change it.)
 
 The homes: Satoshi Falls, The Foundry, The Strip, Exchange Row, Cypherpunk Undercity, Interchain Isles, Mint Harbor, The Rug Badlands,
 The Meme Swamp, The Social, The Cryptid Wilds, Hype City, and The Genesis Vault for the Legends.
@@ -173,22 +178,29 @@ and a skylight in the way, nobody gathered round), against the Whale, the Treasu
 under the fight so the roof deck sits on the main ring's floor. A win pays 25 Clout, 60 XP and a 150 $DUN purse (reason 15); a loss,
 30 XP. Drafts: the heights, the purse, the opponents.
 
-**The Fate Gate** stands deep underground: a magical spark (a white-hot core, a soft halo, circling sparkles, a trail, and a light of its
-own on the rock) leads the camera down a long tunnel, weaving between clusters of crystals (six-sided prisms, cyan, magenta and violet,
-lit from inside) growing from the walls, past glowing veins and drifting motes, out into a dome of dark rock and round the gate, and comes
-to hang before its closed doors as a small figure walks up the lines of light, so small beside the gate they barely reach its lowest
-symbol. The camera holds on the whole gate, low and looking up: the title **WW3** slams in, and its line flashes in under it (COME SMELL
-WHAT THE BLOCK IS COOKIN: a pun on a famous wrestling catchphrase, for the owners to clear); the 21 symbols, dark until now, come to life
-one after another, up the left pillar, over the arch and down the right, each flipping over like a coin and popping out bright; then the
-spark comes down in a loose spiral over the figure, swells and opens out into the hologram as the title fades and the camera eases down
-to it. The hologram is the symbol the player is on: its glyph square to the camera and domed like a lens, with ghosts of it turning
-inside a hypercube turned in four dimensions and cast into three, rings and a beam rising from the figure. Any key skips the way in
-(Enter only skips, so nobody asks fate by mistake), and a later visit starts ready. The arrows, Tab or the buttons move along the 21
-symbols: each one reached bulges out of the stone on a spring, swelling past its size and wobbling back, and the hologram glitches over
-and bulges out with it. Fate chooses; there is no choosing one's own wrestler on the Road (the rules still accept a named wrestler, which
-the tests and bots use). When fate is asked, the symbol swells bigger still and a ripple of bulges runs out round the gate, the hologram
-swells and bursts, the doors open on the light, the wrestler walks out, and the camera rushes into the light until the picture is white,
-then the Road flies down to their start pad.
+**The opening and the Fate Gate** are one journey through the cave. The credits (25.8 seconds) are flown past: the spark leads, a card's
+words come out of the dark ahead, hang a moment and go by, and at each stop a wrestler poses on a rock at the side of the way, moving
+from pose to pose, one strong light and two coloured ones throwing their shadows on the rock and a ribbon of the spark's light round
+them. The way then opens on the gate. A man walks out of the cave as the doors come into sight (3.6 s, the title **WW3**; 5 s, IT'S HUSS
+TIME), raises a device in one hand (7 s), the spark strikes it (8.1 s), and the doors wake (9 to 12 s): energy up the seams of the wood,
+along the straps, into the lions' eyes and the seal and up to the crown, and the 21 symbols come to life up the left pillar, over the
+arch and down the right. The device then throws up the hologram as the title fades (12.4 s) and the camera eases down to it (14.4 s).
+Any key skips (Enter only skips, so nobody asks fate by mistake), and a later visit starts ready.
+
+The doors are timber leaves in old gold and iron: vine-worked straps with studs, a plate and a lion's mask with a ring for each handle, a
+great seal across the meeting of the leaves, knots at the corners, a hoop of beads and a crown over the top, all modelled in Blender for
+this game (`scenes/data/doors.json`) and an original design.
+
+**What a symbol calls to** (`rules/fate.ts`): the first symbol, the Genesis Block, calls everybody. Each of the other 20 has two stats, a first and a
+second, every pair different. The 40 wrestlers
+best at both (the first cubed times the second squared) are the ones it might call, and fate picks one of those by the run's seed. The
+panel shows the two stats, the 40's average of all five, and how many of them are Legends. The hologram is the symbol the player is on:
+its glyph square to the camera and domed like a lens, with ghosts of it turning inside a hypercube turned in four dimensions and cast
+into three. The arrows, Tab or the buttons move along the 21: each one reached bulges out of the stone on a spring, and the hologram
+glitches over and bulges out with it. Fate chooses; there is no choosing one's own wrestler on the Road (the rules still accept a named
+wrestler, which the tests and bots use). When fate is asked, the symbol swells bigger still, a ripple of bulges runs out round the gate,
+the hologram bursts, the doors open on the light, the wrestler walks out, and the camera rushes into the light until the picture is
+white, then the Road flies down to their start pad. Drafts: the pairs of stats, the 40, the timings.
 
 **The town's camera** follows close, about four metres behind the player and just above their head (five on the board), looking past
 their head along the way they are going, so they stand big in the picture with what is ahead beyond; it swings round behind them as they
@@ -196,10 +208,18 @@ go (on a slower spring than their body, and straight behind them out of a door o
 into a district (after the one they start in) it turns round the court for a few seconds to show its fronts, then settles back. The
 quest box, the stats, the $DUN readout and the live feed fold by their titles and fold themselves 15 seconds after being opened.
 
-**One quest at a time.** The town names one quest and lights only its door; there is no route line, arrow or ride to it. The chain:
+**One quest at a time.** The town names one quest and lights only its door; there is no route line or ride to it. After nine
+seconds of standing still, two arrows of light either side of the player point the way (round what is solid, not through it) and fade
+once they go, or after a while. The chain:
 the shuttle once the main event is made; before that, from week five, a spar, a climb, then home to sleep, each day; in the weeks
 before, each side quest once as it opens (a spar and Mt. WAGMI from week two, Hodl Park and the Underground from week three), then the
 week's training at the first gym not yet trained in. Walking stays view only: the quest is the town's guidance, not a rule.
+
+**Being told things.** Whoever speaks does it in a speaking box at the foot of the picture: their face (their own body in their own
+look, photographed as they appear), name, a line that comes in letter by letter, and a voice of a few notes, low, middle or high. The
+HUSS triplets open each week. The round buttons say what each does at that moment, the one to press lights and beats, and the key (or
+the name on the controller in hand) is drawn on it. **Nine idle moves** go round when the player is left standing, with 3.6 seconds
+between them, and end the moment they move.
 
 **The gym.** Training and the cards between matches (booking, betting, results) are in a real gym: a lifting platform and squat rack
 with a loaded barbell, a bench press, dumbbells and kettlebells, mats with a coach holding pads, heavy bags on chains, lockers, a water
@@ -217,14 +237,14 @@ plates, a banded chest, hakama, a headband). Costumes of their own (a gi, a robe
 and a feed in the corner tells what the rest of WW3's wrestlers are up to. That feed is made up from the roster as it goes: the frame has
 no network, so no other players are connected, and nothing in the feed changes a run.
 
-## Milestones (39, all replay-checked)
+## Milestones (40, all replay-checked)
 
-Road (35): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
+Road (36): golden invite, first finisher, first submission win, kick out, reversal, top-rope dive, perfect drill, all four gyms, the tag
 titles, the scramble, the cage, the street fight, inspection passed, enforcers beaten, the Gas Fee ladder, the Main Event, three belts in
 one Road, a 10x bet won, back from liquidation, both picks right, untouchable win, quick win, Iron-Node hat-trick, Legacy 2,500 and 5,000,
 the Moon Shot, laid to rest, a dance mastered, three signature dances, the penthouse, full drip, Flow State, and beyond the 32 flags,
 decided by the Road's state: CAT WALK (a walkout of 500 style), SHOWSTOPPER (all three battle dancers beaten) and BOWL BOSS (all three
-riders beaten at H.O.V.E.R.). Exhibition (4): first win, scramble
+riders beaten at H.O.V.E.R.) and NINTH MANIA. Exhibition (4): first win, scramble
 survivor, cage escape, ladder climb. Each shows as a brilliant coin with confetti that flies into the counter (the flashy badges effect).
 
 ## The open island (draft)
@@ -234,8 +254,8 @@ survivor, cage escape, ladder climb. Each shows as a brilliant coin with confett
   east), the twelve-minute day and the tide that turns a swimmer back are drafts for the owners. None of it is in the rules.
 - **The townsfolk** are figures from four modelled people in many colours, moved by motion capture recordings (credited in
   `assets/third-party-notices.txt`). Nova, Cedric, Augusta and Dex, their places and their lines are new, and drafts for the owners.
-- **The opening credits** feature Freddy Frost, Lady Lightning, Hard-Cap Hank, Sia Stables, The Whale and Shhh-Toshi, in that order, after
-  "ADOR presents": who is billed, and in what order, is for the owners.
+- **The opening credits** feature Freddy Frost, Lady Lightning, Hard-Cap Hank, Sia Stables, The Whale, Shhh-Toshi (his back turned) and the
+  HUSS triplets, in that order, after "ADOR presents": who is billed, and in what order, is for the owners.
 - **The cave and the gate** are an original design: a painted cave, stone towers, timber doors on iron bands. They take only the scale of
   the grand park gates of the films, not any film's gate, lettering or mark.
 
@@ -247,7 +267,8 @@ pixels drawn than the screen has (two for each on a sharp screen), bloom on the 
 gold in the light, purple in the deepest shadows, a soft vignette). There is no blur, brush or grain. Heights run from three feet to six
 foot three by kind and weight (critters and little ones from three feet, heavyweights to six), so a Road can start small or big. The
 page's frame loop asks for the next frame before it draws, and lets a frame that goes wrong go (saying so once), so the game never
-stops dead.
+stops dead. The number of lights in the picture never changes (a light that is off is dark, not gone), because a change makes every
+surface's shader over again, which was the stutter; and each place is made ready a little a frame before it is first seen.
 Bitcoin orange (#F7931A) stays reserved: it flashes only on the three-count and the belt being lifted.
 
 ## Changed from the compendium (for the owners)

@@ -9,7 +9,7 @@ import type { Scene3 } from "./scene3.ts";
 import { roofTop } from "./scenes/penthouse.ts";
 import { floorAt } from "../world/land.ts";
 import { outside } from "./daylight.ts";
-import { creditsOver } from "./opening.ts";
+import { darkAt } from "./credits-path.ts";
 import { eyeOf } from "./scenes/herd.ts";
 import type { Town } from "./scenes/town.ts";
 
@@ -56,7 +56,7 @@ const nobody: Seen = {
 export function placeTown(
   town: Pick<
     Town,
-    "day" | "folk" | "group" | "look" | "near" | "tread" | "update"
+    "day" | "folk" | "group" | "lamps" | "look" | "near" | "tread" | "update"
   >,
   lights: Lights,
   now: Scene3,
@@ -81,10 +81,9 @@ export function placeTown(
   else if (outdoors) group.position.set(-sparX, -deck, -sparZ);
   else group.position.set(0, 0, 0);
   if (!group.visible) {
-    const crediting =
-      now.kind === "opening" && time - now.started < creditsOver;
-    if (kind === "gate" || kind === "opening")
-      lights.cave(crediting ? 0.16 : 1);
+    const dark = now.kind === "opening" ? darkAt(time - now.started) : 0;
+    for (const lamp of town.lamps) lamp.intensity = 0;
+    if (kind === "gate" || kind === "opening") lights.cave(1 - 0.8 * dark);
     else lights.stage();
     return;
   }

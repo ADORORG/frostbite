@@ -1,3 +1,8 @@
+import type { WebGLRenderer } from "three";
+
+import type { Shooting } from "./portrait.ts";
+import type { Readying } from "./warm.ts";
+
 import type { MatchState } from "../rules/match/types.ts";
 
 // The player walking a place (`src/world/walker.ts`): where, which way they face and the camera looks (yaws and ground angles), and
@@ -16,6 +21,10 @@ export interface Stroll {
   readonly board?: boolean;
   // Dancing where they stand: which dance, and since when (seconds).
   readonly dance?: { readonly id: number; readonly started: number };
+  // How long they have been left standing (seconds), for what they get up to (`idles.ts`).
+  readonly alone?: number;
+  // Which way the two arrows of light point, and how plainly, while they are out (`arrows.ts`).
+  readonly guide?: { readonly yaw: number; readonly much: number };
 }
 
 // What the show can be asked to put on screen: nothing; the opening's flight over the town to the Fate Gate (from `started` seconds into
@@ -160,3 +169,22 @@ export type Scene3 =
       // A spar, wrestled in the Sparring Grounds' rings out in the town rather than in the arena.
       readonly outdoors?: boolean;
     };
+
+// The show itself (`show.ts`).
+export interface Show {
+  set(next: Scene3): void;
+  // Moves everything on: `frac` is how far between the match's last tick and the next this frame falls.
+  frame(dt: number, time: number, frac: number): void;
+  // The last tick's events (as the rules code them), to land.
+  land(events: readonly number[], match: MatchState): void;
+  // How bright a flash the frame should carry, 0 to 1, and its colour.
+  flash(): readonly [number, readonly [number, number, number]];
+  // How hard the fourth wall is cracked right now, 0 to 1.
+  crack(): number;
+  // Draws the live picture for the big middle screen, before the frame.
+  prerender(renderer: WebGLRenderer): void;
+  // Draws a wrestler's face onto a square of canvas (`portrait.ts`).
+  face(renderer: Shooting, fighter: number, into: HTMLCanvasElement): void;
+  // Makes a little more of what is still to come ready to draw (`warm.ts`).
+  warm(renderer: Readying): void;
+}

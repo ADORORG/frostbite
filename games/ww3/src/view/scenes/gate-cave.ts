@@ -21,9 +21,9 @@ import { metal } from "../clay.ts";
 import { createFlames, type Fire, flicker } from "../flames.ts";
 import { caveArt } from "./cave-art.ts";
 import { crystalField, type CrystalSpot } from "./crystals.ts";
-import { floorOf, hall, radius, tunnel } from "./cave-shape.ts";
+import { floorOf, hall, radius, tunnel, wallAt } from "./cave-shape.ts";
 import { pools, shaft } from "./cave-water.ts";
-import { lumps, rockPaint, weather } from "./rock.ts";
+import { rockPaint, weather } from "./rock.ts";
 
 // The cave the Fate Gate stands in, as old as the island: a long winding-walled way through the rock, stone teeth hanging from its roof and
 // standing up to meet them, torches on its walls with what people painted by them long ago, black pools on its floor that hold the fire;
@@ -39,14 +39,9 @@ function wayWalls(paint: MeshStandardMaterial): Mesh {
     for (let i = 0; i <= round; i += 1) {
       const a = (i / round) * Math.PI * 2;
       const z = from + (j / long) * (tunnel.far - from);
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      // Never the same shape twice: wider here, a shelf there, the roof up and down.
-      const base =
-        tunnel.radius *
-        (1.06 + 0.1 * Math.sin(z * 0.09 + 1) + 0.09 * s * Math.sin(z * 0.16));
-      const far = base + lumps(c * 9, s * 9 + 40, z) * 2.2;
-      const x = c * far;
-      const y = tunnel.y + s * far;
+      const far = wallAt(a, z);
+      const x = Math.cos(a) * far;
+      const y = tunnel.y + Math.sin(a) * far;
       places.set([x, y, z], (j * (round + 1) + i) * 3);
       if (i === round || j === long) continue;
       const at = j * (round + 1) + i;
@@ -63,7 +58,10 @@ function wayWalls(paint: MeshStandardMaterial): Mesh {
   shape.setAttribute("position", new BufferAttribute(places, 3));
   shape.setIndex(order);
   shape.computeVertexNormals();
-  return new Mesh(shape, paint);
+  const made = new Mesh(shape, paint);
+  // (For the great shadows of the opening's titles.)
+  made.receiveShadow = true;
+  return made;
 }
 
 function ground(): Mesh {
@@ -136,13 +134,17 @@ function teeth(): InstancedMesh {
 }
 
 // The torches down the way: on the walls, turn and turn about.
-const torches: readonly Fire[] = Array.from({ length: 12 }, (_, n) => ({
-  high: 1.7,
-  wide: 0.95,
-  x: (n % 2 === 0 ? 1 : -1) * 6.5,
-  y: 4.5,
-  z: 42 + n * 12.4,
-}));
+const torches: readonly Fire[] = Array.from({ length: 12 }, (_, n) => {
+  const z = 42 + n * 12.4;
+  const wall = wallAt(n % 2 === 0 ? 0 : Math.PI, z);
+  return {
+    high: 1.7,
+    wide: 0.95,
+    x: (n % 2 === 0 ? 1 : -1) * (wall - 1.6),
+    y: 4.5,
+    z,
+  };
+});
 
 function brackets(): Group {
   const made = new Group();
@@ -173,9 +175,15 @@ const crystalSpots = (hue: number): readonly CrystalSpot[] =>
     const seed = n * 7 + hue * 31;
     const side = n % 2 === 0 ? 1 : -1;
     const z = 47 + n * 15 + hue * 6;
-    const x = side * (7.6 - scatter(seed, 161) * 0.8);
+    // Out of the wall, a little below its middle.
+    const low = -0.32 + scatter(seed, 162) * 0.2;
+    const far = wallAt(side > 0 ? low : Math.PI - low, z) - 0.1;
     return {
-      at: new Vector3(x, 1.2 + scatter(seed, 162) * 1.4, z),
+      at: new Vector3(
+        side * Math.cos(low) * far,
+        tunnel.y + Math.sin(low) * far,
+        z,
+      ),
       out: new Vector3(-side, 0.7, (scatter(seed, 163) - 0.5) * 0.6),
       size: 0.8 + scatter(seed, 164) * 1.1,
     };
@@ -183,8 +191,9 @@ const crystalSpots = (hue: number): readonly CrystalSpot[] =>
 
 export interface Cave {
   readonly group: Group;
-  // Moves the fires on, the light of the nearest falling on whatever is by the camera (at `z` down the way).
-  update(time: number, z: number): void;
+  // Moves the fires on, the light of the nearest falling on whatever is by the camera (at `z` down the way),
+  // kept down by `dark` (0 to 1).
+  update(time: number, z: number, dark: number): void;
 }
 
 export function createCave(): Cave {
@@ -238,7 +247,7 @@ export function createCave(): Cave {
   );
   return {
     group,
-    update(time, z) {
+    update(time, z, dark) {
       water.time.value = time;
       fires.update(time, 1.05);
       const order = torches
@@ -250,7 +259,7 @@ export function createCave(): Cave {
         light.position.set(lit.one.x * 0.82, lit.one.y + 0.9, lit.one.z);
         // (Fading before it goes to the next, so no wall jumps.)
         const fade = Math.max(0, Math.min(1, (26 - lit.far) / 12));
-        light.intensity = 62 * flicker(time, lit.n) * fade;
+        light.intensity = 62 * flicker(time, lit.n) * fade * (1 - 0.72 * dark);
       });
     },
   };

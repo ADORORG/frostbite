@@ -1,23 +1,25 @@
 # WW3: Crypto Championship Wrestling
 
-An original, family-friendly toon wrestling RPG for the platform's arcade: 256 crypto-parody wrestlers sculpted in clay and drawn crisp and clear,
+An original, family-friendly toon wrestling RPG for the platform's arcade: 259 crypto-parody wrestlers sculpted in clay and drawn crisp and clear,
 from three-foot critters to six-foot giants, each with their own head, hair, gear, three named moves and a procedural entrance theme. It is
 client-only: no server, no network, nothing stored by the game itself (the platform keeps progress and milestones). Every name, line, stat
 and milestone is a draft for the owners (see `DESIGN.md`, which lists what changed from the compendium and why).
 
 ## What a player does
 
-- **The opening.** Credits cut like a spy film's: searchlights hunt across an ancient painted cave wall, ADOR presents, and six
-  of the top wrestlers come up one at a time in a spotlight, their shadow thrown huge on the rock behind them, a name slamming in beside
-  each and their own music under it. The last keeps their back turned. A tap or any key skips it.
-- **The Road to Genesis Mania** (the run that ranks). A magical spark leads the camera down a long torchlit cave, past hanging crystals,
+- **The opening.** You fly through the ancient painted cave behind a magical spark, and the credits come out of the dark and past you:
+  ADOR presents, then the top wrestlers, each posing on a rock beside the way in a strong light and two coloured ones, a trail of light
+  and shadow behind them and their own music under it. One keeps their back turned; the **HUSS triplets** come last, together. A tap or
+  any key skips it.
+- **The Road to Genesis Mania** (the run that ranks). The spark leads on down the long torchlit cave, past hanging crystals,
   dripstone, pools and hundreds of years of paintings, out before the **Fate Gate**: two stone towers and a great beam over timber doors
-  sixty feet high, bound in iron, fires burning on top. **WW3** slams in over the doors, with its line flashing in beneath it (COME SMELL
-  WHAT THE BLOCK IS COOKIN); the gate's 21 symbols, cut into the stone, heat up one after another until they glow like metal in a forge;
-  and the spark comes down over the small figure at the doors and opens out into a giant hologram of the symbol you are on, a body of
-  light inside a cube turning through four dimensions, with lightning running over it. Cycle through all 21 with the arrows, Tab or the
-  buttons (each symbol swells and bulges out as you reach it, on the gate and in the hologram), and let
-  fate choose: the symbol swells bigger still and a ripple of bulges runs round the gate. There is no choosing your own wrestler on
+  sixty feet high, bound in old gold and iron (vine-worked straps, a lion's mask for each ring handle, a great seal, a crown over the
+  top; modelled in Blender), fires burning on top. A man walks out of the cave as the doors come into sight; **WW3** slams in, then its
+  line, IT'S HUSS TIME; he holds up a device, the spark goes into it, and the doors wake: energy runs up their seams and over the
+  ironwork, the gate's 21 symbols heat up one after another until they glow like metal in a forge, and the device throws up a giant
+  hologram of the symbol you are on, a body of light inside a cube turning through four dimensions. Cycle through all 21 with the arrows,
+  Tab or the buttons. The panel says what each symbol calls to (its two stats), the usual stats of the 40 wrestlers who might answer it,
+  and how many of them are Legends (the first, the Genesis Block, calls everybody). Let fate choose, and one of those answers. There is no choosing your own wrestler on
   the Road. The doors open on a blinding light and you fly down to your start pad. You start as a NEWBIE, dropped from the
   sky onto your hometown's start pad, and have five weeks to reach the Main Event: train in four gyms, get booked, bet on yourself, pass
   the Commissioner's inspection, take belts, call the undercard, and wrestle for the Genesis Block. The score is **Legacy**: Clout plus a
@@ -79,12 +81,20 @@ and milestone is a draft for the owners (see `DESIGN.md`, which lists what chang
   land the trick set or take a letter, and spell HOVER and you lose. Beat all three dancers for **SHOWSTOPPER** and all three riders for
   **BOWL BOSS**.
 - **One quest at a time.** The quest box names only the next quest, and only its door glows (in town and on the small map); there is no
-  line to follow or ride there, so you find the way. When it is done the next one comes up: practice first (the runway, a class, a
+  line to follow or ride there, so you find the way. Stand still for nine seconds and **two arrows of light** come up either side of you,
+  point the way to it, and fade when you go. When it is done the next one comes up: practice first (the runway, a class, a
   battle, then a game of H.O.V.E.R.), the week's training at a gym not yet trained in, and side quests as they open (a spar, Mt. WAGMI,
   the second battle and the second game from week two; Hodl Park, the Underground and the last battle and game from week three). G names
   the quest again. The quest box, the stats, the $DUN readout and the live feed (one streaming line) all fold away by their titles, fold
   themselves again 15 seconds after they are opened, and start folded on a small screen. Walking into a district, the camera turns round
   its court to show its venues, then settles low behind you, looking ahead at the fronts. Dance anywhere in town with L; a mirror ball over the Dance Studio shows where it is.
+- **Somebody tells you.** Whoever has something to say says it in a speaking box: their own face, looking and talking, their name, and the
+  words coming in with their voice. The HUSS triplets open every week with it, and the townsfolk you meet talk the same way.
+- **The buttons say what to press.** Every button on the screen says what it does right now (Use, Board, Dance; Strike, Kick out!), and
+  the one to press lights up, with the key, or your controller's own name for it, drawn on it. Cards' answers are numbered.
+- **Nobody stands like a statue.** Left alone, your wrestler gets up to nine things, one after another: a long stretch, shadow boxing,
+  a boot to tie, muscles to admire, a message, a solo on a guitar that is not there, bouncing on their toes, knuckles to crack, and a
+  look at a watch.
 - **A real gym.** Training happens in a gym, not the arena: a lifting platform and squat rack (Hash Lift), mats with a coach's pads
   (Proof Parry), heavy bags (Combo Compile), dumbbells, lockers and people training; the cards between matches are there too. The arena
   is only seen for the big show.
@@ -143,7 +153,7 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
   drills, the Dance Studio, practice (the runway, classes, dance battles and H.O.V.E.R.), the stores and $DUN, meditation and Flow State, sparring, brawls and rooftop matches (`brawl.ts`, with the things
   in the way in `match/props.ts`), the WAGMI climbs, the walkout, the contender and the main event's tickets, the nine Manias
   (`manias.ts`), fame and the takings (`fame.ts`), settling bets and milestones) and the exhibition.
-  Both cabinets are combined behind one verifier (`index.ts`).
+  Both cabinets are combined behind one verifier (`index.ts`). `fate.ts` holds what each symbol calls to.
 - `src/world/`: the island as it is, for the view and the page alike: the ground's heights, the shore and the sea (`land.ts`), what is solid
   (`solids.ts`, `front-solids.ts`), the city, trees and street things (`city.ts`, `greens.ts`, `street-things.ts`), the way anywhere
   (`nav.ts`), the town as a map (`town-map.ts`: districts, fronts, start pads), its spots and rooms (`street.ts`) and walking
@@ -153,9 +163,11 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
 - `src/app.ts`, `src/app-live.ts`, `src/app-cards.ts`, `src/app-scene.ts`, `src/app-opening.ts`: the screens and what moves between them;
   `src/app-explore.ts`, `src/app-route.ts`, `src/app-spots.ts`, `src/app-news.ts`, `src/app-doors.ts`, `src/app-goals.ts`,
   `src/app-contender.ts`, `src/app-metro.ts`, `src/app-lift.ts`, `src/app-brawl.ts`, `src/app-home.ts`: walking the town, its doors, the
-  guide, the call-out, the metro, the spire's elevator, squaring up, and the takings and roof at home.
+  guide, the call-out, the metro, the spire's elevator, squaring up, and the takings and roof at home; `src/app-guide.ts` the arrows and the
+  idle seconds, `src/app-company.ts` who speaks, `src/app-out.ts` stepping out of a door.
 - `src/ui/`: the page's panels (the HUD and its grappling tips, the select screen, the Fate Gate's panel, the Road's cards, the town's
-  overlay and small map, the stat bars, the stores, the receipts, the world feed, the badges). Every word the page says lives once in
+  overlay and small map, the stat bars, the stores, the receipts, the world feed, the badges, the speaking box (`talk.ts`), and what each
+  button does now (`presses.ts`, `caps.ts`)). Every word the page says lives once in
   `words.ts`, `feed-words.ts`, `town-words.ts` and `move-words.ts`.
 - `src/view/people/`: people modelled whole and moved by recordings of real people (from the 3D people kit): bodies, faces, eyes, hair,
   cloth, feet that stay where they are put, hands that hold; and `crowd/`, hundreds of them at once, for the townsfolk, the arena's crowd,
@@ -166,7 +178,7 @@ milestone earned shows as a brilliant coin with confetti that flies into the cou
   fronts, start pads, parks, the Dance Studio, traffic, the billboards, the spire's penthouse and elevator), Mt. WAGMI, the Underground and
   its carriage, the gym, the stores and the homes; `brawl-set.ts` a brawl's place, its things and the people gathered round;
   `commuters.ts` the metro's commuters;
-  `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` the credits; `daylight.ts` the hour of the day; `chase.ts` the camera behind the player; `townsfolk.ts` the island's people;
+  `walkout.ts`, `climbing.ts`, `training.ts`, `gate-shots.ts` the walkout, the climbs, training and the gate on screen; `opening.ts` and `credits-path.ts` the credits; `warm.ts` makes every place ready before it is seen, so nothing stops when you get there; `arrows.ts` the two arrows; `idles.ts` the nine idle moves; `portrait.ts` the faces in the speaking box; `daylight.ts` the hour of the day; `chase.ts` the camera behind the player; `townsfolk.ts` the island's people;
   `vhs.ts` the TAPE-369 tapes on every TV; `entrance.ts` and `vehicles.ts` the entrances; `stage.ts` the renderer (smoothed edges, never fewer pixels than the screen's) and `finish.ts` its light grade and flash; `takedown.ts` the take-down view in close on a pin.
 - `src/roster/`: each wrestler's look, words and theme. `src/audio.ts`: the sound as data.
 - `src/replay.ts`, `src/sample-run.ts`: the verifier the platform replays; the manifest (`configs/games/ww3.ts`) pins its digest.

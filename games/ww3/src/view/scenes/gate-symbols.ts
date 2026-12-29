@@ -11,7 +11,7 @@ import {
 import { symbols } from "../../ui/feed-words.ts";
 import { paintedTexture } from "../canvas.ts";
 import { createSpring, domed } from "./bulge.ts";
-import { beamHigh, doorHigh, gateAt, span } from "./gate-doors.ts";
+import { beamHigh, doorHigh, gateAt, span } from "./gate-size.ts";
 import { cut } from "./glyphs.ts";
 import { rockPaint } from "./rock.ts";
 

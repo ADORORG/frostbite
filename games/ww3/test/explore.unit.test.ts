@@ -72,7 +72,7 @@ function sleepAtHome(player: Player, home: number): void {
   driven.run(1);
   expect(driven.hold(up, at(driven, townWords.tv), 30)).toBe(true);
   driven.use();
-  expect(shown(driven, ".speech")).toBe(townWords.tvLine);
+  expect(shown(driven, ".speech .heard")).toBe(townWords.tvLine);
   expect(driven.hold(left, at(driven, townWords.sleep), 30)).toBe(true);
   driven.use();
   driven.run(1);
@@ -108,9 +108,9 @@ describe("walking the town", () => {
     driven.stick = still;
     const [x, z] = whereAndLook(driven);
     expect(driven.prompt()).toContain(townWords.talk);
-    expect(shown(driven, ".speech")).not.toBe("");
+    expect(shown(driven, ".speech .heard")).not.toBe("");
     driven.use();
-    expect(shown(driven, ".speech")).toContain(tips[1] ?? "");
+    expect(shown(driven, ".speech .heard")).toContain(tips[1] ?? "");
     player.here = [x, z];
     const cafe = storeName(0);
     tapTo(player, frontOf("store", 0), cafe);

@@ -63,3 +63,10 @@ export const npcRows = parseRows([
   "enforcer-red-tape genesis 2 B 8 4 5 8 4 clutch slam forearm",
   "enforcer-fine-print genesis 2 T 7 5 7 8 4 crab neckbreaker superkick",
 ]);
+
+// The HUSS triplets, last of all: whoever was numbered before they turned up keeps their number.
+export const hussRows = parseRows([
+  "huss hype 1 S 8 7 5 8 10 lariat splash headbutt",
+  "also-huss hype 1 H 5 10 7 6 10 moonsault dropkick flurry",
+  "still-huss hype 3 P 10 3 5 10 9 powerbomb bearhug chop",
+]);

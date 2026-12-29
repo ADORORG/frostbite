@@ -85,20 +85,6 @@
     transform: scale(1.6);
   }
 }
-.speech {
-  position: absolute;
-  inset-block-end: 4.6rem;
-  inset-inline: 0;
-  margin: 0 auto;
-  inline-size: fit-content;
-  max-inline-size: min(30rem, 80%);
-  padding: 0.45rem 0.9rem;
-  border-radius: 14px;
-  background: var(--cream);
-  color: var(--night);
-  font-size: 0.9rem;
-  box-shadow: 0 3px 0 #2b1610;
-}
 .explore .use {
   position: absolute;
   inset-block-end: 1.2rem;
@@ -109,10 +95,6 @@
   background: var(--gold);
   font-weight: bold;
   pointer-events: auto;
-}
-.explore .use::after {
-  content: " · J";
-  opacity: 0.6;
 }
 .explore .counter {
   position: absolute;

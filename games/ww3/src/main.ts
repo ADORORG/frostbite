@@ -154,7 +154,8 @@ hands.lookOn(arena);
 arena.addEventListener("pointerdown", () => window.focus());
 const app = createApp({
   bling: (fighter) => saved.bling[fighter] ?? 0,
-  controls(mode) {
+  controls(mode, presses) {
+    if (presses !== null) hands.says(presses);
     pad.classList.toggle("fight", mode === "fight");
     pad.classList.toggle("walk", mode === "walk");
   },
@@ -164,6 +165,10 @@ const app = createApp({
     sound.sfx("milestone");
     badges.earn(id, titles.get(id) ?? id);
     play?.report(id);
+  },
+  face(fighter, into) {
+    if (stage !== null && show !== null)
+      show.face(stage.renderer, fighter, into);
   },
   async finishRun(session, runId) {
     const road = session.road();
@@ -254,6 +259,7 @@ function draw(now: number): void {
   sparkleTime.value = time;
   if (stage !== null && show !== null) {
     const [flash, colour] = show.flash();
+    show.warm(stage.renderer);
     show.prerender(stage.renderer);
     stage.render(time, flash, colour);
     // The fourth wall, cracked by a wrestler who grabbed the camera.

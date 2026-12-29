@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { fateBase, fated, fateSymbols } from "../src/rules/fate.ts";
-import { idOf, playable } from "../src/rules/fighters.ts";
+import { roster } from "../src/roster/index.ts";
+import {
+  called,
+  calledBy,
+  callings,
+  fateBase,
+  fated,
+  fateSymbols,
+} from "../src/rules/fate.ts";
+import { fighterAt, idOf, playable } from "../src/rules/fighters.ts";
+import { callingOf } from "../src/ui/calling.ts";
 import {
   bookOf,
   danceCount,
@@ -53,6 +62,49 @@ describe("the Fate Gate", () => {
     expect(choose(startRoad(9), fateBase + fateSymbols)).toBe(
       "no such wrestler",
     );
+  });
+
+  it("calls to each symbol's own kind: forty who have most of what it stands for, a different pair for each, and the first to everybody", () => {
+    expect(callings).toHaveLength(fateSymbols);
+    expect(new Set(callings.map(String)).size).toBe(fateSymbols);
+    expect(calledBy(0)).toHaveLength(257);
+    const average = (symbol: number, stat: number): number => {
+      const pool = calledBy(symbol);
+      return (
+        pool.reduce((sum, at) => sum + (fighterAt(at).stats[stat] ?? 0), 0) /
+        pool.length
+      );
+    };
+    callings.forEach((calling, symbol) => {
+      if (calling === null) return;
+      expect(calledBy(symbol)).toHaveLength(called);
+      const [first, second] = calling;
+      expect(average(symbol, first)).toBeGreaterThan(average(0, first));
+      // (Few are both quick and strong; but whoever is called for both has more of the second than those the first alone would call.)
+      const others = callings
+        .map((other, at) => [other, at] as const)
+        .filter(([other]) => other?.[0] === first && other[1] !== second);
+      const without =
+        others.reduce((sum, [, at]) => sum + average(at, second), 0) /
+        others.length;
+      expect(average(symbol, second)).toBeGreaterThan(without);
+      for (let luck = 0; luck < 90; luck += 1)
+        expect(calledBy(symbol)).toContain(fated(luck, symbol));
+    });
+    // The panel's numbers are those of the ones who might answer.
+    expect(callingOf(8).stats[0]).toBe(Math.round(average(8, 0) * 10));
+    expect(callingOf(0).many).toBe(257);
+  });
+
+  it("has the HUSS triplets at the end of the roster, one face and three sizes of trouble", () => {
+    const trio = ["huss", "also-huss", "still-huss"].map(idOf);
+    expect(trio).toEqual([256, 257, 258]);
+    const [one, ...others] = trio.map((at) => roster[at]);
+    for (const other of others) {
+      expect(other?.look.gear).toBe("alarm");
+      expect(other?.look.skin).toBe(one?.look.skin);
+      expect(other?.name).toContain("HUSS");
+    }
   });
 });
 

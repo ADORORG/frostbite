@@ -1,5 +1,7 @@
 import { jsonValueSchema, type JsonValue } from "@frostbite/game-sdk/protocol";
 
+import { fighterCount } from "./rules/fighters.ts";
+
 // What the game asks the platform to keep between visits: the best Legacy, the sound settings, how blinged out each wrestler has got
 // on a Road (by roster number, only those past the first step), and whether a finished Road has called up the Legends. Read back field
 // by field: anything missing or malformed falls back to a fresh start.
@@ -33,7 +35,7 @@ export function restoreSave(raw: unknown): Saved {
   const kept = raw["bling"];
   if (isRecord(kept))
     for (const [key, value] of Object.entries(kept)) {
-      const fighter = whole(Number(key), 255);
+      const fighter = whole(Number(key), fighterCount - 1);
       const step = whole(value, 5);
       if (fighter !== null && step !== null && step > 0) bling[fighter] = step;
     }

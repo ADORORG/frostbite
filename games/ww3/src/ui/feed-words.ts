@@ -61,7 +61,13 @@ export const symbols: readonly (readonly [string, string])[] = [
 
 export const gateWords = {
   title: "The Fate Gate",
-  line: "Twenty-one symbols glow on the gate. Touch one and fate picks your wrestler and the town your Road starts from.",
+  line: "Each symbol calls its own kind of wrestler. Pick one, and fate picks who answers.",
+  calls: "Calls to",
+  then: "then",
+  callsAll: "Calls to everybody",
+  answer: "might answer",
+  legend: "Legend",
+  legends: "Legends",
   open: "Let fate choose",
   next: "Next symbol",
   last: "Last symbol",

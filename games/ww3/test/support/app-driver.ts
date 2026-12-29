@@ -56,6 +56,7 @@ export function driveApp(show: Show | null, seed = 7, legends = false): Driven {
         driven.mode = mode;
       },
       earned: () => undefined,
+      face: () => undefined,
       finishRun: (session) => {
         driven.finished.push(session);
         return Promise.resolve();
@@ -64,6 +65,7 @@ export function driveApp(show: Show | null, seed = 7, legends = false): Driven {
         lookOn: () => undefined,
         pad: () => undefined,
         poll: () => undefined,
+        says: () => undefined,
         stick: () => driven.stick,
         turned: () => driven.turned.splice(0, 1)[0] ?? [0, 0],
       },

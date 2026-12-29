@@ -18,10 +18,12 @@ import { createPerson, type Person } from "./people/person.ts";
 import type { Quality } from "./quality.ts";
 
 // Nova, Cedric, Augusta and Dex, whole: when the player comes near one, the figure in the crowd gives way to somebody with a face that
-// feels, eyes that look, hands that talk and hold a cup. They are made one at a time and early, while the opening plays, so nobody waits.
+// feels, eyes that look, hands that talk and hold a cup. They are made one at a time and early, as the opening comes up, so nobody waits.
 
 export interface Stars {
   readonly group: Group;
+  // Makes the next of them; false once they are all there.
+  ready(): boolean;
   // How much of one is drawn whole (0 to 1): the crowd draws the rest.
   shown(id: number): number;
   update(
@@ -81,6 +83,12 @@ export function createStars(quality: Quality): Stars {
   const looksAt = new Vector3();
   let made = 0;
   let waited = 0;
+  const ready = (): boolean => {
+    if (most === 0 || made >= bodyNames.length) return false;
+    make(made);
+    made += 1;
+    return true;
+  };
   const make = (id: number): void => {
     const name = bodyNames[id];
     if (name === undefined) return;
@@ -96,15 +104,13 @@ export function createStars(quality: Quality): Stars {
   };
   return {
     group,
+    ready,
     shown: (id) => stars[id]?.fade.value ?? 0,
     update(dt, time, folk, player, eye) {
       clock.value = time;
+      // (Whoever skipped the opening finds them turning up one at a time.)
       waited += dt;
-      if (made < bodyNames.length && most > 0 && waited > 0.8) {
-        make(made);
-        made += 1;
-        waited = 0;
-      }
+      if (waited > 0.8 && ready()) waited = 0;
       const order = stars
         .map((_, id) => {
           const one = folk[id];

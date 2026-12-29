@@ -26,7 +26,8 @@ export function startingQuality(touch: boolean, software: boolean): number {
   return touch ? 1 : 2;
 }
 
-// Frame times in, a step up or down out: two seconds of slow frames step down, ten seconds of quick ones step up.
+// Frame times in, a step up or down out: two seconds of slow frames step down, ten seconds of quick ones step up, though never back to a
+// step it had to come down from: every change makes the picture's surfaces ready again, which is a stop the player sees.
 export interface Ladder {
   frame(milliseconds: number): number;
   readonly step: () => number;
@@ -34,6 +35,7 @@ export interface Ladder {
 
 export function createLadder(start: number): Ladder {
   let step = start;
+  let most = qualities.length - 1;
   let slow = 0;
   let quick = 0;
   return {
@@ -47,8 +49,9 @@ export function createLadder(start: number): Ladder {
       }
       if (slow > 2_000 && step > 0) {
         step -= 1;
+        most = step;
         slow = 0;
-      } else if (quick > 10_000 && step < qualities.length - 1) {
+      } else if (quick > 10_000 && step < most) {
         step += 1;
         quick = 0;
       }

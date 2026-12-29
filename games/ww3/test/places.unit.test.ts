@@ -129,15 +129,16 @@ describe("the new places", () => {
   });
 
   it("times the gate's way in, wakes its symbols round it in order, and bulges a symbol out on a spring that overshoots and settles", () => {
-    expect([0, 9.1, 10.3, 11.5, 15, 17].map(gateStage)).toEqual([
+    expect([0, 4, 6, 8, 10, 13, 15].map(gateStage)).toEqual([
       "flight",
       "title",
-      "cookin",
+      "huss",
+      "raise",
       "wake",
       "turn",
       "ready",
     ]);
-    expect([0, gateTimes.wake, 12.5, 20].map(wakeAt)).toEqual([0, 0, 0.5, 1]);
+    expect([0, gateTimes.wake, 10.5, 20].map(wakeAt)).toEqual([0, 0, 0.5, 1]);
     // Up the left pillar from its foot, over the arch from the left, and down the right pillar.
     expect([15, 11, 10, 0, 16, 20].map(rankOf)).toEqual([0, 4, 5, 15, 16, 20]);
     const lens = domed(new PlaneGeometry(2, 2, 2, 2), 1).getAttribute(

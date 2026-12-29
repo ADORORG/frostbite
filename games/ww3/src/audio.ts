@@ -8,7 +8,7 @@ import type { Track, Voice, Wave } from "@frostbite/game-sdk/audio/tracks";
 import type { Theme } from "./roster/looks.ts";
 
 // The show's sound, all as data the SDK plays with the browser's own audio: the arena's walk-in loop, a theme for every wrestler (built
-// from their genre, tempo and key, so 256 entrances sound like 256 people), and the night's effects (the bell, a hit, a slam, the
+// from their genre, tempo and key, so 259 entrances sound like 259 people), and the night's effects (the bell, a hit, a slam, the
 // count, a finisher's roar, the crowd's pop).
 
 const rest = (count: number): null[] =>
@@ -234,6 +234,10 @@ export const effects = {
     tone("triangle", 1_319, 1_319, 0.14, 0.25, 0.08),
   ],
   coinOut: [tone("triangle", 660, 440, 0.2, 0.25)],
+  // The three short sounds the speaking box's voices are made of.
+  voiceLow: [tone("square", 170, 140, 0.05, 0.07)],
+  voiceMid: [tone("square", 215, 190, 0.05, 0.07)],
+  voiceHigh: [tone("square", 262, 280, 0.05, 0.06)],
 } as const satisfies Record<string, Effect>;
 
 export type EffectName = keyof typeof effects;
